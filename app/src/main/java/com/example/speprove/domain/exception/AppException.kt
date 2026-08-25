@@ -1,0 +1,59 @@
+package com.example.speprove.domain.exception
+
+sealed class AppException: Exception(){
+    // System
+    object InternalServer: AppException()
+    object MaintenanceMode: AppException()
+    object TooManyRequests: AppException()
+
+    // Requests
+    object Validation: AppException()
+    object BadRequest: AppException()
+    object PayloadTooLarge: AppException()
+    object UnsupportedMediaType: AppException()
+
+    // Resource
+    object NotFound: AppException()
+    object DuplicateEntry: AppException()
+    object Conflict: AppException()
+    object ResourceGone: AppException()
+
+    // Auth
+    object Unauthorized: AppException()
+    object Forbidden: AppException()
+    object InvalidToken: AppException()
+    object TokenExpired: AppException()
+    object SessionExpired: AppException()
+    object SessionReplaced: AppException()
+    object TokenMissing: AppException()
+    object OAuthStateInvalid: AppException()
+    object GoogleEmailNotVerified: AppException()
+    object GoogleAccountConflict: AppException()
+    object GoogleAccountMismatch: AppException()
+    object GoogleTokenInvalid: AppException()
+    object TokenReused: AppException()
+
+    // Permission
+    object PermissionDenied: AppException()
+    object RoleNotAllowed: AppException()
+
+    // Account
+    object AccountNotVerified: AppException()
+    object AccountLocked: AppException()
+    object InvalidCredentials: AppException()
+    object OtpInvalid: AppException()
+    object OtpExpired: AppException()
+
+    // Business
+    object BusinessRuleViolation: AppException()
+    object OperationNotAllowed: AppException()
+    object InsufficientBalance: AppException()
+
+    // External
+    object ExternalService: AppException()
+    object ServiceTimeout: AppException()
+
+    // Common
+    object Unknow: AppException()
+
+}

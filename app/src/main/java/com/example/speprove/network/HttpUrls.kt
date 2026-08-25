@@ -1,0 +1,23 @@
+package com.example.speprove.network
+
+const val BASE_URL = "https://dummyjson.com"
+
+const val ALL_QUOTES = "/quotes"
+
+const val RANDOM_QUOTE  = "/quotes/random"
+
+const val GET_SINGLE_QUOTE = "/quotes/{id}"
+
+// auth
+const val LOGIN = "auth/login"
+const val LOGOUT = "auth/logout"
+const val REGISTER = "auth/register"
+const val VERIFY_REGISTER = "auth/verify-register"
+const val FORGOT_PASSWORD = "auth/forgot-password"
+const val VERIFY_FORGOT_PASSWORD = "auth/verify-forgot-password"
+const val RESET_PASSWORD = "auth/reset-password"
+
+// forecast
+const val FORECAST = "forecast"
+const val FORECAST_TOPIC = "forecast-topic"
+const val QUESTION = "question"

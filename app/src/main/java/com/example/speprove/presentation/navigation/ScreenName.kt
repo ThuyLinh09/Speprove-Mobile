@@ -1,0 +1,20 @@
+package com.example.speprove.presentation.navigation
+
+object ScreenName {
+    const val HOME_SCREEN = "homeScreen"
+    const val FORECAST_SCREEN = "forecastScreen"
+    const val PROFILE_SCREEN = "ProfileScreen"
+
+    const val DETAIL_SCREEN = "detailScreen"
+    const val SPLASH_SCREEN = "splash_screen"
+    const val LOGIN_SCREEN = "login_screen"
+    const val REGISTER_SCREEN = "register_screen"
+    const val VERIFY_REGISTER_SCREEN = "verify_register_screen/{email}"
+    const val FORGOT_PASSWORD_SCREEN = "forgot_password_screen"
+    const val VERIFY_FORGOT_PASSWORD_SCREEN = "verify_forgot_password_screen/{email}"
+    const val RESET_PASSWORD_SCREEN = "reset_password_screen/{resetToken}"
+    const val MAIN_SCREEN = "main_screen"
+    const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}"
+    const val PRACTICE_SCREEN = "practice_screen/{part}/{topicId}"
+
+}

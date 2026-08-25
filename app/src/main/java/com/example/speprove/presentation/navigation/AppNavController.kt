@@ -1,0 +1,201 @@
+package com.example.speprove.presentation.navigation
+
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.speprove.presentation.screens.detail.DetailScreen
+import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
+import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
+import com.example.speprove.presentation.screens.home.HomeScreen
+import com.example.speprove.presentation.screens.login.LoginScreen
+import com.example.speprove.presentation.screens.main.MainScreen
+import com.example.speprove.presentation.screens.practice.PracticeScreen
+import com.example.speprove.presentation.screens.register.RegisterScreen
+import com.example.speprove.presentation.screens.resetPassword.ResetPasswordScreen
+import com.example.speprove.presentation.screens.splash.SplashScreen
+import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordScreen
+import com.example.speprove.presentation.screens.verify.VerifyRegisterScreen
+
+@Composable
+fun AppNavController(){
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = ScreenName.SPLASH_SCREEN) {
+        composable(route = ScreenName.SPLASH_SCREEN) {
+            SplashScreen(
+                onNavigateToLogin = {
+                    navController.navigate(route = ScreenName.LOGIN_SCREEN){
+                        popUpTo(ScreenName.SPLASH_SCREEN){
+                            inclusive = true
+                        }
+                    }
+                },
+                onNavigateToMain = {
+                    navController.navigate(ScreenName.MAIN_SCREEN){
+                        popUpTo(ScreenName.SPLASH_SCREEN){
+                            inclusive = true
+                        }
+                    }
+                }
+            )
+        }
+        composable(route = ScreenName.LOGIN_SCREEN) {
+            LoginScreen(
+                onLoginSuccess = {
+                    navController.navigate(ScreenName.MAIN_SCREEN) {
+                        popUpTo(ScreenName.LOGIN_SCREEN) {
+                            inclusive = true
+                        }
+                    }
+                },
+                onNavigateToRegister = {
+                    navController.navigate(ScreenName.REGISTER_SCREEN)
+                },
+                onNavigateToForgotPassword = {
+                    navController.navigate(ScreenName.FORGOT_PASSWORD_SCREEN)
+                }
+            )
+        }
+
+        composable(route = ScreenName.REGISTER_SCREEN) {
+            RegisterScreen(
+                onRegisterSuccess = { email ->
+                    navController.navigate("verify_register_screen/${Uri.encode(email)}") {
+                        popUpTo(ScreenName.REGISTER_SCREEN) {
+                            inclusive = true
+                        }
+                    }
+                },
+                onNavigateToLogin = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(route = ScreenName.VERIFY_REGISTER_SCREEN,
+            arguments = listOf(
+                navArgument("email") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email") ?: ""
+            VerifyRegisterScreen(
+                email = email,
+                onVerifyRegisterSuccess = {
+                    navController.navigate(ScreenName.LOGIN_SCREEN) {
+                        popUpTo(ScreenName.VERIFY_REGISTER_SCREEN) {
+                            inclusive = true
+                        }
+                    }
+                }
+            )
+        }
+
+        composable(route = ScreenName.FORGOT_PASSWORD_SCREEN) {
+            ForgotPasswordScreen(
+                onSendSuccess = { email ->
+                    navController.navigate("verify_forgot_password_screen/${Uri.encode(email)}"){
+                        popUpTo(ScreenName.FORGOT_PASSWORD_SCREEN)
+                    }
+                },
+                onNavigateToLogin = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(route = ScreenName.VERIFY_FORGOT_PASSWORD_SCREEN,
+            arguments = listOf(
+                navArgument("email") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email") ?: ""
+            VerifyForgotPasswordScreen(
+                email = email,
+                onVerifySuccess = { resetToken ->
+                    navController.navigate("reset_password_screen/${Uri.encode(resetToken)}") {
+                        popUpTo(ScreenName.VERIFY_FORGOT_PASSWORD_SCREEN) {
+                            inclusive = true
+                        }
+                    }
+                }
+            )
+        }
+
+        composable(route = ScreenName.RESET_PASSWORD_SCREEN,
+            arguments = listOf(
+                navArgument("resetToken"){
+                    type = NavType.StringType
+                }
+            )
+        ){backStackEntry ->
+            val resetToken = backStackEntry.arguments?.getString("resetToken") ?: ""
+            ResetPasswordScreen(
+                resetToken = resetToken,
+                onResetPasswordSuccess = {
+                    navController.navigate(ScreenName.LOGIN_SCREEN){
+                        popUpTo(ScreenName.RESET_PASSWORD_SCREEN){
+                            inclusive = true
+                        }
+                    }
+                }
+            )
+
+        }
+
+        composable(route = ScreenName.FORECAST_TOPIC_SCREEN,
+            arguments = listOf(
+                navArgument("forecastId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val forecastId = backStackEntry.arguments?.getString("forecastId") ?: ""
+            ForecastTopicsScreen(
+                forecastId = forecastId,
+                onForecastTopicClick = { topicId ->
+                    navController.navigate(ScreenName.PRACTICE_SCREEN.replace("{topicId}", topicId))
+                }
+            )
+        }
+
+        composable(route = ScreenName.PRACTICE_SCREEN,
+            arguments = listOf(
+                navArgument("topicId"){
+                    type = NavType.StringType
+                }
+            )
+        ){backStackEntry ->
+            val topicId = backStackEntry.arguments?.getString("topicId") ?: ""
+            PracticeScreen(
+                topicId = topicId
+            )
+        }
+
+        composable(ScreenName.MAIN_SCREEN){
+            MainScreen(navController)
+        }
+
+        composable(route = ScreenName.HOME_SCREEN){
+            HomeScreen{ id ->
+                navController.navigate(ScreenName.DETAIL_SCREEN + "/$id")
+            }
+        }
+
+        composable(route = ScreenName.DETAIL_SCREEN + "/{id}", arguments = listOf(
+            navArgument(name = "id"){
+                type = NavType.StringType
+            }
+        )){
+            DetailScreen{
+                navController.popBackStack()
+            }
+        }
+    }
+}

@@ -1,0 +1,66 @@
+package com.example.speprove.presentation.common
+
+import com.example.speprove.R
+import com.example.speprove.domain.exception.AppException
+
+object ErrorMessageProvider {
+    fun get(exception: AppException): Int {
+        return when (exception) {
+            // SYSTEM
+            AppException.InternalServer -> R.string.error_internal_server
+            AppException.MaintenanceMode -> R.string.error_maintenance_mode
+            AppException.TooManyRequests -> R.string.error_too_many_requests
+
+            // REQUEST
+            AppException.Validation -> R.string.error_validation
+            AppException.BadRequest -> R.string.error_bad_request
+            AppException.PayloadTooLarge -> R.string.error_payload_too_large
+            AppException.UnsupportedMediaType -> R.string.error_unsupported_media_type
+
+            // RESOURCE
+            AppException.NotFound -> R.string.error_not_found
+            AppException.DuplicateEntry -> R.string.error_duplicate_entry
+            AppException.Conflict -> R.string.error_conflict
+            AppException.ResourceGone -> R.string.error_resource_gone
+
+            // AUTH
+            AppException.Unauthorized -> R.string.error_unauthorized
+            AppException.Forbidden -> R.string.error_forbidden
+            AppException.InvalidToken -> R.string.error_invalid_token
+            AppException.TokenExpired -> R.string.error_token_expired
+            AppException.SessionExpired -> R.string.error_session_expired
+            AppException.SessionReplaced -> R.string.error_session_replaced
+            AppException.TokenMissing -> R.string.error_token_missing
+            AppException.OAuthStateInvalid -> R.string.error_oauth_state_invalid
+            AppException.GoogleEmailNotVerified -> R.string.error_google_email_not_verified
+            AppException.GoogleAccountConflict -> R.string.error_google_account_conflict
+            AppException.GoogleAccountMismatch -> R.string.error_google_account_mismatch
+            AppException.GoogleTokenInvalid -> R.string.error_google_token_invalid
+            AppException.TokenReused -> R.string.error_token_reused
+
+            // PERMISSION
+            AppException.PermissionDenied -> R.string.error_permission_denied
+            AppException.RoleNotAllowed -> R.string.error_role_not_allowed
+
+            // ACCOUNT
+            AppException.AccountNotVerified -> R.string.error_account_not_verified
+            AppException.AccountLocked -> R.string.error_account_locked
+            AppException.InvalidCredentials -> R.string.error_invalid_credentials
+            AppException.OtpInvalid -> R.string.error_otp_invalid
+            AppException.OtpExpired -> R.string.error_otp_expired
+
+            // BUSINESS
+            AppException.BusinessRuleViolation -> R.string.error_business_rule_violation
+            AppException.OperationNotAllowed -> R.string.error_operation_not_allowed
+            AppException.InsufficientBalance -> R.string.error_insufficient_balance
+
+            // EXTERNAL
+            AppException.ExternalService -> R.string.error_external_service
+            AppException.ServiceTimeout -> R.string.error_service_timeout
+
+            // COMMON
+            AppException.Unknow -> R.string.error_unknown
+            else -> R.string.error_unknown
+        }
+    }
+}

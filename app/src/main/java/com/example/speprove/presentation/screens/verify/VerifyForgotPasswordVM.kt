@@ -1,0 +1,70 @@
+package com.example.speprove.presentation.screens.verify
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.speprove.domain.api.auth.VerifyRequest
+import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.useCases.auth.VerifyForgotPasswordUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+
+@HiltViewModel
+class VerifyForgotPasswordVM @Inject constructor(
+    private val verifyForgotPasswordUseCase: VerifyForgotPasswordUseCase
+): ViewModel() {
+    private val _uiState = MutableStateFlow(VerifyUiState())
+    val uiState: StateFlow<VerifyUiState> = _uiState.asStateFlow()
+
+    fun onOtpChange(otp: String){
+        _uiState.update {
+            it.copy(otpText = otp)
+        }
+    }
+
+    fun verify(){
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    error = null
+                )
+            }
+
+            try {
+                val response = verifyForgotPasswordUseCase(
+                    VerifyRequest(
+                        email = uiState.value.email,
+                        otp = uiState.value.otpText
+                    )
+                )
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        resetToken = response.resetToken,
+                        isVerifySuccess = true
+                    )
+                }
+            } catch (e: AppException){
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = e
+                    )
+                }
+            }
+        }
+    }
+
+    fun setEmail(email: String){
+        _uiState.update {
+            it.copy(email = email)
+        }
+    }
+}

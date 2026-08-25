@@ -1,0 +1,95 @@
+package com.example.speprove.data.remote
+
+import com.example.speprove.domain.api.ApiResponse
+import com.example.speprove.domain.api.auth.ForgotPasswordRequest
+import com.example.speprove.domain.api.auth.LoginRequest
+import com.example.speprove.domain.api.auth.LoginResponse
+import com.example.speprove.domain.api.auth.RegisterRequest
+import com.example.speprove.domain.api.auth.ResetPasswordRequest
+import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
+import com.example.speprove.domain.api.auth.VerifyRequest
+import com.example.speprove.domain.api.forecast.ForecastResponse
+import com.example.speprove.domain.api.forecast.ForecastTopicResponse
+import com.example.speprove.domain.api.forecast.QuestionResponse
+import com.example.speprove.domain.models.AllQuotesDC
+import com.example.speprove.domain.models.Quote
+import com.example.speprove.network.ALL_QUOTES
+import com.example.speprove.network.FORECAST
+import com.example.speprove.network.FORECAST_TOPIC
+import com.example.speprove.network.FORGOT_PASSWORD
+import com.example.speprove.network.GET_SINGLE_QUOTE
+import com.example.speprove.network.LOGIN
+import com.example.speprove.network.QUESTION
+import com.example.speprove.network.RANDOM_QUOTE
+import com.example.speprove.network.REGISTER
+import com.example.speprove.network.RESET_PASSWORD
+import com.example.speprove.network.VERIFY_FORGOT_PASSWORD
+import com.example.speprove.network.VERIFY_REGISTER
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+interface ApiInterface {
+    @GET(ALL_QUOTES)
+    suspend fun getAllQuotes(): Response<AllQuotesDC>
+
+    @GET(RANDOM_QUOTE)
+    suspend fun getRandomQuote(): Response<Quote>
+
+    @GET(GET_SINGLE_QUOTE)
+    suspend fun getSingleQuotes(
+        @Path("id") id: String
+    ): Response<Quote>
+
+
+    // Auth
+
+    @POST(LOGIN)
+    suspend fun login(
+        @Body request: LoginRequest
+    ): Response<ApiResponse<LoginResponse>>
+
+    @POST(REGISTER)
+    suspend fun register(
+        @Body request: RegisterRequest
+    ): Response<ApiResponse<Unit>>
+
+    @POST(VERIFY_REGISTER)
+    suspend fun verifyRegister(
+        @Body request: VerifyRequest
+    ): Response<ApiResponse<Unit>>
+
+    @POST(FORGOT_PASSWORD)
+    suspend fun forgotPassword(
+        @Body request: ForgotPasswordRequest
+    ): Response<ApiResponse<Unit>>
+
+    @POST(VERIFY_FORGOT_PASSWORD)
+    suspend fun verifyForgotPassword(
+        @Body request: VerifyRequest
+    ): Response<ApiResponse<VerifyForgotPasswordResponse>>
+
+    @POST(RESET_PASSWORD)
+    suspend fun resetPassword(
+        @Body resetPasswordRequest: ResetPasswordRequest
+    ): Response<ApiResponse<Unit>>
+
+
+    // Forecast
+    @GET(FORECAST)
+    suspend fun getListForecast(): Response<ApiResponse<List<ForecastResponse>>>
+
+    @GET(FORECAST_TOPIC)
+    suspend fun getListForecastTopic(
+        @Query("forecastId") forecastId: String
+    ): Response<ApiResponse<List<ForecastTopicResponse>>>
+
+    @GET(QUESTION)
+    suspend fun getListQuestion(
+        @Query("part") part: Int,
+        @Query("topicId") topicId: String
+    ): Response<ApiResponse<ApiResponse<List<QuestionResponse>>>>
+}

@@ -1,0 +1,89 @@
+<resources>
+    <string name="app_name">Speprove</string>
+
+    <!-- SYSTEM -->
+    <string name="error_internal_server">Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.</string>
+    <string name="error_maintenance_mode">Hệ thống đang bảo trì. Vui lòng quay lại sau.</string>
+    <string name="error_too_many_requests">Bạn đã thực hiện quá nhiều yêu cầu. Vui lòng thử lại sau.</string>
+
+    <!-- REQUEST -->
+    <string name="error_validation">Dữ liệu không hợp lệ.</string>
+    <string name="error_bad_request">Yêu cầu không hợp lệ.</string>
+    <string name="error_payload_too_large">Dữ liệu gửi lên vượt quá kích thước cho phép.</string>
+    <string name="error_unsupported_media_type">Định dạng dữ liệu không được hỗ trợ.</string>
+
+    <!-- RESOURCE -->
+    <string name="error_not_found">Không tìm thấy dữ liệu.</string>
+    <string name="error_duplicate_entry">Dữ liệu đã tồn tại.</string>
+    <string name="error_conflict">Đã xảy ra xung đột dữ liệu.</string>
+    <string name="error_resource_gone">Dữ liệu không còn tồn tại.</string>
+
+    <!-- AUTH -->
+    <string name="error_unauthorized">Bạn cần đăng nhập để tiếp tục.</string>
+    <string name="error_forbidden">Bạn không có quyền thực hiện thao tác này.</string>
+    <string name="error_invalid_token">Token không hợp lệ.</string>
+    <string name="error_token_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
+    <string name="error_session_expired">Phiên đăng nhập đã hết hạn.</string>
+    <string name="error_session_replaced">Tài khoản đã được đăng nhập trên thiết bị khác.</string>
+    <string name="error_token_missing">Không tìm thấy token xác thực.</string>
+    <string name="error_oauth_state_invalid">Xác thực OAuth không hợp lệ.</string>
+    <string name="error_google_email_not_verified">Email Google của bạn chưa được xác minh.</string>
+    <string name="error_google_account_conflict">Tài khoản Google đã được liên kết với tài khoản khác.</string>
+    <string name="error_google_account_mismatch">Tài khoản Google không khớp.</string>
+    <string name="error_google_token_invalid">Token Google không hợp lệ.</string>
+    <string name="error_token_reused">Token đã được sử dụng. Vui lòng đăng nhập lại.</string>
+
+    <!-- PERMISSION -->
+    <string name="error_permission_denied">Bạn không có quyền truy cập.</string>
+    <string name="error_role_not_allowed">Vai trò của bạn không được phép thực hiện thao tác này.</string>
+
+    <!-- ACCOUNT -->
+    <string name="error_account_not_verified">Tài khoản của bạn chưa được xác thực.</string>
+    <string name="error_account_locked">Tài khoản của bạn đã bị khóa.</string>
+    <string name="error_invalid_credentials">Email hoặc mật khẩu không chính xác.</string>
+    <string name="error_otp_invalid">Mã OTP không chính xác.</string>
+    <string name="error_otp_expired">Mã OTP đã hết hạn.</string>
+
+    <!-- BUSINESS -->
+    <string name="error_business_rule_violation">Thao tác không đáp ứng quy tắc nghiệp vụ.</string>
+    <string name="error_operation_not_allowed">Không thể thực hiện thao tác này.</string>
+    <string name="error_insufficient_balance">Số dư không đủ để thực hiện giao dịch.</string>
+
+    <!-- EXTERNAL -->
+    <string name="error_external_service">Dịch vụ bên ngoài hiện không khả dụng.</string>
+    <string name="error_service_timeout">Kết nối tới dịch vụ đã hết thời gian chờ.</string>
+
+    <!-- COMMON -->
+    <string name="error_unknown">Đã xảy ra lỗi không xác định.</string>
+
+
+    <!-- Auth -->
+    <string name="login">Đăng Nhập</string>
+    <string name="email">Email</string>
+    <string name="ex_email">example@gmail.com</string>
+    <string name="return_login_page">Quay lại trang đăng nhập</string>
+    <string name="password">Mật Khẩu</string>
+    <string name="enter_password">Nhập mật khẩu</string>
+
+    <string name="register">Đăng Ký</string>
+    <string name="create_account">Tạo Tài Khoản</string>
+    <string name="verify_otp">Xác thực tài khoản</string>
+    <string name="verify">Xác minh</string>
+    <string name="send">Gửi</string>
+    <string name="enter_otp_to_complete_registration">Nhập mã OTP để hoàn tất đăng ký</string>
+    <string name="send_otp_to_email">Chúng tôi sẽ gửi mã OTP đến email của bạn</string>
+
+    <string name="forgot_password">Quên Mật Khẩu</string>
+    <string name="enter_new_password">Nhập mật khẩu mới của bạn</string>
+
+    <string name="reset_password">Đặt Lại Mật Khẩu</string>
+    <string name="confirm_password">Xác Nhận Mật Khẩu</string>
+    <string name="confirm">Xác Nhận</string>
+
+    <string name="or">Hoặc</string>
+    <string name="dont_have_account">Chưa có tài khoản?</string>
+    <string name="already_have_account">Đã có tài khoản?</string>
+    <string name="didnt_receive_code">Không nhận được mã?</string>
+    <string name="resend">Gửi lại</string>
+
+</resources>
