@@ -10,11 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Topic
-import com.example.speprove.presentation.screens.forecast.ForecastsUiState
-import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
@@ -71,8 +68,9 @@ private fun ForecastTopicsBodyPreview(){
                 topic = fakeTopic
             )
         )
-//        ForecastTopicsBody(
-//            state = ForecastTopicsUiState(forecastTopics = fakeForecastTopics)
-//        )
+        ForecastTopicsBody(
+            state = ForecastTopicsUiState(forecastTopics = fakeForecastTopics),
+            onForecastTopicClick = {}
+        )
     }
 }
