@@ -30,7 +30,6 @@ fun ForecastTopicItem(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
-            .clip(shape)
             .background(
                 MaterialTheme.colorScheme.surfaceContainerLow
             )
