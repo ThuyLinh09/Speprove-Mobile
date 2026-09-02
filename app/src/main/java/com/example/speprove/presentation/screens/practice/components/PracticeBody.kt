@@ -16,16 +16,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,9 +40,9 @@ fun PracticeBody(
     selectedQuestion: Question?,
     onQuestionSelected: (Question) -> Unit,
 ){
-    var showQuestionList by rememberSaveable{ mutableStateOf(true) }
-
-
+    var showQuestionList by remember {
+        mutableStateOf(false)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -90,7 +87,7 @@ fun PracticeBody(
 
             Spacer(Modifier.height(20.dp))
 
-            QuestionAudioPlayer()
+//            QuestionAudioPlayer()
 
             Spacer(Modifier.height(20.dp))
 
@@ -167,12 +164,12 @@ private fun PracticeBodyPreview(){
         )
     )
 
-    val fakePracticeUiState = PracticeUiState(
-        questions = fakeQuestions,
-        selectedQuestion = fakeQuestions.first(),
-        isQuestionLoading = false,
-        isGetListQuestionSuccess = true
-    )
+//    val fakePracticeUiState = PracticeUiState(
+//        questions = fakeQuestions,
+//        selectedQuestion = fakeQuestions.first(),
+//        isQuestionLoading = false,
+//        isGetListQuestionSuccess = true
+//    )
     SpeproveTheme() {
         PracticeBody(
             questions = fakeQuestions,
