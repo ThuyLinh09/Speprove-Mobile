@@ -1,7 +1,11 @@
 package com.example.speprove.presentation.screens.practice.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,39 +17,61 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.twotone.LightMode
+import androidx.compose.material.icons.twotone.Lightbulb
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.speprove.R
 import com.example.speprove.domain.models.forecast.Question
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun PracticeBody(
-    questions: List<Question>,
-    selectedQuestion: Question?,
+    state: PracticeUiState,
+    onAudioClick: () -> Unit,
     onQuestionSelected: (Question) -> Unit,
+    onToggleQuestionVisibility: () -> Unit
 ){
-    var showQuestionList by rememberSaveable{ mutableStateOf(true) }
-
-
+    var showQuestionList by remember {
+        mutableStateOf(false)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -55,43 +81,113 @@ fun PracticeBody(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             Row(
-                modifier = Modifier.padding(
-                    horizontal = 16.dp,
-                    vertical = 10.dp
-                )
-                    .clickable{ showQuestionList = !showQuestionList},
+                modifier = Modifier.fillMaxWidth()
+                    .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Question number",
-                    style = MaterialTheme.typography.labelLarge
-                )
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.primaryContainer
+                                )
+                            ),
+                            shape = CircleShape
+                        )
+                        .clickable{ showQuestionList = !showQuestionList},
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.FormatListBulleted,
+                        contentDescription = "Question list",
+                        tint = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        12.dp,
+                        Alignment.End
+                    ),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_hint),
+                        contentDescription = "Hint",
+                        modifier = Modifier.size(30.dp)
+                    )
 
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = "Change question",
-                )
+                    Icon(
+                        modifier = Modifier.size(30.dp),
+                        imageVector = Icons.Filled.History,
+                        contentDescription = "History",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
-            Spacer(Modifier.height(20.dp))
-            selectedQuestion?.let {
-                Text(
-                    text = it.content,
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
 
-                )
+            Spacer(Modifier.height(20.dp))
+
+
+
+            Spacer(Modifier.height(20.dp))
+
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                border = BorderStroke(
+                    width = 2.dp,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                ),
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer.copy(0.01f))
+            ){
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        QuestionAudioPlayer(
+                            isPlaying = state.isPlaying,
+                            onClick = onAudioClick
+                        )
+
+                        IconButton(
+                            onClick = onToggleQuestionVisibility
+                        ) {
+                            Icon(
+                                imageVector = if (state.isQuestionVisible) {
+                                    Icons.Outlined.Visibility
+                                } else {
+                                    Icons.Outlined.VisibilityOff
+                                },
+                                contentDescription = if (state.isQuestionVisible) {
+                                    "Hide question"
+                                } else {
+                                    "Show question"
+                                },
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    state.selectedQuestion?.let {
+                        QuestionContent(
+                            content = it.content,
+                            isVisible = state.isQuestionVisible
+                        )
+                    }
+                }
             }
-
-
-            Spacer(Modifier.height(20.dp))
-
-            QuestionAudioPlayer()
-
             Spacer(Modifier.height(20.dp))
 
             Box(
@@ -118,7 +214,7 @@ fun PracticeBody(
 
         if (showQuestionList) {
             QuestionListPopup(
-                questions = questions,
+                questions = state.questions,
                 onQuestionSelected = { question ->
                     onQuestionSelected(question)
                     showQuestionList = false
@@ -166,18 +262,16 @@ private fun PracticeBodyPreview(){
             status = 1
         )
     )
-
-    val fakePracticeUiState = PracticeUiState(
-        questions = fakeQuestions,
-        selectedQuestion = fakeQuestions.first(),
-        isQuestionLoading = false,
-        isGetListQuestionSuccess = true
-    )
     SpeproveTheme() {
         PracticeBody(
-            questions = fakeQuestions,
-            selectedQuestion = fakeQuestions.first(),
-            onQuestionSelected = {}
+            state = PracticeUiState(
+                questions = fakeQuestions,
+                selectedQuestion = fakeQuestions[1],
+
+            ),
+            onAudioClick = {},
+            onQuestionSelected = {},
+            onToggleQuestionVisibility = {}
         )
     }
 }

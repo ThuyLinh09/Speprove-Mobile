@@ -8,12 +8,14 @@ import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.api.auth.VerifyRequest
+import com.example.speprove.domain.api.forecast.AudioUrlResponse
 import com.example.speprove.domain.api.forecast.ForecastResponse
 import com.example.speprove.domain.api.forecast.ForecastTopicResponse
 import com.example.speprove.domain.api.forecast.QuestionResponse
 import com.example.speprove.domain.models.AllQuotesDC
 import com.example.speprove.domain.models.Quote
 import com.example.speprove.network.ALL_QUOTES
+import com.example.speprove.network.AUDIO_URL
 import com.example.speprove.network.FORECAST
 import com.example.speprove.network.FORECAST_TOPIC
 import com.example.speprove.network.FORGOT_PASSWORD
@@ -92,4 +94,10 @@ interface ApiInterface {
         @Query("part") part: Int,
         @Query("topicId") topicId: String
     ): Response<ApiResponse<ApiResponse<List<QuestionResponse>>>>
+
+    @GET(AUDIO_URL)
+    suspend fun getUrlAudio(
+        @Path("questionId") questionId: String,
+        @Query("voiceId") voiceId: String
+    ): Response<ApiResponse<AudioUrlResponse>>
 }
