@@ -6,6 +6,7 @@ import com.example.speprove.data.mapper.ForecastsMapper
 import com.example.speprove.data.mapper.QuestionsMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.api.ApiResponse
+import com.example.speprove.domain.api.forecast.AudioUrlResponse
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Question
@@ -69,6 +70,18 @@ class ForecastRepositoryImpl @Inject constructor(
             return QuestionsMapper.mapList(listQuestionData)
         }
 
+        handleError(response)
+    }
+
+    override suspend fun getAudioUrl(questionId: String, voiceId: String): AudioUrlResponse {
+        val response = apiInterface.getUrlAudio(questionId, voiceId)
+
+        if(response.isSuccessful){
+            val body = response.body() ?: throw Exception("Empty response")
+            val audioUrlData = body.data
+                ?: throw Exception("Empty data")
+            return audioUrlData
+        }
         handleError(response)
     }
 }

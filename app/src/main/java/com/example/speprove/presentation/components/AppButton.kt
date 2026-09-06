@@ -68,30 +68,14 @@ fun AppButton(
             modifier = Modifier.padding(3.dp)
         )
     }
-//    Button(
-//        onClick = onClick,
-//        shape = RoundedCornerShape(16.dp),
-//        modifier = Modifier.fillMaxWidth(),
-//        colors = ButtonDefaults.buttonColors(
-//            containerColor = MaterialTheme.colorScheme.primary,
-//            contentColor = MaterialTheme.colorScheme.onPrimary
-//        ),
-//        enabled = onEnabled
-//
-//    ) {
-//        Text(
-//            text = title,
-//            style = MaterialTheme.typography.labelLarge,
-//            modifier = Modifier.padding(3.dp)
-//        )
-//    }
+
 }
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun AppButtonPreview(){
     SpeproveTheme(
-
+        darkTheme = true
     ) {
         AppButton(
             title = "Đăng nhập",
