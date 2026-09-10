@@ -3,10 +3,12 @@ package com.example.speprove.presentation.screens.practice
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioPlayer
+import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.forecast.Question
 import com.example.speprove.domain.useCases.forecast.AudioUrlUseCase
 import com.example.speprove.domain.useCases.forecast.QuestionsUseCase
+import com.example.speprove.presentation.common.UiEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,17 +16,59 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import java.io.File
 
 @HiltViewModel
 class PracticeVM @Inject constructor(
     private val questionsUseCase: QuestionsUseCase,
     private val audioUrlUseCase: AudioUrlUseCase,
-    private val audioPlayer: AudioPlayer
+    private val audioPlayer: AudioPlayer,
+    private val audioRecorder: AudioRecorder
 ): ViewModel() {
     private val _uiState = MutableStateFlow(PracticeUiState())
     val uiState: StateFlow<PracticeUiState> = _uiState.asStateFlow()
 
+    private val _uiEvent = MutableSharedFlow<UiEvent>()
+    val uiEvent = _uiEvent.asSharedFlow()
+
+    private fun resetQuestionState() {
+        _uiState.update {
+            it.copy(
+                audioUrl = null,
+                audioState = AudioState.IDLE,
+                recordedAudioPath = null,
+                isQuestionVisible = false,
+                isQuestionLoading = false
+            )
+        }
+    }
+    fun checkRecording(): Boolean {
+
+        if (uiState.value.audioState == AudioState.RECORDING) {
+            viewModelScope.launch {
+                _uiEvent.emit(
+                    UiEvent.ShowMessage(
+                        "Please stop recording first."
+                    )
+                )
+            }
+
+            return false
+        }
+
+        return true
+    }
+    fun checkPlayingAudio(){
+        if(uiState.value.audioState == AudioState.PLAYING_RECORD || uiState.value.audioState == AudioState.PLAYING_QUESTION){
+            pauseAudio()
+        }
+    }
     fun selectQuestion(question: Question) {
+        checkPlayingAudio()
+        resetQuestionState()
         _uiState.update {
             it.copy(
                 selectedQuestion = question
@@ -87,33 +131,132 @@ class PracticeVM @Inject constructor(
         }
     }
     fun playQuestion(){
+        checkPlayingAudio()
+        if (uiState.value.audioState == AudioState.RECORDING) {
+            return
+        }
         val audioUrl = _uiState.value.audioUrl ?: return
         audioPlayer.play(
-            url = audioUrl,
+            path = audioUrl,
             onStarted = {
                 _uiState.update {
-                    it.copy(isPlaying = true)
+                    it.copy(
+                        audioState = AudioState.PLAYING_QUESTION
+                    )
                 }
             },
             onCompleted = {
                 _uiState.update {
-                    it.copy(isPlaying = false)
+                    it.copy(audioState = AudioState.IDLE)
                 }
             },
 
             onError = {
                 _uiState.update {
-                    it.copy(isPlaying = false)
+                    it.copy(audioState = AudioState.IDLE)
                 }
             }
         )
     }
 
+    fun toggleRecordedAudio() {
+        when (_uiState.value.audioState) {
+
+            AudioState.PLAYING_RECORD -> {
+                audioPlayer.pause()
+
+                _uiState.update {
+                    it.copy(
+                        audioState = AudioState.PAUSED_RECORD
+                    )
+                }
+            }
+
+            AudioState.PAUSED_RECORD -> {
+                audioPlayer.resume()
+
+                _uiState.update {
+                    it.copy(
+                        audioState = AudioState.PLAYING_RECORD
+                    )
+                }
+
+                updateRecordedAudioPosition()
+            }
+
+            else -> {
+                playMyRecord()
+            }
+        }
+    }
+
+    fun playMyRecord(){
+        checkPlayingAudio()
+        val audioPath = _uiState.value.recordedAudioPath ?: return
+        audioPlayer.play(
+            path = audioPath,
+            onStarted = {
+                _uiState.update {
+                    it.copy(
+                        audioState = AudioState.PLAYING_RECORD,
+                        recordedAudioDuration = audioPlayer.getDuration()
+                    )
+                }
+                updateRecordedAudioPosition()
+            },
+            onCompleted = {
+                _uiState.update {
+                    it.copy(audioState = AudioState.IDLE,)
+                }
+            },
+
+            onError = {
+                _uiState.update {
+                    it.copy(audioState = AudioState.IDLE,)
+                }
+            }
+        )
+    }
+    private fun updateRecordedAudioPosition() {
+        viewModelScope.launch {
+            while (
+                uiState.value.audioState == AudioState.PLAYING_RECORD
+            ) {
+                val position = audioPlayer.getCurrentPosition()
+
+                _uiState.update {
+                    it.copy(
+                        recordedAudioPosition = position
+                    )
+                }
+
+                delay(100)
+            }
+        }
+    }
+
+    fun seekRecordedAudio(position: Int) {
+        audioPlayer.seekTo(position)
+
+        _uiState.update {
+            it.copy(
+                recordedAudioPosition = position
+            )
+        }
+    }
+    fun pauseAudio(){
+        audioPlayer.pause()
+
+        _uiState.update {
+            it.copy(audioState = AudioState.PAUSED_RECORD,)
+        }
+        updateRecordedAudioPosition()
+    }
     fun stopAudio(){
         audioPlayer.stop()
 
         _uiState.update {
-            it.copy(isPlaying = false)
+            it.copy(audioState = AudioState.IDLE,)
         }
     }
 
@@ -121,4 +264,44 @@ class PracticeVM @Inject constructor(
         audioPlayer.release()
         super.onCleared()
     }
+
+    fun startRecording() {
+        checkPlayingAudio()
+        audioRecorder.startRecording()
+
+        _uiState.update {
+            it.copy(
+                audioState = AudioState.RECORDING
+            )
+        }
+    }
+    fun stopRecording() {
+        val file = audioRecorder.stopRecording()
+
+        _uiState.update {
+            it.copy(
+                audioState = AudioState.IDLE,
+                recordedAudioPath = file?.absolutePath
+            )
+        }
+    }
+    fun deleteRecording() {
+        val audioPath = _uiState.value.recordedAudioPath
+
+        if (audioPath != null) {
+            File(audioPath).delete()
+        }
+
+        audioPlayer.stop()
+
+        _uiState.update {
+            it.copy(
+                recordedAudioPath = null,
+                recordedAudioPosition = 0,
+                recordedAudioDuration = 0,
+                audioState = AudioState.IDLE
+            )
+        }
+    }
+
 }

@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.screens.practice.components
+package com.example.speprove.presentation.screens.practice.questionList
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row

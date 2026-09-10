@@ -86,4 +86,10 @@
     <string name="didnt_receive_code">Không nhận được mã?</string>
     <string name="resend">Gửi lại</string>
 
+    <!-- Forecast -->
+    <string name="your_recording">Bản ghi của bạn</string>
+    <string name="review_recording">Hãy nghe lại bản ghi trước khi nộp.</string>
+    <string name="delete">Xóa</string>
+    <string name="submit">Nộp</string>
+
 </resources>
