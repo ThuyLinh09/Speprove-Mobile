@@ -9,6 +9,7 @@ import com.example.speprove.domain.models.forecast.Question
 import com.example.speprove.domain.useCases.forecast.AudioUrlUseCase
 import com.example.speprove.domain.useCases.forecast.QuestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
+import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +42,7 @@ class PracticeVM @Inject constructor(
                 audioState = AudioState.IDLE,
                 recordedAudioPath = null,
                 isQuestionVisible = false,
-                isQuestionLoading = false
+                practiceState = UiRequestState.Idle
             )
         }
     }
@@ -77,10 +78,13 @@ class PracticeVM @Inject constructor(
         getAudioUrl(question.id, "6a39327951e4e740bc28e90f")
     }
     fun getListQuestion(topicId: String){
+        if(uiState.value.practiceState == UiRequestState.Loading){
+            return
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isQuestionLoading = true
+                    practiceState = UiRequestState.Loading
                 )
             }
 
@@ -88,8 +92,7 @@ class PracticeVM @Inject constructor(
                 val questions = questionsUseCase(topicId)
                 _uiState.update {
                     it.copy(
-                        isQuestionLoading = false,
-                        isGetListQuestionSuccess = true,
+                        practiceState = UiRequestState.Success,
                         questions = questions
                     )
                 }
@@ -97,7 +100,7 @@ class PracticeVM @Inject constructor(
             catch (e: AppException){
                 _uiState.update {
                     it.copy(
-                        isQuestionLoading = false
+                        practiceState = UiRequestState.Error(e)
 
                     )
                 }

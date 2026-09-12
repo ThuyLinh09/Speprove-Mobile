@@ -7,6 +7,7 @@ import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.auth.ResetPasswordUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
 import com.example.speprove.domain.validation.PasswordValidator
+import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,11 +27,17 @@ class ResetPasswordVM @Inject constructor(
         _uiState.update {
             it.copy(newPassword = newPassword)
         }
+        if(uiState.value.newPasswordError != null){
+            validateNewPassword()
+        }
     }
 
     fun onConfirmPasswordChange(confirmPassword: String){
         _uiState.update {
             it.copy(confirmPassword = confirmPassword)
+        }
+        if(uiState.value.confirmPasswordError != null){
+            validateConfirmPassword()
         }
     }
     fun setResetToken(resetToken: String){
@@ -42,8 +49,7 @@ class ResetPasswordVM @Inject constructor(
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = true,
-                    error = null
+                    resetPasswordState = UiRequestState.Loading
                 )
             }
 
@@ -58,15 +64,13 @@ class ResetPasswordVM @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        isResetSuccess = true
+                        resetPasswordState = UiRequestState.Success
                     )
                 }
             } catch (e: AppException){
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = e
+                        resetPasswordState = UiRequestState.Error(e)
                     )
                 }
             }

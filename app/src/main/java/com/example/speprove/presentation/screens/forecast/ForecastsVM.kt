@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.forecast.ForecastsUseCase
+import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,8 +27,7 @@ class ForecastsVM @Inject constructor(
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = true,
-                    error = null
+                    forecastState = UiRequestState.Loading
                 )
             }
 
@@ -35,17 +35,15 @@ class ForecastsVM @Inject constructor(
                 val forecasts = forecastsUseCase()
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
                         forecasts = forecasts,
-                        isGetListForecastSuccess = true
+                        forecastState = UiRequestState.Success
                     )
                 }
             }
             catch (e: AppException){
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = e
+                        forecastState = UiRequestState.Error(e)
                     )
                 }
             }

@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.resetPassword.components.ResetPasswordBody
 
 @Composable
@@ -34,8 +36,8 @@ fun ResetPasswordScreen(
         resetPasswordVM.setResetToken(resetToken)
     }
 
-    LaunchedEffect(uiState.isResetSuccess) {
-        if (uiState.isResetSuccess) {
+    LaunchedEffect(uiState.resetPasswordState) {
+        if (uiState.resetPasswordState == UiRequestState.Success) {
             onResetPasswordSuccess()
         }
     }
@@ -66,17 +68,8 @@ fun ResetPasswordScreen(
                 onResetPassword = resetPasswordVM::resetPassword,
                 state = uiState
             )
-            if(uiState.isLoading){
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
-                ){
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+            if(uiState.resetPasswordState == UiRequestState.Loading){
+                AppLoadingOverlay()
             }
         }
 

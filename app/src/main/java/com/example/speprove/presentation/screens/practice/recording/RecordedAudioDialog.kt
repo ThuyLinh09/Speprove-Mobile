@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.GridFlow.Companion.Row
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -56,13 +58,11 @@ fun RecordedAudioDialog(
     ){
         Card(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 600.dp),
+                .fillMaxWidth(),
             shape = RoundedCornerShape(24.dp)
         ){
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier.padding(20.dp)
             ) {
 
                 Text(
@@ -71,7 +71,8 @@ fun RecordedAudioDialog(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-
+                HorizontalDivider( color = MaterialTheme.colorScheme.outlineVariant )
+                Spacer(Modifier.height(16.dp))
                 RecordedAudioPlayer(
                     currentPosition = currentPosition,
                     duration = duration,
@@ -80,13 +81,13 @@ fun RecordedAudioDialog(
                     onSeekTo = onSeekTo,
                     modifier = Modifier.fillMaxWidth()
                 )
-
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.review_recording),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
+                Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)

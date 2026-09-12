@@ -6,6 +6,7 @@ import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.auth.ForgotPasswordUseCase
 import com.example.speprove.domain.validation.EmailValidator
+import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,14 +26,19 @@ class ForgotPasswordVM @Inject constructor(
         _uiState.update {
             it.copy(email = email)
         }
+        if(uiState.value.emailError != null){
+            validateEmail()
+        }
     }
 
     fun send(){
+        if(uiState.value.forgotPasswordState == UiRequestState.Loading){
+            return
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = true,
-                    error = null
+                    forgotPasswordState = UiRequestState.Loading
                 )
             }
             try {
@@ -40,11 +46,15 @@ class ForgotPasswordVM @Inject constructor(
                     ForgotPasswordRequest(email = uiState.value.email)
                 )
                 _uiState.update {
-                    it.copy(isLoading = false, isSendSuccess = true)
+                    it.copy(
+                        forgotPasswordState = UiRequestState.Success
+                    )
                 }
             } catch (e: AppException){
                 _uiState.update {
-                    it.copy(isLoading = false, error = e)
+                    it.copy(
+                        forgotPasswordState = UiRequestState.Error(e)
+                    )
                 }
             }
         }

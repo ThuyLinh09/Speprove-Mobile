@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.forgotPassword.components.ForgotPasswordBody
 
 @Composable
@@ -30,8 +32,8 @@ fun ForgotPasswordScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
-    LaunchedEffect(uiState.isSendSuccess) {
-        if(uiState.isSendSuccess){
+    LaunchedEffect(uiState.forgotPasswordState) {
+        if(uiState.forgotPasswordState is UiRequestState.Success){
             onSendSuccess(uiState.email)
         }
     }
@@ -58,17 +60,8 @@ fun ForgotPasswordScreen(
                 validateEmail = forgotPasswordVM:: validateEmail,
                 onSend = forgotPasswordVM:: send
             )
-            if(uiState.isLoading){
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
-                ){
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+            if(uiState.forgotPasswordState == UiRequestState.Loading){
+                AppLoadingOverlay()
             }
         }
     }

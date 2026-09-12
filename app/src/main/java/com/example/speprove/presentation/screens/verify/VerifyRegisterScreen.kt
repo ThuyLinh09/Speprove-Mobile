@@ -18,6 +18,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.verify.components.VerifyRegisterBody
 
 @Composable
@@ -38,8 +40,8 @@ fun VerifyRegisterScreen(
         focusRequester.requestFocus()
         keyboardController?.show()
     }
-    LaunchedEffect(uiState.isVerifySuccess) {
-        if (uiState.isVerifySuccess) {
+    LaunchedEffect(uiState.verifyState) {
+        if (uiState.verifyState == UiRequestState.Success) {
             onVerifyRegisterSuccess()
         }
     }
@@ -59,17 +61,8 @@ fun VerifyRegisterScreen(
                 onOtpChange = verifyRegisterVM::onOtpChange,
                 onVerify = verifyRegisterVM::verify
             )
-            if(uiState.isLoading){
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
-                ){
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+            if(uiState.verifyState == UiRequestState.Loading){
+                AppLoadingOverlay()
             }
         }
 

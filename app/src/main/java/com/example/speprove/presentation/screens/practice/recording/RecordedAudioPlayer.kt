@@ -70,7 +70,7 @@ fun RecordedAudioPlayer(
                 valueRange = 0f..duration.toFloat().coerceAtLeast(1f),
                 colors = SliderDefaults.colors(
                     activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(0.5f),
                     thumbColor = MaterialTheme.colorScheme.primary
                 ),
                 modifier = Modifier

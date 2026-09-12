@@ -18,6 +18,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.verify.components.VerifyRegisterBody
 
 @Composable
@@ -38,8 +39,8 @@ fun VerifyForgotPasswordScreen(
         focusRequester.requestFocus()
         keyboardController?.show()
     }
-    LaunchedEffect(uiState.isVerifySuccess) {
-        if (uiState.isVerifySuccess) {
+    LaunchedEffect(uiState.verifyState) {
+        if (uiState.verifyState == UiRequestState.Success) {
             onVerifySuccess(uiState.resetToken)
         }
     }
@@ -59,7 +60,7 @@ fun VerifyForgotPasswordScreen(
                 onOtpChange = verifyForgotPasswordVM::onOtpChange,
                 onVerify = verifyForgotPasswordVM::verify
             )
-            if(uiState.isLoading){
+            if(uiState.verifyState == UiRequestState.Loading){
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

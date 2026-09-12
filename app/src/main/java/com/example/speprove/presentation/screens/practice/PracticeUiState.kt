@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.screens.practice
 
 import com.example.speprove.domain.models.forecast.Question
+import com.example.speprove.presentation.common.UiRequestState
 
 data class PracticeUiState(
     // Question
@@ -16,6 +17,5 @@ data class PracticeUiState(
     val recordedAudioDuration: Int = 0,
 
     // Loading
-    val isQuestionLoading: Boolean = false,
-    val isGetListQuestionSuccess: Boolean = false
+    val practiceState: UiRequestState = UiRequestState.Idle
 )

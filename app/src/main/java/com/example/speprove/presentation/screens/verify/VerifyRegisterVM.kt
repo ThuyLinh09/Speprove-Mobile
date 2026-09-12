@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.VerifyRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.auth.VerifyRegisterUseCase
+import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,8 +32,7 @@ class VerifyRegisterVM @Inject constructor(
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = true,
-                    error = null
+                    verifyState = UiRequestState.Loading
                 )
             }
 
@@ -46,15 +46,13 @@ class VerifyRegisterVM @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        isVerifySuccess = true
+                        verifyState = UiRequestState.Success
                     )
                 }
             } catch (e: AppException){
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = e
+                        verifyState = UiRequestState.Error(e)
                     )
                 }
             }

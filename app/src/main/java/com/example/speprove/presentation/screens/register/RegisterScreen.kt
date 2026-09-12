@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.register.components.RegisterBody
 
 @Composable
@@ -31,8 +33,8 @@ fun RegisterScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
-    LaunchedEffect(uiState.isRegisterSuccess) {
-        if (uiState.isRegisterSuccess) {
+    LaunchedEffect(uiState.registerState) {
+        if (uiState.registerState == UiRequestState.Success) {
             onRegisterSuccess(uiState.email)
         }
     }
@@ -66,17 +68,8 @@ fun RegisterScreen(
                 state = uiState,
                 onNavigateToLogin = onNavigateToLogin
             )
-            if(uiState.isLoading){
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
-                ){
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+            if(uiState.registerState == UiRequestState.Loading){
+                AppLoadingOverlay()
             }
         }
 

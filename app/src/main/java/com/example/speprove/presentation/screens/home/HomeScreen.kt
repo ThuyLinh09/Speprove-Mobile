@@ -12,10 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.speprove.network.NetworkUIState
-import com.example.speprove.presentation.components.AppProgressBar
 import com.example.speprove.presentation.components.ToolBarComponent
-import com.example.speprove.presentation.screens.home.components.HomeBody
 
 @Composable
 fun HomeScreen(

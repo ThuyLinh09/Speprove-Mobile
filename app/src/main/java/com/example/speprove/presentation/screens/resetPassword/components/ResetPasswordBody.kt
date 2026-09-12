@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.components.AppButton
 import com.example.speprove.presentation.components.AppTextField
 import com.example.speprove.presentation.screens.register.RegisterUiState
@@ -146,11 +147,15 @@ fun ResetPasswordBody(
             errorMessage = state.confirmPasswordError
         )
         Spacer(modifier = Modifier.height(24.dp))
+        val errorMessage = when (val requestState = state.resetPasswordState) {
+            is UiRequestState.Error -> {
+                stringResource(ErrorMessageProvider.get(requestState.exception))
+            }
 
+            else -> ""
+        }
         Text(
-            text = state.error?.let {
-                stringResource(ErrorMessageProvider.get(it))
-            } ?: "",
+            text = errorMessage,
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier

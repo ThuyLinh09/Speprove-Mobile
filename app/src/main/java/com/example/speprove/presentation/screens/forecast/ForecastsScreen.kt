@@ -11,8 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.components.AppError
+import com.example.speprove.presentation.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
 
 @Composable
@@ -35,17 +40,29 @@ fun ForecastsScreen(
                 state = uiState,
                 onForecastClick = onForecastClick
             )
+            when (val state = uiState.forecastState) {
 
-            if(uiState.isLoading){
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
-                ){
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary
+                is UiRequestState.Loading -> {
+                    AppLoadingOverlay()
+                }
+
+                is UiRequestState.Error -> {
+                    AppError(
+                        message = stringResource(
+                            ErrorMessageProvider.get(state.exception)
+                        ),
+                        onRetry = {
+                            forecastsVM.getListForecast()
+                        }
                     )
+                }
+
+                is UiRequestState.Success -> {
+
+                }
+
+                is UiRequestState.Idle -> {
+
                 }
             }
         }
