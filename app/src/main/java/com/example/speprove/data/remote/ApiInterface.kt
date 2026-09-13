@@ -1,6 +1,7 @@
 package com.example.speprove.data.remote
 
 import com.example.speprove.domain.api.ApiResponse
+import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
 import com.example.speprove.domain.api.auth.LoginResponse
@@ -8,13 +9,16 @@ import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.api.auth.VerifyRequest
+import com.example.speprove.domain.api.file.UploadAudioResponse
 import com.example.speprove.domain.api.forecast.AudioUrlResponse
+import com.example.speprove.domain.api.attempt.CreateAttemptRequest
 import com.example.speprove.domain.api.forecast.ForecastResponse
 import com.example.speprove.domain.api.forecast.ForecastTopicResponse
 import com.example.speprove.domain.api.forecast.QuestionResponse
 import com.example.speprove.domain.models.AllQuotesDC
 import com.example.speprove.domain.models.Quote
 import com.example.speprove.network.ALL_QUOTES
+import com.example.speprove.network.ATTEMPT
 import com.example.speprove.network.AUDIO_URL
 import com.example.speprove.network.FORECAST
 import com.example.speprove.network.FORECAST_TOPIC
@@ -25,12 +29,17 @@ import com.example.speprove.network.QUESTION
 import com.example.speprove.network.RANDOM_QUOTE
 import com.example.speprove.network.REGISTER
 import com.example.speprove.network.RESET_PASSWORD
+import com.example.speprove.network.UPLOAD_AUDIO
 import com.example.speprove.network.VERIFY_FORGOT_PASSWORD
 import com.example.speprove.network.VERIFY_REGISTER
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -100,4 +109,17 @@ interface ApiInterface {
         @Path("questionId") questionId: String,
         @Query("voiceId") voiceId: String
     ): Response<ApiResponse<AudioUrlResponse>>
+
+    @POST(ATTEMPT)
+    suspend fun createAttempt(
+        @Body createAttemptRequest: CreateAttemptRequest
+    ): Response<ApiResponse<AttemptResponse>>
+
+    // File
+    @Multipart
+    @POST(UPLOAD_AUDIO)
+    suspend fun uploadAudio(
+        @Part audio: MultipartBody.Part,
+        @Part("purpose") purpose: RequestBody
+    ): Response<ApiResponse<UploadAudioResponse>>
 }

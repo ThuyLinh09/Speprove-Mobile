@@ -88,6 +88,9 @@ fun PracticeScreen(
                 },
                 onDeleteRecording = {
                     practiceVM.deleteRecording()
+                },
+                onSubmitAudioClick = {
+                    practiceVM.submitAudio()
                 }
 
             )

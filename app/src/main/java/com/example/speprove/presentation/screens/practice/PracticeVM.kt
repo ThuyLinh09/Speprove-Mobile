@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.forecast.Question
+import com.example.speprove.domain.models.forecast.SpeakingSessionMode
+import com.example.speprove.domain.useCases.attempt.SubmitAudioUseCase
 import com.example.speprove.domain.useCases.forecast.AudioUrlUseCase
 import com.example.speprove.domain.useCases.forecast.QuestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
@@ -27,7 +30,8 @@ class PracticeVM @Inject constructor(
     private val questionsUseCase: QuestionsUseCase,
     private val audioUrlUseCase: AudioUrlUseCase,
     private val audioPlayer: AudioPlayer,
-    private val audioRecorder: AudioRecorder
+    private val audioRecorder: AudioRecorder,
+    private val submitAudioUseCase: SubmitAudioUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(PracticeUiState())
     val uiState: StateFlow<PracticeUiState> = _uiState.asStateFlow()
@@ -40,7 +44,7 @@ class PracticeVM @Inject constructor(
             it.copy(
                 audioUrl = null,
                 audioState = AudioState.IDLE,
-                recordedAudioPath = null,
+                recordedAudio = null,
                 isQuestionVisible = false,
                 practiceState = UiRequestState.Idle
             )
@@ -195,9 +199,9 @@ class PracticeVM @Inject constructor(
 
     fun playMyRecord(){
         checkPlayingAudio()
-        val audioPath = _uiState.value.recordedAudioPath ?: return
+        val audio = _uiState.value.recordedAudio ?: return
         audioPlayer.play(
-            path = audioPath,
+            path = audio.absolutePath,
             onStarted = {
                 _uiState.update {
                     it.copy(
@@ -284,26 +288,64 @@ class PracticeVM @Inject constructor(
         _uiState.update {
             it.copy(
                 audioState = AudioState.IDLE,
-                recordedAudioPath = file?.absolutePath
+                recordedAudio = file
             )
         }
     }
     fun deleteRecording() {
-        val audioPath = _uiState.value.recordedAudioPath
+        val audio = _uiState.value.recordedAudio
 
-        if (audioPath != null) {
-            File(audioPath).delete()
-        }
+        audio?.delete()
 
         audioPlayer.stop()
 
         _uiState.update {
             it.copy(
-                recordedAudioPath = null,
+                recordedAudio = null,
                 recordedAudioPosition = 0,
                 recordedAudioDuration = 0,
                 audioState = AudioState.IDLE
             )
+        }
+    }
+
+    fun submitAudio() {
+        val questionId = uiState.value.selectedQuestion?.id ?: return
+        val audioFile = uiState.value.recordedAudio ?: return
+
+        if (!audioFile.exists() || audioFile.length() == 0L) {
+            return
+        }
+        viewModelScope.launch {
+
+            _uiState.update {
+                it.copy(
+                    submitAudioState = UiRequestState.Loading
+                )
+            }
+
+            try {
+                submitAudioUseCase(
+                    forecastQuestionId = questionId,
+                    audioFile = audioFile,
+                    purpose = AudioPurpose.PRACTICE,
+                    mode = SpeakingSessionMode.PRACTICE
+                )
+
+                _uiState.update {
+                    it.copy(
+                        submitAudioState = UiRequestState.Success
+                    )
+                }
+
+            } catch (e: AppException) {
+
+                _uiState.update {
+                    it.copy(
+                        submitAudioState = UiRequestState.Error(e)
+                    )
+                }
+            }
         }
     }
 

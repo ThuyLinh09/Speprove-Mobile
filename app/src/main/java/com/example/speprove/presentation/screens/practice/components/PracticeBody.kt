@@ -42,7 +42,6 @@ import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.screens.practice.questionList.QuestionListPopup
 import com.example.speprove.presentation.screens.practice.recording.RecordedAudioDialog
-import com.example.speprove.presentation.screens.practice.recording.RecordedAudioPlayer
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -56,7 +55,8 @@ fun PracticeBody(
     onMyAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
     checkRecording: () -> Boolean,
-    onDeleteRecording: () -> Unit
+    onDeleteRecording: () -> Unit,
+    onSubmitAudioClick: () -> Unit
 ){
     var showQuestionList by remember {
         mutableStateOf(false)
@@ -186,7 +186,7 @@ fun PracticeBody(
                 state.audioState == AudioState.RECORDING,
                 onClick = onRecordClick
             )
-            if(state.recordedAudioPath != null){
+            if(state.recordedAudio != null){
                 RecordedAudioDialog(
                     currentPosition = state.recordedAudioPosition,
                     duration = state.recordedAudioDuration,
@@ -194,7 +194,7 @@ fun PracticeBody(
                     onPlayPause = onMyAudioClick,
                     onSeekTo = onSeekTo,
                     onDelete = onDeleteRecording,
-                    onSubmit = {}
+                    onSubmit = onSubmitAudioClick
                 )
             }
         }
@@ -264,7 +264,8 @@ private fun PracticeBodyPreview(){
             onMyAudioClick = {},
             onSeekTo = {},
             checkRecording = {true},
-            onDeleteRecording = {}
+            onDeleteRecording = {},
+            onSubmitAudioClick = {}
         )
     }
 }

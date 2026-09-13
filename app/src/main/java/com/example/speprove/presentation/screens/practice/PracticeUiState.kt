@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.practice
 
 import com.example.speprove.domain.models.forecast.Question
 import com.example.speprove.presentation.common.UiRequestState
+import java.io.File
 
 data class PracticeUiState(
     // Question
@@ -12,10 +13,11 @@ data class PracticeUiState(
 
     // Audio
     val audioState: AudioState = AudioState.IDLE,
-    val recordedAudioPath: String?=null,
+    val recordedAudio: File? = null,
     val recordedAudioPosition: Int = 0,
     val recordedAudioDuration: Int = 0,
 
     // Loading
-    val practiceState: UiRequestState = UiRequestState.Idle
+    val practiceState: UiRequestState = UiRequestState.Idle,
+    val submitAudioState: UiRequestState = UiRequestState.Idle
 )
