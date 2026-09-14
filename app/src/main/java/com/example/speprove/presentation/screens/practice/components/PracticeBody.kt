@@ -42,6 +42,9 @@ import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.screens.practice.questionList.QuestionListPopup
 import com.example.speprove.presentation.screens.practice.recording.RecordedAudioDialog
+import com.example.speprove.presentation.screens.practice.suggestion.Suggestion
+import com.example.speprove.presentation.screens.practice.suggestion.SuggestionDialog
+import com.example.speprove.presentation.screens.practice.suggestion.SuggestionLevel
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -59,6 +62,9 @@ fun PracticeBody(
     onSubmitAudioClick: () -> Unit
 ){
     var showQuestionList by remember {
+        mutableStateOf(false)
+    }
+    var showSuggestionDialog by remember {
         mutableStateOf(false)
     }
     Box(
@@ -112,6 +118,9 @@ fun PracticeBody(
                         painter = painterResource(R.drawable.ic_hint),
                         contentDescription = "Hint",
                         modifier = Modifier.size(30.dp)
+                            .clickable {
+                                showSuggestionDialog = true
+                            }
                     )
 
                     Icon(
@@ -209,6 +218,51 @@ fun PracticeBody(
                 },
                 onDismiss = {
                     showQuestionList = false
+                }
+            )
+        }
+        val suggestion = Suggestion(
+            "1",
+            "word",
+            "type",
+            "meaning",
+            "example",
+            SuggestionLevel.BASIC
+        )
+        val suggestions = listOf(
+            Suggestion(
+                "1",
+                "word",
+                "type",
+                "meaning",
+                "example",
+                SuggestionLevel.BASIC
+            ),
+            Suggestion(
+                "2",
+                "word2",
+                "type2",
+                "meaning2",
+                "example2",
+                SuggestionLevel.INTERMEDIATE
+            ),
+            Suggestion(
+                "3",
+                "word3",
+                "type3",
+                "meaning3",
+                "example3",
+                SuggestionLevel.ADVANCED
+            )
+        )
+        if (showSuggestionDialog) {
+            SuggestionDialog(
+                suggestions = suggestions,
+                onDismiss = {
+                    showSuggestionDialog = false
+                },
+                onPlayAudio = { suggestion ->
+                    // play audio
                 }
             )
         }
