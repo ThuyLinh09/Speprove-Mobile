@@ -1,4 +1,4 @@
-package com.example.speprove.domain.useCases.question
+package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.models.suggestion.VocabularySuggestion
 import com.example.speprove.domain.repository.QuestionRepository

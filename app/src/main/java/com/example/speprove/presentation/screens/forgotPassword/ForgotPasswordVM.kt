@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.useCases.auth.ForgotPasswordUseCase
+import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,7 +17,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ForgotPasswordVM @Inject constructor(
-    private val forgotPasswordUseCase: ForgotPasswordUseCase
+    private val authUseCase: AuthUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(ForgotPasswordUiState())
     val uiState: StateFlow<ForgotPasswordUiState> = _uiState.asStateFlow()
@@ -42,7 +42,7 @@ class ForgotPasswordVM @Inject constructor(
                 )
             }
             try {
-                forgotPasswordUseCase(
+                authUseCase.forgotPassword(
                     ForgotPasswordRequest(email = uiState.value.email)
                 )
                 _uiState.update {

@@ -1,4 +1,4 @@
-package com.example.speprove.domain.useCases.attempt
+package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
@@ -18,18 +18,18 @@ class SubmitAudioUseCase @Inject constructor(
         purpose: AudioPurpose,
         forecastQuestionId: String,
         mode: SpeakingSessionMode
-    ): AttemptResponse{
+    ): AttemptResponse {
         val fileId = fileRepository.uploadAudio(
             audioFile = audioFile,
             purpose = purpose
         )
 
          return attemptRepository.createAttempt(
-            CreateAttemptRequest(
-                forecastQuestionId = forecastQuestionId,
-                audioFileId = fileId,
-                mode = mode
-            )
+             CreateAttemptRequest(
+                 forecastQuestionId = forecastQuestionId,
+                 audioFileId = fileId,
+                 mode = mode
+             )
         )
     }
 }

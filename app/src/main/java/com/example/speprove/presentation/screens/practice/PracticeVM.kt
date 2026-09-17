@@ -8,10 +8,9 @@ import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.forecast.Question
 import com.example.speprove.domain.models.forecast.SpeakingSessionMode
-import com.example.speprove.domain.useCases.attempt.SubmitAudioUseCase
-import com.example.speprove.domain.useCases.question.AudioUrlUseCase
-import com.example.speprove.domain.useCases.question.QuestionsUseCase
-import com.example.speprove.domain.useCases.question.VocabularySuggestionsUseCase
+import com.example.speprove.domain.useCases.QuestionUseCase
+import com.example.speprove.domain.useCases.SubmitAudioUseCase
+import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,8 +26,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 
 @HiltViewModel
 class PracticeVM @Inject constructor(
-    private val questionsUseCase: QuestionsUseCase,
-    private val audioUrlUseCase: AudioUrlUseCase,
+    private val questionUseCase: QuestionUseCase,
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
     private val submitAudioUseCase: SubmitAudioUseCase,
@@ -95,7 +93,7 @@ class PracticeVM @Inject constructor(
             }
 
             try {
-                val questions = questionsUseCase(topicId)
+                val questions = questionUseCase.getListQuestion(topicId)
                 _uiState.update {
                     it.copy(
                         practiceState = UiRequestState.Success,
@@ -117,7 +115,7 @@ class PracticeVM @Inject constructor(
     fun getAudioUrl(questionId: String, voiceId: String){
         viewModelScope.launch {
             try{
-                val audioUrlResponse = audioUrlUseCase(questionId, voiceId)
+                val audioUrlResponse = questionUseCase.getAudioQuestion(questionId, voiceId)
                 _uiState.update {
                     it.copy(
                         audioUrl = audioUrlResponse.audioUrl,

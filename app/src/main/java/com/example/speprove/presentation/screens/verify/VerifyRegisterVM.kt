@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.VerifyRequest
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.useCases.auth.VerifyRegisterUseCase
+import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +17,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class VerifyRegisterVM @Inject constructor(
-    private val verifyRegisterUseCase: VerifyRegisterUseCase
+    private val authUseCase: AuthUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(VerifyUiState())
     val uiState: StateFlow<VerifyUiState> = _uiState.asStateFlow()
@@ -37,7 +37,7 @@ class VerifyRegisterVM @Inject constructor(
             }
 
             try {
-                verifyRegisterUseCase(
+                authUseCase.verifyRegister(
                     VerifyRequest(
                         email = uiState.value.email,
                         otp = uiState.value.otpText

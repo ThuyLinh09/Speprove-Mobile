@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.LoginRequest
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.useCases.auth.LoginUseCase
+import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.domain.validation.PasswordValidator
 import com.example.speprove.presentation.common.UiRequestState
@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class LoginVM @Inject constructor(
-    private val loginUseCase: LoginUseCase
+    private val authUseCase: AuthUseCase
 ): ViewModel(){
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -59,7 +59,7 @@ class LoginVM @Inject constructor(
             }
 
             try {
-                loginUseCase(
+                authUseCase.login(
                     LoginRequest(
                         email =  uiState.value.email,
                         password = uiState.value.password

@@ -3,7 +3,7 @@ package com.example.speprove.presentation.screens.forecastTopic
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.useCases.forecast.ForecastTopicsUseCase
+import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +15,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ForecastTopicsVM @Inject constructor(
-    private val forecastTopicsUseCase: ForecastTopicsUseCase
+    private val forecastUseCase: ForecastUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(ForecastTopicsUiState())
     val uiState: StateFlow<ForecastTopicsUiState> = _uiState.asStateFlow()
@@ -29,7 +29,7 @@ class ForecastTopicsVM @Inject constructor(
             }
 
             try {
-                val forecastTopics = forecastTopicsUseCase(forecastId)
+                val forecastTopics = forecastUseCase.getListForecastTopic(forecastId)
                 _uiState.update {
                     it.copy(
                         forecastTopics = forecastTopics,

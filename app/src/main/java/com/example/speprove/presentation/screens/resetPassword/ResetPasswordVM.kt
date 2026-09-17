@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.useCases.auth.ResetPasswordUseCase
+import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
 import com.example.speprove.domain.validation.PasswordValidator
 import com.example.speprove.presentation.common.UiRequestState
@@ -18,7 +18,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ResetPasswordVM @Inject constructor(
-    private val resetPasswordUseCase: ResetPasswordUseCase
+    private val authUseCase: AuthUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(ResetPasswordUiState())
     val uiState : StateFlow<ResetPasswordUiState> = _uiState.asStateFlow()
@@ -54,7 +54,7 @@ class ResetPasswordVM @Inject constructor(
             }
 
             try {
-                resetPasswordUseCase(
+                authUseCase.resetPassword(
                     ResetPasswordRequest(
                         newPassword = uiState.value.newPassword,
                         confirmPassword = uiState.value.confirmPassword,

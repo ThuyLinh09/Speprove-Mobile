@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.useCases.auth.RegisterUseCase
+import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
 import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.domain.validation.PasswordValidator
@@ -20,7 +20,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RegisterVM @Inject constructor(
-    private val registerUseCase: RegisterUseCase
+    private val authUseCase: AuthUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
@@ -61,7 +61,7 @@ class RegisterVM @Inject constructor(
             }
 
             try {
-                registerUseCase(
+                authUseCase.register(
                     RegisterRequest(
                         email = uiState.value.email,
                         password = uiState.value.password,
