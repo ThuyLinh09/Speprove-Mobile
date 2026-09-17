@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.screens.practice.suggestion
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,9 +29,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.speprove.domain.models.suggestion.VocabularySuggestion
-import com.example.speprove.domain.models.suggestion.VocabularySuggestionKind
-import com.example.speprove.domain.models.suggestion.VocabularySuggestionLevel
+import com.example.speprove.domain.models.question.VocabularySuggestion
+import com.example.speprove.domain.models.question.VocabularySuggestionKind
+import com.example.speprove.domain.models.question.VocabularySuggestionLevel
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable

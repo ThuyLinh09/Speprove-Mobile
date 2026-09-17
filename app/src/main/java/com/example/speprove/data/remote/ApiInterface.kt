@@ -10,12 +10,12 @@ import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.api.auth.VerifyRequest
 import com.example.speprove.domain.api.file.UploadAudioResponse
-import com.example.speprove.domain.api.forecast.AudioUrlResponse
+import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
 import com.example.speprove.domain.api.forecast.ForecastResponse
 import com.example.speprove.domain.api.forecast.ForecastTopicResponse
-import com.example.speprove.domain.api.forecast.QuestionResponse
-import com.example.speprove.domain.api.suggestion.VocabularySuggestionResponse
+import com.example.speprove.domain.api.question.QuestionResponse
+import com.example.speprove.domain.api.question.VocabularySuggestionResponse
 import com.example.speprove.domain.models.AllQuotesDC
 import com.example.speprove.domain.models.Quote
 import com.example.speprove.network.ALL_QUOTES
@@ -31,6 +31,7 @@ import com.example.speprove.network.RANDOM_QUOTE
 import com.example.speprove.network.REGISTER
 import com.example.speprove.network.RESET_PASSWORD
 import com.example.speprove.network.SUGGESTION
+import com.example.speprove.network.SUGGESTION_AUDIO
 import com.example.speprove.network.UPLOAD_AUDIO
 import com.example.speprove.network.VERIFY_FORGOT_PASSWORD
 import com.example.speprove.network.VERIFY_REGISTER
@@ -117,11 +118,17 @@ interface ApiInterface {
         @Body createAttemptRequest: CreateAttemptRequest
     ): Response<ApiResponse<AttemptResponse>>
 
+    // Suggestion
     @GET(SUGGESTION)
     suspend fun getVocabularySuggestion(
         @Query("questionId") questionId: String
     ): Response<ApiResponse<List<VocabularySuggestionResponse>>>
 
+    @GET(SUGGESTION_AUDIO)
+    suspend fun getSuggestionAudio(
+        @Path("suggestionId") suggestionId: String,
+        @Query("voiceId") voiceId: String
+    ): Response<ApiResponse<AudioUrlResponse>>
 
 
     // File

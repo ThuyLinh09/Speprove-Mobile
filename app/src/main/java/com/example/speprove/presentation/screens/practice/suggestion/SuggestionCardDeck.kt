@@ -5,7 +5,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -15,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -24,16 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.example.speprove.domain.models.suggestion.VocabularySuggestion
+import com.example.speprove.domain.models.question.VocabularySuggestion
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -41,7 +38,8 @@ import kotlin.math.roundToInt
 fun SuggestionCardDeck(
     suggestions: List<VocabularySuggestion>,
     onPlayAudio: (VocabularySuggestion) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onGetNextAudio: (Int) -> Unit
 ) {
     if (suggestions.isEmpty()) return
 
@@ -54,6 +52,13 @@ fun SuggestionCardDeck(
 
     val currentSuggestion = suggestions.getOrNull(currentIndex)
         ?: return
+
+    val nextIndex = currentIndex+1
+    LaunchedEffect(nextIndex) {
+        if (nextIndex < suggestions.size) {
+            onGetNextAudio(nextIndex)
+        }
+    }
 
     val currentNumber = currentIndex + 1
     val totalNumber = suggestions.size

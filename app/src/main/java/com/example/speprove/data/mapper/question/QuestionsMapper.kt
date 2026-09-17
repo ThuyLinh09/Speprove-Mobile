@@ -1,8 +1,8 @@
 package com.example.speprove.data.mapper.question
 
 import com.example.speprove.data.mapper.BaseMapper
-import com.example.speprove.domain.api.forecast.QuestionResponse
-import com.example.speprove.domain.models.forecast.Question
+import com.example.speprove.domain.api.question.QuestionResponse
+import com.example.speprove.domain.models.question.Question
 
 object QuestionsMapper: BaseMapper<QuestionResponse, Question> {
     override fun toDomain(response: QuestionResponse): Question {

@@ -15,7 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.speprove.domain.models.forecast.Question
+import com.example.speprove.domain.models.question.Question
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

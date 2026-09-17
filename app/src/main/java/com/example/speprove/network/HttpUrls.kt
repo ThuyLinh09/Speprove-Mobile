@@ -24,6 +24,8 @@ const val QUESTION = "question"
 const val AUDIO_URL = "question/{questionId}/audio"
 const val ATTEMPT = "attempt"
 const val SUGGESTION = "vocabulary-suggestion/approved"
+const val SUGGESTION_AUDIO = "vocabulary-suggestion/{suggestionId}/audio"
+
 
 // file
 const val UPLOAD_AUDIO = "file/upload_audio"

@@ -1,4 +1,4 @@
-package com.example.speprove.domain.models.suggestion
+package com.example.speprove.domain.models.question
 
 enum class VocabularySuggestionLevel(val value: String) {
     BASIC("basic"),

@@ -1,7 +1,6 @@
 package com.example.speprove.di
 
 import com.example.speprove.data.local.TokenStorage
-import com.example.speprove.data.mapper.forecast.ForecastsMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.repositoryImpl.AttemptRepositoryImpl
 import com.example.speprove.data.repositoryImpl.AuthRepositoryImpl
