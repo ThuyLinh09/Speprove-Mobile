@@ -3,7 +3,7 @@ package com.example.speprove.domain.useCases
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
 import com.example.speprove.domain.models.file.AudioPurpose
-import com.example.speprove.domain.models.forecast.SpeakingSessionMode
+import com.example.speprove.domain.models.question.SpeakingSessionMode
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
 import java.io.File

@@ -94,6 +94,12 @@ fun PracticeScreen(
                 },
                 onSuggestionClick = {
                     practiceVM.getListSuggestion()
+                },
+                onPlaySuggestionAudioClick = { suggestion ->
+                    practiceVM.playSuggestionAudio(suggestion)
+                },
+                onGetNextSuggestionAudio = { nextIndex ->
+                    practiceVM.getSuggestionAudio(nextIndex)
                 }
 
             )

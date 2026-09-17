@@ -6,8 +6,9 @@ import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.AudioPurpose
-import com.example.speprove.domain.models.forecast.Question
-import com.example.speprove.domain.models.forecast.SpeakingSessionMode
+import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.models.question.SpeakingSessionMode
+import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.domain.useCases.SubmitAudioUseCase
 import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
@@ -368,6 +369,7 @@ class PracticeVM @Inject constructor(
                         vocabularySuggestions = vocabularySuggestions
                     )
                 }
+                getSuggestionAudio(0)
 
             } catch (e: AppException) {
 
@@ -376,6 +378,57 @@ class PracticeVM @Inject constructor(
                         vocabularySuggestionState = UiRequestState.Error(e)
                     )
                 }
+            }
+        }
+    }
+
+    fun playSuggestionAudio(suggestion: VocabularySuggestion){
+        val audioUrl = suggestion.audioUrl ?: return
+        audioPlayer.play(
+            path = audioUrl,
+            onStarted = {
+
+            },
+            onCompleted = {
+
+            },
+
+            onError = {
+
+            }
+        )
+    }
+    fun getSuggestionAudio(index: Int){
+        val suggestion = uiState.value.vocabularySuggestions.getOrNull(index)
+            ?: return
+
+        if (suggestion.audioUrl != null) {
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                val suggestionId = suggestion.id
+                val response = vocabularySuggestionsUseCase.getSuggestionAudio(
+                    suggestionId = suggestionId,
+                    voiceId = "6a39327951e4e740bc28e90f"
+                )
+
+                _uiState.update { state ->
+
+                    val updatedSuggestions =
+                        state.vocabularySuggestions.toMutableList()
+
+                    updatedSuggestions[index] = suggestion.copy(
+                        audioUrl = response.audioUrl
+                    )
+
+                    state.copy(
+                        vocabularySuggestions = updatedSuggestions
+                    )
+                }
+            } catch (e: AppException) {
+                // handle error
             }
         }
     }

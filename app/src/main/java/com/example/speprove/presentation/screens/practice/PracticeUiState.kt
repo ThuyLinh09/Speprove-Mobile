@@ -1,7 +1,7 @@
 package com.example.speprove.presentation.screens.practice
 
-import com.example.speprove.domain.models.forecast.Question
-import com.example.speprove.domain.models.suggestion.VocabularySuggestion
+import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
 import java.io.File
 

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.speprove.domain.models.forecast.Question
+import com.example.speprove.domain.models.question.Question
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable

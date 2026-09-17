@@ -38,7 +38,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
-import com.example.speprove.domain.models.forecast.Question
+import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
@@ -61,7 +62,9 @@ fun PracticeBody(
     onDeleteRecording: () -> Unit,
     onSubmitAudioClick: () -> Unit,
 
-    onSuggestionClick: () -> Unit
+    onSuggestionClick: () -> Unit,
+    onPlaySuggestionAudioClick: (VocabularySuggestion) -> Unit,
+    onGetNextSuggestionAudio: (Int) -> Unit
 ){
     var showQuestionList by remember {
         mutableStateOf(false)
@@ -241,8 +244,9 @@ fun PracticeBody(
                     showSuggestionDialog = false
                 },
                 onPlayAudio = { suggestion ->
-                    // play audio
-                }
+                    onPlaySuggestionAudioClick(suggestion)
+                },
+                onGetNextAudio = onGetNextSuggestionAudio
             )
         }
     }
@@ -299,7 +303,9 @@ private fun PracticeBodyPreview(){
             checkRecording = {true},
             onDeleteRecording = {},
             onSubmitAudioClick = {},
-            onSuggestionClick = {}
+            onSuggestionClick = {},
+            onPlaySuggestionAudioClick = {},
+            onGetNextSuggestionAudio = {}
         )
     }
 }

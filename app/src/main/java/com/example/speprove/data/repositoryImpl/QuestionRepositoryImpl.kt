@@ -5,9 +5,9 @@ import com.example.speprove.data.mapper.question.QuestionsMapper
 import com.example.speprove.data.mapper.question.VocabularySuggestionMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.api.ApiResponse
-import com.example.speprove.domain.api.forecast.AudioUrlResponse
-import com.example.speprove.domain.models.forecast.Question
-import com.example.speprove.domain.models.suggestion.VocabularySuggestion
+import com.example.speprove.domain.api.question.AudioUrlResponse
+import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.domain.repository.QuestionRepository
 import com.google.gson.Gson
 import retrofit2.Response
@@ -64,6 +64,21 @@ class QuestionRepositoryImpl @Inject constructor(
             val body = response.body() ?: throw Exception("Empty response")
             val data = body.data ?: throw Exception("Empty data")
             return VocabularySuggestionMapper.mapList(data)
+        }
+        handleError(response)
+    }
+
+    override suspend fun getSuggestionAudio(
+        suggestionId: String,
+        voiceId: String
+    ): AudioUrlResponse {
+        val response = apiInterface.getSuggestionAudio(suggestionId, voiceId)
+
+        if(response.isSuccessful){
+            val body = response.body() ?: throw Exception("Empty response")
+            val audioUrlData = body.data
+                ?: throw Exception("Empty data")
+            return audioUrlData
         }
         handleError(response)
     }

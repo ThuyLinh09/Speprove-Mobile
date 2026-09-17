@@ -1,4 +1,4 @@
-package com.example.speprove.domain.models.suggestion
+package com.example.speprove.domain.models.question
 
 enum class VocabularySuggestionKind(val value: String) {
     WORD("word"),
