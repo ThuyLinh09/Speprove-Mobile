@@ -1,0 +1,70 @@
+package com.example.speprove.data.repositoryImpl
+
+import com.example.speprove.data.error.NetworkExceptionMapper
+import com.example.speprove.data.mapper.question.QuestionsMapper
+import com.example.speprove.data.mapper.question.VocabularySuggestionMapper
+import com.example.speprove.data.remote.ApiInterface
+import com.example.speprove.domain.api.ApiResponse
+import com.example.speprove.domain.api.forecast.AudioUrlResponse
+import com.example.speprove.domain.models.forecast.Question
+import com.example.speprove.domain.models.suggestion.VocabularySuggestion
+import com.example.speprove.domain.repository.QuestionRepository
+import com.google.gson.Gson
+import retrofit2.Response
+import javax.inject.Inject
+
+class QuestionRepositoryImpl @Inject constructor(
+    private val apiInterface: ApiInterface
+): QuestionRepository {
+    private fun handleError(response: Response<*>): Nothing {
+        val errorBody = response.errorBody()?.string()
+
+        if (errorBody.isNullOrBlank()) {
+            throw Exception("Unknown error")
+        }
+
+        val apiError = try {
+            Gson().fromJson(
+                errorBody,
+                ApiResponse::class.java
+            )
+        } catch (e: Exception) {
+            throw Exception("Server error")
+        }
+
+        throw NetworkExceptionMapper.map(apiError.errorCode)
+    }
+    override suspend fun getListQuestion(topicId: String): List<Question> {
+        val response = apiInterface.getListQuestion(1, topicId)
+        if(response.isSuccessful){
+            val body = response.body() ?: throw Exception("Empty response")
+            val listQuestionData = body.data?.data ?: throw Exception("Empty data")
+            return QuestionsMapper.mapList(listQuestionData)
+        }
+
+        handleError(response)
+    }
+
+    override suspend fun getAudioUrl(questionId: String, voiceId: String): AudioUrlResponse {
+        val response = apiInterface.getUrlAudio(questionId, voiceId)
+
+        if(response.isSuccessful){
+            val body = response.body() ?: throw Exception("Empty response")
+            val audioUrlData = body.data
+                ?: throw Exception("Empty data")
+            return audioUrlData
+        }
+        handleError(response)
+    }
+
+    override suspend fun getListVocabularySuggestion(questionId: String): List<VocabularySuggestion>  {
+        val response = apiInterface.getVocabularySuggestion(questionId)
+
+        if(response.isSuccessful){
+            val body = response.body() ?: throw Exception("Empty response")
+            val data = body.data ?: throw Exception("Empty data")
+            return VocabularySuggestionMapper.mapList(data)
+        }
+        handleError(response)
+    }
+}

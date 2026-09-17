@@ -7,7 +7,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.speprove.presentation.screens.detail.DetailScreen
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
 import com.example.speprove.presentation.screens.home.HomeScreen
@@ -188,14 +187,5 @@ fun AppNavController(){
             }
         }
 
-        composable(route = ScreenName.DETAIL_SCREEN + "/{id}", arguments = listOf(
-            navArgument(name = "id"){
-                type = NavType.StringType
-            }
-        )){
-            DetailScreen{
-                navController.popBackStack()
-            }
-        }
     }
 }

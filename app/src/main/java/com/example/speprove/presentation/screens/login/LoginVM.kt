@@ -4,9 +4,10 @@ import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.LoginRequest
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.useCases.auth.LoginUseCase
+import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.domain.validation.PasswordValidator
+import com.example.speprove.presentation.common.UiRequestState
 import javax.inject.Inject;
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,34 +18,48 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class LoginVM @Inject constructor(
-    private val loginUseCase: LoginUseCase
+    private val authUseCase: AuthUseCase
 ): ViewModel(){
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onEmailChange(email: String){
         _uiState.update {
-            it.copy(email = email)
+            it.copy(
+                email = email,
+                loginState = UiRequestState.Idle
+            )
+        }
+        if(uiState.value.emailError != null){
+            validateEmail()
         }
     }
 
     fun onPasswordChange(password: String){
         _uiState.update {
-            it.copy(password = password)
+            it.copy(
+                password = password,
+                loginState = UiRequestState.Idle
+            )
+        }
+        if(uiState.value.passwordError != null){
+            validatePassword()
         }
     }
 
     fun login(){
+        if(uiState.value.loginState == UiRequestState.Loading){
+            return
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = true,
-                    error = null
+                    loginState = UiRequestState.Loading
                 )
             }
 
             try {
-                loginUseCase(
+                authUseCase.login(
                     LoginRequest(
                         email =  uiState.value.email,
                         password = uiState.value.password
@@ -53,8 +68,7 @@ class LoginVM @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        isLoginSuccess = true
+                        loginState = UiRequestState.Success
                     )
                 }
             }
@@ -62,8 +76,8 @@ class LoginVM @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = e                   )
+                        loginState = UiRequestState.Error(e)
+                    )
                 }
 
             }

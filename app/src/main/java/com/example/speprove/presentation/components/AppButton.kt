@@ -29,36 +29,42 @@ fun AppButton(
     onClick: () -> Unit,
     onEnabled: Boolean = false
 ){
-
     Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
-            .dropShadow(
-                shape = RoundedCornerShape(40.dp),
-                shadow = Shadow(
-                    radius = 14.dp,
-                    spread = 2.dp,
-                    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f),
-                    offset = DpOffset(
-                        x = 0.dp,
-                        y = 6.dp
+        modifier = if(onEnabled){
+             Modifier.fillMaxWidth()
+                .dropShadow(
+                    shape = RoundedCornerShape(40.dp),
+                    shadow = Shadow(
+                        radius = 14.dp,
+                        spread = 2.dp,
+                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f),
+                        offset = DpOffset(
+                            x = 0.dp,
+                            y = 6.dp
+                        )
                     )
                 )
-            )
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.secondaryContainer,
-                        MaterialTheme.colorScheme.primary.copy(0.7f),
-                        MaterialTheme.colorScheme.primary
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.secondaryContainer,
+                            MaterialTheme.colorScheme.primary.copy(0.7f),
+                            MaterialTheme.colorScheme.primary
+                        )
                     )
                 )
-            )
-            ,
+        }else{
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+        },
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            disabledContainerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
         enabled = onEnabled
     ) {
@@ -75,11 +81,11 @@ fun AppButton(
 @Composable
 fun AppButtonPreview(){
     SpeproveTheme(
-        darkTheme = true
     ) {
         AppButton(
             title = "Đăng nhập",
-            onClick = {}
+            onClick = {},
+            onEnabled = false
         )
     }
 }

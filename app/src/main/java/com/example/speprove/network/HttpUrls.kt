@@ -22,3 +22,8 @@ const val FORECAST = "forecast"
 const val FORECAST_TOPIC = "forecast-topic"
 const val QUESTION = "question"
 const val AUDIO_URL = "question/{questionId}/audio"
+const val ATTEMPT = "attempt"
+const val SUGGESTION = "vocabulary-suggestion/approved"
+
+// file
+const val UPLOAD_AUDIO = "file/upload_audio"

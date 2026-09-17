@@ -1,13 +1,19 @@
 package com.example.speprove.di
 
 import com.example.speprove.data.local.TokenStorage
-import com.example.speprove.data.mapper.ForecastsMapper
+import com.example.speprove.data.mapper.forecast.ForecastsMapper
 import com.example.speprove.data.remote.ApiInterface
+import com.example.speprove.data.repositoryImpl.AttemptRepositoryImpl
 import com.example.speprove.data.repositoryImpl.AuthRepositoryImpl
+import com.example.speprove.data.repositoryImpl.FileRepositoryImpl
 import com.example.speprove.data.repositoryImpl.ForecastRepositoryImpl
+import com.example.speprove.data.repositoryImpl.QuestionRepositoryImpl
 import com.example.speprove.data.repositoryImpl.QuoteRepositoryImpl
+import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.AuthRepository
+import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.repository.ForecastRepository
+import com.example.speprove.domain.repository.QuestionRepository
 import com.example.speprove.domain.repository.QuoteRepository
 import dagger.Module
 import dagger.Provides
@@ -36,4 +42,22 @@ object RepositoryModule {
     fun forecastRepository(
         apiInterface: ApiInterface
     ): ForecastRepository = ForecastRepositoryImpl(apiInterface)
+
+    @Singleton
+    @Provides
+    fun fileRepository(
+        apiInterface: ApiInterface
+    ): FileRepository = FileRepositoryImpl(apiInterface)
+
+    @Singleton
+    @Provides
+    fun attemptRepository(
+        apiInterface: ApiInterface
+    ): AttemptRepository = AttemptRepositoryImpl(apiInterface)
+
+    @Singleton
+    @Provides
+    fun questionRepository(
+        apiInterface: ApiInterface
+    ): QuestionRepository = QuestionRepositoryImpl(apiInterface)
 }

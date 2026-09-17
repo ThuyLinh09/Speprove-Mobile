@@ -3,7 +3,8 @@ package com.example.speprove.presentation.screens.forecast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.useCases.forecast.ForecastsUseCase
+import com.example.speprove.domain.useCases.ForecastUseCase
+import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +15,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ForecastsVM @Inject constructor(
-    private val forecastsUseCase: ForecastsUseCase
+    private val forecastUseCase: ForecastUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(ForecastsUiState())
     val uiState: StateFlow<ForecastsUiState> = _uiState.asStateFlow()
@@ -26,26 +27,23 @@ class ForecastsVM @Inject constructor(
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = true,
-                    error = null
+                    forecastState = UiRequestState.Loading
                 )
             }
 
             try {
-                val forecasts = forecastsUseCase()
+                val forecasts = forecastUseCase.getListForecast()
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
                         forecasts = forecasts,
-                        isGetListForecastSuccess = true
+                        forecastState = UiRequestState.Success
                     )
                 }
             }
             catch (e: AppException){
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = e
+                        forecastState = UiRequestState.Error(e)
                     )
                 }
             }

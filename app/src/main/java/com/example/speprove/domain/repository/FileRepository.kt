@@ -1,0 +1,12 @@
+package com.example.speprove.domain.repository
+
+import com.example.speprove.domain.api.file.UploadAudioResponse
+import com.example.speprove.domain.models.file.AudioPurpose
+import java.io.File
+
+interface FileRepository {
+    suspend fun uploadAudio(
+        audioFile: File,
+        purpose: AudioPurpose
+    ): String
+}

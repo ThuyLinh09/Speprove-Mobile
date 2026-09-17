@@ -1,6 +1,9 @@
 package com.example.speprove.presentation.screens.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -22,15 +25,12 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun MainScreen(rootNavController: NavController){
     val navController = rememberNavController()
 
-    Scaffold(
-        bottomBar = {
-            BottomNavigationBar(navController)
-        }
-    ) { paddingValues ->
+    Box(
+        modifier = Modifier.fillMaxSize(),
+    ) {
         NavHost(
             navController = navController,
             startDestination = AppDestinations.HOME.route,
-            modifier = Modifier.padding(paddingValues)
         ) {
             composable(AppDestinations.HOME.route){
                 HomeScreen(onClick = {})
@@ -46,6 +46,8 @@ fun MainScreen(rootNavController: NavController){
 
             }
         }
+
+        BottomNavigationBar(navController)
     }
 }
 

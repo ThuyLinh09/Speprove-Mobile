@@ -1,0 +1,110 @@
+package com.example.speprove.presentation.screens.practice.recording
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.example.speprove.presentation.ui.theme.SpeproveTheme
+
+@Composable
+fun RecordedAudioPlayer(
+    currentPosition: Int,
+    duration: Int,
+    modifier: Modifier = Modifier,
+    isPlaying: Boolean = false,
+    onAudioClick: () -> Unit,
+    onSeekTo: (Int) -> Unit,
+) {
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            IconButton(
+                onClick = onAudioClick,
+                modifier = Modifier.size(26.dp)
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) {
+                        Icons.Default.Pause
+                    } else {
+                        Icons.Default.PlayArrow
+                    },
+                    contentDescription = if (isPlaying) {
+                        "Pause recording"
+                    } else {
+                        "Play recording"
+                    },
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+
+            Slider(
+                value = currentPosition.toFloat(),
+                onValueChange = {
+                    onSeekTo(it.toInt())
+                },
+                valueRange = 0f..duration.toFloat().coerceAtLeast(1f),
+                colors = SliderDefaults.colors(
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(0.5f),
+                    thumbColor = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(26.dp)
+                    .padding(horizontal = 4.dp)
+            )
+            Text(
+                text = formatTime(currentPosition),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+private fun formatTime(milliseconds: Int): String {
+    val totalSeconds = milliseconds / 1000
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+
+    return "%02d:%02d".format(minutes, seconds)
+}
+
+@Composable
+@Preview(showBackground = true, showSystemUi = true)
+private fun RecordedAudioPlayerPreview(){
+    SpeproveTheme() {
+        RecordedAudioPlayer(
+            0,
+            10,
+            isPlaying = false,
+            onAudioClick = {},
+            onSeekTo = {}
+        )
+    }
+}

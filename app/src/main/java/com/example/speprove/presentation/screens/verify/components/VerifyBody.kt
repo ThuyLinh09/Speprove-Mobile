@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.components.AppButton
 import com.example.speprove.presentation.screens.verify.VerifyUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -77,10 +78,15 @@ fun VerifyRegisterBody(
         )
 
         Spacer(Modifier.height(72.dp))
+        val errorMessage = when (val requestState = state.verifyState) {
+            is UiRequestState.Error -> {
+                stringResource(ErrorMessageProvider.get(requestState.exception))
+            }
+
+            else -> ""
+        }
         Text(
-            text = state.error?.let {
-                stringResource(ErrorMessageProvider.get(it))
-            } ?: "",
+            text = errorMessage,
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier

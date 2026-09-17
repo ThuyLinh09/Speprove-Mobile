@@ -5,10 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.useCases.auth.RegisterUseCase
+import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
 import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.domain.validation.PasswordValidator
+import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +20,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RegisterVM @Inject constructor(
-    private val registerUseCase: RegisterUseCase
+    private val authUseCase: AuthUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
@@ -28,28 +29,39 @@ class RegisterVM @Inject constructor(
         _uiState.update {
             it.copy(email = email)
         }
+        if(uiState.value.emailError != null){
+            validateEmail()
+        }
     }
     fun onPasswordChange(password: String){
         _uiState.update {
             it.copy(password = password)
+        }
+        if(uiState.value.passwordError != null){
+            validatePassword()
         }
     }
     fun onConfirmPasswordChange(confirmPassword: String){
         _uiState.update {
             it.copy(confirmPassword = confirmPassword)
         }
+        if(uiState.value.confirmPasswordError != null){
+            validateConfirmPassword()
+        }
     }
     fun register(){
+        if(uiState.value.registerState == UiRequestState.Loading){
+            return
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = true,
-                    error = null
+                    registerState = UiRequestState.Loading
                 )
             }
 
             try {
-                registerUseCase(
+                authUseCase.register(
                     RegisterRequest(
                         email = uiState.value.email,
                         password = uiState.value.password,
@@ -59,8 +71,7 @@ class RegisterVM @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        isRegisterSuccess = true
+                        registerState = UiRequestState.Success
                     )
                 }
             }
@@ -69,8 +80,7 @@ class RegisterVM @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = e
+                        registerState = UiRequestState.Error(e)
                     )
                 }
 

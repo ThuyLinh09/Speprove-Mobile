@@ -2,8 +2,7 @@ package com.example.speprove.presentation.screens.splash
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.data.local.TokenStorage
-import com.example.speprove.domain.useCases.auth.CheckAuthUseCase
+import com.example.speprove.domain.useCases.AuthUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,7 +12,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SplashVM @Inject constructor(
-    private val checkAuthUseCase: CheckAuthUseCase
+    private val authUseCase: AuthUseCase
 ): ViewModel(){
     private val _uiState = MutableStateFlow(SplashUiState())
     val uiState = _uiState.asStateFlow()
@@ -26,7 +25,7 @@ class SplashVM @Inject constructor(
                 )
             }
 
-            val isLoggedIn = checkAuthUseCase()
+            val isLoggedIn = authUseCase.checkAuth()
 
             _uiState.update {
                 it.copy(
