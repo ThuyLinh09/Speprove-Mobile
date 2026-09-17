@@ -9,8 +9,9 @@ import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.forecast.Question
 import com.example.speprove.domain.models.forecast.SpeakingSessionMode
 import com.example.speprove.domain.useCases.attempt.SubmitAudioUseCase
-import com.example.speprove.domain.useCases.forecast.AudioUrlUseCase
-import com.example.speprove.domain.useCases.forecast.QuestionsUseCase
+import com.example.speprove.domain.useCases.question.AudioUrlUseCase
+import com.example.speprove.domain.useCases.question.QuestionsUseCase
+import com.example.speprove.domain.useCases.question.VocabularySuggestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,7 +24,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import java.io.File
 
 @HiltViewModel
 class PracticeVM @Inject constructor(
@@ -31,7 +31,8 @@ class PracticeVM @Inject constructor(
     private val audioUrlUseCase: AudioUrlUseCase,
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
-    private val submitAudioUseCase: SubmitAudioUseCase
+    private val submitAudioUseCase: SubmitAudioUseCase,
+    private val vocabularySuggestionsUseCase: VocabularySuggestionsUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(PracticeUiState())
     val uiState: StateFlow<PracticeUiState> = _uiState.asStateFlow()
@@ -46,7 +47,8 @@ class PracticeVM @Inject constructor(
                 audioState = AudioState.IDLE,
                 recordedAudio = null,
                 isQuestionVisible = false,
-                practiceState = UiRequestState.Idle
+                practiceState = UiRequestState.Idle,
+                vocabularySuggestionState = UiRequestState.Idle
             )
         }
     }
@@ -343,6 +345,37 @@ class PracticeVM @Inject constructor(
                 _uiState.update {
                     it.copy(
                         submitAudioState = UiRequestState.Error(e)
+                    )
+                }
+            }
+        }
+    }
+
+    fun getListSuggestion(){
+        val questionId = uiState.value.selectedQuestion?.id ?: return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    vocabularySuggestionState = UiRequestState.Loading
+                )
+            }
+
+            try {
+                val vocabularySuggestions = vocabularySuggestionsUseCase(questionId = questionId)
+
+                _uiState.update {
+                    it.copy(
+                        vocabularySuggestionState = UiRequestState.Success,
+                        vocabularySuggestions = vocabularySuggestions
+                    )
+                }
+
+            } catch (e: AppException) {
+
+                _uiState.update {
+                    it.copy(
+                        vocabularySuggestionState = UiRequestState.Error(e)
                     )
                 }
             }

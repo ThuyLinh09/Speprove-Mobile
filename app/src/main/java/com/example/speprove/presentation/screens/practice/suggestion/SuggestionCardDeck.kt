@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,13 +33,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.example.speprove.domain.models.suggestion.VocabularySuggestion
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
 fun SuggestionCardDeck(
-    suggestions: List<Suggestion>,
-    onPlayAudio: (Suggestion) -> Unit,
+    suggestions: List<VocabularySuggestion>,
+    onPlayAudio: (VocabularySuggestion) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (suggestions.isEmpty()) return
@@ -69,7 +71,8 @@ fun SuggestionCardDeck(
                     }
                 },
                 modifier = Modifier
-                    .fillMaxSize()
+                    .width(300.dp)
+                    .height(360.dp)
                     .offset(y = 10.dp)
                     .dropShadow(
                         shape = RoundedCornerShape(24.dp),
@@ -85,7 +88,8 @@ fun SuggestionCardDeck(
                 suggestion = suggestions[currentIndex + 1],
                 onPlayAudio = {},
                 modifier = Modifier
-                    .fillMaxSize()
+                    .width(300.dp)
+                    .height(360.dp)
                     .offset(y = 10.dp)
 
             )
@@ -97,7 +101,8 @@ fun SuggestionCardDeck(
                 onPlayAudio(currentSuggestion)
             },
             modifier = Modifier
-                .fillMaxSize()
+                .width(300.dp)
+                .height(360.dp)
                 .offset {
                     IntOffset(
                         x = offsetX.value.roundToInt(),
@@ -165,7 +170,7 @@ fun SuggestionCardDeck(
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .offset(y = 52.dp),
+                .offset(y = 6.dp),
             shape = RoundedCornerShape(50),
             color = MaterialTheme.colorScheme.primary,
             shadowElevation = 8.dp

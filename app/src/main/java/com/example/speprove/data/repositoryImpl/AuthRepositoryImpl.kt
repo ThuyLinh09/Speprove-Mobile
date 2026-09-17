@@ -93,8 +93,13 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun verifyForgotPassword(request: VerifyRequest): VerifyForgotPasswordResponse {
         val response = apiInterface.verifyForgotPassword(request)
+
         if(response.isSuccessful) {
-            return response.body()!!.data!!
+            val body = response.body()
+                ?: throw Exception("Empty response")
+            val data = body.data
+                ?: throw Exception("Empty data")
+            return data
         }
         handleError(response)
     }

@@ -1,9 +1,9 @@
 package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.error.NetworkExceptionMapper
-import com.example.speprove.data.mapper.ForecastTopicsMapper
-import com.example.speprove.data.mapper.ForecastsMapper
-import com.example.speprove.data.mapper.QuestionsMapper
+import com.example.speprove.data.mapper.forecast.ForecastTopicsMapper
+import com.example.speprove.data.mapper.forecast.ForecastsMapper
+import com.example.speprove.data.mapper.question.QuestionsMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.api.ApiResponse
 import com.example.speprove.domain.api.forecast.AudioUrlResponse
@@ -62,26 +62,5 @@ class ForecastRepositoryImpl @Inject constructor(
         handleError(response)
     }
 
-    override suspend fun getListQuestion(topicId: String): List<Question> {
-        val response = apiInterface.getListQuestion(1, topicId)
-        if(response.isSuccessful){
-            val body = response.body() ?: throw Exception("Empty response")
-            val listQuestionData = body.data?.data ?: throw Exception("Empty data")
-            return QuestionsMapper.mapList(listQuestionData)
-        }
 
-        handleError(response)
-    }
-
-    override suspend fun getAudioUrl(questionId: String, voiceId: String): AudioUrlResponse {
-        val response = apiInterface.getUrlAudio(questionId, voiceId)
-
-        if(response.isSuccessful){
-            val body = response.body() ?: throw Exception("Empty response")
-            val audioUrlData = body.data
-                ?: throw Exception("Empty data")
-            return audioUrlData
-        }
-        handleError(response)
-    }
 }

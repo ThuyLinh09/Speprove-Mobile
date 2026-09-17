@@ -4,8 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,18 +30,21 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.speprove.domain.models.suggestion.VocabularySuggestion
+import com.example.speprove.domain.models.suggestion.VocabularySuggestionKind
+import com.example.speprove.domain.models.suggestion.VocabularySuggestionLevel
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun SuggestionCard(
-    suggestion: Suggestion,
+    suggestion: VocabularySuggestion,
     onPlayAudio: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val levelColor = when (suggestion.level) {
-        SuggestionLevel.BASIC -> Color(0xFF3B82B6)
-        SuggestionLevel.INTERMEDIATE -> Color(0xFF3F9D8A)
-        SuggestionLevel.ADVANCED -> Color(0xFF8066B3)
+        VocabularySuggestionLevel.BASIC -> Color(0xFF3B82B6)
+        VocabularySuggestionLevel.INTERMEDIATE -> Color(0xFF3F9D8A)
+        VocabularySuggestionLevel.ADVANCED -> Color(0xFF8066B3)
     }
 
     Card(
@@ -68,37 +73,14 @@ fun SuggestionCard(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
-            // Level
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = levelColor.copy(alpha = 0.14f)
-            ) {
-                Text(
-                    text = when (suggestion.level) {
-                        SuggestionLevel.BASIC -> "CƠ BẢN"
-                        SuggestionLevel.INTERMEDIATE -> "TRUNG CẤP"
-                        SuggestionLevel.ADVANCED -> "NÂNG CAO"
-                    },
-                    modifier = Modifier.padding(
-                        horizontal = 12.dp,
-                        vertical = 6.dp
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = levelColor,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            // Word + audio
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = suggestion.word,
+                    text = suggestion.text,
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
@@ -116,25 +98,34 @@ fun SuggestionCard(
                 }
             }
 
-            Text(
-                text = suggestion.type,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium
-            )
-
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = levelColor.copy(alpha = 0.12f)
+            ) {
+                Text(
+                    text = suggestion.type.value,
+                    modifier = Modifier.padding(
+                        horizontal = 10.dp,
+                        vertical = 5.dp
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = levelColor
+                )
+            }
+            Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = suggestion.meaning,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
-
+            Spacer(modifier = Modifier.height(16.dp))
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant
             )
-
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = suggestion.example,
+                text = "“${suggestion.example}”",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontStyle = FontStyle.Italic
@@ -144,26 +135,16 @@ fun SuggestionCard(
 }
 
 @Composable
-private fun suggestionLevelColor(
-    level: SuggestionLevel
-): Color {
-    return when (level) {
-        SuggestionLevel.BASIC -> Color(0xFF38BDF8)
-        SuggestionLevel.INTERMEDIATE -> Color(0xFF34D399)
-        SuggestionLevel.ADVANCED -> Color(0xFFA78BFA)
-    }
-}
-
-@Composable
 @Preview(showBackground = true, showSystemUi = true)
 private fun SuggestionCardPreview(){
-    val suggestion = Suggestion(
+    val suggestion = VocabularySuggestion(
         "1",
-        "word",
-        "type",
-        "meaning",
-        "example",
-        SuggestionLevel.BASIC
+        "123",
+        "document",
+        VocabularySuggestionKind.WORD,
+        "tài liệu",
+        "Ví dụ",
+        VocabularySuggestionLevel.BASIC
     )
     SpeproveTheme() {
         SuggestionCard(
@@ -171,18 +152,4 @@ private fun SuggestionCardPreview(){
             {}
         )
     }
-}
-data class Suggestion(
-    val id: String,
-    val word: String,
-    val type: String,
-    val meaning: String,
-    val example: String,
-    val level: SuggestionLevel
-)
-
-enum class SuggestionLevel {
-    BASIC,
-    INTERMEDIATE,
-    ADVANCED
 }

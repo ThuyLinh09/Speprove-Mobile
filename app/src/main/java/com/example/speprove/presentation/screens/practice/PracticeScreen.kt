@@ -91,6 +91,9 @@ fun PracticeScreen(
                 },
                 onSubmitAudioClick = {
                     practiceVM.submitAudio()
+                },
+                onSuggestionClick = {
+                    practiceVM.getListSuggestion()
                 }
 
             )

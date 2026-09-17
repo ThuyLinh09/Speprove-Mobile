@@ -23,12 +23,13 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.dp
+import com.example.speprove.domain.models.suggestion.VocabularySuggestion
 
 @Composable
 fun SuggestionDialog(
-    suggestions: List<Suggestion>,
+    suggestions: List<VocabularySuggestion>,
     onDismiss: () -> Unit,
-    onPlayAudio: (Suggestion) -> Unit
+    onPlayAudio: (VocabularySuggestion) -> Unit
 ) {
     Box(
         modifier = Modifier.fillMaxSize()
@@ -53,7 +54,7 @@ fun SuggestionDialog(
                     .size(48.dp)
                     .align(Alignment.TopEnd)
                     .offset(
-                        y = (-56).dp
+                        y = (-6).dp
                     )
                     .dropShadow(
                         shape = CircleShape,

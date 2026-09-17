@@ -9,6 +9,4 @@ import okhttp3.Response
 interface ForecastRepository {
     suspend fun getListForecast(): List<Forecast>
     suspend fun getListForecastTopic(forecastId: String): List<ForecastTopic>
-    suspend fun getListQuestion(topicId: String): List<Question>
-    suspend fun getAudioUrl(questionId: String, voiceId: String): AudioUrlResponse
 }

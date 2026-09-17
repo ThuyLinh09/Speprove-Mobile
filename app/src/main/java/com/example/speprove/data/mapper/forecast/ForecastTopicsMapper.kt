@@ -1,9 +1,9 @@
-package com.example.speprove.data.mapper
+package com.example.speprove.data.mapper.forecast
 
+import com.example.speprove.data.mapper.BaseMapper
+import com.example.speprove.data.mapper.forecast.TopicMapper
 import com.example.speprove.domain.api.forecast.ForecastTopicResponse
-import com.example.speprove.domain.api.forecast.TopicResponse
 import com.example.speprove.domain.models.forecast.ForecastTopic
-import kotlin.String
 
 object ForecastTopicsMapper: BaseMapper<ForecastTopicResponse, ForecastTopic> {
     override fun toDomain(response: ForecastTopicResponse): ForecastTopic {

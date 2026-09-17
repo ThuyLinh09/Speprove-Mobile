@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,13 +39,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.forecast.Question
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.screens.practice.questionList.QuestionListPopup
 import com.example.speprove.presentation.screens.practice.recording.RecordedAudioDialog
-import com.example.speprove.presentation.screens.practice.suggestion.Suggestion
 import com.example.speprove.presentation.screens.practice.suggestion.SuggestionDialog
-import com.example.speprove.presentation.screens.practice.suggestion.SuggestionLevel
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -59,13 +59,20 @@ fun PracticeBody(
     onSeekTo: (Int) -> Unit,
     checkRecording: () -> Boolean,
     onDeleteRecording: () -> Unit,
-    onSubmitAudioClick: () -> Unit
+    onSubmitAudioClick: () -> Unit,
+
+    onSuggestionClick: () -> Unit
 ){
     var showQuestionList by remember {
         mutableStateOf(false)
     }
     var showSuggestionDialog by remember {
         mutableStateOf(false)
+    }
+    LaunchedEffect(state.vocabularySuggestionState) {
+        if (state.vocabularySuggestionState is UiRequestState.Success) {
+            showSuggestionDialog = true
+        }
     }
     Box(
         modifier = Modifier
@@ -119,7 +126,11 @@ fun PracticeBody(
                         contentDescription = "Hint",
                         modifier = Modifier.size(30.dp)
                             .clickable {
-                                showSuggestionDialog = true
+                                if(state.vocabularySuggestionState == UiRequestState.Success){
+                                    showSuggestionDialog = true
+                                }else{
+                                    onSuggestionClick()
+                                }
                             }
                     )
 
@@ -195,19 +206,19 @@ fun PracticeBody(
                 state.audioState == AudioState.RECORDING,
                 onClick = onRecordClick
             )
-            if(state.recordedAudio != null){
-                RecordedAudioDialog(
-                    currentPosition = state.recordedAudioPosition,
-                    duration = state.recordedAudioDuration,
-                    isPlaying = state.audioState == AudioState.PLAYING_RECORD,
-                    onPlayPause = onMyAudioClick,
-                    onSeekTo = onSeekTo,
-                    onDelete = onDeleteRecording,
-                    onSubmit = onSubmitAudioClick
-                )
-            }
-        }
 
+        }
+        if(state.recordedAudio != null){
+            RecordedAudioDialog(
+                currentPosition = state.recordedAudioPosition,
+                duration = state.recordedAudioDuration,
+                isPlaying = state.audioState == AudioState.PLAYING_RECORD,
+                onPlayPause = onMyAudioClick,
+                onSeekTo = onSeekTo,
+                onDelete = onDeleteRecording,
+                onSubmit = onSubmitAudioClick
+            )
+        }
 
         if (showQuestionList) {
             QuestionListPopup(
@@ -221,43 +232,11 @@ fun PracticeBody(
                 }
             )
         }
-        val suggestion = Suggestion(
-            "1",
-            "word",
-            "type",
-            "meaning",
-            "example",
-            SuggestionLevel.BASIC
-        )
-        val suggestions = listOf(
-            Suggestion(
-                "1",
-                "word",
-                "type",
-                "meaning",
-                "example",
-                SuggestionLevel.BASIC
-            ),
-            Suggestion(
-                "2",
-                "word2",
-                "type2",
-                "meaning2",
-                "example2",
-                SuggestionLevel.INTERMEDIATE
-            ),
-            Suggestion(
-                "3",
-                "word3",
-                "type3",
-                "meaning3",
-                "example3",
-                SuggestionLevel.ADVANCED
-            )
-        )
+
+
         if (showSuggestionDialog) {
             SuggestionDialog(
-                suggestions = suggestions,
+                suggestions = state.vocabularySuggestions,
                 onDismiss = {
                     showSuggestionDialog = false
                 },
@@ -319,7 +298,8 @@ private fun PracticeBodyPreview(){
             onSeekTo = {},
             checkRecording = {true},
             onDeleteRecording = {},
-            onSubmitAudioClick = {}
+            onSubmitAudioClick = {},
+            onSuggestionClick = {}
         )
     }
 }
