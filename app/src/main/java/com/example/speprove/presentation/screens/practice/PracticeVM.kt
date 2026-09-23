@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.practice
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioPlayer
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
@@ -35,11 +35,22 @@ class PracticeVM @Inject constructor(
 ): ViewModel() {
     private val _uiState = MutableStateFlow(PracticeUiState())
     val uiState: StateFlow<PracticeUiState> = _uiState.asStateFlow()
-
+    init {
+        viewModelScope.launch {
+            audioPlayer.state.collect { audioPlayerState ->
+                _uiState.update {
+                    it.copy(
+                        audioPlayerState = audioPlayerState
+                    )
+                }
+            }
+        }
+    }
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
 
     private fun resetQuestionState() {
+        audioPlayer.stop()
         _uiState.update {
             it.copy(
                 audioUrl = null,
@@ -144,27 +155,12 @@ class PracticeVM @Inject constructor(
             return
         }
         val audioUrl = _uiState.value.audioUrl ?: return
-        audioPlayer.play(
-            path = audioUrl,
-            onStarted = {
-                _uiState.update {
-                    it.copy(
-                        audioState = AudioState.PLAYING_QUESTION
-                    )
-                }
-            },
-            onCompleted = {
-                _uiState.update {
-                    it.copy(audioState = AudioState.IDLE)
-                }
-            },
-
-            onError = {
-                _uiState.update {
-                    it.copy(audioState = AudioState.IDLE)
-                }
-            }
-        )
+        audioPlayer.play(path = audioUrl)
+        _uiState.update {
+            it.copy(
+                audioState = AudioState.PLAYING_QUESTION
+            )
+        }
     }
 
     fun toggleRecordedAudio() {
@@ -188,8 +184,6 @@ class PracticeVM @Inject constructor(
                         audioState = AudioState.PLAYING_RECORD
                     )
                 }
-
-                updateRecordedAudioPosition()
             }
 
             else -> {
@@ -201,56 +195,16 @@ class PracticeVM @Inject constructor(
     fun playMyRecord(){
         checkPlayingAudio()
         val audio = _uiState.value.recordedAudio ?: return
-        audioPlayer.play(
-            path = audio.absolutePath,
-            onStarted = {
-                _uiState.update {
-                    it.copy(
-                        audioState = AudioState.PLAYING_RECORD,
-                        recordedAudioDuration = audioPlayer.getDuration()
-                    )
-                }
-                updateRecordedAudioPosition()
-            },
-            onCompleted = {
-                _uiState.update {
-                    it.copy(audioState = AudioState.IDLE,)
-                }
-            },
-
-            onError = {
-                _uiState.update {
-                    it.copy(audioState = AudioState.IDLE,)
-                }
-            }
-        )
-    }
-    private fun updateRecordedAudioPosition() {
-        viewModelScope.launch {
-            while (
-                uiState.value.audioState == AudioState.PLAYING_RECORD
-            ) {
-                val position = audioPlayer.getCurrentPosition()
-
-                _uiState.update {
-                    it.copy(
-                        recordedAudioPosition = position
-                    )
-                }
-
-                delay(100)
-            }
+        audioPlayer.play(path = audio.absolutePath)
+        _uiState.update {
+            it.copy(
+                audioState = AudioState.PLAYING_RECORD
+            )
         }
     }
 
     fun seekRecordedAudio(position: Int) {
         audioPlayer.seekTo(position)
-
-        _uiState.update {
-            it.copy(
-                recordedAudioPosition = position
-            )
-        }
     }
     fun pauseAudio(){
         audioPlayer.pause()
@@ -258,22 +212,17 @@ class PracticeVM @Inject constructor(
         _uiState.update {
             it.copy(audioState = AudioState.PAUSED_RECORD,)
         }
-        updateRecordedAudioPosition()
-    }
-    fun stopAudio(){
-        audioPlayer.stop()
-
-        _uiState.update {
-            it.copy(audioState = AudioState.IDLE,)
-        }
     }
 
     override fun onCleared() {
+        Log.d("PracticeVM", "CLEARED ${hashCode()}")
         audioPlayer.release()
+        audioRecorder.release()
         super.onCleared()
     }
 
     fun startRecording() {
+        audioPlayer.stop()
         checkPlayingAudio()
         audioRecorder.startRecording()
 
@@ -303,8 +252,6 @@ class PracticeVM @Inject constructor(
         _uiState.update {
             it.copy(
                 recordedAudio = null,
-                recordedAudioPosition = 0,
-                recordedAudioDuration = 0,
                 audioState = AudioState.IDLE
             )
         }
@@ -384,19 +331,7 @@ class PracticeVM @Inject constructor(
 
     fun playSuggestionAudio(suggestion: VocabularySuggestion){
         val audioUrl = suggestion.audioUrl ?: return
-        audioPlayer.play(
-            path = audioUrl,
-            onStarted = {
-
-            },
-            onCompleted = {
-
-            },
-
-            onError = {
-
-            }
-        )
+        audioPlayer.play(path = audioUrl)
     }
     fun getSuggestionAudio(index: Int){
         val suggestion = uiState.value.vocabularySuggestions.getOrNull(index)

@@ -1,32 +1,63 @@
 package com.example.speprove.data.audio
 
 import android.media.MediaPlayer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 class AudioPlayer @Inject constructor() {
     private var mediaPlayer: MediaPlayer? = null
+    private var progressJob: Job? = null
+    private val _state = MutableStateFlow(AudioPlayerState())
+    val state: StateFlow<AudioPlayerState> = _state.asStateFlow()
 
-    fun play(
-        path : String,
-        onStarted: () -> Unit,
-        onCompleted: () -> Unit,
-        onError: () -> Unit
-
-    ){
+    fun play(path : String){
         mediaPlayer?.release()
+        _state.update {
+            AudioPlayerState(
+                url = path,
+                isLoading = true
+            )
+        }
         mediaPlayer = MediaPlayer().apply {
             setDataSource(path)
             setOnPreparedListener {
                 start()
-                onStarted()
+                _state.update {
+                    it.copy(
+                        isPlaying = true,
+                        isLoading = false,
+                        duration = duration
+                    )
+                }
+                startProgressUpdate()
             }
 
             setOnCompletionListener {
-                onCompleted()
+                _state.update {
+                    it.copy(
+                        isPlaying = false,
+                        currentPosition = it.duration
+                    )
+                }
             }
             
             setOnErrorListener { player, i, i1 ->
-                onError()
+                _state.update {
+                    it.copy(
+                        isPlaying = false,
+                        isLoading = false,
+                        error = true
+                    )
+                }
+
                 true
             }
 
@@ -35,24 +66,30 @@ class AudioPlayer @Inject constructor() {
     }
     fun pause() {
         mediaPlayer?.pause()
+        progressJob?.cancel()
+        _state.update {
+            it.copy(isPlaying = false)
+        }
     }
 
     fun resume() {
         mediaPlayer?.start()
+        _state.update {
+            it.copy(isPlaying = true)
+        }
+        startProgressUpdate()
     }
 
     fun seekTo(position: Int) {
         mediaPlayer?.seekTo(position)
+        _state.update {
+            it.copy(currentPosition = position)
+        }
     }
 
-    fun getCurrentPosition(): Int {
-        return mediaPlayer?.currentPosition ?: 0
-    }
 
-    fun getDuration(): Int {
-        return mediaPlayer?.duration ?: 0
-    }
     fun stop() {
+        progressJob?.cancel()
         mediaPlayer?.let {
             if(it.isPlaying){
                 it.stop()
@@ -61,10 +98,30 @@ class AudioPlayer @Inject constructor() {
         }
 
         mediaPlayer = null
+        _state.value = AudioPlayerState()
     }
 
     fun release(){
+        progressJob?.cancel()
         mediaPlayer?.release()
         mediaPlayer = null
+        _state.value = AudioPlayerState()
+    }
+    private fun startProgressUpdate() {
+        progressJob?.cancel()
+
+        progressJob = CoroutineScope(Dispatchers.Main).launch {
+            while (mediaPlayer?.isPlaying == true) {
+                val position = mediaPlayer?.currentPosition ?: 0
+
+                _state.update {
+                    it.copy(
+                        currentPosition = position
+                    )
+                }
+
+                delay(100)
+            }
+        }
     }
 }

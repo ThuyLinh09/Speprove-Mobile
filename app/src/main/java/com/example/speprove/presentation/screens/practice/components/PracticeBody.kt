@@ -41,6 +41,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.components.QuestionAudioPlayer
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.screens.practice.questionList.QuestionListPopup
@@ -168,7 +169,7 @@ fun PracticeBody(
                     ) {
 
                         QuestionAudioPlayer(
-                            isPlaying = state.audioState == AudioState.PLAYING_QUESTION,
+                            isPlaying = (state.audioState == AudioState.PLAYING_QUESTION && state.audioPlayerState.isPlaying),
                             onClick = {
                                 if (checkRecording()) {
                                     onAudioClick()
@@ -213,9 +214,9 @@ fun PracticeBody(
         }
         if(state.recordedAudio != null){
             RecordedAudioDialog(
-                currentPosition = state.recordedAudioPosition,
-                duration = state.recordedAudioDuration,
-                isPlaying = state.audioState == AudioState.PLAYING_RECORD,
+                currentPosition = state.audioPlayerState.currentPosition,
+                duration = state.audioPlayerState.duration,
+                isPlaying = (state.audioState == AudioState.PLAYING_RECORD && state.audioPlayerState.isPlaying),
                 onPlayPause = onMyAudioClick,
                 onSeekTo = onSeekTo,
                 onDelete = onDeleteRecording,

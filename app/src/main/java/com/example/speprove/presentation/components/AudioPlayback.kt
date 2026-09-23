@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.screens.practice.recording
+package com.example.speprove.presentation.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -77,9 +78,12 @@ fun RecordedAudioPlayer(
                     .weight(1f)
                     .height(26.dp)
                     .padding(horizontal = 4.dp)
+                    .graphicsLayer {
+                        scaleY = 0.65f
+                    }
             )
             Text(
-                text = formatTime(currentPosition),
+                text = formatTime(currentPosition) +"/" + formatTime(duration),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -92,11 +96,11 @@ private fun formatTime(milliseconds: Int): String {
     val minutes = totalSeconds / 60
     val seconds = totalSeconds % 60
 
-    return "%02d:%02d".format(minutes, seconds)
+    return "%01d:%02d".format(minutes, seconds)
 }
 
 @Composable
-@Preview(showBackground = true, showSystemUi = true)
+@Preview(showBackground = true)
 private fun RecordedAudioPlayerPreview(){
     SpeproveTheme() {
         RecordedAudioPlayer(

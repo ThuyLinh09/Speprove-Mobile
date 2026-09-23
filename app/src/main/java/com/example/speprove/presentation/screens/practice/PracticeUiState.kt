@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.practice
 
+import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
@@ -15,8 +16,7 @@ data class PracticeUiState(
     // Audio
     val audioState: AudioState = AudioState.IDLE,
     val recordedAudio: File? = null,
-    val recordedAudioPosition: Int = 0,
-    val recordedAudioDuration: Int = 0,
+    val audioPlayerState: AudioPlayerState = AudioPlayerState(),
 
     // Suggestion
     val vocabularySuggestions: List<VocabularySuggestion> = emptyList(),
