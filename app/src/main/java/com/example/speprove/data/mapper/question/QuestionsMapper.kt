@@ -9,8 +9,11 @@ object QuestionsMapper: BaseMapper<QuestionResponse, Question> {
         return Question(
             id = response.id,
             content = response.content,
+            questionId = response.questionId,
             part = response.part,
-            status = response.status
+            order = response.order,
+            prev = response.prev,
+            next = response.next
         )
     }
 }

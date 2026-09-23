@@ -259,33 +259,48 @@ private fun PracticeBodyPreview(){
     val fakeQuestions = listOf(
         Question(
             id = "question-1",
+            questionId = "question-1",
             content = "Where is your hometown?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         ),
         Question(
             id = "question-2",
+            questionId = "question-2",
             content = "Do you like your hometown?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         ),
         Question(
             id = "question-3",
+            questionId = "question-3",
             content = "What do you like most about your hometown?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         ),
         Question(
             id = "question-4",
+            questionId = "question-4",
             content = "Would you like to live in your hometown in the future?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         ),
         Question(
             id = "question-5",
+            questionId = "question-5",
             content = "How has your hometown changed in recent years?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         )
     )
     SpeproveTheme() {

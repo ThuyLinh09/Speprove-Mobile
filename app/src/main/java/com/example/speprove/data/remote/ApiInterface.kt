@@ -26,7 +26,7 @@ import com.example.speprove.network.FORECAST_TOPIC
 import com.example.speprove.network.FORGOT_PASSWORD
 import com.example.speprove.network.GET_SINGLE_QUOTE
 import com.example.speprove.network.LOGIN
-import com.example.speprove.network.QUESTION
+import com.example.speprove.network.FORECAST_QUESTION
 import com.example.speprove.network.RANDOM_QUOTE
 import com.example.speprove.network.REGISTER
 import com.example.speprove.network.RESET_PASSWORD
@@ -101,11 +101,12 @@ interface ApiInterface {
         @Query("forecastId") forecastId: String
     ): Response<ApiResponse<List<ForecastTopicResponse>>>
 
-    @GET(QUESTION)
+    @GET(FORECAST_QUESTION)
     suspend fun getListQuestion(
-        @Query("part") part: Int,
-        @Query("topicId") topicId: String
-    ): Response<ApiResponse<ApiResponse<List<QuestionResponse>>>>
+        @Query("forecastId") forecastId: String,
+        @Query("forecastTopicId") forecastTopicId: String,
+        @Query("part") part: Int
+    ): Response<ApiResponse<List<QuestionResponse>>>
 
     @GET(AUDIO_URL)
     suspend fun getUrlAudio(

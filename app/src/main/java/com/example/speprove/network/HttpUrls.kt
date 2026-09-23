@@ -20,7 +20,7 @@ const val RESET_PASSWORD = "auth/reset-password"
 // forecast
 const val FORECAST = "forecast"
 const val FORECAST_TOPIC = "forecast-topic"
-const val QUESTION = "question"
+const val FORECAST_QUESTION = "forecast-question"
 const val AUDIO_URL = "question/{questionId}/audio"
 const val ATTEMPT = "attempt"
 const val SUGGESTION = "vocabulary-suggestion/approved"

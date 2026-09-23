@@ -158,22 +158,29 @@ fun AppNavController(){
             val forecastId = backStackEntry.arguments?.getString("forecastId") ?: ""
             ForecastTopicsScreen(
                 forecastId = forecastId,
-                onForecastTopicClick = { topicId ->
-                    navController.navigate(ScreenName.PRACTICE_SCREEN.replace("{topicId}", topicId))
+                onForecastTopicClick = { forecastTopicId ->
+                    navController.navigate(ScreenName.PRACTICE_SCREEN
+                        .replace("{forecastId}", forecastId)
+                        .replace("{forecastTopicId}", forecastTopicId))
                 }
             )
         }
 
         composable(route = ScreenName.PRACTICE_SCREEN,
             arguments = listOf(
-                navArgument("topicId"){
+                navArgument("forecastId"){
+                    type = NavType.StringType
+                },
+                navArgument("forecastTopicId"){
                     type = NavType.StringType
                 }
             )
         ){backStackEntry ->
-            val topicId = backStackEntry.arguments?.getString("topicId") ?: ""
+            val forecastId = backStackEntry.arguments?.getString("forecastId") ?: ""
+            val forecastTopicId = backStackEntry.arguments?.getString("forecastTopicId") ?: ""
             PracticeScreen(
-                topicId = topicId
+                forecastId = forecastId,
+                forecastTopicId = forecastTopicId
             )
         }
 

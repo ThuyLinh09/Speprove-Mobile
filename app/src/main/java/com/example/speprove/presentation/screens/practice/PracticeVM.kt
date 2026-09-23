@@ -91,9 +91,9 @@ class PracticeVM @Inject constructor(
                 selectedQuestion = question
             )
         }
-        getAudioUrl(question.id, "6a39327951e4e740bc28e90f")
+        getAudioUrl(question.questionId, "6a39327951e4e740bc28e90f")
     }
-    fun getListQuestion(topicId: String){
+    fun getListQuestion(forecastId: String, forecastTopicId: String){
         if(uiState.value.practiceState == UiRequestState.Loading){
             return
         }
@@ -105,7 +105,7 @@ class PracticeVM @Inject constructor(
             }
 
             try {
-                val questions = questionUseCase.getListQuestion(topicId)
+                val questions = questionUseCase.getListQuestion(forecastId, forecastTopicId)
                 _uiState.update {
                     it.copy(
                         practiceState = UiRequestState.Success,

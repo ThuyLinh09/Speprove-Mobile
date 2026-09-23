@@ -21,10 +21,11 @@ import com.example.speprove.presentation.screens.practice.components.PracticeBod
 @Composable
 fun PracticeScreen(
     practiceVM: PracticeVM = hiltViewModel(),
-    topicId: String,
+    forecastId: String,
+    forecastTopicId: String,
 ) {
-    LaunchedEffect(topicId) {
-        practiceVM.getListQuestion(topicId)
+    LaunchedEffect(forecastId, forecastTopicId) {
+        practiceVM.getListQuestion(forecastId, forecastTopicId)
     }
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember {
