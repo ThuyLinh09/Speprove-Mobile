@@ -10,6 +10,7 @@ const val GET_SINGLE_QUOTE = "/quotes/{id}"
 
 // auth
 const val LOGIN = "auth/login"
+const val REFRESH_TOKEN = "auth/refresh"
 const val LOGOUT = "auth/logout"
 const val REGISTER = "auth/register"
 const val VERIFY_REGISTER = "auth/verify-register"

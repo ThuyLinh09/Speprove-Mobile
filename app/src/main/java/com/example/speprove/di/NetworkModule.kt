@@ -1,12 +1,11 @@
 package com.example.speprove.di
 
-import android.app.Application
-import android.content.Context
-import android.content.SharedPreferences
-import android.util.Log
 import com.example.speprove.BuildConfig
+import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.AuthInterceptor
+import com.example.speprove.data.remote.RefreshApiInterface
+import com.example.speprove.data.remote.TokenAuthenticator
 import com.example.speprove.network.BASE_URL
 import dagger.Module
 import dagger.Provides
@@ -32,12 +31,26 @@ object NetworkModule {
     @Provides
     fun getRetrofitClient(
         @Named("base_url") baseUrl:String,
-        client: OkHttpClient
+        @Named("main_client") client: OkHttpClient
     ): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.BASE_URL)
         .client(client)
         .addConverterFactory(GsonConverterFactory.create())
         .build()
+
+    @Singleton
+    @Provides
+    @Named("refresh_retrofit")
+    fun getRefreshRetrofit(
+        @Named("base_url") baseUrl: String,
+        @Named("refresh_client") client: OkHttpClient
+    ): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(BuildConfig.BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
 
     @Singleton
     @Provides
@@ -47,13 +60,56 @@ object NetworkModule {
 
     @Singleton
     @Provides
-    fun getOkHttpClient(prefs: SharedPreferences): OkHttpClient{
+    fun getRefreshApi(
+        @Named("refresh_retrofit") retrofit: Retrofit
+    ): RefreshApiInterface = retrofit.create(RefreshApiInterface::class.java)
+
+    @Singleton
+    @Provides
+    @Named("main_client")
+    fun getOkHttpClient(
+        tokenStorage: TokenStorage,
+        tokenAuthenticator: TokenAuthenticator
+    ): OkHttpClient{
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
         }
         return OkHttpClient.Builder()
-            .addInterceptor(AuthInterceptor(prefs))
+            .addInterceptor(AuthInterceptor(tokenStorage))
             .addInterceptor(logging)
+            .authenticator(tokenAuthenticator)
+            .build()
+    }
+
+    @Singleton
+    @Provides
+    fun getTokenAuthenticator(
+        tokenStorage: TokenStorage,
+        apiInterface: RefreshApiInterface
+    ): TokenAuthenticator {
+        return TokenAuthenticator(
+            tokenStorage,
+            apiInterface
+        )
+    }
+
+    @Singleton
+    @Provides
+    @Named("refresh_client")
+    fun getRefreshClient(): OkHttpClient {
+        val logging = HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        }
+        return OkHttpClient.Builder()
+            .addInterceptor(logging)
+            .addInterceptor { chain ->
+                val request = chain.request()
+                    .newBuilder()
+                    .addHeader("x-client-type", "mobile")
+                    .build()
+
+                chain.proceed(request)
+            }
             .build()
     }
 
