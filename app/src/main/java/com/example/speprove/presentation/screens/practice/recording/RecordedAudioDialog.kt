@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
-import com.example.speprove.presentation.components.RecordedAudioPlayer
+import com.example.speprove.presentation.components.AudioPlayback
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -71,7 +71,7 @@ fun RecordedAudioDialog(
                 )
                 HorizontalDivider( color = MaterialTheme.colorScheme.outlineVariant )
                 Spacer(Modifier.height(16.dp))
-                RecordedAudioPlayer(
+                AudioPlayback(
                     currentPosition = currentPosition,
                     duration = duration,
                     isPlaying = isPlaying,

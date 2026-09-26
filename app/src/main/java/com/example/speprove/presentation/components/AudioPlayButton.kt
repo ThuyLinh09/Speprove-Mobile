@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
-fun QuestionAudioPlayer(
+fun AudioPlayButton(
     isPlaying: Boolean,
     onClick: () -> Unit
 ) {
@@ -183,7 +183,7 @@ private fun DrawScope.drawWave(
 @Preview(showBackground = true, showSystemUi = true)
 private fun AudioPreview(){
     SpeproveTheme() {
-        QuestionAudioPlayer(
+        AudioPlayButton(
             false,
             {}
         )

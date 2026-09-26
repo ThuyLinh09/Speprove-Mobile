@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
-fun RecordedAudioPlayer(
+fun AudioPlayback(
     currentPosition: Int,
     duration: Int,
     modifier: Modifier = Modifier,
@@ -35,7 +35,6 @@ fun RecordedAudioPlayer(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
     ) {
 
         Row(
@@ -101,9 +100,9 @@ private fun formatTime(milliseconds: Int): String {
 
 @Composable
 @Preview(showBackground = true)
-private fun RecordedAudioPlayerPreview(){
+private fun AudioPlaybackPreview(){
     SpeproveTheme() {
-        RecordedAudioPlayer(
+        AudioPlayback(
             0,
             10,
             isPlaying = false,

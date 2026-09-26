@@ -41,7 +41,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.components.QuestionAudioPlayer
+import com.example.speprove.presentation.components.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.screens.practice.questionList.QuestionListPopup
@@ -65,7 +65,9 @@ fun PracticeBody(
 
     onSuggestionClick: () -> Unit,
     onPlaySuggestionAudioClick: (VocabularySuggestion) -> Unit,
-    onGetNextSuggestionAudio: (Int) -> Unit
+    onGetNextSuggestionAudio: (Int) -> Unit,
+
+    onHistoryClick: (String) -> Unit
 ){
     var showQuestionList by remember {
         mutableStateOf(false)
@@ -139,7 +141,12 @@ fun PracticeBody(
                     )
 
                     Icon(
-                        modifier = Modifier.size(30.dp),
+                        modifier = Modifier.size(30.dp)
+                            .clickable{
+                                if(state.selectedQuestion != null){
+                                    onHistoryClick(state.selectedQuestion.id)
+                                }
+                            },
                         imageVector = Icons.Filled.History,
                         contentDescription = "History",
                         tint = MaterialTheme.colorScheme.primary
@@ -168,7 +175,7 @@ fun PracticeBody(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
 
-                        QuestionAudioPlayer(
+                        AudioPlayButton(
                             isPlaying = (state.audioState == AudioState.PLAYING_QUESTION && state.audioPlayerState.isPlaying),
                             onClick = {
                                 if (checkRecording()) {
@@ -321,7 +328,8 @@ private fun PracticeBodyPreview(){
             onSubmitAudioClick = {},
             onSuggestionClick = {},
             onPlaySuggestionAudioClick = {},
-            onGetNextSuggestionAudio = {}
+            onGetNextSuggestionAudio = {},
+            onHistoryClick = {}
         )
     }
 }

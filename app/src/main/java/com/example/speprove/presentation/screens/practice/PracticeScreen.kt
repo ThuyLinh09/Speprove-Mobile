@@ -20,6 +20,7 @@ import com.example.speprove.presentation.screens.practice.components.PracticeBod
 
 @Composable
 fun PracticeScreen(
+    onHistoryClick: (String) -> Unit,
     practiceVM: PracticeVM = hiltViewModel(),
     forecastId: String,
     forecastTopicId: String,
@@ -61,47 +62,19 @@ fun PracticeScreen(
 
             PracticeBody(
                 state = uiState,
-                onQuestionSelected = {question ->
-                    practiceVM.selectQuestion(question)
-                },
-                onAudioClick = {
-                    practiceVM.playQuestion()
-                },
-                onToggleQuestionVisibility = {
-                    practiceVM.toggleQuestionVisibility()
-                },
-                onRecordClick = {
-                    if(uiState.audioState != AudioState.RECORDING){
-                        practiceVM.startRecording()
-                    }else{
-                        practiceVM.stopRecording()
-                    }
-
-                },
-                onMyAudioClick = {
-                    practiceVM.toggleRecordedAudio()
-                },
-                onSeekTo = { position ->
-                    practiceVM.seekRecordedAudio(position)
-                },
-                checkRecording = {
-                    practiceVM.checkRecording()
-                },
-                onDeleteRecording = {
-                    practiceVM.deleteRecording()
-                },
-                onSubmitAudioClick = {
-                    practiceVM.submitAudio()
-                },
-                onSuggestionClick = {
-                    practiceVM.getListSuggestion()
-                },
-                onPlaySuggestionAudioClick = { suggestion ->
-                    practiceVM.playSuggestionAudio(suggestion)
-                },
-                onGetNextSuggestionAudio = { nextIndex ->
-                    practiceVM.getSuggestionAudio(nextIndex)
-                }
+                onQuestionSelected = practiceVM :: selectQuestion,
+                onAudioClick = practiceVM :: playQuestion,
+                onToggleQuestionVisibility = practiceVM ::toggleQuestionVisibility,
+                onRecordClick = practiceVM :: toggleRecording,
+                onMyAudioClick = practiceVM :: toggleRecordedAudio,
+                onSeekTo = practiceVM :: seekRecordedAudio,
+                checkRecording = practiceVM :: checkRecording,
+                onDeleteRecording = practiceVM :: deleteRecording,
+                onSubmitAudioClick = practiceVM :: submitAudio,
+                onSuggestionClick = practiceVM :: getListSuggestion,
+                onPlaySuggestionAudioClick = practiceVM :: playSuggestionAudio,
+                onGetNextSuggestionAudio = practiceVM :: getSuggestionAudio,
+                onHistoryClick = onHistoryClick
 
             )
             if(uiState.practiceState == UiRequestState.Loading){

@@ -119,6 +119,18 @@ interface ApiInterface {
         @Body createAttemptRequest: CreateAttemptRequest
     ): Response<ApiResponse<AttemptResponse>>
 
+    @GET(ATTEMPT)
+    suspend fun getListAttempt(
+        @Query("forecastQuestionId") forecastQuestionId: String,
+    ): Response<ApiResponse<List<AttemptResponse>>>
+
+    @GET(ATTEMPT)
+    suspend fun getAttemptDetail(
+        @Path("id") id: String,
+    ): Response<ApiResponse<AttemptResponse>>
+
+
+
     // Suggestion
     @GET(SUGGESTION)
     suspend fun getVocabularySuggestion(

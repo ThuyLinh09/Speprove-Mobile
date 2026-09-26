@@ -13,6 +13,7 @@ import com.example.speprove.presentation.screens.home.HomeScreen
 import com.example.speprove.presentation.screens.login.LoginScreen
 import com.example.speprove.presentation.screens.main.MainScreen
 import com.example.speprove.presentation.screens.practice.PracticeScreen
+import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryScreen
 import com.example.speprove.presentation.screens.register.RegisterScreen
 import com.example.speprove.presentation.screens.resetPassword.ResetPasswordScreen
 import com.example.speprove.presentation.screens.splash.SplashScreen
@@ -180,7 +181,27 @@ fun AppNavController(){
             val forecastTopicId = backStackEntry.arguments?.getString("forecastTopicId") ?: ""
             PracticeScreen(
                 forecastId = forecastId,
-                forecastTopicId = forecastTopicId
+                forecastTopicId = forecastTopicId,
+                onHistoryClick = { forecastQuestionId ->
+                    navController.navigate(ScreenName.ATTEMPT_SCREEN
+                        .replace("{forecastQuestionId}", forecastQuestionId))
+                }
+            )
+        }
+        composable(route = ScreenName.ATTEMPT_SCREEN,
+            arguments = listOf(
+                navArgument("forecastQuestionId"){
+                    type = NavType.StringType
+                }
+            )
+        ){ backStackEntry ->
+            val forecastQuestionId = backStackEntry.arguments?.getString("forecastQuestionId") ?: ""
+
+            PracticeHistoryScreen(
+                forecastQuestionId = forecastQuestionId,
+                onBackClick ={
+                    navController.popBackStack()
+                }
             )
         }
 

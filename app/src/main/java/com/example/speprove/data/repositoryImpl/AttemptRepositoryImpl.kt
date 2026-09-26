@@ -1,10 +1,12 @@
 package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.error.NetworkExceptionMapper
+import com.example.speprove.data.mapper.attempt.AttemptsMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.api.ApiResponse
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
+import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.repository.AttemptRepository
 import com.google.gson.Gson
 import retrofit2.Response
@@ -44,6 +46,32 @@ class AttemptRepositoryImpl @Inject constructor(
                 ?: throw Exception("Empty attempt data")
             return attemptData
         }
+        handleError(response)
+    }
+
+    override suspend fun getListAttempt(forecastQuestionId: String): List<Attempt> {
+        val response = apiInterface.getListAttempt(forecastQuestionId)
+        if (response.isSuccessful) {
+            val body = response.body()
+                ?: throw Exception("Empty response")
+            val data = body.data
+                ?: throw Exception("Empty data")
+            return AttemptsMapper.mapList(data)
+        }
+
+        handleError(response)
+    }
+
+    override suspend fun getAttemptDetail(id: String): Attempt {
+        val response = apiInterface.getAttemptDetail(id)
+        if (response.isSuccessful) {
+            val body = response.body()
+                ?: throw Exception("Empty response")
+            val data = body.data
+                ?: throw Exception("Empty data")
+            return AttemptsMapper.toDomain(data)
+        }
+
         handleError(response)
     }
 }

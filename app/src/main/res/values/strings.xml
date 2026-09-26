@@ -92,4 +92,10 @@
     <string name="delete">Xóa</string>
     <string name="submit">Nộp</string>
 
+    <!-- Evaluation -->
+    <string name="fluency">Trôi chảy</string>
+    <string name="pronunciation">Phát âm</string>
+    <string name="vocabulary">Từ vựng</string>
+    <string name="grammar">Ngữ pháp</string>
+
 </resources>

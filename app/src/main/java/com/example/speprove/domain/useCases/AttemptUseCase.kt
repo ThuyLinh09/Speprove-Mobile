@@ -2,6 +2,7 @@ package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
+import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.question.SpeakingSessionMode
 import com.example.speprove.domain.repository.AttemptRepository
@@ -9,11 +10,11 @@ import com.example.speprove.domain.repository.FileRepository
 import java.io.File
 import javax.inject.Inject
 
-class SubmitAudioUseCase @Inject constructor(
+class AttemptUseCase @Inject constructor(
     private val fileRepository: FileRepository,
     private val attemptRepository: AttemptRepository
 ) {
-    suspend operator fun invoke(
+    suspend fun submitAudio(
         audioFile: File,
         purpose: AudioPurpose,
         forecastQuestionId: String,
@@ -31,5 +32,17 @@ class SubmitAudioUseCase @Inject constructor(
                  mode = mode
              )
         )
+    }
+
+    suspend fun getListAttempt(
+        forecastQuestionId: String
+    ): List<Attempt> {
+        return attemptRepository.getListAttempt(
+            forecastQuestionId
+        )
+    }
+
+    suspend fun getAttemptDetail(id: String): Attempt {
+        return attemptRepository.getAttemptDetail(id)
     }
 }

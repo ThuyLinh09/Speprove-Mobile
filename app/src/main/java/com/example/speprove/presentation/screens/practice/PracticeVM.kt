@@ -11,7 +11,7 @@ import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.question.SpeakingSessionMode
 import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.domain.useCases.QuestionUseCase
-import com.example.speprove.domain.useCases.SubmitAudioUseCase
+import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
@@ -30,7 +30,7 @@ class PracticeVM @Inject constructor(
     private val questionUseCase: QuestionUseCase,
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
-    private val submitAudioUseCase: SubmitAudioUseCase,
+    private val attemptUseCase: AttemptUseCase,
     private val vocabularySuggestionsUseCase: VocabularySuggestionsUseCase
 ): ViewModel() {
     private val _uiState = MutableStateFlow(PracticeUiState())
@@ -221,6 +221,13 @@ class PracticeVM @Inject constructor(
         super.onCleared()
     }
 
+    fun toggleRecording() {
+        if (uiState.value.audioState != AudioState.RECORDING) {
+            startRecording()
+        } else {
+            stopRecording()
+        }
+    }
     fun startRecording() {
         audioPlayer.stop()
         checkPlayingAudio()
@@ -273,7 +280,7 @@ class PracticeVM @Inject constructor(
             }
 
             try {
-                submitAudioUseCase(
+                attemptUseCase.submitAudio(
                     forecastQuestionId = questionId,
                     audioFile = audioFile,
                     purpose = AudioPurpose.PRACTICE,
