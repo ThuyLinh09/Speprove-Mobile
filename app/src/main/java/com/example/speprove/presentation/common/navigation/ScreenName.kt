@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.navigation
+package com.example.speprove.presentation.common.navigation
 
 object ScreenName {
     const val HOME_SCREEN = "homeScreen"

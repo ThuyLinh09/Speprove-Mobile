@@ -48,6 +48,11 @@ val SurfaceContainerHighestLight = Color(0xFFDFE3E8)
 val SurfaceContainerLowLight = Color(0xFFF1F4FA)
 val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
 val SurfaceDimLight = Color(0xFFD7DAE0)
+val IssueMajorBackgroundLight = Color(0xFFFDE8E8)
+val IssueMajorTextLight = Color(0xFFC03939)
+
+val IssueMinorBackgroundLight = Color(0xFFFFF4D6)
+val IssueMinorTextLight = Color(0xFF9A6A00)
 
 val PrimaryDark = Color(0xFFA3C9FF)
 val OnPrimaryDark = Color(0xFF00315C)
@@ -85,6 +90,11 @@ val SurfaceContainerHighestDark = Color(0xFF31353A)
 val SurfaceContainerLowDark = Color(0xFF181C20)
 val SurfaceContainerLowestDark = Color(0xFF0A0F13)
 val SurfaceDimDark = Color(0xFF101418)
+val IssueMajorBackgroundDark = Color(0xFF4A2527)
+val IssueMajorTextDark = Color(0xFFFFB4AB)
+
+val IssueMinorBackgroundDark = Color(0xFF493C20)
+val IssueMinorTextDark = Color(0xFFFFD580)
 
 val PrimaryFixed = Color(0xFFD3E4FF)
 val PrimaryFixedDim = Color(0xFFA3C9FF)

@@ -8,12 +8,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.speprove.domain.models.attempt.AssessmentIssue
+import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryUiState
 
 @Composable
 fun PracticeHistoryBody(
     state: PracticeHistoryUiState,
-    onAttemptItemClick: (String) -> Unit
+    onAttemptItemClick: (String) -> Unit,
+    onWordClick: (AttemptWordAssessment) -> Unit,
+    onIssueClick: (AssessmentIssue) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -30,10 +34,13 @@ fun PracticeHistoryBody(
 
             AttemptCard(
                 attempt = result,
+                detailAttempt = state.selectedAttempt,
                 isExpanded = state.expandedId == result.id,
                 onClick = {
                     onAttemptItemClick(result.id)
-                }
+                },
+                onWordClick = onWordClick,
+                onIssueClick = onIssueClick
             )
         }
     }

@@ -11,13 +11,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 
 @Composable
 fun AttemptCard(
     attempt: Attempt,
+    detailAttempt: Attempt?,
     isExpanded: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onWordClick: (AttemptWordAssessment) -> Unit,
+    onIssueClick: (AssessmentIssue) -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -40,12 +45,17 @@ fun AttemptCard(
                 onClick = onClick
             )
 
-            AnimatedVisibility(
-                visible = isExpanded
-            ) {
-                DetailAttemptItem(
-                    attempt = attempt
-                )
+            if (detailAttempt?.id == attempt.id) {
+                AnimatedVisibility(
+                    visible = isExpanded
+                ) {
+                    DetailAttemptItem(
+                        attempt = detailAttempt,
+                        onWordClick = onWordClick,
+                        onIssueClick = onIssueClick
+                    )
+                }
+
             }
         }
     }

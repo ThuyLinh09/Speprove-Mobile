@@ -1,5 +1,10 @@
 package com.example.speprove.presentation.screens.practiceHistory
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,15 +21,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.domain.models.attempt.AssessmentIssue
+import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.components.AppLoadingOverlay
+import com.example.speprove.presentation.common.components.AppLoadingOverlay
+import com.example.speprove.presentation.screens.practiceHistory.components.IssueDetailPanel
 import com.example.speprove.presentation.screens.practiceHistory.components.PracticeHistoryBody
+import com.example.speprove.presentation.screens.practiceHistory.components.PronunciationDetailPanel
 
 @Composable
 fun PracticeHistoryScreen(
@@ -35,6 +47,14 @@ fun PracticeHistoryScreen(
     val uiState by practiceHistoryVM.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(forecastQuestionId) {
         practiceHistoryVM.getListAttempt(forecastQuestionId)
+    }
+
+    var selectedPronunciation by remember {
+        mutableStateOf<AttemptWordAssessment?>(null)
+    }
+
+    var selectedIssue by remember {
+        mutableStateOf<AssessmentIssue?>(null)
     }
     Scaffold(
         topBar = {
@@ -70,10 +90,54 @@ fun PracticeHistoryScreen(
 
             PracticeHistoryBody(
                 state = uiState,
-                onAttemptItemClick = practiceHistoryVM :: expandItem
+                onAttemptItemClick = practiceHistoryVM :: expandItem,
+                onWordClick = { assessment ->
+                    selectedPronunciation = assessment
+                },
+                onIssueClick = {issue ->
+                    selectedIssue = issue
+                }
             )
             if(uiState.practiceHistoryState == UiRequestState.Loading){
                 AppLoadingOverlay()
+            }
+
+            AnimatedVisibility(
+                visible = selectedPronunciation != null,
+                enter = slideInVertically(
+                    initialOffsetY = { it }
+                ) + fadeIn(),
+                exit = slideOutVertically(
+                    targetOffsetY = { it }
+                ) + fadeOut()
+            ) {
+                selectedPronunciation?.let { assessment ->
+                    PronunciationDetailPanel(
+                        assessment = assessment,
+                        onDismiss = {
+                            selectedPronunciation = null
+                        }
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = selectedIssue != null,
+                enter = slideInVertically(
+                    initialOffsetY = { it }
+                ) + fadeIn(),
+                exit = slideOutVertically(
+                    targetOffsetY = { it }
+                ) + fadeOut()
+            ) {
+                selectedIssue?.let { issue ->
+                    IssueDetailPanel(
+                        issue = issue,
+                        onDismiss = {
+                            selectedIssue = null
+                        }
+                    )
+                }
             }
         }
     }

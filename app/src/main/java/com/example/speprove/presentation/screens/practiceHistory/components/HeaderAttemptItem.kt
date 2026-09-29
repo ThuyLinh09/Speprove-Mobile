@@ -92,26 +92,26 @@ fun HeaderAttemptItem(
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
 private fun HeaderAttemptItemPreview(){
-    val result = Attempt(
-        id = "attempt-001",
-        audioUrl = "https://example.com/audio/attempt-001.mp3",
-        isPublic = false,
-        analysisProfile = null,
-        transcriptPreview = """
-            I think learning English is important because it gives
-            people more opportunities to communicate with others.
-        """.trimIndent(),
-        scores = null,
-        analysisMeta = null,
-        createdAt = "2026-09-25T08:30:00Z",
-        updatedAt = "2026-09-25T08:35:00Z"
-    )
-    SpeproveTheme() {
-        HeaderAttemptItem(
-            attempt = result,
-            isExpanded = false,
-            onClick = {}
-        )
-    }
+//    val result = Attempt(
+//        id = "attempt-001",
+//        audioUrl = "https://example.com/audio/attempt-001.mp3",
+//        isPublic = false,
+//        analysisProfile = null,
+//        transcriptPreview = """
+//            I think learning English is important because it gives
+//            people more opportunities to communicate with others.
+//        """.trimIndent(),
+//        scores = null,
+//        analysisMeta = null,
+//        createdAt = "2026-09-25T08:30:00Z",
+//        updatedAt = "2026-09-25T08:35:00Z"
+//    )
+//    SpeproveTheme() {
+//        HeaderAttemptItem(
+//            attempt = result,
+//            isExpanded = false,
+//            onClick = {}
+//        )
+//    }
 
 }

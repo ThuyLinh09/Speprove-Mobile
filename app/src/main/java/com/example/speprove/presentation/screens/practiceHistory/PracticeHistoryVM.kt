@@ -58,5 +58,33 @@ class PracticeHistoryVM @Inject constructor(
                     }
             )
         }
+        getAttemptDetail(resultId)
+    }
+
+    fun getAttemptDetail(id: String){
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    practiceHistoryState = UiRequestState.Loading
+                )
+            }
+
+            try {
+                val attempt = attemptUseCase.getAttemptDetail(id)
+                _uiState.update {
+                    it.copy(
+                        selectedAttempt = attempt,
+                        practiceHistoryState = UiRequestState.Success
+                    )
+                }
+            }
+            catch (e: AppException){
+                _uiState.update {
+                    it.copy(
+                        practiceHistoryState = UiRequestState.Error(e)
+                    )
+                }
+            }
+        }
     }
 }

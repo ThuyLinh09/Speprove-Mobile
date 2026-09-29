@@ -1,6 +1,5 @@
 package com.example.speprove.presentation.screens.verify.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import com.example.speprove.R
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.components.AppButton
+import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.screens.verify.VerifyUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 

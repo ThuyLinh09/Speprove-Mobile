@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
-import com.example.speprove.presentation.components.AudioPlayback
+import com.example.speprove.presentation.common.components.AudioPlayback
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable

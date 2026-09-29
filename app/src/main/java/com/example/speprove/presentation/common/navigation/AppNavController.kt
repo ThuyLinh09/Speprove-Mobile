@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.navigation
+package com.example.speprove.presentation.common.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.Composable

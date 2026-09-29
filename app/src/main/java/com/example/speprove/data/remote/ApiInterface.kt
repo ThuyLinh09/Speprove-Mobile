@@ -124,7 +124,7 @@ interface ApiInterface {
         @Query("forecastQuestionId") forecastQuestionId: String,
     ): Response<ApiResponse<List<AttemptResponse>>>
 
-    @GET(ATTEMPT)
+    @GET("$ATTEMPT/{id}")
     suspend fun getAttemptDetail(
         @Path("id") id: String,
     ): Response<ApiResponse<AttemptResponse>>

@@ -41,7 +41,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.components.AudioPlayButton
+import com.example.speprove.presentation.common.components.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.screens.practice.questionList.QuestionListPopup

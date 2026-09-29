@@ -13,13 +13,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
-import com.example.speprove.presentation.components.AudioPlayback
+import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.presentation.common.components.AudioPlayback
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun DetailAttemptItem(
-    attempt: Attempt
+    attempt: Attempt,
+    onWordClick: (AttemptWordAssessment) -> Unit,
+    onIssueClick: (AssessmentIssue) -> Unit
 ) {
     var selectedTab by rememberSaveable(
         attempt.id
@@ -45,44 +49,46 @@ fun DetailAttemptItem(
             modifier = Modifier.fillMaxWidth()
         )
 
-//        EvaluationTabs(
-//            selectedTab = selectedTab,
-//            onTabSelected = {
-//                selectedTab = it
-//            }
-//        )
+        EvaluationTabs(
+            selectedTab = selectedTab,
+            onTabSelected = {
+                selectedTab = it
+            }
+        )
 
-//        EvaluationContent(
-//            attempt = attempt,
-//            selectedTab = selectedTab
-//        )
+        EvaluationContent(
+            attempt = attempt,
+            selectedTab = selectedTab,
+            onWordClick = onWordClick,
+            onIssueClick = onIssueClick
+        )
     }
 }
-enum class EvaluationTab {
-    FLUENCY,
-    PRONUNCIATION,
-    VOCABULARY,
-    GRAMMAR
-}
+
 
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
 private fun DetailAttemptItemPreview(){
-    val result = Attempt(
-        id = "attempt-001",
-        audioUrl = "https://example.com/audio/attempt-001.mp3",
-        isPublic = false,
-        analysisProfile = null,
-        transcriptPreview = """
-            I think learning English is important because it gives
-            people more opportunities to communicate with others.
-        """.trimIndent(),
-        scores = null,
-        analysisMeta = null,
-        createdAt = "2026-09-25T08:30:00Z",
-        updatedAt = "2026-09-25T08:35:00Z"
-    )
-    SpeproveTheme() {
-        DetailAttemptItem(result)
-    }
+//    val result = Attempt(
+//        id = "attempt-001",
+//        audioUrl = "https://example.com/audio/attempt-001.mp3",
+//        isPublic = false,
+//        analysisProfile = null,
+//        transcriptPreview = """
+//            I think learning English is important because it gives
+//            people more opportunities to communicate with others.
+//        """.trimIndent(),
+//        scores = null,
+//        analysisMeta = null,
+//        createdAt = "2026-09-25T08:30:00Z",
+//        updatedAt = "2026-09-25T08:35:00Z",
+//        transcript = """
+//            I think learning English is important because it gives
+//            people more opportunities to communicate with others.
+//        """.trimIndent(),
+//        evaluation =
+//    )
+//    SpeproveTheme() {
+//        DetailAttemptItem(result)
+//    }
 }

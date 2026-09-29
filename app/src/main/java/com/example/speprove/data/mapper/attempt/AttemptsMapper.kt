@@ -15,7 +15,13 @@ object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
             scores = response.scores,
             analysisMeta = response.analysisMeta,
             createdAt = response.createdAt,
-            updatedAt = response.updatedAt
+            updatedAt = response.updatedAt,
+
+            transcript = response.transcript,
+            evaluation = response.evaluation,
+            fluencyMetrics = response.fluencyMetrics,
+//            pronunciationScores = response.pronunciationScores,
+            wordAssessments = response.wordAssessments
         )
     }
 }

@@ -9,5 +9,11 @@ data class Attempt(
     val scores: AttemptScores?,
     val analysisMeta: AnalysisMeta?,
     val createdAt: String,
-    val updatedAt: String
+    val updatedAt: String,
+
+    val transcript: String?,
+    val evaluation: Evaluation?,
+    val fluencyMetrics: FluencyMetrics?,
+//    val pronunciationScores: String?,
+    val wordAssessments: List<AttemptWordAssessment> ?
 )
