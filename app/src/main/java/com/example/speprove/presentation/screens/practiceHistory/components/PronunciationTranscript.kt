@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.common.utils.toTranscriptWords
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun PronunciationTranscript(
@@ -44,15 +45,15 @@ fun PronunciationTranscript(
                 when {
                     it.errorType != null &&
                             !it.errorType.equals("None", ignoreCase = true) -> {
-                        Color(0xFFFDE8E8)
+                        MaterialTheme.extendedColors.issueMajorBackground
                     }
 
                     (it.accuracyScore ?: 100) < 75 -> {
-                        Color(0xFFFDE8E8)
+                        MaterialTheme.extendedColors.issueMajorBackground
                     }
 
                     (it.accuracyScore ?: 100) < 80 -> {
-                        Color(0xFFFFF4D6)
+                        MaterialTheme.extendedColors.issueMinorBackground
                     }
 
                     else -> null
@@ -63,15 +64,15 @@ fun PronunciationTranscript(
                 when {
                     it.errorType != null &&
                             !it.errorType.equals("None", ignoreCase = true) -> {
-                        Color(0xFFC03939)
+                        MaterialTheme.extendedColors.issueMajorText
                     }
 
                     (it.accuracyScore ?: 100) < 75 -> {
-                        Color(0xFFC03939)
+                        MaterialTheme.extendedColors.issueMajorText
                     }
 
                     (it.accuracyScore ?: 100) < 80 -> {
-                        Color(0xFF9A6A00)
+                        MaterialTheme.extendedColors.issueMinorText
                     }
 
                     else -> null
@@ -97,7 +98,7 @@ fun PronunciationTranscript(
                 ) {
                     Text(
                         text = word.text,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = textColor
                             ?: MaterialTheme.colorScheme.onSurface
                     )

@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun HeaderAttemptItem(
@@ -54,12 +57,7 @@ fun HeaderAttemptItem(
                     modifier = Modifier.weight(1f)
                 )
 
-                Text(
-                    text = "Band ${attempt.scores?.overall}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
+                OverallBand(attempt.scores?.overall)
             }
 
 
@@ -86,6 +84,51 @@ fun HeaderAttemptItem(
             }
 
         }
+    }
+}
+
+@Composable
+private fun OverallBand(
+    band: Double?
+) {
+    val extendedColors = MaterialTheme.extendedColors
+
+    val (backgroundColor, textColor) = when {
+        band == null -> {
+            MaterialTheme.colorScheme.surfaceVariant to
+                    MaterialTheme.colorScheme.onSurfaceVariant
+        }
+
+        band >= 7.0 -> {
+            extendedColors.bandHighBackground to
+                    extendedColors.bandHighText
+        }
+
+        band >= 6.0 -> {
+            extendedColors.bandMediumBackground to
+                    extendedColors.bandMediumText
+        }
+
+        else -> {
+            extendedColors.bandLowBackground to
+                    extendedColors.bandLowText
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = backgroundColor
+    ) {
+        Text(
+            text = band?.let { "Band %.1f".format(it) } ?: "—",
+            modifier = Modifier.padding(
+                horizontal = 10.dp,
+                vertical = 5.dp
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = textColor
+        )
     }
 }
 

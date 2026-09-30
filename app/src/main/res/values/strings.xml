@@ -97,5 +97,8 @@
     <string name="pronunciation">Phát âm</string>
     <string name="vocabulary">Từ vựng</string>
     <string name="grammar">Ngữ pháp</string>
+    <string name="pronunciation_expected">Mẫu: </string>
+    <string name="pronunciation_spoken">Bạn nói: </string>
+    <string name="fluency_pause">Nghỉ</string>
 
 </resources>

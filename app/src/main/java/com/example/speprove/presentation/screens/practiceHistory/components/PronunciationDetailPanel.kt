@@ -32,12 +32,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.AttemptPhonemeAssessment
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun PronunciationDetailPanel(
@@ -109,12 +112,12 @@ fun PronunciationDetailPanel(
                 )
 
                 PronunciationIpaRow(
-                    label = "Mẫu: ",
+                    label = stringResource(R.string.pronunciation_expected) + " ",
                     value = assessment.expectedIpa ?: "—"
                 )
 
                 PronunciationIpaRow(
-                    label = "Bạn nói: ",
+                    label = stringResource(R.string.pronunciation_spoken) + " ",
                     value = assessment.spokenIpa ?: "—"
                 )
             }
@@ -140,15 +143,15 @@ private fun PronunciationPanelHeader(
         )
 
         val accuracyColor = when {
-            accuracy < 75 -> Color(0xFFC03939)
-            accuracy < 80 -> Color(0xFF9A6A00)
+            accuracy < 75 -> MaterialTheme.extendedColors.issueMajorText
+            accuracy < 80 -> MaterialTheme.extendedColors.issueMinorText
             else -> MaterialTheme.colorScheme.primary
         }
 
         val accuracyBackground = when {
-            accuracy < 75 -> Color(0xFFFDE8E8)
-            accuracy < 80 -> Color(0xFFFFF4D6)
-            else -> Color(0xFFE8F4FC)
+            accuracy < 75 -> MaterialTheme.extendedColors.issueMajorBackground
+            accuracy < 80 -> MaterialTheme.extendedColors.issueMinorBackground
+            else -> Color.Transparent
         }
         Surface(
             modifier = Modifier.size(44.dp),

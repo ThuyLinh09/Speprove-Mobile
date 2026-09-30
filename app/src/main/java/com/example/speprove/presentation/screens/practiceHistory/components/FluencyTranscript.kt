@@ -36,6 +36,7 @@ import com.example.speprove.domain.models.attempt.FluencyPause
 import com.example.speprove.presentation.common.utils.toTranscriptWords
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import androidx.compose.ui.graphics.Path
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun FluencyTranscript(
@@ -71,8 +72,8 @@ fun FluencyTranscript(
 
             pauseByWordIndex[word.index]?.let { pause ->
                 val color = when {
-                    pause.duration >= severeThreshold -> Color(0xFFD94A4A)
-                    else -> Color(0xFFE0A72E)
+                    pause.duration >= severeThreshold -> MaterialTheme.extendedColors.issueMajorText
+                    else -> MaterialTheme.extendedColors.issueMinorText
                 }
 
                 var showPauseInfo by remember { mutableStateOf(false) }
@@ -180,15 +181,15 @@ private fun PauseInfoPopup(
     val isSevere = duration >= 1.0
 
     val accentColor = if (isSevere) {
-        Color(0xFFD94A4A)
+        MaterialTheme.extendedColors.issueMajorText
     } else {
-        Color(0xFFE0A72E)
+        MaterialTheme.extendedColors.issueMinorText
     }
 
     val backgroundColor = if (isSevere) {
-        Color(0xFFFFF1F1)
+        MaterialTheme.extendedColors.issueMajorBackground
     } else {
-        Color(0xFFFFF8E7)
+        MaterialTheme.extendedColors.issueMinorBackground
     }
 
     Column(

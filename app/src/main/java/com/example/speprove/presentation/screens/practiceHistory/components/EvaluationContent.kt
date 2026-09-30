@@ -1,18 +1,28 @@
 package com.example.speprove.presentation.screens.practiceHistory.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun EvaluationContent(
@@ -32,12 +42,7 @@ fun EvaluationContent(
             EvaluationTab.FLUENCY -> {
                 attempt.evaluation?.fluency?.let { evaluation ->
 
-                    Text(
-                        text = evaluation.band.toString(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    EvaluationBand(evaluation.band)
 
                     FluencyTranscript(
                         transcript = attempt.transcript ?: "",
@@ -54,12 +59,7 @@ fun EvaluationContent(
             EvaluationTab.PRONUNCIATION -> {
                 attempt.evaluation?.pronunciation?.let { evaluation ->
 
-                    Text(
-                        text = evaluation.band.toString(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    EvaluationBand(evaluation.band)
 
                     PronunciationTranscript(
                         transcript = attempt.transcript ?: "",
@@ -77,12 +77,7 @@ fun EvaluationContent(
             EvaluationTab.VOCABULARY -> {
                 attempt.evaluation?.lexical?.let { evaluation ->
 
-                    Text(
-                        text = evaluation.band.toString(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    EvaluationBand(evaluation.band)
 
                     IssueTranscript(
                         transcript = attempt.transcript ?: "",
@@ -100,12 +95,7 @@ fun EvaluationContent(
             EvaluationTab.GRAMMAR -> {
                 attempt.evaluation?.grammar?.let { evaluation ->
 
-                    Text(
-                        text = evaluation.band.toString(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    EvaluationBand(evaluation.band)
 
                     IssueTranscript(
                         transcript = attempt.transcript ?: "",
@@ -119,6 +109,51 @@ fun EvaluationContent(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EvaluationBand(
+    band: Double?
+) {
+    val extendedColors = MaterialTheme.extendedColors
+
+    val (backgroundColor, textColor) = when {
+        band == null -> {
+            MaterialTheme.colorScheme.surfaceVariant to
+                    MaterialTheme.colorScheme.onSurfaceVariant
+        }
+
+        band >= 7.0 -> {
+            extendedColors.bandHighBackground to
+                    extendedColors.bandHighText
+        }
+
+        band >= 6.0 -> {
+            extendedColors.bandMediumBackground to
+                    extendedColors.bandMediumText
+        }
+
+        else -> {
+            extendedColors.bandLowBackground to
+                    extendedColors.bandLowText
+        }
+    }
+
+    Surface(
+        modifier = Modifier.size(48.dp),
+        shape = CircleShape,
+        color = backgroundColor
+    ) {
+        Box(
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = band?.let { "%.1f".format(it) } ?: "—",
+                style = MaterialTheme.typography.headlineMedium,
+                color = textColor
+            )
         }
     }
 }

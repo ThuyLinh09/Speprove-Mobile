@@ -42,6 +42,7 @@ import com.example.speprove.domain.models.attempt.IssueSeverity
 import com.example.speprove.presentation.common.models.TranscriptWord
 import com.example.speprove.presentation.common.utils.toTranscriptWords
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun IssueTranscript(
@@ -61,6 +62,11 @@ fun IssueTranscript(
     var textLayoutResult by remember {
         mutableStateOf<TextLayoutResult?>(null)
     }
+
+    val issueMajorBackground = MaterialTheme.extendedColors.issueMajorBackground
+    val issueMinorBackground = MaterialTheme.extendedColors.issueMinorBackground
+    val issueMajorText = MaterialTheme.extendedColors.issueMajorText
+    val issueMinorText = MaterialTheme.extendedColors.issueMinorText
 
     Box(
         modifier = Modifier
@@ -91,10 +97,40 @@ fun IssueTranscript(
                 }
             }
     ) {
+        val annotatedText = buildAnnotatedString {
+            append(text)
+
+            issues.forEach { issue ->
+                val startWordIndex = issue.startWordIndex ?: return@forEach
+                val endWordIndex = issue.endWordIndex ?: return@forEach
+
+                val startOffset = words
+                    .take(startWordIndex)
+                    .sumOf { it.text.length + 1 }
+
+                val endOffset = words
+                    .take(endWordIndex + 1)
+                    .sumOf { it.text.length } +
+                        words.take(endWordIndex).size
+
+                val textColor = when (issue.severity?.lowercase()) {
+                    "major" -> issueMajorText
+                    "minor" -> issueMinorText
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+
+                addStyle(
+                    style = SpanStyle(
+                        color = textColor
+                    ),
+                    start = startOffset,
+                    end = endOffset + 1
+                )
+            }
+        }
         Text(
-            text = text,
+            text = annotatedText,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
             onTextLayout = {
                 textLayoutResult = it
             },
@@ -118,8 +154,8 @@ fun IssueTranscript(
                     val endLine = layout.getLineForOffset(endOffset)
 
                     val backgroundColor = when (issue.severity?.lowercase()) {
-                        "major" -> Color(0xFFFDE8E8)
-                        "minor" -> Color(0xFFFFF4D6)
+                        "major" -> issueMajorBackground
+                        "minor" -> issueMinorBackground
                         else -> Color.Transparent
                     }
 
@@ -133,7 +169,7 @@ fun IssueTranscript(
                         )
 
                         val highlightEnd = minOf(
-                            endOffset + 1,
+                            endOffset,
                             lineEnd
                         )
 
@@ -158,13 +194,13 @@ fun IssueTranscript(
                             color = backgroundColor,
                             topLeft = Offset(
                                 x = left,
-                                y = startBox.top
+                                y = startBox.top + 6
                             ),
                             size = Size(
                                 width = right - left,
-                                height = startBox.height
+                                height = startBox.height - 6
                             ),
-                            cornerRadius = CornerRadius(6.dp.toPx())
+                            cornerRadius = CornerRadius(4.dp.toPx())
                         )
                     }
                 }
