@@ -11,9 +11,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.presentation.screens.practice.AudioState
 
 @Composable
 fun AttemptCard(
@@ -22,7 +24,12 @@ fun AttemptCard(
     isExpanded: Boolean,
     onClick: () -> Unit,
     onWordClick: (AttemptWordAssessment) -> Unit,
-    onIssueClick: (AssessmentIssue) -> Unit
+    onIssueClick: (AssessmentIssue) -> Unit,
+
+    audioPlayerState: AudioPlayerState,
+    audioState: AudioState,
+    onAudioClick: () -> Unit,
+    onSeekTo: (Int) -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -52,7 +59,11 @@ fun AttemptCard(
                     DetailAttemptItem(
                         attempt = detailAttempt,
                         onWordClick = onWordClick,
-                        onIssueClick = onIssueClick
+                        onIssueClick = onIssueClick,
+                        audioPlayerState = audioPlayerState,
+                        audioState = audioState,
+                        onAudioClick = onAudioClick,
+                        onSeekTo = onSeekTo
                     )
                 }
 

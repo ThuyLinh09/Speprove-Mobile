@@ -124,4 +124,52 @@ class AudioPlayer @Inject constructor() {
             }
         }
     }
+
+    fun playSegment(
+        path: String,
+        startTime: Double,
+        endTime: Double
+    ) {
+        if (startTime < 0 || endTime <= startTime) return
+
+        mediaPlayer?.release()
+        progressJob?.cancel()
+
+        mediaPlayer = MediaPlayer().apply {
+            setDataSource(path)
+
+            setOnPreparedListener { player ->
+                val startPosition = (startTime * 1000-100).toInt()
+                val endPosition = (endTime * 1000).toInt()
+
+                player.seekTo(startPosition)
+                player.start()
+
+                CoroutineScope(Dispatchers.Main).launch {
+                    while (player.isPlaying) {
+                        if (player.currentPosition >= endPosition) {
+                            player.pause()
+                            player.seekTo(endPosition)
+                            break
+                        }
+
+                        delay(50)
+                    }
+                }
+            }
+
+            setOnCompletionListener {
+                release()
+                mediaPlayer = null
+            }
+
+            setOnErrorListener { player, _, _ ->
+                player.release()
+                mediaPlayer = null
+                true
+            }
+
+            prepareAsync()
+        }
+    }
 }

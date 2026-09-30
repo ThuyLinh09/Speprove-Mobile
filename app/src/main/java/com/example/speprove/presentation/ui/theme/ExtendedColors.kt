@@ -28,13 +28,13 @@ val LightExtendedColors = ExtendedColors(
     issueMinorBackground = IssueMinorBackgroundLight,
     issueMinorText = IssueMinorTextLight,
 
-    bandHighBackground = Color(0xFFECFDF5),
+    bandHighBackground = Color(0xFFDDF7EC),
     bandHighText = Color(0xFF047857),
 
-    bandMediumBackground = Color(0xFFFFFBEB),
+    bandMediumBackground = Color(0xFFFFF0C7),
     bandMediumText = Color(0xFFB45309),
 
-    bandLowBackground = Color(0xFFFEF2F2),
+    bandLowBackground = Color(0xFFFFE2E0),
     bandLowText = Color(0xFFB91C1C)
 )
 

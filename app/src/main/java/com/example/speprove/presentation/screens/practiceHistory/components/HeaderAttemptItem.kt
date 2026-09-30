@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 
@@ -51,7 +52,7 @@ fun HeaderAttemptItem(
                 modifier = Modifier.fillMaxWidth()
             ){
                 Text(
-                    text = attempt.createdAt,
+                    text = attempt.createdAt.toDisplayDateTime(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)

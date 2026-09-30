@@ -2,6 +2,7 @@ package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
+import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.question.SpeakingSessionMode
@@ -44,5 +45,8 @@ class AttemptUseCase @Inject constructor(
 
     suspend fun getAttemptDetail(id: String): Attempt {
         return attemptRepository.getAttemptDetail(id)
+    }
+    suspend fun getWordAudio(id: String, wordIndex: Int, voiceId: String): AudioUrlResponse {
+        return attemptRepository.getWordAudio(id, wordIndex, voiceId)
     }
 }

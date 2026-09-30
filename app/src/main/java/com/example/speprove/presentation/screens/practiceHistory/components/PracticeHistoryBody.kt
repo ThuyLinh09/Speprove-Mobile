@@ -17,7 +17,9 @@ fun PracticeHistoryBody(
     state: PracticeHistoryUiState,
     onAttemptItemClick: (String) -> Unit,
     onWordClick: (AttemptWordAssessment) -> Unit,
-    onIssueClick: (AssessmentIssue) -> Unit
+    onIssueClick: (AssessmentIssue) -> Unit,
+    onAudioClick: () -> Unit,
+    onSeekTo: (Int) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -40,7 +42,11 @@ fun PracticeHistoryBody(
                     onAttemptItemClick(result.id)
                 },
                 onWordClick = onWordClick,
-                onIssueClick = onIssueClick
+                onIssueClick = onIssueClick,
+                audioPlayerState = state.audioPlayerState,
+                audioState = state.audioState,
+                onAudioClick = onAudioClick,
+                onSeekTo = onSeekTo
             )
         }
     }

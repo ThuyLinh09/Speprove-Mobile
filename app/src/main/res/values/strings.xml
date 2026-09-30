@@ -100,5 +100,7 @@
     <string name="pronunciation_expected">Mẫu: </string>
     <string name="pronunciation_spoken">Bạn nói: </string>
     <string name="fluency_pause">Nghỉ</string>
+    <string name="evaluation_strengths">Điểm tốt</string>
+    <string name="evaluation_limitations">Điểm cần cải thiện</string>
 
 </resources>

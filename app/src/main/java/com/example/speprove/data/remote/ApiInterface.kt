@@ -20,6 +20,7 @@ import com.example.speprove.domain.models.AllQuotesDC
 import com.example.speprove.domain.models.Quote
 import com.example.speprove.network.ALL_QUOTES
 import com.example.speprove.network.ATTEMPT
+import com.example.speprove.network.ATTEMPT_WORD_AUDIO
 import com.example.speprove.network.AUDIO_URL
 import com.example.speprove.network.FORECAST
 import com.example.speprove.network.FORECAST_TOPIC
@@ -128,6 +129,13 @@ interface ApiInterface {
     suspend fun getAttemptDetail(
         @Path("id") id: String,
     ): Response<ApiResponse<AttemptResponse>>
+
+    @GET(ATTEMPT_WORD_AUDIO)
+    suspend fun getWordAudio(
+        @Path("id") id: String,
+        @Query("wordIndex") wordIndex: Int,
+        @Query("voiceId") voiceId: String
+    ): Response<ApiResponse<AudioUrlResponse>>
 
 
 

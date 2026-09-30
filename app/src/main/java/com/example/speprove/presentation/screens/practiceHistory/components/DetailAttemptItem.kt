@@ -1,7 +1,10 @@
 package com.example.speprove.presentation.screens.practiceHistory.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -13,17 +16,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.common.components.AudioPlayback
+import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun DetailAttemptItem(
     attempt: Attempt,
     onWordClick: (AttemptWordAssessment) -> Unit,
-    onIssueClick: (AssessmentIssue) -> Unit
+    onIssueClick: (AssessmentIssue) -> Unit,
+
+    audioPlayerState: AudioPlayerState,
+    audioState: AudioState,
+    onAudioClick: () -> Unit,
+    onSeekTo: (Int) -> Unit,
 ) {
     var selectedTab by rememberSaveable(
         attempt.id
@@ -33,7 +43,8 @@ fun DetailAttemptItem(
 
     Column(
         modifier = Modifier.fillMaxWidth()
-            .padding(10.dp)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
 
         HorizontalDivider(
@@ -41,11 +52,11 @@ fun DetailAttemptItem(
         )
 
         AudioPlayback(
-            currentPosition = 0,
-            duration = 0,
-            isPlaying = false,
-            onAudioClick = {},
-            onSeekTo = {},
+            currentPosition = audioPlayerState.currentPosition,
+            duration = audioPlayerState.duration,
+            isPlaying = audioPlayerState.isPlaying,
+            onAudioClick = onAudioClick,
+            onSeekTo = onSeekTo,
             modifier = Modifier.fillMaxWidth()
         )
 

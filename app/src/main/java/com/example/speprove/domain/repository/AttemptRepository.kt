@@ -2,6 +2,7 @@ package com.example.speprove.domain.repository
 
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
+import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.models.attempt.Attempt
 
 interface AttemptRepository {
@@ -14,4 +15,5 @@ interface AttemptRepository {
     ): List<Attempt>
 
     suspend fun getAttemptDetail(id: String): Attempt
+    suspend fun getWordAudio(id: String, wordIndex: Int, voiceId: String): AudioUrlResponse
 }

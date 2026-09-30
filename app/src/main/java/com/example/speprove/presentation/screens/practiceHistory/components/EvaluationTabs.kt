@@ -58,9 +58,9 @@ fun EvaluationTabs(
                         .clip(RoundedCornerShape(5.dp))
                         .background(
                             color = if (selectedTab == tab) {
-                                MaterialTheme.colorScheme.primaryContainer
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
+                                MaterialTheme.colorScheme.outline.copy(0.3f)
                             }
                         )
                         .clickable {

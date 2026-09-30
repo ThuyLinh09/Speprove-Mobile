@@ -36,6 +36,8 @@ import com.example.speprove.domain.models.attempt.FluencyPause
 import com.example.speprove.presentation.common.utils.toTranscriptWords
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.res.stringResource
+import com.example.speprove.R
 import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
@@ -218,7 +220,7 @@ private fun PauseInfoPopup(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "PAUSE",
+                    text = stringResource(R.string.fluency_pause),
                     style = MaterialTheme.typography.labelSmall,
                     color = accentColor
                 )

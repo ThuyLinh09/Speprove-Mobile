@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.practiceHistory.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,16 +143,20 @@ private fun EvaluationBand(
     }
 
     Surface(
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.size(36.dp),
         shape = CircleShape,
-        color = backgroundColor
+        color = backgroundColor,
+        border = BorderStroke(
+            width = 1.dp,
+            color = textColor.copy(0.6f)
+        )
     ) {
         Box(
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = band?.let { "%.1f".format(it) } ?: "—",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.labelMedium,
                 color = textColor
             )
         }

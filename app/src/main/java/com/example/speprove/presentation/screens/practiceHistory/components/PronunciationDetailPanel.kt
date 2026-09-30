@@ -45,12 +45,13 @@ import com.example.speprove.presentation.ui.theme.extendedColors
 @Composable
 fun PronunciationDetailPanel(
     assessment: AttemptWordAssessment,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onPlayExpectedAudio: () -> Unit,
+    onPlaySpokenAudio: (Double, Double) -> Unit
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() }
@@ -113,12 +114,18 @@ fun PronunciationDetailPanel(
 
                 PronunciationIpaRow(
                     label = stringResource(R.string.pronunciation_expected) + " ",
-                    value = assessment.expectedIpa ?: "—"
+                    value = assessment.expectedIpa ?: "—",
+                    onPlay = {
+                        onPlayExpectedAudio()
+                    }
                 )
 
                 PronunciationIpaRow(
                     label = stringResource(R.string.pronunciation_spoken) + " ",
-                    value = assessment.spokenIpa ?: "—"
+                    value = assessment.spokenIpa ?: "—",
+                    onPlay = {
+                        onPlaySpokenAudio(assessment.startTime ?: 0.0, assessment.endTime ?: 0.0)
+                    }
                 )
             }
         }
@@ -175,7 +182,8 @@ private fun PronunciationPanelHeader(
 @Composable
 private fun PronunciationIpaRow(
     label: String,
-    value: String
+    value: String,
+    onPlay: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -203,9 +211,7 @@ private fun PronunciationIpaRow(
                 style = MaterialTheme.typography.bodyMedium
             )
             OutlinedButton(
-                onClick = {
-                    // TODO: play expected
-                },
+                onClick = onPlay,
                 modifier = Modifier.size(40.dp),
                 contentPadding = PaddingValues(0.dp),
                 shape = CircleShape
@@ -256,7 +262,9 @@ private fun PronunciationDetailPanelPreview() {
                     )
                 )
             ),
-            onDismiss = {}
+            onDismiss = {},
+            {},
+            onPlaySpokenAudio = { _, _ -> },
         )
     }
 }

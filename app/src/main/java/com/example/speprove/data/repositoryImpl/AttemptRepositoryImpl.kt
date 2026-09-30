@@ -6,6 +6,7 @@ import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.api.ApiResponse
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
+import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.repository.AttemptRepository
 import com.google.gson.Gson
@@ -74,4 +75,23 @@ class AttemptRepositoryImpl @Inject constructor(
 
         handleError(response)
     }
+
+    override suspend fun getWordAudio(
+        id: String,
+        wordIndex: Int,
+        voiceId: String
+    ): AudioUrlResponse {
+        val response = apiInterface.getWordAudio(id, wordIndex, voiceId)
+        if (response.isSuccessful) {
+            val body = response.body()
+                ?: throw Exception("Empty response")
+            val data = body.data
+                ?: throw Exception("Empty data")
+            return data
+        }
+
+        handleError(response)
+    }
+
+
 }

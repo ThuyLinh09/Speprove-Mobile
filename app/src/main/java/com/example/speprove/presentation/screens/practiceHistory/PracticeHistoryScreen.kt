@@ -96,7 +96,9 @@ fun PracticeHistoryScreen(
                 },
                 onIssueClick = {issue ->
                     selectedIssue = issue
-                }
+                },
+                onAudioClick = practiceHistoryVM :: toggleRecordedAudio,
+                onSeekTo = practiceHistoryVM :: seekRecordedAudio,
             )
             if(uiState.practiceHistoryState == UiRequestState.Loading){
                 AppLoadingOverlay()
@@ -116,8 +118,12 @@ fun PracticeHistoryScreen(
                         assessment = assessment,
                         onDismiss = {
                             selectedPronunciation = null
-                        }
+                        },
+                        onPlayExpectedAudio = practiceHistoryVM :: playExpectedAudio,
+                        onPlaySpokenAudio = practiceHistoryVM :: playSpokenAudio
                     )
+                    practiceHistoryVM.getWordAudio(uiState.selectedAttempt!!.id, assessment.wordIndex)
+
                 }
             }
 
