@@ -283,8 +283,8 @@ class PracticeVM @Inject constructor(
                 attemptUseCase.submitAudio(
                     forecastQuestionId = questionId,
                     audioFile = audioFile,
-                    purpose = AudioPurpose.PRACTICE,
-                    mode = SpeakingSessionMode.PRACTICE
+                    purpose = AudioPurpose.PRACTICE.value,
+                    mode = SpeakingSessionMode.PRACTICE.value
                 )
 
                 _uiState.update {

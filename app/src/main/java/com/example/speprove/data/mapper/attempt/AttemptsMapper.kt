@@ -10,6 +10,7 @@ object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
             id = response.id,
             audioUrl = response.audioUrl,
             isPublic = response.isPublic,
+            status = response.status,
             analysisProfile = response.analysisProfile,
             transcriptPreview = response.transcriptPreview,
             scores = response.scores,

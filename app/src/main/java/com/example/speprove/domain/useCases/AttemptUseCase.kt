@@ -17,9 +17,9 @@ class AttemptUseCase @Inject constructor(
 ) {
     suspend fun submitAudio(
         audioFile: File,
-        purpose: AudioPurpose,
+        purpose: String,
         forecastQuestionId: String,
-        mode: SpeakingSessionMode
+        mode: String
     ): AttemptResponse {
         val fileId = fileRepository.uploadAudio(
             audioFile = audioFile,

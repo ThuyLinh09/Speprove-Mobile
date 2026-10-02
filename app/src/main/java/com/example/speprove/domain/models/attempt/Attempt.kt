@@ -4,6 +4,7 @@ data class Attempt(
     val id: String,
     val audioUrl: String,
     val isPublic : Boolean,
+    val status: Int,
     val analysisProfile: AnalysisProfile?,
     val transcriptPreview: String?,
     val scores: AttemptScores?,

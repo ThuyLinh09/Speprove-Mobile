@@ -17,13 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
-import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
@@ -51,12 +53,60 @@ fun HeaderAttemptItem(
             Row(
                 modifier = Modifier.fillMaxWidth()
             ){
-                Text(
-                    text = attempt.createdAt.toDisplayDateTime(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
+                if (attempt.status == 2) {
+                    Text(
+                        text = attempt.createdAt.toDisplayDateTime(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    val colors = MaterialTheme.colorScheme
+                    val statusLabel: String
+                    val statusBackgroundColor: Color
+                    val statusTextColor: Color
+
+                    when (attempt.status) {
+                        0 -> {
+                            statusLabel = stringResource(R.string.attempt_status_preparing)
+                            statusBackgroundColor = MaterialTheme.extendedColors.preparingBackground
+                            statusTextColor = MaterialTheme.extendedColors.preparingText
+                        }
+
+                        1 -> {
+                            statusLabel = stringResource(R.string.attempt_status_processing)
+                            statusBackgroundColor = MaterialTheme.extendedColors.processingBackground
+                            statusTextColor = MaterialTheme.extendedColors.processingText
+                        }
+
+                        3 -> {
+                            statusLabel = stringResource(R.string.attempt_status_failed)
+                            statusBackgroundColor = MaterialTheme.extendedColors.failedBackground
+                            statusTextColor = MaterialTheme.extendedColors.failedText
+                        }
+
+                        else -> {
+                            statusLabel = stringResource(R.string.attempt_status_unknown)
+                            statusBackgroundColor = colors.surfaceVariant
+                            statusTextColor = colors.onSurfaceVariant
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = statusBackgroundColor
+                    ) {
+                        Text(
+                            text = statusLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = statusTextColor,
+                            modifier = Modifier.padding(
+                                horizontal = 10.dp,
+                                vertical = 5.dp
+                            )
+                        )
+                    }
+                }
 
                 OverallBand(attempt.scores?.overall)
             }

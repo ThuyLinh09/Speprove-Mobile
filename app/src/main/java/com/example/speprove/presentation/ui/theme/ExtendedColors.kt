@@ -19,7 +19,17 @@ data class ExtendedColors(
     val bandMediumBackground: Color,
     val bandMediumText: Color,
     val bandLowBackground: Color,
-    val bandLowText: Color
+    val bandLowText: Color,
+
+    // Status
+    val preparingBackground: Color,
+    val preparingText: Color,
+    val processingBackground: Color,
+    val processingText: Color,
+    val completedBackground: Color,
+    val completedText: Color,
+    val failedBackground: Color,
+    val failedText: Color
 )
 
 val LightExtendedColors = ExtendedColors(
@@ -35,7 +45,19 @@ val LightExtendedColors = ExtendedColors(
     bandMediumText = Color(0xFFB45309),
 
     bandLowBackground = Color(0xFFFFE2E0),
-    bandLowText = Color(0xFFB91C1C)
+    bandLowText = Color(0xFFB91C1C),
+
+    preparingBackground = Color(0xFFFFF1D6),
+    preparingText = Color(0xFFA16207),
+
+    processingBackground = Color(0xFFE1F0FF),
+    processingText = Color(0xFF1769AA),
+
+    completedBackground = Color(0xFFDDF7EC),
+    completedText = Color(0xFF047857),
+
+    failedBackground = Color(0xFFFFE2E0),
+    failedText = Color(0xFFB91C1C)
 )
 
 val DarkExtendedColors = ExtendedColors(
@@ -51,7 +73,19 @@ val DarkExtendedColors = ExtendedColors(
     bandMediumText = Color(0xFFFCD34D),
 
     bandLowBackground = Color(0xFF452125),
-    bandLowText = Color(0xFFFCA5A5)
+    bandLowText = Color(0xFFFCA5A5),
+
+    preparingBackground = Color(0xFF3D3217),
+    preparingText = Color(0xFFFCD34D),
+
+    processingBackground = Color(0xFF17334A),
+    processingText = Color(0xFF93C5FD),
+
+    completedBackground = Color(0xFF16382B),
+    completedText = Color(0xFF6EE7B7),
+
+    failedBackground = Color(0xFF452125),
+    failedText = Color(0xFFFCA5A5)
 )
 
 val LocalExtendedColors = staticCompositionLocalOf {

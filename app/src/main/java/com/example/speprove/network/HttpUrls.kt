@@ -30,4 +30,4 @@ const val SUGGESTION_AUDIO = "vocabulary-suggestion/{suggestionId}/audio"
 
 
 // file
-const val UPLOAD_AUDIO = "file/upload_audio"
+const val UPLOAD_AUDIO = "file/upload-audio"

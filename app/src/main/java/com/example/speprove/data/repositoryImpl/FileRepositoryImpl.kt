@@ -38,7 +38,7 @@ class FileRepositoryImpl @Inject constructor(
     }
     override suspend fun uploadAudio(
         audioFile: File,
-        purpose: AudioPurpose
+        purpose: String
     ): String {
         val audioRequestBody = audioFile.asRequestBody(
             "audio/mp4".toMediaType()
@@ -50,7 +50,7 @@ class FileRepositoryImpl @Inject constructor(
             body = audioRequestBody
         )
 
-        val purposePart = purpose.value.toRequestBody(
+        val purposePart = purpose.toRequestBody(
             "text/plain".toMediaType()
         )
 

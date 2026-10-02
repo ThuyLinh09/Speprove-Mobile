@@ -45,6 +45,13 @@ fun PracticeScreen(
             }
         }
     }
+
+    LaunchedEffect(uiState.submitAudioState) {
+        if (uiState.submitAudioState is UiRequestState.Success) {
+            onHistoryClick(uiState.selectedQuestion!!.id)
+        }
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         snackbarHost = {

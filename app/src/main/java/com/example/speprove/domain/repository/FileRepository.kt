@@ -7,6 +7,6 @@ import java.io.File
 interface FileRepository {
     suspend fun uploadAudio(
         audioFile: File,
-        purpose: AudioPurpose
+        purpose: String
     ): String
 }
