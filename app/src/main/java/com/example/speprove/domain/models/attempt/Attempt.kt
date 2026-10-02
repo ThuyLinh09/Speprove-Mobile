@@ -1,0 +1,20 @@
+package com.example.speprove.domain.models.attempt
+
+data class Attempt(
+    val id: String,
+    val audioUrl: String,
+    val isPublic : Boolean,
+    val status: Int,
+    val analysisProfile: AnalysisProfile?,
+    val transcriptPreview: String?,
+    val scores: AttemptScores?,
+    val analysisMeta: AnalysisMeta?,
+    val createdAt: String,
+    val updatedAt: String,
+
+    val transcript: String?,
+    val evaluation: Evaluation?,
+    val fluencyMetrics: FluencyMetrics?,
+//    val pronunciationScores: String?,
+    val wordAssessments: List<AttemptWordAssessment> ?
+)

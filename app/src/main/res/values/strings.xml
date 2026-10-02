@@ -92,4 +92,19 @@
     <string name="delete">Xóa</string>
     <string name="submit">Nộp</string>
 
+    <!-- Evaluation -->
+    <string name="fluency">Trôi chảy</string>
+    <string name="pronunciation">Phát âm</string>
+    <string name="vocabulary">Từ vựng</string>
+    <string name="grammar">Ngữ pháp</string>
+    <string name="pronunciation_expected">Mẫu: </string>
+    <string name="pronunciation_spoken">Bạn nói: </string>
+    <string name="fluency_pause">Nghỉ</string>
+    <string name="evaluation_strengths">Điểm tốt</string>
+    <string name="evaluation_limitations">Điểm cần cải thiện</string>
+    <string name="attempt_status_preparing">Đang chuẩn bị</string>
+    <string name="attempt_status_processing">Đang xử lý</string>
+    <string name="attempt_status_failed">Thất bại</string>
+    <string name="attempt_status_unknown">Không xác định</string>
+
 </resources>

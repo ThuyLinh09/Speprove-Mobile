@@ -41,6 +41,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.question.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.screens.practice.questionList.QuestionListPopup
@@ -64,7 +65,9 @@ fun PracticeBody(
 
     onSuggestionClick: () -> Unit,
     onPlaySuggestionAudioClick: (VocabularySuggestion) -> Unit,
-    onGetNextSuggestionAudio: (Int) -> Unit
+    onGetNextSuggestionAudio: (Int) -> Unit,
+
+    onHistoryClick: (String) -> Unit
 ){
     var showQuestionList by remember {
         mutableStateOf(false)
@@ -138,7 +141,12 @@ fun PracticeBody(
                     )
 
                     Icon(
-                        modifier = Modifier.size(30.dp),
+                        modifier = Modifier.size(30.dp)
+                            .clickable{
+                                if(state.selectedQuestion != null){
+                                    onHistoryClick(state.selectedQuestion.id)
+                                }
+                            },
                         imageVector = Icons.Filled.History,
                         contentDescription = "History",
                         tint = MaterialTheme.colorScheme.primary
@@ -167,8 +175,8 @@ fun PracticeBody(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
 
-                        QuestionAudioPlayer(
-                            isPlaying = state.audioState == AudioState.PLAYING_QUESTION,
+                        AudioPlayButton(
+                            isPlaying = (state.audioState == AudioState.PLAYING_QUESTION && state.audioPlayerState.isPlaying),
                             onClick = {
                                 if (checkRecording()) {
                                     onAudioClick()
@@ -213,9 +221,9 @@ fun PracticeBody(
         }
         if(state.recordedAudio != null){
             RecordedAudioDialog(
-                currentPosition = state.recordedAudioPosition,
-                duration = state.recordedAudioDuration,
-                isPlaying = state.audioState == AudioState.PLAYING_RECORD,
+                currentPosition = state.audioPlayerState.currentPosition,
+                duration = state.audioPlayerState.duration,
+                isPlaying = (state.audioState == AudioState.PLAYING_RECORD && state.audioPlayerState.isPlaying),
                 onPlayPause = onMyAudioClick,
                 onSeekTo = onSeekTo,
                 onDelete = onDeleteRecording,
@@ -258,33 +266,48 @@ private fun PracticeBodyPreview(){
     val fakeQuestions = listOf(
         Question(
             id = "question-1",
+            questionId = "question-1",
             content = "Where is your hometown?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         ),
         Question(
             id = "question-2",
+            questionId = "question-2",
             content = "Do you like your hometown?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         ),
         Question(
             id = "question-3",
+            questionId = "question-3",
             content = "What do you like most about your hometown?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         ),
         Question(
             id = "question-4",
+            questionId = "question-4",
             content = "Would you like to live in your hometown in the future?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         ),
         Question(
             id = "question-5",
+            questionId = "question-5",
             content = "How has your hometown changed in recent years?",
             part = 1,
-            status = 1
+            order = 1,
+            prev = 1,
+            next = 3
         )
     )
     SpeproveTheme() {
@@ -305,7 +328,8 @@ private fun PracticeBodyPreview(){
             onSubmitAudioClick = {},
             onSuggestionClick = {},
             onPlaySuggestionAudioClick = {},
-            onGetNextSuggestionAudio = {}
+            onGetNextSuggestionAudio = {},
+            onHistoryClick = {}
         )
     }
 }

@@ -10,6 +10,7 @@ const val GET_SINGLE_QUOTE = "/quotes/{id}"
 
 // auth
 const val LOGIN = "auth/login"
+const val REFRESH_TOKEN = "auth/refresh"
 const val LOGOUT = "auth/logout"
 const val REGISTER = "auth/register"
 const val VERIFY_REGISTER = "auth/verify-register"
@@ -20,12 +21,13 @@ const val RESET_PASSWORD = "auth/reset-password"
 // forecast
 const val FORECAST = "forecast"
 const val FORECAST_TOPIC = "forecast-topic"
-const val QUESTION = "question"
+const val FORECAST_QUESTION = "forecast-question"
 const val AUDIO_URL = "question/{questionId}/audio"
 const val ATTEMPT = "attempt"
+const val ATTEMPT_WORD_AUDIO = "attempt/{id}/word-audio"
 const val SUGGESTION = "vocabulary-suggestion/approved"
 const val SUGGESTION_AUDIO = "vocabulary-suggestion/{suggestionId}/audio"
 
 
 // file
-const val UPLOAD_AUDIO = "file/upload_audio"
+const val UPLOAD_AUDIO = "file/upload-audio"

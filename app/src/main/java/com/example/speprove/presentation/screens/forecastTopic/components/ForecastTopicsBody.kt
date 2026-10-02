@@ -33,7 +33,7 @@ fun ForecastTopicsBody(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .clickable{
-                        onForecastTopicClick(it.topic.id)
+                        onForecastTopicClick(it.id)
                     }
             )
         }

@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.navigation
+package com.example.speprove.presentation.common.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment

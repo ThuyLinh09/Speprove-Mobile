@@ -1,12 +1,7 @@
 package com.example.speprove.presentation.screens.main
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -14,9 +9,9 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.speprove.presentation.navigation.AppDestinations
-import com.example.speprove.presentation.navigation.BottomNavigationBar
-import com.example.speprove.presentation.navigation.ScreenName
+import com.example.speprove.presentation.common.navigation.AppDestinations
+import com.example.speprove.presentation.common.navigation.BottomNavigationBar
+import com.example.speprove.presentation.common.navigation.ScreenName
 import com.example.speprove.presentation.screens.forecast.ForecastsScreen
 import com.example.speprove.presentation.screens.home.HomeScreen
 import com.example.speprove.presentation.ui.theme.SpeproveTheme

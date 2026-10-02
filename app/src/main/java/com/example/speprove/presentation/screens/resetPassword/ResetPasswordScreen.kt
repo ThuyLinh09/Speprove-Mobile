@@ -1,12 +1,9 @@
 package com.example.speprove.presentation.screens.resetPassword
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +16,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.components.AppLoadingOverlay
+import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.resetPassword.components.ResetPasswordBody
 
 @Composable

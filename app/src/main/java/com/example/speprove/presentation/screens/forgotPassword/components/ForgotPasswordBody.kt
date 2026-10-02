@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.components.AppButton
-import com.example.speprove.presentation.components.AppTextField
+import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.common.components.AppTextField
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 

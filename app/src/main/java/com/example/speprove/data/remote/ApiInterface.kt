@@ -20,13 +20,14 @@ import com.example.speprove.domain.models.AllQuotesDC
 import com.example.speprove.domain.models.Quote
 import com.example.speprove.network.ALL_QUOTES
 import com.example.speprove.network.ATTEMPT
+import com.example.speprove.network.ATTEMPT_WORD_AUDIO
 import com.example.speprove.network.AUDIO_URL
 import com.example.speprove.network.FORECAST
 import com.example.speprove.network.FORECAST_TOPIC
 import com.example.speprove.network.FORGOT_PASSWORD
 import com.example.speprove.network.GET_SINGLE_QUOTE
 import com.example.speprove.network.LOGIN
-import com.example.speprove.network.QUESTION
+import com.example.speprove.network.FORECAST_QUESTION
 import com.example.speprove.network.RANDOM_QUOTE
 import com.example.speprove.network.REGISTER
 import com.example.speprove.network.RESET_PASSWORD
@@ -101,11 +102,12 @@ interface ApiInterface {
         @Query("forecastId") forecastId: String
     ): Response<ApiResponse<List<ForecastTopicResponse>>>
 
-    @GET(QUESTION)
+    @GET(FORECAST_QUESTION)
     suspend fun getListQuestion(
-        @Query("part") part: Int,
-        @Query("topicId") topicId: String
-    ): Response<ApiResponse<ApiResponse<List<QuestionResponse>>>>
+        @Query("forecastId") forecastId: String,
+        @Query("forecastTopicId") forecastTopicId: String,
+        @Query("part") part: Int
+    ): Response<ApiResponse<List<QuestionResponse>>>
 
     @GET(AUDIO_URL)
     suspend fun getUrlAudio(
@@ -117,6 +119,25 @@ interface ApiInterface {
     suspend fun createAttempt(
         @Body createAttemptRequest: CreateAttemptRequest
     ): Response<ApiResponse<AttemptResponse>>
+
+    @GET(ATTEMPT)
+    suspend fun getListAttempt(
+        @Query("forecastQuestionId") forecastQuestionId: String,
+    ): Response<ApiResponse<List<AttemptResponse>>>
+
+    @GET("$ATTEMPT/{id}")
+    suspend fun getAttemptDetail(
+        @Path("id") id: String,
+    ): Response<ApiResponse<AttemptResponse>>
+
+    @GET(ATTEMPT_WORD_AUDIO)
+    suspend fun getWordAudio(
+        @Path("id") id: String,
+        @Query("wordIndex") wordIndex: Int,
+        @Query("voiceId") voiceId: String
+    ): Response<ApiResponse<AudioUrlResponse>>
+
+
 
     // Suggestion
     @GET(SUGGESTION)

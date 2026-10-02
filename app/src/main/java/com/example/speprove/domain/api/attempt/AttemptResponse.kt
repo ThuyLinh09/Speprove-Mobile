@@ -3,6 +3,9 @@ package com.example.speprove.domain.api.attempt
 import com.example.speprove.domain.models.attempt.AnalysisMeta
 import com.example.speprove.domain.models.attempt.AnalysisProfile
 import com.example.speprove.domain.models.attempt.AttemptScores
+import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.domain.models.attempt.Evaluation
+import com.example.speprove.domain.models.attempt.FluencyMetrics
 
 data class AttemptResponse(
     val id: String,
@@ -21,5 +24,11 @@ data class AttemptResponse(
     val scores: AttemptScores?,
     val analysisMeta: AnalysisMeta?,
     val createdAt: String,
-    val updatedAt: String
+    val updatedAt: String,
+
+    val transcript: String?,
+    val evaluation: Evaluation?,
+    val fluencyMetrics: FluencyMetrics?,
+//    val pronunciationScores: String?,
+    val wordAssessments: List<AttemptWordAssessment> ?
 )

@@ -2,10 +2,10 @@ package com.example.speprove.domain.api.question
 
 data class QuestionResponse(
     val id: String,
+    val questionId: String,
     val content: String,
     val part: Int,
-    val status: Int,
-    val topicId: String,
-    val createdAt: String,
-    val updatedAt: String
+    val order: Int,
+    val prev: Int,
+    val next: Int
 )

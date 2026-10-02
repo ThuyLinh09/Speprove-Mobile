@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.navigation
+package com.example.speprove.presentation.common.navigation
 
 object ScreenName {
     const val HOME_SCREEN = "homeScreen"
@@ -15,6 +15,7 @@ object ScreenName {
     const val RESET_PASSWORD_SCREEN = "reset_password_screen/{resetToken}"
     const val MAIN_SCREEN = "main_screen"
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}"
-    const val PRACTICE_SCREEN = "practice_screen/{part}/{topicId}"
+    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}"
+    const val ATTEMPT_SCREEN = "attempt_screen/{forecastQuestionId}"
 
 }

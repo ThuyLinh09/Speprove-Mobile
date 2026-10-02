@@ -1,18 +1,18 @@
 package com.example.speprove.data.remote
 
-import android.content.SharedPreferences
+import com.example.speprove.data.local.TokenStorage
 import okhttp3.Interceptor
 import okhttp3.Response
 
 class AuthInterceptor (
-    private val prefs : SharedPreferences
+    private val tokenStorage: TokenStorage
 ): Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val builder = chain.request()
             .newBuilder()
             .addHeader("x-client-type", "mobile")
 
-        val token = prefs.getString("token", null)
+        val token = tokenStorage.getAccessToken()
 
         val path = chain.request().url.encodedPath
         val isAuthEndpoint =

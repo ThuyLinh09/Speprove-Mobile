@@ -6,5 +6,5 @@ data class CreateAttemptRequest(
     val speakingSessionId: String? = null,
     val forecastQuestionId: String,
     val audioFileId: String,
-    val mode: SpeakingSessionMode
+    val mode: String
 )
