@@ -18,9 +18,9 @@ import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiS
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
-fun ForecastTopicsBody(
+fun Part1TopicsBody(
     state: ForecastTopicsUiState,
-    onForecastTopicClick: (id: String) -> Unit
+    onTopicClick: (id: String) -> Unit
 ){
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(10.dp),
@@ -28,12 +28,12 @@ fun ForecastTopicsBody(
     ) {
 
         items(state.forecastTopics ?: emptyList()){
-            ForecastTopicItem(
+            Part1TopicItem(
                 forecastTopic = it,
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .clickable{
-                        onForecastTopicClick(it.id)
+                        onTopicClick(it.id)
                     }
             )
         }
@@ -42,7 +42,7 @@ fun ForecastTopicsBody(
 
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
-private fun ForecastTopicsBodyPreview(){
+private fun Part1TopicsBodyPreview(){
     SpeproveTheme() {
         val fakeTopic = Topic(
             id = "1",
@@ -71,9 +71,9 @@ private fun ForecastTopicsBodyPreview(){
                 topic = fakeTopic
             )
         )
-        ForecastTopicsBody(
+        Part1TopicsBody(
             state = ForecastTopicsUiState(forecastTopics = fakeForecastTopics),
-            onForecastTopicClick = {}
+            onTopicClick = {}
         )
     }
 }

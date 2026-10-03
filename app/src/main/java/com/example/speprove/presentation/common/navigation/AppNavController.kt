@@ -159,10 +159,19 @@ fun AppNavController(){
             val forecastId = backStackEntry.arguments?.getString("forecastId") ?: ""
             ForecastTopicsScreen(
                 forecastId = forecastId,
-                onForecastTopicClick = { forecastTopicId ->
+                onPart1TopicClick = { part1TopicId ->
                     navController.navigate(ScreenName.PRACTICE_SCREEN
                         .replace("{forecastId}", forecastId)
-                        .replace("{forecastTopicId}", forecastTopicId))
+                        .replace("{forecastTopicId}", part1TopicId)
+                        .replace("{part}", "1"))
+
+                },
+                onPart2CategoryClick = {category ->
+                    navController.navigate(ScreenName.PRACTICE_SCREEN
+                        .replace("{forecastId}", forecastId)
+                        .replace("{category}", category)
+                        .replace("{part}", "2")
+                    )
                 }
             )
         }
@@ -174,14 +183,25 @@ fun AppNavController(){
                 },
                 navArgument("forecastTopicId"){
                     type = NavType.StringType
+                },
+                navArgument("category"){
+                    type = NavType.StringType
+                },
+                navArgument("part"){
+                    type = NavType.StringType
                 }
             )
         ){backStackEntry ->
-            val forecastId = backStackEntry.arguments?.getString("forecastId") ?: ""
-            val forecastTopicId = backStackEntry.arguments?.getString("forecastTopicId") ?: ""
+            val forecastId = backStackEntry.arguments?.getString("forecastId").orEmpty()
+            val part1TopicId = backStackEntry.arguments?.getString("forecastTopicId")
+            val part2Category = backStackEntry.arguments?.getString("category")
+            val part = backStackEntry.arguments?.getString("part")
+
             PracticeScreen(
                 forecastId = forecastId,
-                forecastTopicId = forecastTopicId,
+                part1TopicId = part1TopicId,
+                part2Category = part2Category ,
+                part = part,
                 onHistoryClick = { forecastQuestionId ->
                     navController.navigate(ScreenName.ATTEMPT_SCREEN
                         .replace("{forecastQuestionId}", forecastQuestionId))

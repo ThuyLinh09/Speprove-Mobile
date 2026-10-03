@@ -93,7 +93,7 @@ class PracticeVM @Inject constructor(
         }
         getAudioUrl(question.questionId, "6a39327951e4e740bc28e90f")
     }
-    fun getListQuestion(forecastId: String, forecastTopicId: String){
+    fun getListPart1Question(forecastId: String, forecastTopicId: String){
         if(uiState.value.practiceState == UiRequestState.Loading){
             return
         }
@@ -105,7 +105,38 @@ class PracticeVM @Inject constructor(
             }
 
             try {
-                val questions = questionUseCase.getListQuestion(forecastId, forecastTopicId)
+                val questions = questionUseCase.getListPart1Question(forecastId, forecastTopicId)
+                _uiState.update {
+                    it.copy(
+                        practiceState = UiRequestState.Success,
+                        questions = questions
+                    )
+                }
+            }
+            catch (e: AppException){
+                _uiState.update {
+                    it.copy(
+                        practiceState = UiRequestState.Error(e)
+
+                    )
+                }
+            }
+        }
+    }
+
+    fun getListPart2Question(forecastId: String, category: String){
+        if(uiState.value.practiceState == UiRequestState.Loading){
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    practiceState = UiRequestState.Loading
+                )
+            }
+
+            try {
+                val questions = questionUseCase.getListPart2Question(forecastId, category)
                 _uiState.update {
                     it.copy(
                         practiceState = UiRequestState.Success,

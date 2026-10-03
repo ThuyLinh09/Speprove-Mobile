@@ -23,10 +23,17 @@ fun PracticeScreen(
     onHistoryClick: (String) -> Unit,
     practiceVM: PracticeVM = hiltViewModel(),
     forecastId: String,
-    forecastTopicId: String,
+    part1TopicId: String ?= null,
+    part2Category: String ?= null,
+    part: String ?= "1"
 ) {
-    LaunchedEffect(forecastId, forecastTopicId) {
-        practiceVM.getListQuestion(forecastId, forecastTopicId)
+    LaunchedEffect(forecastId, part1TopicId, part2Category) {
+        if(part == "1" && part1TopicId != null){
+            practiceVM.getListPart1Question(forecastId, part1TopicId)
+        }
+        if(part == "2" && part2Category != null){
+            practiceVM.getListPart2Question(forecastId, part2Category)
+        }
     }
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember {

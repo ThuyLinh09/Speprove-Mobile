@@ -16,18 +16,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.domain.models.forecast.Part2Category
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppError
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
-import com.example.speprove.presentation.screens.forecastTopic.components.ForecastTopicsBody
+import com.example.speprove.presentation.screens.forecastTopic.components.Part1TopicsBody
+import com.example.speprove.presentation.screens.forecastTopic.components.Part2CategoriesBody
 import com.example.speprove.presentation.screens.forecastTopic.components.PartTabSelector
 
 @Composable
 fun ForecastTopicsScreen(
     forecastId: String,
     forecastTopicsVM: ForecastTopicsVM = hiltViewModel(),
-    onForecastTopicClick: (id: String) -> Unit
+    onPart1TopicClick: (id: String) -> Unit,
+    onPart2CategoryClick: (category: String) -> Unit
 ){
     LaunchedEffect(forecastId) {
         forecastTopicsVM.getListForecastTopic(forecastId)
@@ -56,16 +59,15 @@ fun ForecastTopicsScreen(
                 )
                 when (selectedPart) {
                     1 -> {
-                        ForecastTopicsBody(
+                        Part1TopicsBody(
                             state = uiState,
-                            onForecastTopicClick = onForecastTopicClick
+                            onTopicClick = onPart1TopicClick
                         )
                     }
 
                     2 -> {
-                        ForecastTopicsBody(
-                            state = uiState,
-                            onForecastTopicClick = {}
+                        Part2CategoriesBody(
+                            onCategoryClick = onPart2CategoryClick
                         )
                     }
                 }

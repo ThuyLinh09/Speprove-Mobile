@@ -87,10 +87,17 @@ interface ApiInterface {
     ): Response<ApiResponse<List<ForecastTopicResponse>>>
 
     @GET(FORECAST_QUESTION)
-    suspend fun getListQuestion(
+    suspend fun getListPart1Question(
         @Query("forecastId") forecastId: String,
-        @Query("forecastTopicId") forecastTopicId: String,
+        @Query("forecastTopicId") part1TopicId: String,
         @Query("part") part: Int
+    ): Response<ApiResponse<List<QuestionResponse>>>
+
+    @GET(FORECAST_QUESTION)
+    suspend fun getListPart2Question(
+        @Query("forecastId") forecastId: String,
+        @Query("category") part2Category: String,
+        @Query("part") part: String
     ): Response<ApiResponse<List<QuestionResponse>>>
 
     @GET(AUDIO_URL)
