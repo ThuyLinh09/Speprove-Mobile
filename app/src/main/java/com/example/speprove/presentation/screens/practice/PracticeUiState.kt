@@ -11,6 +11,7 @@ data class PracticeUiState(
     val part: Int = 2,
     val questions: List<Question> = emptyList(),
     val selectedQuestion: Question ?= null,
+    val selectedPart3Index: Int = 0,
 
 
     val audioUrl: String ?= null,

@@ -57,6 +57,8 @@ fun PracticeBody(
     onQuestionSelected: (Question) -> Unit,
     onGetAudioUrl: (String, String) -> Unit,
     onToggleQuestionVisibility: () -> Unit,
+    onSwitchPart: (Int) -> Unit,
+    onSwitchPart3Index: (Int) -> Unit,
 
     onRecordClick: () -> Unit,
     onMyAudioClick: () -> Unit,
@@ -77,7 +79,6 @@ fun PracticeBody(
     var showSuggestionDialog by remember {
         mutableStateOf(false)
     }
-    var selectedPart by rememberSaveable { mutableIntStateOf(state.part) }
 
     LaunchedEffect(state.vocabularySuggestionState) {
         if (state.vocabularySuggestionState is UiRequestState.Success) {
@@ -85,16 +86,27 @@ fun PracticeBody(
         }
     }
 
-    var selectedPart3Index by rememberSaveable {
-        mutableIntStateOf(0)
-    }
-
-    LaunchedEffect(selectedPart, selectedPart3Index) {
-        if (selectedPart == 3 && !state.selectedQuestion?.childPart3.isNullOrEmpty()) {
+    LaunchedEffect(state.part, state.selectedPart3Index) {
+        if (state.part == 3 && !state.selectedQuestion?.childPart3.isNullOrEmpty()) {
             onGetAudioUrl(
-                state.selectedQuestion.childPart3[selectedPart3Index].questionId,
+                state.selectedQuestion.childPart3[state.selectedPart3Index].questionId,
                 "6a39327951e4e740bc28e90f"
             )
+        }
+    }
+    LaunchedEffect(state.submitAudioState) {
+        if (state.submitAudioState is UiRequestState.Success) {
+            showSuggestionDialog = false
+            onDeleteRecording()
+            val question = state.selectedQuestion
+            if(state.part != 3 && question != null){
+                onHistoryClick(question.id)
+            }
+            if(state.part == 3){
+                question?.childPart3?.getOrNull(state.selectedPart3Index)?.let {
+                    onHistoryClick(it.id)
+                }
+            }
         }
     }
     Box(
@@ -160,8 +172,14 @@ fun PracticeBody(
                     Icon(
                         modifier = Modifier.size(30.dp)
                             .clickable{
-                                if(state.selectedQuestion != null){
-                                    onHistoryClick(state.selectedQuestion.id)
+                                val question = state.selectedQuestion
+                                if(state.part != 3 && question != null){
+                                    onHistoryClick(question.id)
+                                }
+                                if(state.part == 3){
+                                    question?.childPart3?.getOrNull(state.selectedPart3Index)?.let {
+                                        onHistoryClick(it.id)
+                                    }
                                 }
                             },
                         imageVector = Icons.Filled.History,
@@ -176,19 +194,19 @@ fun PracticeBody(
             }else{
                 Spacer(Modifier.height(20.dp))
                 Part23TabSelector(
-                    selectedPart = selectedPart,
-                    onPartSelected = { selectedPart = it }
+                    selectedPart = state.part,
+                    onPartSelected = { onSwitchPart(it) }
                 )
                 Spacer(Modifier.height(20.dp))
             }
 
-            if(selectedPart == 3 && !state.selectedQuestion?.childPart3.isNullOrEmpty()){
+            if(state.part == 3 && !state.selectedQuestion?.childPart3.isNullOrEmpty()){
 
                 Part3QuestionSelector(
                     questionCount = state.selectedQuestion.childPart3.size,
-                    selectedIndex = selectedPart3Index,
+                    selectedIndex = state.selectedPart3Index,
                     onQuestionSelected = { index ->
-                        selectedPart3Index = index
+                        onSwitchPart3Index(index)
                     }
                 )
             }
@@ -240,7 +258,7 @@ fun PracticeBody(
                     }
 
 
-                    when (selectedPart) {
+                    when (state.part) {
                         1-> {
                             state.selectedQuestion?.let {
                                 QuestionContent(
@@ -263,7 +281,7 @@ fun PracticeBody(
                             state.selectedQuestion?.childPart3?.let {
 
                                 QuestionContent(
-                                    content = it[selectedPart3Index].content,
+                                    content = it[state.selectedPart3Index].content,
                                     isVisible = state.isQuestionVisible
                                 )
                             }
@@ -298,8 +316,6 @@ fun PracticeBody(
                 onQuestionSelected = { question ->
                     onQuestionSelected(question)
                     showQuestionList = false
-                    selectedPart3Index = 0
-                    selectedPart = state.part
                 },
                 onDismiss = {
                     showQuestionList = false

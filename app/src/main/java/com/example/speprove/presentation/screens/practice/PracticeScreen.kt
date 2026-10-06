@@ -27,7 +27,12 @@ fun PracticeScreen(
     part2Category: String ?= null,
     part: String ?= "1"
 ) {
-    LaunchedEffect(forecastId, part1TopicId, part2Category) {
+    val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(forecastId, part1TopicId, part2Category, part) {
+        if (uiState.practiceState != UiRequestState.Idle) {
+            return@LaunchedEffect
+        }
         if(part == "1" && part1TopicId != null){
             practiceVM.getListPart1Question(forecastId, part1TopicId)
         }
@@ -35,7 +40,6 @@ fun PracticeScreen(
             practiceVM.getListPart2Question(forecastId, part2Category)
         }
     }
-    val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember {
         SnackbarHostState()
     }
@@ -53,11 +57,7 @@ fun PracticeScreen(
         }
     }
 
-    LaunchedEffect(uiState.submitAudioState) {
-        if (uiState.submitAudioState is UiRequestState.Success) {
-            onHistoryClick(uiState.selectedQuestion!!.id)
-        }
-    }
+
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -89,10 +89,15 @@ fun PracticeScreen(
                 onSuggestionClick = practiceVM :: getListSuggestion,
                 onPlaySuggestionAudioClick = practiceVM :: playSuggestionAudio,
                 onGetNextSuggestionAudio = practiceVM :: getSuggestionAudio,
-                onHistoryClick = onHistoryClick
+                onHistoryClick = onHistoryClick,
+                onSwitchPart = practiceVM :: switchPart,
+                onSwitchPart3Index = practiceVM :: switchPart3Index
 
             )
             if(uiState.practiceState == UiRequestState.Loading){
+                AppLoadingOverlay()
+            }
+            if(uiState.submitAudioState == UiRequestState.Loading){
                 AppLoadingOverlay()
             }
 
