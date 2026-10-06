@@ -2,6 +2,7 @@ package com.example.speprove.data.mapper.question
 
 import com.example.speprove.data.mapper.BaseMapper
 import com.example.speprove.domain.api.question.QuestionResponse
+import com.example.speprove.domain.models.question.Parent
 import com.example.speprove.domain.models.question.Question
 
 object QuestionsMapper: BaseMapper<QuestionResponse, Question> {
@@ -13,7 +14,16 @@ object QuestionsMapper: BaseMapper<QuestionResponse, Question> {
             part = response.part,
             order = response.order,
             prev = response.prev,
-            next = response.next
+            next = response.next,
+            category = response.category,
+            bulletPoints = response.bulletPoints,
+            childPart3 = response.childPart3?.let { mapList(it) },
+            parent = response.parent?.let {
+                Parent(
+                    id = it.id,
+                    questionId = it.questionId
+                )
+            }
         )
     }
 }

@@ -34,8 +34,19 @@ class QuestionRepositoryImpl @Inject constructor(
 
         throw NetworkExceptionMapper.map(apiError.errorCode)
     }
-    override suspend fun getListQuestion(forecastId: String, topicId: String): List<Question> {
-        val response = apiInterface.getListQuestion(forecastId, topicId,1)
+    override suspend fun getListPart1Question(forecastId: String, topicId: String): List<Question> {
+        val response = apiInterface.getListPart1Question(forecastId, topicId,1)
+        if(response.isSuccessful){
+            val body = response.body() ?: throw Exception("Empty response")
+            val listQuestionData = body.data ?: throw Exception("Empty data")
+            return QuestionsMapper.mapList(listQuestionData)
+        }
+
+        handleError(response)
+    }
+
+    override suspend fun getListPart2Question(forecastId: String, category: String): List<Question> {
+        val response = apiInterface.getListPart2Question(forecastId, category,"2,3")
         if(response.isSuccessful){
             val body = response.body() ?: throw Exception("Empty response")
             val listQuestionData = body.data ?: throw Exception("Empty data")

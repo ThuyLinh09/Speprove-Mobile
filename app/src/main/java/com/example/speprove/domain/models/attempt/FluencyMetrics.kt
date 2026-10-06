@@ -10,7 +10,7 @@ data class FluencyMetrics(
     val longPauseCount: Int?,
     val totalPauseDuration: Double?,
     val pauseRatio: Double?,
-    val meanLengthOfRun: Int?,
+    val meanLengthOfRun: Double?,
     val pauses: List<FluencyPause>?
 )
 

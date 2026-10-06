@@ -57,7 +57,6 @@ class PracticeVM @Inject constructor(
                 audioState = AudioState.IDLE,
                 recordedAudio = null,
                 isQuestionVisible = false,
-                practiceState = UiRequestState.Idle,
                 vocabularySuggestionState = UiRequestState.Idle
             )
         }
@@ -88,24 +87,61 @@ class PracticeVM @Inject constructor(
         resetQuestionState()
         _uiState.update {
             it.copy(
-                selectedQuestion = question
+                selectedQuestion = question,
+                part = question.part,
+                selectedPart3Index = 0
             )
         }
         getAudioUrl(question.questionId, "6a39327951e4e740bc28e90f")
     }
-    fun getListQuestion(forecastId: String, forecastTopicId: String){
+    fun getListPart1Question(forecastId: String, forecastTopicId: String){
         if(uiState.value.practiceState == UiRequestState.Loading){
             return
         }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    practiceState = UiRequestState.Loading
+                    practiceState = UiRequestState.Loading,
+                    part = 1
+
                 )
             }
 
             try {
-                val questions = questionUseCase.getListQuestion(forecastId, forecastTopicId)
+                val questions = questionUseCase.getListPart1Question(forecastId, forecastTopicId)
+                _uiState.update {
+                    it.copy(
+                        practiceState = UiRequestState.Success,
+                        questions = questions
+                    )
+                }
+            }
+            catch (e: AppException){
+                _uiState.update {
+                    it.copy(
+                        practiceState = UiRequestState.Error(e)
+
+                    )
+                }
+            }
+        }
+    }
+
+    fun getListPart2Question(forecastId: String, category: String){
+        if(uiState.value.practiceState == UiRequestState.Loading){
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    practiceState = UiRequestState.Loading,
+                    part = 2
+
+                )
+            }
+
+            try {
+                val questions = questionUseCase.getListPart2Question(forecastId, category)
                 _uiState.update {
                     it.copy(
                         practiceState = UiRequestState.Success,
@@ -259,13 +295,19 @@ class PracticeVM @Inject constructor(
         _uiState.update {
             it.copy(
                 recordedAudio = null,
-                audioState = AudioState.IDLE
+                audioState = AudioState.IDLE,
+                submitAudioState = UiRequestState.Idle
             )
         }
     }
 
     fun submitAudio() {
-        val questionId = uiState.value.selectedQuestion?.id ?: return
+        val selectedQuestion = uiState.value.selectedQuestion
+        val questionId = if(uiState.value.part != 3){
+            selectedQuestion?.id ?: return
+        }else{
+            selectedQuestion?.childPart3?.get(uiState.value.selectedPart3Index)?.id ?: return
+        }
         val audioFile = uiState.value.recordedAudio ?: return
 
         if (!audioFile.exists() || audioFile.length() == 0L) {
@@ -274,6 +316,7 @@ class PracticeVM @Inject constructor(
         viewModelScope.launch {
 
             _uiState.update {
+                audioPlayer.stop()
                 it.copy(
                     submitAudioState = UiRequestState.Loading
                 )
@@ -305,7 +348,12 @@ class PracticeVM @Inject constructor(
     }
 
     fun getListSuggestion(){
-        val questionId = uiState.value.selectedQuestion?.id ?: return
+        val selectedQuestion = uiState.value.selectedQuestion
+        val questionId = if(selectedQuestion?.part != 3){
+            selectedQuestion?.id ?: return
+        }else{
+            selectedQuestion.childPart3?.get(uiState.value.selectedPart3Index)?.id ?: return
+        }
 
         viewModelScope.launch {
             _uiState.update {
@@ -375,4 +423,18 @@ class PracticeVM @Inject constructor(
         }
     }
 
+    fun switchPart(part: Int){
+        _uiState.update {
+            it.copy(
+                part = part
+            )
+        }
+    }
+    fun switchPart3Index(index: Int){
+        _uiState.update {
+            it.copy(
+                selectedPart3Index = index
+            )
+        }
+    }
 }

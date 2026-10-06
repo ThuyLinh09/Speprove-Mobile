@@ -17,7 +17,6 @@ fun HomeScreen(
     homeVM: HomeVM = hiltViewModel(),
     onClick: (id: String) -> Unit
 ) {
-    val state = homeVM.quotesData.collectAsStateWithLifecycle().value
 
     Scaffold(
         modifier = Modifier

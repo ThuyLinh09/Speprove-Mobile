@@ -31,14 +31,14 @@ fun QuestionListPopup(
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
 private fun QuestionListPreview(){
-    val question = Question("123","125","Câu hỏi 1", 1, 0,1,2)
-    val question2 = Question("124","126","Câu hỏi 2", 1, 0,1,2)
-    val questions = listOf(question, question2)
-    SpeproveTheme {
-        QuestionListPopup(
-            questions,
-            onQuestionSelected = {},
-            onDismiss = {}
-        )
-    }
+//    val question = Question("123","125","Câu hỏi 1", 1, 0,1,2)
+//    val question2 = Question("124","126","Câu hỏi 2", 1, 0,1,2)
+//    val questions = listOf(question, question2)
+//    SpeproveTheme {
+//        QuestionListPopup(
+//            questions,
+//            onQuestionSelected = {},
+//            onDismiss = {}
+//        )
+//    }
 }

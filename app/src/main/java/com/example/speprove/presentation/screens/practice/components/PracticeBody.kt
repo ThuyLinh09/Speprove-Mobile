@@ -28,8 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,14 +49,16 @@ import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.screens.practice.questionList.QuestionListPopup
 import com.example.speprove.presentation.screens.practice.recording.RecordedAudioDialog
 import com.example.speprove.presentation.screens.practice.suggestion.SuggestionDialog
-import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun PracticeBody(
     state: PracticeUiState,
     onAudioClick: () -> Unit,
     onQuestionSelected: (Question) -> Unit,
+    onGetAudioUrl: (String, String) -> Unit,
     onToggleQuestionVisibility: () -> Unit,
+    onSwitchPart: (Int) -> Unit,
+    onSwitchPart3Index: (Int) -> Unit,
 
     onRecordClick: () -> Unit,
     onMyAudioClick: () -> Unit,
@@ -75,9 +79,34 @@ fun PracticeBody(
     var showSuggestionDialog by remember {
         mutableStateOf(false)
     }
+
     LaunchedEffect(state.vocabularySuggestionState) {
         if (state.vocabularySuggestionState is UiRequestState.Success) {
             showSuggestionDialog = true
+        }
+    }
+
+    LaunchedEffect(state.part, state.selectedPart3Index) {
+        if (state.part == 3 && !state.selectedQuestion?.childPart3.isNullOrEmpty()) {
+            onGetAudioUrl(
+                state.selectedQuestion.childPart3[state.selectedPart3Index].questionId,
+                "6a39327951e4e740bc28e90f"
+            )
+        }
+    }
+    LaunchedEffect(state.submitAudioState) {
+        if (state.submitAudioState is UiRequestState.Success) {
+            showSuggestionDialog = false
+            onDeleteRecording()
+            val question = state.selectedQuestion
+            if(state.part != 3 && question != null){
+                onHistoryClick(question.id)
+            }
+            if(state.part == 3){
+                question?.childPart3?.getOrNull(state.selectedPart3Index)?.let {
+                    onHistoryClick(it.id)
+                }
+            }
         }
     }
     Box(
@@ -86,12 +115,12 @@ fun PracticeBody(
     ) {
 
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize()
+                .padding(horizontal = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth()
-                    .padding(horizontal = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -143,8 +172,14 @@ fun PracticeBody(
                     Icon(
                         modifier = Modifier.size(30.dp)
                             .clickable{
-                                if(state.selectedQuestion != null){
-                                    onHistoryClick(state.selectedQuestion.id)
+                                val question = state.selectedQuestion
+                                if(state.part != 3 && question != null){
+                                    onHistoryClick(question.id)
+                                }
+                                if(state.part == 3){
+                                    question?.childPart3?.getOrNull(state.selectedPart3Index)?.let {
+                                        onHistoryClick(it.id)
+                                    }
                                 }
                             },
                         imageVector = Icons.Filled.History,
@@ -154,12 +189,31 @@ fun PracticeBody(
                 }
             }
 
-            Spacer(Modifier.height(60.dp))
+            if(state.part == 1){
+                Spacer(Modifier.height(60.dp))
+            }else{
+                Spacer(Modifier.height(20.dp))
+                Part23TabSelector(
+                    selectedPart = state.part,
+                    onPartSelected = { onSwitchPart(it) }
+                )
+                Spacer(Modifier.height(20.dp))
+            }
+
+            if(state.part == 3 && !state.selectedQuestion?.childPart3.isNullOrEmpty()){
+
+                Part3QuestionSelector(
+                    questionCount = state.selectedQuestion.childPart3.size,
+                    selectedIndex = state.selectedPart3Index,
+                    onQuestionSelected = { index ->
+                        onSwitchPart3Index(index)
+                    }
+                )
+            }
 
             Card(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp),
+                    .fillMaxWidth(),
                 border = BorderStroke(
                     width = 2.dp,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
@@ -203,12 +257,37 @@ fun PracticeBody(
                         }
                     }
 
-                    state.selectedQuestion?.let {
-                        QuestionContent(
-                            content = it.content,
-                            isVisible = state.isQuestionVisible
-                        )
+
+                    when (state.part) {
+                        1-> {
+                            state.selectedQuestion?.let {
+                                QuestionContent(
+                                    content = it.content,
+                                    isVisible = state.isQuestionVisible
+                                )
+                            }
+                        }
+                        2 -> {
+                            state.selectedQuestion?.let {
+                                QuestionContent(
+                                    content = it.content,
+                                    bulletPoints = it.bulletPoints,
+                                    isVisible = state.isQuestionVisible
+                                )
+                            }
+                        }
+
+                        3 -> {
+                            state.selectedQuestion?.childPart3?.let {
+
+                                QuestionContent(
+                                    content = it[state.selectedPart3Index].content,
+                                    isVisible = state.isQuestionVisible
+                                )
+                            }
+                        }
                     }
+
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -263,73 +342,73 @@ fun PracticeBody(
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
 private fun PracticeBodyPreview(){
-    val fakeQuestions = listOf(
-        Question(
-            id = "question-1",
-            questionId = "question-1",
-            content = "Where is your hometown?",
-            part = 1,
-            order = 1,
-            prev = 1,
-            next = 3
-        ),
-        Question(
-            id = "question-2",
-            questionId = "question-2",
-            content = "Do you like your hometown?",
-            part = 1,
-            order = 1,
-            prev = 1,
-            next = 3
-        ),
-        Question(
-            id = "question-3",
-            questionId = "question-3",
-            content = "What do you like most about your hometown?",
-            part = 1,
-            order = 1,
-            prev = 1,
-            next = 3
-        ),
-        Question(
-            id = "question-4",
-            questionId = "question-4",
-            content = "Would you like to live in your hometown in the future?",
-            part = 1,
-            order = 1,
-            prev = 1,
-            next = 3
-        ),
-        Question(
-            id = "question-5",
-            questionId = "question-5",
-            content = "How has your hometown changed in recent years?",
-            part = 1,
-            order = 1,
-            prev = 1,
-            next = 3
-        )
-    )
-    SpeproveTheme() {
-        PracticeBody(
-            state = PracticeUiState(
-                questions = fakeQuestions,
-                selectedQuestion = fakeQuestions[1],
-
-            ),
-            onAudioClick = {},
-            onQuestionSelected = {},
-            onToggleQuestionVisibility = {},
-            onRecordClick = {},
-            onMyAudioClick = {},
-            onSeekTo = {},
-            checkRecording = {true},
-            onDeleteRecording = {},
-            onSubmitAudioClick = {},
-            onSuggestionClick = {},
-            onPlaySuggestionAudioClick = {},
-            onGetNextSuggestionAudio = {},
-            onHistoryClick = {}
-        )
-    }
+//    val fakeQuestionsPart1 = listOf(
+//        Question(
+//            id = "question-1",
+//            questionId = "question-1",
+//            content = "Where is your hometown?",
+//            part = 1,
+//            order = 1,
+//            prev = 1,
+//            next = 3
+//        ),
+//        Question(
+//            id = "question-2",
+//            questionId = "question-2",
+//            content = "Do you like your hometown?",
+//            part = 1,
+//            order = 1,
+//            prev = 1,
+//            next = 3
+//        ),
+//        Question(
+//            id = "question-3",
+//            questionId = "question-3",
+//            content = "What do you like most about your hometown?",
+//            part = 1,
+//            order = 1,
+//            prev = 1,
+//            next = 3
+//        ),
+//        Question(
+//            id = "question-4",
+//            questionId = "question-4",
+//            content = "Would you like to live in your hometown in the future?",
+//            part = 1,
+//            order = 1,
+//            prev = 1,
+//            next = 3
+//        ),
+//        Question(
+//            id = "question-5",
+//            questionId = "question-5",
+//            content = "How has your hometown changed in recent years?",
+//            part = 1,
+//            order = 1,
+//            prev = 1,
+//            next = 3
+//        )
+//    )
+//    SpeproveTheme() {
+//        PracticeBody(
+//            state = PracticeUiState(
+//                questions = fakeQuestionsPart1,
+//                selectedQuestion = fakeQuestionsPart1[1],
+//
+//            ),
+//            onAudioClick = {},
+//            onQuestionSelected = {},
+//            onToggleQuestionVisibility = {},
+//            onRecordClick = {},
+//            onMyAudioClick = {},
+//            onSeekTo = {},
+//            checkRecording = {true},
+//            onDeleteRecording = {},
+//            onSubmitAudioClick = {},
+//            onSuggestionClick = {},
+//            onPlaySuggestionAudioClick = {},
+//            onGetNextSuggestionAudio = {},
+//            onHistoryClick = {}
+//        )
+//    }
 }

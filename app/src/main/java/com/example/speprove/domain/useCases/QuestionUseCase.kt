@@ -8,8 +8,11 @@ import javax.inject.Inject
 class QuestionUseCase @Inject constructor(
     private val repository: QuestionRepository
 ) {
-    suspend fun getListQuestion(forecastId: String, topicId: String): List<Question> {
-        return repository.getListQuestion(forecastId, topicId)
+    suspend fun getListPart1Question(forecastId: String, topicId: String): List<Question> {
+        return repository.getListPart1Question(forecastId, topicId)
+    }
+    suspend fun getListPart2Question(forecastId: String, category: String): List<Question> {
+        return repository.getListPart2Question(forecastId, category)
     }
     suspend fun getAudioQuestion(questionId: String, voiceId: String): AudioUrlResponse {
         return repository.getAudioUrl(questionId, voiceId)

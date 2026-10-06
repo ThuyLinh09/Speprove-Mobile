@@ -7,13 +7,11 @@ import com.example.speprove.data.repositoryImpl.AuthRepositoryImpl
 import com.example.speprove.data.repositoryImpl.FileRepositoryImpl
 import com.example.speprove.data.repositoryImpl.ForecastRepositoryImpl
 import com.example.speprove.data.repositoryImpl.QuestionRepositoryImpl
-import com.example.speprove.data.repositoryImpl.QuoteRepositoryImpl
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.AuthRepository
 import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.repository.ForecastRepository
 import com.example.speprove.domain.repository.QuestionRepository
-import com.example.speprove.domain.repository.QuoteRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,11 +21,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object RepositoryModule {
-    @Singleton
-    @Provides
-    fun getQuotesRepository(
-        apiInterface: ApiInterface
-    ): QuoteRepository = QuoteRepositoryImpl( apiInterface = apiInterface)
 
     @Singleton
     @Provides

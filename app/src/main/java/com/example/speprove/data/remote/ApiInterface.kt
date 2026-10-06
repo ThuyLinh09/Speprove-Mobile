@@ -16,19 +16,14 @@ import com.example.speprove.domain.api.forecast.ForecastResponse
 import com.example.speprove.domain.api.forecast.ForecastTopicResponse
 import com.example.speprove.domain.api.question.QuestionResponse
 import com.example.speprove.domain.api.question.VocabularySuggestionResponse
-import com.example.speprove.domain.models.AllQuotesDC
-import com.example.speprove.domain.models.Quote
-import com.example.speprove.network.ALL_QUOTES
 import com.example.speprove.network.ATTEMPT
 import com.example.speprove.network.ATTEMPT_WORD_AUDIO
 import com.example.speprove.network.AUDIO_URL
 import com.example.speprove.network.FORECAST
 import com.example.speprove.network.FORECAST_TOPIC
 import com.example.speprove.network.FORGOT_PASSWORD
-import com.example.speprove.network.GET_SINGLE_QUOTE
 import com.example.speprove.network.LOGIN
 import com.example.speprove.network.FORECAST_QUESTION
-import com.example.speprove.network.RANDOM_QUOTE
 import com.example.speprove.network.REGISTER
 import com.example.speprove.network.RESET_PASSWORD
 import com.example.speprove.network.SUGGESTION
@@ -48,17 +43,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiInterface {
-    @GET(ALL_QUOTES)
-    suspend fun getAllQuotes(): Response<AllQuotesDC>
-
-    @GET(RANDOM_QUOTE)
-    suspend fun getRandomQuote(): Response<Quote>
-
-    @GET(GET_SINGLE_QUOTE)
-    suspend fun getSingleQuotes(
-        @Path("id") id: String
-    ): Response<Quote>
-
 
     // Auth
 
@@ -103,10 +87,17 @@ interface ApiInterface {
     ): Response<ApiResponse<List<ForecastTopicResponse>>>
 
     @GET(FORECAST_QUESTION)
-    suspend fun getListQuestion(
+    suspend fun getListPart1Question(
         @Query("forecastId") forecastId: String,
-        @Query("forecastTopicId") forecastTopicId: String,
+        @Query("forecastTopicId") part1TopicId: String,
         @Query("part") part: Int
+    ): Response<ApiResponse<List<QuestionResponse>>>
+
+    @GET(FORECAST_QUESTION)
+    suspend fun getListPart2Question(
+        @Query("forecastId") forecastId: String,
+        @Query("category") part2Category: String,
+        @Query("part") part: String
     ): Response<ApiResponse<List<QuestionResponse>>>
 
     @GET(AUDIO_URL)

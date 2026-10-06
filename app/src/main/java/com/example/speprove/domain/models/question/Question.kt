@@ -7,5 +7,14 @@ data class Question(
     val part: Int,
     val order: Int,
     val prev: Int,
-    val next: Int
+    val next: Int,
+    val category: String?,
+    val bulletPoints: List<String>?,
+    val childPart3: List<Question>?,
+    val parent: Parent?,
+
+    )
+data class Parent(
+    val id: String,
+    val questionId: String
 )
