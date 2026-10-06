@@ -60,12 +60,12 @@ fun QuestionItem(
 @Composable
 @Preview (showBackground = true, showSystemUi = true)
 private fun QuestionItemPreview(){
-    val question = Question("123","124","content", 1,0,1,1)
-    SpeproveTheme{
-        QuestionItem(
-            0,
-            question,
-            onClick = {}
-        )
-    }
+//    val question = Question("123","124","content", 1,0,1,1)
+//    SpeproveTheme{
+//        QuestionItem(
+//            0,
+//            question,
+//            onClick = {}
+//        )
+//    }
 }

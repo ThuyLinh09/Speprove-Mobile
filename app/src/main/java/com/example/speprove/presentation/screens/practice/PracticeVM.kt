@@ -100,7 +100,9 @@ class PracticeVM @Inject constructor(
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    practiceState = UiRequestState.Loading
+                    practiceState = UiRequestState.Loading,
+                    part = 1
+
                 )
             }
 
@@ -131,7 +133,9 @@ class PracticeVM @Inject constructor(
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    practiceState = UiRequestState.Loading
+                    practiceState = UiRequestState.Loading,
+                    part = 2
+
                 )
             }
 

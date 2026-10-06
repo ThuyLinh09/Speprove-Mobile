@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.screens.forecastTopic.components
+package com.example.speprove.presentation.common.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
