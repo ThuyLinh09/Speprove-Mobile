@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioPlayer
+import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.AudioPurpose
@@ -16,14 +17,16 @@ import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 
 @HiltViewModel
 class PracticeVM @Inject constructor(
@@ -35,17 +38,14 @@ class PracticeVM @Inject constructor(
 ): ViewModel() {
     private val _uiState = MutableStateFlow(PracticeUiState())
     val uiState: StateFlow<PracticeUiState> = _uiState.asStateFlow()
-    init {
-        viewModelScope.launch {
-            audioPlayer.state.collect { audioPlayerState ->
-                _uiState.update {
-                    it.copy(
-                        audioPlayerState = audioPlayerState
-                    )
-                }
-            }
-        }
-    }
+
+    val audioPlayerState = audioPlayer.state
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = AudioPlayerState()
+        )
+
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
 
@@ -314,9 +314,9 @@ class PracticeVM @Inject constructor(
             return
         }
         viewModelScope.launch {
+            audioPlayer.stop()
 
             _uiState.update {
-                audioPlayer.stop()
                 it.copy(
                     submitAudioState = UiRequestState.Loading
                 )
@@ -406,12 +406,18 @@ class PracticeVM @Inject constructor(
 
                 _uiState.update { state ->
 
+                    val currentIndex = state.vocabularySuggestions
+                        .indexOfFirst { it.id == suggestionId }
+                    if (currentIndex == -1) {
+                        return@update state
+                    }
+
                     val updatedSuggestions =
                         state.vocabularySuggestions.toMutableList()
-
-                    updatedSuggestions[index] = suggestion.copy(
-                        audioUrl = response.audioUrl
-                    )
+                    updatedSuggestions[currentIndex] =
+                        updatedSuggestions[currentIndex].copy(
+                            audioUrl = response.audioUrl
+                        )
 
                     state.copy(
                         vocabularySuggestions = updatedSuggestions

@@ -23,22 +23,24 @@ fun PracticeScreen(
     onHistoryClick: (String) -> Unit,
     practiceVM: PracticeVM = hiltViewModel(),
     forecastId: String,
-    part1TopicId: String ?= null,
-    part2Category: String ?= null,
-    part: String ?= "1"
+    part1TopicId: String? = null,
+    part2Category: String? = null,
+    part: String? = "1"
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
+    val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
+
 
     LaunchedEffect(forecastId, part1TopicId, part2Category, part) {
-        if (uiState.practiceState != UiRequestState.Idle) {
-            return@LaunchedEffect
+        if (uiState.practiceState == UiRequestState.Idle) {
+            if(part == "1" && part1TopicId != null){
+                practiceVM.getListPart1Question(forecastId, part1TopicId)
+            }
+            if(part == "2" && part2Category != null){
+                practiceVM.getListPart2Question(forecastId, part2Category)
+            }
         }
-        if(part == "1" && part1TopicId != null){
-            practiceVM.getListPart1Question(forecastId, part1TopicId)
-        }
-        if(part == "2" && part2Category != null){
-            practiceVM.getListPart2Question(forecastId, part2Category)
-        }
+
     }
     val snackbarHostState = remember {
         SnackbarHostState()
@@ -76,6 +78,7 @@ fun PracticeScreen(
 
             PracticeBody(
                 state = uiState,
+                audioPlayerState = audioPlayerState,
                 onQuestionSelected = practiceVM :: selectQuestion,
                 onGetAudioUrl = practiceVM :: getAudioUrl,
                 onAudioClick = practiceVM :: playQuestion,
