@@ -29,7 +29,13 @@ data class ExtendedColors(
     val completedBackground: Color,
     val completedText: Color,
     val failedBackground: Color,
-    val failedText: Color
+    val failedText: Color,
+
+    // Mock Test cards
+    val mockPart1Background: Color,
+    val mockPart2Background: Color,
+    val mockPart3Background: Color,
+    val mockFullTestBackground: Color,
 )
 
 val LightExtendedColors = ExtendedColors(
@@ -57,7 +63,12 @@ val LightExtendedColors = ExtendedColors(
     completedText = Color(0xFF047857),
 
     failedBackground = Color(0xFFFFE2E0),
-    failedText = Color(0xFFB91C1C)
+    failedText = Color(0xFFB91C1C),
+
+    mockPart1Background = Color(0xFFF2F8FF),
+    mockPart2Background = Color(0xFFF0FBF8),
+    mockPart3Background = Color(0xFFF7F3FF),
+    mockFullTestBackground = Color(0xFFF5F3FF),
 )
 
 val DarkExtendedColors = ExtendedColors(
@@ -85,7 +96,12 @@ val DarkExtendedColors = ExtendedColors(
     completedText = Color(0xFF6EE7B7),
 
     failedBackground = Color(0xFF452125),
-    failedText = Color(0xFFFCA5A5)
+    failedText = Color(0xFFFCA5A5),
+
+    mockPart1Background = Color(0xFF172638),
+    mockPart2Background = Color(0xFF142A27),
+    mockPart3Background = Color(0xFF251D35),
+    mockFullTestBackground = Color(0xFF211B32),
 )
 
 val LocalExtendedColors = staticCompositionLocalOf {

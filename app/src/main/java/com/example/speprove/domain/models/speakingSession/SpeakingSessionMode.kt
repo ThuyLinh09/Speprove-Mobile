@@ -1,4 +1,4 @@
-package com.example.speprove.domain.models.question
+package com.example.speprove.domain.models.speakingSession
 
 enum class SpeakingSessionMode(
     val value: String

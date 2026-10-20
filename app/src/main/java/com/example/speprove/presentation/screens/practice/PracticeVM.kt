@@ -9,8 +9,8 @@ import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.question.Question
-import com.example.speprove.domain.models.question.SpeakingSessionMode
-import com.example.speprove.domain.models.question.VocabularySuggestion
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase

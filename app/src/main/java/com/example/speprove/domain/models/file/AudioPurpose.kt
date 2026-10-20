@@ -4,5 +4,5 @@ enum class AudioPurpose(
     val value: String
 ) {
     PRACTICE("practice"),
-    MOCK_TEST("mock")
+    MOCK_TEST("mock_test")
 }

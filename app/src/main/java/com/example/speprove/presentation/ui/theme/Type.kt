@@ -40,6 +40,13 @@ val Typography = Typography(
         letterSpacing = 0.15.sp
     ),
 
+    titleSmall = TextStyle(
+        fontWeight = FontWeight.Medium,
+        fontSize = 18.sp,
+        lineHeight = 26.sp,
+        letterSpacing = 0.15.sp
+    ),
+
     // Nội dung chính
     bodyLarge = TextStyle(
         fontWeight = FontWeight.Normal,
@@ -53,7 +60,14 @@ val Typography = Typography(
         fontWeight = FontWeight.Normal,
         fontSize = 18.sp,
         lineHeight = 24.sp,
-        letterSpacing = 0.25.sp
+        letterSpacing = 0.15.sp
+    ),
+
+    bodySmall = TextStyle(
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.15.sp
     ),
 
     // Chữ trên Button
@@ -75,8 +89,8 @@ val Typography = Typography(
     // Caption
     labelSmall = TextStyle(
         fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 18.sp,
+        fontSize = 14.sp,
+        lineHeight = 16.sp,
         letterSpacing = 0.4.sp
     )
 )

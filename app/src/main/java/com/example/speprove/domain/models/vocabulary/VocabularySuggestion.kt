@@ -1,4 +1,4 @@
-package com.example.speprove.domain.models.question
+package com.example.speprove.domain.models.vocabulary
 
 data class VocabularySuggestion(
     val id: String,
