@@ -6,12 +6,16 @@ import com.example.speprove.data.repositoryImpl.AttemptRepositoryImpl
 import com.example.speprove.data.repositoryImpl.AuthRepositoryImpl
 import com.example.speprove.data.repositoryImpl.FileRepositoryImpl
 import com.example.speprove.data.repositoryImpl.ForecastRepositoryImpl
+import com.example.speprove.data.repositoryImpl.MockTestRepositoryImpl
 import com.example.speprove.data.repositoryImpl.QuestionRepositoryImpl
+import com.example.speprove.data.repositoryImpl.VoiceRepositoryImpl
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.AuthRepository
 import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.repository.ForecastRepository
+import com.example.speprove.domain.repository.MockTestRepository
 import com.example.speprove.domain.repository.QuestionRepository
+import com.example.speprove.domain.repository.VoiceRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -43,6 +47,12 @@ object RepositoryModule {
 
     @Singleton
     @Provides
+    fun voiceRepository(
+        apiInterface: ApiInterface
+    ): VoiceRepository = VoiceRepositoryImpl(apiInterface)
+
+    @Singleton
+    @Provides
     fun attemptRepository(
         apiInterface: ApiInterface
     ): AttemptRepository = AttemptRepositoryImpl(apiInterface)
@@ -52,4 +62,10 @@ object RepositoryModule {
     fun questionRepository(
         apiInterface: ApiInterface
     ): QuestionRepository = QuestionRepositoryImpl(apiInterface)
+
+    @Singleton
+    @Provides
+    fun mockTestRepository(
+        apiInterface: ApiInterface
+    ): MockTestRepository = MockTestRepositoryImpl(apiInterface)
 }

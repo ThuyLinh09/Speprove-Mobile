@@ -41,3 +41,9 @@ val mockTestModeConfigs = listOf(
         credits = "100 credits",
     )
 )
+
+fun getMockTestModeInfo(
+    type: SpeakingSessionType
+): MockTestModeInfo {
+    return mockTestModeConfigs.first { it.type == type }
+}

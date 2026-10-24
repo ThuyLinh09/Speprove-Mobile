@@ -12,28 +12,27 @@ class AudioRecorder @Inject constructor(
     private var outputFile: File? = null
 
     fun startRecording() {
+        cancelRecording()
         val file = File(
             context.cacheDir,
             "recording_${System.currentTimeMillis()}.m4a"
         )
-
-        outputFile = file
-
-        mediaRecorder = MediaRecorder().apply {
-            setAudioSource(MediaRecorder.AudioSource.MIC)
-
-            setOutputFormat(
-                MediaRecorder.OutputFormat.MPEG_4
-            )
-
-            setAudioEncoder(
-                MediaRecorder.AudioEncoder.AAC
-            )
-
-            setOutputFile(file.absolutePath)
-
-            prepare()
-            start()
+        val recorder = MediaRecorder()
+        try {
+            recorder.apply {
+                setAudioSource(MediaRecorder.AudioSource.MIC)
+                setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                setOutputFile(file.absolutePath)
+                prepare()
+                start()
+            }
+            outputFile = file
+            mediaRecorder = recorder
+        } catch (exception: Exception) {
+            recorder.release()
+            file.delete()
+            throw exception
         }
     }
 
@@ -50,6 +49,14 @@ class AudioRecorder @Inject constructor(
             recorder.release()
             mediaRecorder = null
         }
+    }
+
+    fun pauseRecording() {
+        mediaRecorder?.pause()
+    }
+
+    fun resumeRecording() {
+        mediaRecorder?.resume()
     }
 
     fun cancelRecording() {
@@ -71,5 +78,8 @@ class AudioRecorder @Inject constructor(
     fun release() {
         mediaRecorder?.release()
         mediaRecorder = null
+    }
+    fun getMaxAmplitude(): Int {
+        return mediaRecorder?.maxAmplitude ?: 0
     }
 }

@@ -1,0 +1,19 @@
+package com.example.speprove.data.mapper.voice
+
+import com.example.speprove.data.mapper.BaseMapper
+import com.example.speprove.domain.api.voice.VoiceResponse
+import com.example.speprove.domain.models.voice.Voice
+
+object VoiceMapper: BaseMapper<VoiceResponse, Voice> {
+    override fun toDomain(response: VoiceResponse): Voice {
+        return Voice(
+            id = response.id,
+            name = response.name,
+            voiceCode = response.voiceCode,
+            gender = response.gender,
+            locale = response.locale,
+            sampleAudioUrl = response.sampleAudioUrl,
+            isDefault = response.isDefault
+        )
+    }
+}

@@ -5,7 +5,7 @@ import com.example.speprove.domain.api.attempt.CreateAttemptRequest
 import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.file.AudioPurpose
-import com.example.speprove.domain.models.question.SpeakingSessionMode
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
 import java.io.File
@@ -32,6 +32,27 @@ class AttemptUseCase @Inject constructor(
                  audioFileId = fileId,
                  mode = mode
              )
+        )
+    }
+    suspend fun submitMockTestAudio(
+        audioFile: File,
+        purpose: String,
+        speakingSessionId: String,
+        forecastQuestionId: String,
+        mode: String
+    ): AttemptResponse {
+        val fileId = fileRepository.uploadAudio(
+            audioFile = audioFile,
+            purpose = purpose
+        )
+
+        return attemptRepository.createAttempt(
+            CreateAttemptRequest(
+                speakingSessionId = speakingSessionId,
+                forecastQuestionId = forecastQuestionId,
+                audioFileId = fileId,
+                mode = mode
+            )
         )
     }
 

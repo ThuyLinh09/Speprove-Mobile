@@ -1,0 +1,11 @@
+package com.example.speprove.domain.repository
+
+import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
+import com.example.speprove.domain.api.mockTest.MockTestQuestionResponse
+import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
+import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+
+interface MockTestRepository {
+    suspend fun createNewSession(createNewSessionRequest: CreateNewSessionRequest): SpeakingSessionResponse
+    suspend fun getCurrentQuestion(id: String): SpeakingSessionQuestionResponse
+}
