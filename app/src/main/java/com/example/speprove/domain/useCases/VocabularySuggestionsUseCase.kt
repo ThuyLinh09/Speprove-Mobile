@@ -1,7 +1,7 @@
 package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.api.question.AudioUrlResponse
-import com.example.speprove.domain.models.question.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.repository.QuestionRepository
 import javax.inject.Inject
 

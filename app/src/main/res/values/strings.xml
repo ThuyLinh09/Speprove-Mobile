@@ -107,4 +107,13 @@
     <string name="attempt_status_failed">Thất bại</string>
     <string name="attempt_status_unknown">Không xác định</string>
 
+    <!-- Mock test lobby -->
+    <string name="mock_test_guideline_1">Chọn nơi yên tĩnh, hạn chế tiếng ồn.</string>
+    <string name="mock_test_guideline_2">Kiểm tra mạng, loa và micro.</string>
+    <string name="mock_test_guideline_3">Trả lời tự nhiên, rõ ràng và đầy đủ ý.</string>
+    <string name="mock_test_guideline_4">Hạn chế thoát ứng dụng khi đang thi.</string>
+
+    <string name="mock_test_guidelines_title">Lưu ý trước khi thi</string>
+    <string name="mock_test_device_setup_title">Thiết lập thiết bị</string>
+
 </resources>

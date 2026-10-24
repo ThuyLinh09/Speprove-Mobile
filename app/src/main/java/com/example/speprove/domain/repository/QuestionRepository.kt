@@ -2,7 +2,7 @@ package com.example.speprove.domain.repository
 
 import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.models.question.Question
-import com.example.speprove.domain.models.question.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 
 interface QuestionRepository {
     suspend fun getListPart1Question(forecastId: String, topicId: String): List<Question>

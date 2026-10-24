@@ -2,9 +2,9 @@ package com.example.speprove.data.mapper.question
 
 import com.example.speprove.data.mapper.BaseMapper
 import com.example.speprove.domain.api.question.VocabularySuggestionResponse
-import com.example.speprove.domain.models.question.VocabularySuggestion
-import com.example.speprove.domain.models.question.VocabularySuggestionKind
-import com.example.speprove.domain.models.question.VocabularySuggestionLevel
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 
 object VocabularySuggestionMapper: BaseMapper<VocabularySuggestionResponse, VocabularySuggestion> {
     override fun toDomain(response: VocabularySuggestionResponse): VocabularySuggestion {

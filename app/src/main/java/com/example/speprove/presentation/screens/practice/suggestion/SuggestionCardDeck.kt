@@ -30,7 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.example.speprove.domain.models.question.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 

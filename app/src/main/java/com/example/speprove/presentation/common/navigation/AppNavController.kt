@@ -7,6 +7,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
+import com.example.speprove.presentation.screens.mockTest.MockTestResultScreen
+import com.example.speprove.presentation.screens.mockTest.MockTestScreen
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
 import com.example.speprove.presentation.screens.home.HomeScreen
@@ -227,6 +230,41 @@ fun AppNavController(){
 
         composable(ScreenName.MAIN_SCREEN){
             MainScreen(navController)
+        }
+
+        composable(
+            route = ScreenName.MOCK_TEST_SCREEN,
+            arguments = listOf(
+                navArgument("part") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val partValue = backStackEntry.arguments
+                ?.getString("part")
+                .orEmpty()
+
+            val part = SpeakingSessionType.valueOf(partValue)
+
+            MockTestScreen(
+                part = part,
+            )
+        }
+
+        composable(
+            route = ScreenName.MOCK_TEST_RESULT_SCREEN,
+            arguments = listOf(
+                navArgument("speakingSessionId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            MockTestResultScreen(
+                speakingSessionId = backStackEntry.arguments
+                    ?.getString("speakingSessionId")
+                    .orEmpty(),
+                onBackToHome = {
+                    navController.navigate(ScreenName.MAIN_SCREEN) {
+                        popUpTo(ScreenName.MAIN_SCREEN) { inclusive = true }
+                    }
+                }
+            )
         }
 
         composable(route = ScreenName.HOME_SCREEN){

@@ -28,10 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,8 +38,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.question.Question
-import com.example.speprove.domain.models.question.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
@@ -53,6 +52,7 @@ import com.example.speprove.presentation.screens.practice.suggestion.SuggestionD
 @Composable
 fun PracticeBody(
     state: PracticeUiState,
+    audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
     onQuestionSelected: (Question) -> Unit,
     onGetAudioUrl: (String, String) -> Unit,
@@ -90,6 +90,12 @@ fun PracticeBody(
         if (state.part == 3 && !state.selectedQuestion?.childPart3.isNullOrEmpty()) {
             onGetAudioUrl(
                 state.selectedQuestion.childPart3[state.selectedPart3Index].questionId,
+                "6a39327951e4e740bc28e90f"
+            )
+        }
+        if (state.part == 2 && !state.selectedQuestion?.questionId.isNullOrEmpty()) {
+            onGetAudioUrl(
+                state.selectedQuestion.questionId,
                 "6a39327951e4e740bc28e90f"
             )
         }
@@ -230,7 +236,7 @@ fun PracticeBody(
                     ) {
 
                         AudioPlayButton(
-                            isPlaying = (state.audioState == AudioState.PLAYING_QUESTION && state.audioPlayerState.isPlaying),
+                            isPlaying = (state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.isPlaying),
                             onClick = {
                                 if (checkRecording()) {
                                     onAudioClick()
@@ -300,9 +306,9 @@ fun PracticeBody(
         }
         if(state.recordedAudio != null){
             RecordedAudioDialog(
-                currentPosition = state.audioPlayerState.currentPosition,
-                duration = state.audioPlayerState.duration,
-                isPlaying = (state.audioState == AudioState.PLAYING_RECORD && state.audioPlayerState.isPlaying),
+                currentPosition = audioPlayerState.currentPosition,
+                duration = audioPlayerState.duration,
+                isPlaying = (state.audioState == AudioState.PLAYING_RECORD && audioPlayerState.isPlaying),
                 onPlayPause = onMyAudioClick,
                 onSeekTo = onSeekTo,
                 onDelete = onDeleteRecording,

@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.dp
-import com.example.speprove.domain.models.question.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 
 @Composable
 fun SuggestionDialog(

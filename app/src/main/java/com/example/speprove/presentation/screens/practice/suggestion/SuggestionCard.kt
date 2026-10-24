@@ -29,9 +29,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.speprove.domain.models.question.VocabularySuggestion
-import com.example.speprove.domain.models.question.VocabularySuggestionKind
-import com.example.speprove.domain.models.question.VocabularySuggestionLevel
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable

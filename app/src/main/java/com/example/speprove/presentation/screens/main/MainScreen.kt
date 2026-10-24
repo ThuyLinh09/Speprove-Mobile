@@ -14,6 +14,7 @@ import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.ScreenName
 import com.example.speprove.presentation.screens.forecast.ForecastsScreen
 import com.example.speprove.presentation.screens.home.HomeScreen
+import com.example.speprove.presentation.screens.mockTest.MockTestSelectionScreen
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -34,6 +35,13 @@ fun MainScreen(rootNavController: NavController){
                 ForecastsScreen(
                     onForecastClick = { forecastId ->
                         rootNavController.navigate(ScreenName.FORECAST_TOPIC_SCREEN.replace("{forecastId}", forecastId))
+                    }
+                )
+            }
+            composable(AppDestinations.MOCK_TEST.route) {
+                MockTestSelectionScreen(
+                    onPartClick = { part ->
+                        rootNavController.navigate(ScreenName.MOCK_TEST_SCREEN.replace("{part}", part.name))
                     }
                 )
             }

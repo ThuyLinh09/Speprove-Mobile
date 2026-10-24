@@ -7,7 +7,7 @@ import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.api.ApiResponse
 import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.models.question.Question
-import com.example.speprove.domain.models.question.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.repository.QuestionRepository
 import com.google.gson.Gson
 import retrofit2.Response
