@@ -94,7 +94,47 @@ class AccountVM @Inject constructor(
         }
     }
 
+    fun changePassword(currentPassword: String?, newPassword: String, confirmPassword: String){
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    requestState = UiRequestState.Loading
+                )
+            }
 
+            try {
+                if(currentPassword != null){
+                    authUseCase.changePassword(
+                        ChangePasswordRequest(
+                            currentPassword = currentPassword,
+                            newPassword = newPassword,
+                            confirmPassword = confirmPassword,
+                        )
+                    )
+                }else{
+                    authUseCase.setPassword(
+                        SetPasswordRequest(
+                            newPassword = newPassword,
+                            confirmPassword = confirmPassword,
+                        )
+                    )
+                }
+
+
+                _uiState.update {
+                    it.copy(
+                        requestState = UiRequestState.Success
+                    )
+                }
+            } catch (e: AppException){
+                _uiState.update {
+                    it.copy(
+                        requestState = UiRequestState.Error(e)
+                    )
+                }
+            }
+        }
+    }
 
     fun loadProfile() {
         if (_uiState.value.accountState == UiRequestState.Loading) return

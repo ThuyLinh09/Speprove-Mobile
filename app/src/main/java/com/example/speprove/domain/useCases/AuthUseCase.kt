@@ -1,10 +1,12 @@
 package com.example.speprove.domain.useCases
 
 import android.util.Log
+import com.example.speprove.domain.api.auth.ChangePasswordRequest
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
 import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
+import com.example.speprove.domain.api.auth.SetPasswordRequest
 import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.api.auth.VerifyRequest
 import com.example.speprove.domain.repository.AuthRepository
@@ -75,5 +77,17 @@ class AuthUseCase @Inject constructor(
         request: VerifyRequest
     ){
         return repository.verifyRegister(request)
+    }
+
+    suspend fun changePassword(
+        request: ChangePasswordRequest
+    ){
+        return repository.changePassword(request)
+    }
+
+    suspend fun setPassword(
+        request: SetPasswordRequest
+    ){
+        return repository.setPassword(request)
     }
 }

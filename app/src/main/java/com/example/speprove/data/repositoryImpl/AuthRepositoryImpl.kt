@@ -4,10 +4,12 @@ import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.api.ApiResponse
+import com.example.speprove.domain.api.auth.ChangePasswordRequest
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
 import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
+import com.example.speprove.domain.api.auth.SetPasswordRequest
 import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.api.auth.VerifyRequest
 import com.example.speprove.domain.models.auth.AuthData
@@ -135,6 +137,24 @@ class AuthRepositoryImpl @Inject constructor(
         }
 
         return AuthData(accessToken, refreshToken, refreshTokenExpires)
+    }
+
+    override suspend fun changePassword(request: ChangePasswordRequest) {
+        val response = apiInterface.changePassword(request)
+
+        if(response.isSuccessful){
+            return
+        }
+        handleError(response)
+    }
+
+    override suspend fun setPassword(request: SetPasswordRequest) {
+        val response = apiInterface.setPassword(request)
+
+        if(response.isSuccessful){
+            return
+        }
+        handleError(response)
     }
 
 }

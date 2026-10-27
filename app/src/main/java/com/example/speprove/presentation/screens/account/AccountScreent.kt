@@ -56,6 +56,22 @@ fun AccountScreen(
         onLogout = { showLogoutConfirmation = true }
     )
 
+    if (showPasswordDialog) {
+        PasswordDialog(
+            hasPassword = state.account?.hasPassword ?: false,
+            requestState = state.requestState,
+            onDismiss = {
+                showPasswordDialog = false
+            },
+            onConfirm = { currentPassword, newPassword, confirmPassword ->
+                accountVM.changePassword(
+                    currentPassword = currentPassword,
+                    newPassword = newPassword,
+                    confirmPassword = confirmPassword
+                )
+            }
+        )
+    }
 
 
 
