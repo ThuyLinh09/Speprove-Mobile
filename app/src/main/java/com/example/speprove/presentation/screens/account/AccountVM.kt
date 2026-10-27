@@ -52,7 +52,7 @@ class AccountVM @Inject constructor(
 
     init {
         loadProfile()
-
+        loadVoices()
     }
 
     fun updateProfile(displayName: String, avatarUri: Uri?) {
@@ -83,6 +83,9 @@ class AccountVM @Inject constructor(
                         requestState = UiRequestState.Success,
                         snackbarMessage = context.getString(R.string.profile_update_success)
                     )
+                }
+                if(account.selectedVoiceId!= null && account.selectedVoiceId != _uiState.value.selectedVoiceId){
+                    tokenStorage.saveSelectedVoiceId(account.selectedVoiceId)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -160,6 +163,60 @@ class AccountVM @Inject constructor(
             }
         }
     }
+    fun loadVoices() {
+        if (_uiState.value.voiceState == UiRequestState.Loading) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(voiceState = UiRequestState.Loading) }
+            try {
+                val voices = voiceUseCase.getListVoice()
+                val savedId = _uiState.value.account?.selectedVoiceId
+                val defaultId = when {
+                    savedId != null && voices.any { it.id == savedId } -> savedId
+                    else -> voices.firstOrNull { it.isDefault }?.id
+                        ?: voices.firstOrNull()?.id
+                        ?: ""
+                }
+                _uiState.update {
+                    it.copy(
+                        voices = voices,
+                        selectedVoiceId = defaultId,
+                        voiceState = UiRequestState.Success
+                    )
+                }
+            } catch (e: AppException) {
+                _uiState.update {
+                    it.copy(
+                        voiceState = UiRequestState.Error(
+                            e
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun selectVoice(voiceId: String) {
+        if (_uiState.value.voices.none { it.id == voiceId }) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(requestState = UiRequestState.Loading) }
+            try {
+                voiceUseCase.updateSelectedVoice(UpdateSelectedVoiceRequest(voiceId))
+                _uiState.update {
+                    it.copy(
+                        selectedVoiceId = voiceId,
+                        snackbarMessage = "Đã lưu giọng đọc",
+                        requestState = UiRequestState.Success
+                    )
+                }
+                tokenStorage.saveSelectedVoiceId(voiceId)
+            }catch (e: AppException){
+
+            }
+        }
+    }
+
+
 
 
 

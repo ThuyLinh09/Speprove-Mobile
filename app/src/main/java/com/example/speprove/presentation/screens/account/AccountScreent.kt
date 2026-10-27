@@ -72,7 +72,16 @@ fun AccountScreen(
             }
         )
     }
-
+    if (showVoiceDialog) {
+        VoiceSelectionDialog(
+            state = state,
+            onRetry = accountVM::loadVoices,
+            onDismiss = { showVoiceDialog = false },
+            onConfirm = {
+                accountVM.selectVoice(it)
+            }
+        )
+    }
 
 
     if (showEditProfile) {
