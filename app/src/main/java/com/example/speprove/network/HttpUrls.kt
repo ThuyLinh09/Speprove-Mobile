@@ -39,9 +39,12 @@ const val SUGGESTION_AUDIO = "vocabulary-suggestion/{suggestionId}/audio"
 
 // file
 const val UPLOAD_AUDIO = "file/upload-audio"
+const val UPLOAD_FILE = "file/upload-image"
+
 
 //voice
 const val VOICE = "voice"
+
 
 // mock test
 const val SPEAKING_SESSION = "speaking-session"

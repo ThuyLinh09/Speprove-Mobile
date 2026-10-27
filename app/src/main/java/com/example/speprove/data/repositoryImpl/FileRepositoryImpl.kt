@@ -69,4 +69,26 @@ class FileRepositoryImpl @Inject constructor(
         }
         handleError(response)
     }
+
+    override suspend fun uploadFile(
+        file: File,
+        purpose: String
+    ): String {
+        val mimeType = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
+            ?: "application/octet-stream"
+        val imagePart = MultipartBody.Part.createFormData(
+            name = "image",
+            filename = file.name,
+            body = file.asRequestBody(mimeType.toMediaType())
+        )
+        val response = apiInterface.uploadImage(
+            image = imagePart,
+            purpose = purpose.toRequestBody("text/plain".toMediaType())
+        )
+        if (response.isSuccessful) {
+            val data = response.body()?.data ?: throw Exception("Empty file data")
+            return data.id
+        }
+        handleError(response)
+    }
 }

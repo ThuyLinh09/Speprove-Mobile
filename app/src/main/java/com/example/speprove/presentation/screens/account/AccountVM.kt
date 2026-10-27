@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.speprove.R
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.domain.api.auth.ChangePasswordRequest
 import com.example.speprove.domain.api.auth.RegisterRequest
@@ -54,6 +55,45 @@ class AccountVM @Inject constructor(
 
     }
 
+    fun updateProfile(displayName: String, avatarUri: Uri?) {
+        val trimmed = displayName.trim()
+        if (trimmed.isBlank() || _uiState.value.requestState == UiRequestState.Loading) return
+        _uiState.update { it.copy(requestState = UiRequestState.Loading) }
+        viewModelScope.launch {
+            var avatarFile: File? = null
+            try {
+                val account = withContext(Dispatchers.IO) {
+                    if (avatarUri != null) {
+                        val resolver = context.contentResolver
+                        val mimeType = resolver.getType(avatarUri)
+                        require(mimeType?.startsWith("image/") == true) { context.getString(R.string.profile_invalid_image) }
+                        val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
+                            ?: throw IllegalArgumentException(context.getString(R.string.profile_unsupported_image_format))
+                        avatarFile = File.createTempFile("profile-avatar-", ".$extension", context.cacheDir)
+                        val input = resolver.openInputStream(avatarUri)
+                            ?: throw IllegalArgumentException(context.getString(R.string.profile_image_read_error))
+                        input.use { source -> avatarFile!!.outputStream().use { source.copyTo(it) } }
+                        require(avatarFile!!.length() > 0) { context.getString(R.string.profile_empty_image) }
+                    }
+                    accountUseCase.updateProfile(trimmed, avatarFile)
+                }
+                _uiState.update {
+                    it.copy(
+                        account = account,
+                        requestState = UiRequestState.Success,
+                        snackbarMessage = context.getString(R.string.profile_update_success)
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AppException) {
+                _uiState.update { it.copy(requestState = UiRequestState.Error(e)) }
+            } finally {
+                avatarFile?.delete()
+            }
+        }
+    }
+
 
 
     fun loadProfile() {
@@ -80,9 +120,6 @@ class AccountVM @Inject constructor(
             }
         }
     }
-
-
-
 
 
 

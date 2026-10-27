@@ -117,6 +117,13 @@
     <string name="settings_balance_history">Biến động số dư</string>
     <string name="settings_balance_history_desc">Xem lịch sử giao dịch coin</string>
 
+    <!-- Update profile -->
+    <string name="profile_invalid_image">Vui lòng chọn một tệp ảnh hợp lệ.</string>
+    <string name="profile_unsupported_image_format">Định dạng ảnh chưa được hỗ trợ.</string>
+    <string name="profile_image_read_error">Không thể đọc ảnh đã chọn. Vui lòng chọn lại.</string>
+    <string name="profile_empty_image">Ảnh đã chọn không có dữ liệu.</string>
+    <string name="profile_update_success">Đã cập nhật thông tin cá nhân</string>
+
     <!-- Forecast -->
     <string name="your_recording">Bản ghi của bạn</string>
     <string name="review_recording">Hãy nghe lại bản ghi trước khi nộp.</string>

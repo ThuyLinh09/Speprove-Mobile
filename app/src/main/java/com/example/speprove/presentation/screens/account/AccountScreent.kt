@@ -58,6 +58,17 @@ fun AccountScreen(
 
 
 
+
+    if (showEditProfile) {
+        EditProfileDialog(
+            displayName = state.account?.fullName.orEmpty(),
+            avatarUrl = state.account?.avatarUrl,
+            requestState = state.requestState,
+            onDismiss = { showEditProfile = false },
+            onConfirm = accountVM::updateProfile
+        )
+    }
+
     if (showLogoutConfirmation) {
         LogoutConfirmationDialog(
             onDismiss = {

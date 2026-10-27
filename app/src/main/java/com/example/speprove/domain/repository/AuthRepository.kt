@@ -12,6 +12,7 @@ interface AuthRepository {
     suspend fun login(
         request: LoginRequest
     )
+    suspend fun logout()
     suspend fun register(
         request: RegisterRequest
     )

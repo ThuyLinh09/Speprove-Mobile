@@ -25,7 +25,6 @@ internal fun ProfileAvatar(displayName: String, model: Any?, modifier: Modifier 
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer
         )
-        // Use the initials in Preview; no image loader or network is needed there.
         if (!LocalInspectionMode.current && model != null) AsyncImage(
             model = model,
             contentDescription = "Ảnh đại diện của $displayName",
