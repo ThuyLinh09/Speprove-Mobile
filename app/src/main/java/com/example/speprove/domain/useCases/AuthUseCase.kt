@@ -49,6 +49,10 @@ class AuthUseCase @Inject constructor(
         return repository.login(request)
     }
 
+    suspend fun logout(){
+        return repository.logout()
+    }
+
     suspend fun register(
         request: RegisterRequest
     ) {

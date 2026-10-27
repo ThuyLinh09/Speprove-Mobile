@@ -1,6 +1,11 @@
 package com.example.speprove.presentation.common.navigation
 
 import android.net.Uri
+import androidx.compose.runtime.remember
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.example.speprove.presentation.screens.account.AccountVM
+import com.example.speprove.presentation.screens.account.AccountMockTestHistoryScreen
+import com.example.speprove.presentation.screens.account.AccountBalanceHistoryScreen
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -226,6 +231,17 @@ fun AppNavController(){
                     navController.popBackStack()
                 }
             )
+        }
+
+        composable(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) { entry ->
+            val accountOwner = remember(entry) { navController.getBackStackEntry(ScreenName.MAIN_SCREEN) }
+            val accountVM: AccountVM = hiltViewModel(accountOwner)
+            AccountMockTestHistoryScreen(accountVM = accountVM, onBack = { navController.popBackStack() })
+        }
+        composable(ScreenName.ACCOUNT_BALANCE_HISTORY) { entry ->
+            val accountOwner = remember(entry) { navController.getBackStackEntry(ScreenName.MAIN_SCREEN) }
+            val accountVM: AccountVM = hiltViewModel(accountOwner)
+            AccountBalanceHistoryScreen(accountVM = accountVM, onBack = { navController.popBackStack() })
         }
 
         composable(ScreenName.MAIN_SCREEN){

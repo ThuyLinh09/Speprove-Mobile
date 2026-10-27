@@ -1,6 +1,8 @@
 package com.example.speprove.data.remote
 
 import com.example.speprove.domain.api.ApiResponse
+import com.example.speprove.domain.api.account.AccountResponse
+import com.example.speprove.domain.api.account.UpdateProfileRequest
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
@@ -12,6 +14,9 @@ import com.example.speprove.domain.api.auth.VerifyRequest
 import com.example.speprove.domain.api.file.UploadAudioResponse
 import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
+import com.example.speprove.domain.api.auth.ChangePasswordRequest
+import com.example.speprove.domain.api.auth.SetPasswordRequest
+import com.example.speprove.domain.api.file.UploadFileResponse
 import com.example.speprove.domain.api.forecast.ForecastResponse
 import com.example.speprove.domain.api.forecast.ForecastTopicResponse
 import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
@@ -34,9 +39,17 @@ import com.example.speprove.network.UPLOAD_AUDIO
 import com.example.speprove.network.VERIFY_FORGOT_PASSWORD
 import com.example.speprove.network.VERIFY_REGISTER
 import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
 import com.example.speprove.domain.api.voice.VoiceResponse
+import com.example.speprove.network.CHANGE_PASSWORD
+import com.example.speprove.network.GET_MY_ACCOUNT
+import com.example.speprove.network.LOGOUT
+import com.example.speprove.network.SELECT_VOICE
+import com.example.speprove.network.SET_PASSWORD
 import com.example.speprove.network.SPEAKING_SESSION
 import com.example.speprove.network.SPEAKING_SESSION_QUESTION
+import com.example.speprove.network.UPDATE_PROFILE
+import com.example.speprove.network.UPLOAD_FILE
 import com.example.speprove.network.VOICE
 
 import okhttp3.MultipartBody
@@ -46,6 +59,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -58,6 +72,10 @@ interface ApiInterface {
     suspend fun login(
         @Body request: LoginRequest
     ): Response<ApiResponse<LoginResponse>>
+
+    @POST(LOGOUT)
+    suspend fun logout(
+    ): Response<ApiResponse<Unit>>
 
     @POST(REGISTER)
     suspend fun register(
@@ -84,6 +102,24 @@ interface ApiInterface {
         @Body resetPasswordRequest: ResetPasswordRequest
     ): Response<ApiResponse<Unit>>
 
+    @PUT(CHANGE_PASSWORD)
+    suspend fun changePassword(
+        @Body changePasswordRequest: ChangePasswordRequest
+    ): Response<ApiResponse<Unit>>
+
+    @PUT(SET_PASSWORD)
+    suspend fun setPassword(
+        @Body setPasswordRequest: SetPasswordRequest
+    ): Response<ApiResponse<Unit>>
+
+    // Account
+    @GET(GET_MY_ACCOUNT)
+    suspend fun getMyAccount(
+    ): Response<ApiResponse<AccountResponse>>
+    @PUT(UPDATE_PROFILE)
+    suspend fun updateProfile(
+        @Body updateProfileRequest: UpdateProfileRequest
+    ): Response<ApiResponse<AccountResponse>>
 
     // Forecast
     @GET(FORECAST)
@@ -159,10 +195,22 @@ interface ApiInterface {
         @Part("purpose") purpose: RequestBody
     ): Response<ApiResponse<UploadAudioResponse>>
 
+    @Multipart
+    @POST(UPLOAD_FILE)
+    suspend fun uploadImage(
+        @Part image: MultipartBody.Part,
+        @Part("purpose") purpose: RequestBody
+    ): Response<ApiResponse<UploadFileResponse>>
+
     //Voice
 
     @GET(VOICE)
     suspend fun getListVoice(): Response<ApiResponse<List<VoiceResponse>>>
+
+    @PUT(SELECT_VOICE)
+    suspend fun updateSelectedVoice(
+        @Body request: UpdateSelectedVoiceRequest
+    ): Response<ApiResponse<Unit>>
 
     // Mock Test
     @POST(SPEAKING_SESSION)

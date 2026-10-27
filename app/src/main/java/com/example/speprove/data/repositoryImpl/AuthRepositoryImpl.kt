@@ -61,6 +61,14 @@ class AuthRepositoryImpl @Inject constructor(
         }
         handleError(response)
     }
+    override suspend fun logout(){
+        val response = apiInterface.logout()
+        if (response.isSuccessful) {
+            return
+        }
+
+        handleError(response)
+    }
 
     override suspend fun register(request: RegisterRequest) {
         val response = apiInterface.register(request)

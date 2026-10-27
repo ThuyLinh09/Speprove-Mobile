@@ -34,27 +34,6 @@ class AttemptUseCase @Inject constructor(
              )
         )
     }
-    suspend fun submitMockTestAudio(
-        audioFile: File,
-        purpose: String,
-        speakingSessionId: String,
-        forecastQuestionId: String,
-        mode: String
-    ): AttemptResponse {
-        val fileId = fileRepository.uploadAudio(
-            audioFile = audioFile,
-            purpose = purpose
-        )
-
-        return attemptRepository.createAttempt(
-            CreateAttemptRequest(
-                speakingSessionId = speakingSessionId,
-                forecastQuestionId = forecastQuestionId,
-                audioFileId = fileId,
-                mode = mode
-            )
-        )
-    }
 
     suspend fun getListAttempt(
         forecastQuestionId: String

@@ -17,6 +17,14 @@ const val VERIFY_REGISTER = "auth/verify-register"
 const val FORGOT_PASSWORD = "auth/forgot-password"
 const val VERIFY_FORGOT_PASSWORD = "auth/verify-forgot-password"
 const val RESET_PASSWORD = "auth/reset-password"
+const val CHANGE_PASSWORD = "auth/change-password"
+const val SET_PASSWORD = "auth/set-password"
+
+// account
+const val UPDATE_PROFILE = "account/update-profile"
+const val GET_MY_ACCOUNT = "account/me"
+const val SELECT_VOICE = "account/select-voice"
+
 
 // forecast
 const val FORECAST = "forecast"

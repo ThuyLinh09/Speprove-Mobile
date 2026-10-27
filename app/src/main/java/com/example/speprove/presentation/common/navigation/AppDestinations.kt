@@ -4,7 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class AppDestinations(
@@ -15,5 +15,5 @@ enum class AppDestinations(
     HOME("HOME","Home", Icons.Default.Home),
     FORECAST("FORECAST","Forecast", Icons.Default.MenuBook),
     MOCK_TEST("MOCK_TEST", "Thi thử", Icons.Default.Mic),
-    PROFILE("PROFILE","Profile", Icons.Default.Settings),
+    PROFILE("PROFILE","Account", Icons.Default.Person),
 }

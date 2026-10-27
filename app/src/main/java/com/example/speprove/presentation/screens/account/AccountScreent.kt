@@ -1,0 +1,73 @@
+package com.example.speprove.presentation.screens.account
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.screens.account.components.AccountBody
+import com.example.speprove.presentation.screens.account.components.EditProfileDialog
+import com.example.speprove.presentation.screens.account.components.LogoutConfirmationDialog
+import com.example.speprove.presentation.screens.account.components.PasswordDialog
+import com.example.speprove.presentation.screens.account.components.VoiceSelectionDialog
+
+@Composable
+fun AccountScreen(
+    onLogout: () -> Unit,
+    onMockTestHistory: () -> Unit,
+    onBalanceHistory: () -> Unit,
+    accountVM: AccountVM = hiltViewModel()
+) {
+    val state by accountVM.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.snackbarMessage) {
+        state.snackbarMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            accountVM.dismissSnackbar()
+        }
+    }
+
+    var showVoiceDialog by rememberSaveable { mutableStateOf(false) }
+    var showEditProfile by rememberSaveable { mutableStateOf(false) }
+    var showLogoutConfirmation by remember { mutableStateOf(false) }
+    var showPasswordDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(state.requestState) {
+        if (state.requestState == UiRequestState.Success) {
+            showEditProfile = false
+            showPasswordDialog = false
+            showLogoutConfirmation = false
+            showVoiceDialog = false
+        }
+    }
+    AccountBody(
+        state = state,
+        snackbarHostState = snackbarHostState,
+        onEditProfile = {
+            showEditProfile = true
+        },
+        onChangePassword = { showPasswordDialog = true},
+        onChooseVoice = { showVoiceDialog = true },
+        onMockTestHistory = onMockTestHistory,
+        onBalanceHistory = onBalanceHistory,
+        onLogout = { showLogoutConfirmation = true }
+    )
+
+
+
+    if (showLogoutConfirmation) {
+        LogoutConfirmationDialog(
+            onDismiss = {
+                showLogoutConfirmation = false
+            },
+            onConfirm = {
+                showLogoutConfirmation = false
+                accountVM.logout()
+                onLogout()
+            }
+        )
+    }
+}
