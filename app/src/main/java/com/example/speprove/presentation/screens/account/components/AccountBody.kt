@@ -57,7 +57,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.account.AccountRequestState
 import com.example.speprove.presentation.screens.account.AccountUiState
-import com.example.speprove.presentation.screens.account.BalanceTransaction
+import com.example.speprove.domain.models.account.BalanceTransaction
 import com.example.speprove.presentation.screens.account.MockTestHistoryItem
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
@@ -244,7 +244,7 @@ private fun ProfileCard(
                 tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Text("Số dư hiện tại", style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f))
-            Text("$coinBalance coin", style = MaterialTheme.typography.titleSmall,
+            Text("$coinBalance credit", style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
         }
     }
@@ -344,12 +344,8 @@ private fun AccountScreenPreview() {
                 mockTestHistory = listOf(
                     MockTestHistoryItem("test-1", "IELTS Speaking · Part 1", 6.5, "2026-10-25T02:30:00.000Z")
                 ),
-                balanceTransactions = listOf(
-                    BalanceTransaction("tx-1", "Luyện thi thử", -10, 150, "2026-10-25T02:30:00.000Z")
-                ),
                 voiceState = UiRequestState.Success,
                 mockTestHistoryState = AccountRequestState.Success,
-                balanceState = AccountRequestState.Success
             )
         )
     }

@@ -5,6 +5,7 @@ import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.repositoryImpl.AccountRepositoryImpl
 import com.example.speprove.data.repositoryImpl.AttemptRepositoryImpl
 import com.example.speprove.data.repositoryImpl.AuthRepositoryImpl
+import com.example.speprove.data.repositoryImpl.CreditRepositoryImpl
 import com.example.speprove.data.repositoryImpl.FileRepositoryImpl
 import com.example.speprove.data.repositoryImpl.ForecastRepositoryImpl
 import com.example.speprove.data.repositoryImpl.MockTestRepositoryImpl
@@ -13,6 +14,7 @@ import com.example.speprove.data.repositoryImpl.VoiceRepositoryImpl
 import com.example.speprove.domain.repository.AccountRepository
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.AuthRepository
+import com.example.speprove.domain.repository.CreditRepository
 import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.repository.ForecastRepository
 import com.example.speprove.domain.repository.MockTestRepository
@@ -77,4 +79,9 @@ object RepositoryModule {
     fun mockTestRepository(
         apiInterface: ApiInterface
     ): MockTestRepository = MockTestRepositoryImpl(apiInterface)
+
+    @Singleton
+    @Provides
+    fun creditLogRepository(apiInterface: ApiInterface): CreditRepository =
+        CreditRepositoryImpl(apiInterface)
 }

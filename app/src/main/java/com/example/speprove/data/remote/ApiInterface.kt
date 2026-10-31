@@ -2,6 +2,7 @@ package com.example.speprove.data.remote
 
 import com.example.speprove.domain.api.ApiResponse
 import com.example.speprove.domain.api.account.AccountResponse
+import com.example.speprove.domain.api.account.CreditLogResponse
 import com.example.speprove.domain.api.account.UpdateProfileRequest
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
@@ -42,6 +43,7 @@ import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
 import com.example.speprove.domain.api.voice.VoiceResponse
 import com.example.speprove.network.CHANGE_PASSWORD
+import com.example.speprove.network.CREDIT_LOG
 import com.example.speprove.network.GET_MY_ACCOUNT
 import com.example.speprove.network.LOGOUT
 import com.example.speprove.network.SELECT_VOICE
@@ -63,11 +65,11 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.QueryMap
 
 interface ApiInterface {
 
     // Auth
-
     @POST(LOGIN)
     suspend fun login(
         @Body request: LoginRequest
@@ -222,4 +224,11 @@ interface ApiInterface {
     suspend fun getCurrentQuestion(
         @Path("id") id: String
     ): Response<ApiResponse<SpeakingSessionQuestionResponse>>
+
+    // Credit
+    @GET(CREDIT_LOG)
+    suspend fun getCreditLogs(
+        @QueryMap pagination: Map<String, String>,
+        @Query("refType") refType: String? = null
+    ): Response<ApiResponse<List<CreditLogResponse>>>
 }

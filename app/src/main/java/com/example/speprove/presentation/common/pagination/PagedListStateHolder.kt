@@ -1,0 +1,112 @@
+package com.example.speprove.presentation.common.pagination
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class PageRequest<F>(val page: Int, val limit: Int, val search: String, val filter: F)
+
+data class PageResult<T>(val items: List<T>, val page: Int, val total: Int, val hasNext: Boolean)
+
+data class PagedListState<T, F>(
+    val items: List<T> = emptyList(),
+    val search: String = "",
+    val filter: F,
+    val page: Int = 0,
+    val total: Int = 0,
+    val hasNext: Boolean = false,
+    val hasLoaded: Boolean = false,
+    val isLoading: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val error: Exception? = null,
+    val loadMoreError: Exception? = null
+)
+
+class PagedListStateHolder<T, F>(
+    private val scope: CoroutineScope,
+    initialFilter: F,
+    private val itemKey: (T) -> Any,
+    private val loadPage: suspend (PageRequest<F>) -> PageResult<T>,
+    private val pageSize: Int = 10,
+    private val searchDebounceMillis: Long = 350L
+) {
+    init {
+        require(pageSize > 0)
+        require(searchDebounceMillis >= 0)
+    }
+
+    private val _state = MutableStateFlow(PagedListState<T, F>(filter = initialFilter))
+    val state: StateFlow<PagedListState<T, F>> = _state.asStateFlow()
+    private var requestJob: Job? = null
+
+    fun search(value: String) {
+        if (_state.value.search == value) return
+        _state.value = PagedListState(search = value, filter = _state.value.filter)
+        fetch(refresh = true, debounce = true)
+    }
+
+    fun setFilter(value: F) {
+        if (_state.value.filter == value) return
+        _state.value = PagedListState(search = _state.value.search, filter = value)
+        fetch(refresh = true)
+    }
+
+    fun refresh() = fetch(refresh = true)
+
+    fun loadMore() {
+        val current = _state.value
+        if (requestJob?.isActive == true || !current.hasLoaded || !current.hasNext || current.error != null) return
+        fetch(refresh = false)
+    }
+
+    private fun fetch(refresh: Boolean, debounce: Boolean = false) {
+        requestJob?.cancel()
+        val current = _state.value
+        val request = PageRequest(
+            page = if (refresh) 1 else current.page + 1,
+            limit = pageSize,
+            search = current.search.trim(),
+            filter = current.filter
+        )
+        _state.update {
+            it.copy(isLoading = refresh, isLoadingMore = !refresh, error = null, loadMoreError = null)
+        }
+        requestJob = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                if (debounce) delay(searchDebounceMillis)
+                val result = loadPage(request)
+                ensureActive()
+                _state.update {
+                    it.copy(
+                        items = (if (refresh) result.items else it.items + result.items).distinctBy(itemKey),
+                        page = result.page,
+                        total = result.total,
+                        hasNext = result.hasNext,
+                        hasLoaded = true,
+                        isLoading = false,
+                        isLoadingMore = false,
+                        error = null,
+                        loadMoreError = null
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ensureActive()
+                _state.update {
+                    if (refresh) it.copy(isLoading = false, error = e)
+                    else it.copy(isLoadingMore = false, loadMoreError = e)
+                }
+            }
+        }
+        requestJob?.start()
+    }
+}

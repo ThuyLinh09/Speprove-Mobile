@@ -4,10 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import android.webkit.MimeTypeMap
-import androidx.compose.ui.res.stringResource
 import com.example.speprove.domain.useCases.AccountUseCase
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.presentation.common.ErrorMessageProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +16,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.domain.api.auth.ChangePasswordRequest
-import com.example.speprove.domain.api.auth.RegisterRequest
-import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.api.auth.SetPasswordRequest
 import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
 import com.example.speprove.domain.useCases.AuthUseCase
@@ -205,7 +201,7 @@ class AccountVM @Inject constructor(
                 _uiState.update {
                     it.copy(
                         selectedVoiceId = voiceId,
-                        snackbarMessage = "Đã lưu giọng đọc",
+                        snackbarMessage = context.getString(R.string.update_voice_success),
                         requestState = UiRequestState.Success
                     )
                 }

@@ -49,3 +49,4 @@ const val VOICE = "voice"
 // mock test
 const val SPEAKING_SESSION = "speaking-session"
 const val SPEAKING_SESSION_QUESTION = "speaking-session/{id}/current-question"
+const val CREDIT_LOG = "credit-log"
