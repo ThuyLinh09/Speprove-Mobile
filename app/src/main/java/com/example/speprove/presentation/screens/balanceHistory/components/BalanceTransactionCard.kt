@@ -28,14 +28,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
-import com.example.speprove.domain.models.account.BalanceTransaction
+import com.example.speprove.domain.models.credit.CreditLog
 import com.example.speprove.presentation.ui.theme.extendedColors
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 @Composable
-fun BalanceTransactionCard(transaction: BalanceTransaction) {
+fun BalanceTransactionCard(transaction: CreditLog) {
     val income = transaction.amount >= 0
     val accent = if (income) MaterialTheme.extendedColors.completedText else MaterialTheme.extendedColors.preparingText
     val category = stringResource(when (transaction.refType) {

@@ -1,13 +1,10 @@
 package com.example.speprove.presentation.screens.balanceHistory.components
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,9 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.NorthEast
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.SouthEast
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -30,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,33 +35,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
-import com.example.speprove.domain.models.account.BalanceFilter
-import com.example.speprove.domain.models.account.BalanceTransaction
+import com.example.speprove.domain.models.credit.CreditLogFilter
+import com.example.speprove.domain.models.credit.CreditLog
+import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.FilterOption
 import com.example.speprove.presentation.common.components.ListResultHeader
 import com.example.speprove.presentation.common.components.SearchFilterBar
 import com.example.speprove.presentation.common.components.loadMoreFooter
-import com.example.speprove.presentation.screens.account.AccountRequestState
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
-import com.example.speprove.presentation.ui.theme.extendedColors
-import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Locale
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BalanceHistoryBody(
     state: BalanceHistoryUiState,
     onBack: () -> Unit = {},
-    onFilter: (BalanceFilter) -> Unit = {},
+    onFilter: (CreditLogFilter) -> Unit = {},
     onSearch: (String) -> Unit = {},
     onRefresh: () -> Unit = {},
     onLoadMore: () -> Unit = {}
 ) {
-    val refreshing = state.balanceState == AccountRequestState.Loading
+    val refreshing = state.balanceState == UiRequestState.Loading
     val loadMoreLabel = stringResource(R.string.balance_history_load_more)
-    val filterOptions = BalanceFilter.entries.map { FilterOption(it, stringResource(it.labelRes())) }
+    val filterOptions = CreditLogFilter.entries.map { FilterOption(it, stringResource(it.labelRes())) }
     Scaffold(topBar = {
         CenterAlignedTopAppBar(
             title = { Text(stringResource(R.string.balance_history_title), style = MaterialTheme.typography.titleLarge,
@@ -91,30 +80,30 @@ fun BalanceHistoryBody(
                     query = state.balanceSearch,
                     onQueryChange = onSearch,
                     options = filterOptions,
-                    selectedFilter = state.balanceFilter,
+                    selectedFilter = state.creditLogFilter,
                     onFilterChange = onFilter
                 )
             }
             item(key = "list-header") {
                 ListResultHeader(
-                    resultText = if (state.balanceState == AccountRequestState.Success)
+                    resultText = if (state.balanceState == UiRequestState.Success)
                         stringResource(R.string.balance_history_count, state.balanceTotal) else null,
                     onRefresh = onRefresh,
                     refreshEnabled = !refreshing && !state.balanceLoadingMore
                 )
             }
-            if (refreshing || state.balanceState == AccountRequestState.Idle) {
+            if (refreshing || state.balanceState == UiRequestState.Idle) {
                 item(key = "loading") {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(Modifier.size(28.dp))
                     }
                 }
             }
-            val error = state.balanceState as? AccountRequestState.Error
+            val error = state.balanceState as? UiRequestState.Error
             if (error != null) {
-                item(key = "error") { BalanceError(error.message, onRefresh) }
+                item(key = "error") { BalanceError(stringResource(ErrorMessageProvider.get(error.exception)), onRefresh) }
             }
-            if (state.balanceState == AccountRequestState.Success && state.balanceTransactions.isEmpty()) {
+            if (state.balanceState == UiRequestState.Success && state.creditLogs.isEmpty()) {
                 item(key = "empty") {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -129,7 +118,7 @@ fun BalanceHistoryBody(
                             Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null,
                                 modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                stringResource(if (state.balanceFilter == BalanceFilter.ALL && state.balanceSearch.isBlank())
+                                stringResource(if (state.creditLogFilter == CreditLogFilter.ALL && state.balanceSearch.isBlank())
                                     R.string.balance_history_empty else R.string.balance_history_empty_filter),
                                 style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -138,11 +127,11 @@ fun BalanceHistoryBody(
                     }
                 }
             }
-            items(state.balanceTransactions, key = { "transaction-${it.id}" }) { transaction ->
+            items(state.creditLogs, key = { "transaction-${it.id}" }) { transaction ->
                 BalanceTransactionCard(transaction)
             }
             loadMoreFooter(
-                hasNext = state.balanceHasNext && state.balanceState == AccountRequestState.Success,
+                hasNext = state.balanceHasNext && state.balanceState == UiRequestState.Success,
                 onLoadMore = onLoadMore,
                 isLoading = state.balanceLoadingMore,
                 errorMessage = state.balanceLoadMoreError,
@@ -163,12 +152,12 @@ private fun BalanceError(message: String, onRetry: () -> Unit) {
 
 
 
-private fun BalanceFilter.labelRes(): Int = when (this) {
-    BalanceFilter.ALL -> R.string.all
-    BalanceFilter.PAYMENT -> R.string.balance_history_payment
-    BalanceFilter.USAGE -> R.string.balance_history_usage
-    BalanceFilter.REFUND -> R.string.balance_history_refund
-    BalanceFilter.MANUAL -> R.string.balance_history_manual
+private fun CreditLogFilter.labelRes(): Int = when (this) {
+    CreditLogFilter.ALL -> R.string.all
+    CreditLogFilter.PAYMENT -> R.string.balance_history_payment
+    CreditLogFilter.USAGE -> R.string.balance_history_usage
+    CreditLogFilter.REFUND -> R.string.balance_history_refund
+    CreditLogFilter.MANUAL -> R.string.balance_history_manual
 }
 
 @Preview(name = "Balance history · Light", widthDp = 393, heightDp = 852)
@@ -180,10 +169,10 @@ private fun BalanceHistoryPreview() {
     SpeproveTheme {
         BalanceHistoryBody(
             BalanceHistoryUiState(
-                balanceState = AccountRequestState.Success,
+                balanceState = UiRequestState.Success,
                 balanceTotal = 3,
-                balanceTransactions = listOf(
-                    BalanceTransaction(
+                creditLogs = listOf(
+                    CreditLog(
                         "1",
                         "Thi thử Speaking: FULL TEST",
                         -100,
@@ -192,7 +181,7 @@ private fun BalanceHistoryPreview() {
                         500,
                         "usage"
                     ),
-                    BalanceTransaction(
+                    CreditLog(
                         "2",
                         "Nạp 500 điểm",
                         500,
@@ -201,7 +190,7 @@ private fun BalanceHistoryPreview() {
                         0,
                         "payment"
                     ),
-                    BalanceTransaction(
+                    CreditLog(
                         "3", "Hoàn điểm luyện tập Speaking Part 2 do lỗi hệ thống", 20, 20,
                         "2026-10-27T03:00:00Z", 0, "refund"
                     )

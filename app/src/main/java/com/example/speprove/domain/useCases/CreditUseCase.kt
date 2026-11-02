@@ -1,7 +1,7 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.models.account.BalanceFilter
-import com.example.speprove.domain.models.account.BalanceHistoryPage
+import com.example.speprove.domain.models.credit.CreditLogFilter
+import com.example.speprove.domain.models.credit.CrediLogPage
 import com.example.speprove.domain.repository.CreditRepository
 import jakarta.inject.Inject
 
@@ -11,9 +11,9 @@ class GetCreditLogsUseCase @Inject constructor(
     suspend fun getCreditLog(
         page: Int,
         limit: Int,
-        filter: BalanceFilter,
+        filter: CreditLogFilter,
         search: String
-    ): BalanceHistoryPage {
+    ): CrediLogPage {
         return repository.getListCreditLog(
             page = page,
             limit = limit,

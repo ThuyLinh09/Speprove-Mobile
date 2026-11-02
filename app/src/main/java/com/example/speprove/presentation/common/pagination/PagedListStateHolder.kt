@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.common.pagination
 
+import com.example.speprove.domain.exception.AppException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -26,7 +27,7 @@ data class PagedListState<T, F>(
     val hasLoaded: Boolean = false,
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
-    val error: Exception? = null,
+    val error: AppException? = null,
     val loadMoreError: Exception? = null
 )
 
@@ -99,7 +100,7 @@ class PagedListStateHolder<T, F>(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: AppException) {
                 ensureActive()
                 _state.update {
                     if (refresh) it.copy(isLoading = false, error = e)

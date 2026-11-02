@@ -5,13 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.models.account.BalanceFilter
-import com.example.speprove.domain.models.account.BalanceTransaction
+import com.example.speprove.domain.models.credit.CreditLogFilter
+import com.example.speprove.domain.models.credit.CreditLog
 import com.example.speprove.domain.repository.CreditRepository
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
-import com.example.speprove.presentation.screens.account.AccountRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,9 +32,9 @@ class BalanceHistoryVM @Inject constructor(
     )
     val uiState: StateFlow<BalanceHistoryUiState> = _uiState.asStateFlow()
 
-    private val balancePager = PagedListStateHolder<BalanceTransaction, BalanceFilter>(
+    private val balancePager = PagedListStateHolder<CreditLog, CreditLogFilter>(
         scope = viewModelScope,
-        initialFilter = BalanceFilter.ALL,
+        initialFilter = CreditLogFilter.ALL,
         itemKey = { it.id },
         loadPage = { request ->
             val result = creditLogRepository.getListCreditLog(
@@ -49,19 +49,19 @@ class BalanceHistoryVM @Inject constructor(
             balancePager.state.collect { page ->
                 _uiState.update {
                     it.copy(
-                        balanceTransactions = page.items,
+                        creditLogs = page.items,
                         balanceSearch = page.search,
-                        balanceFilter = page.filter,
+                        creditLogFilter = page.filter,
                         balancePage = page.page,
                         balanceTotal = page.total,
                         balanceHasNext = page.hasNext,
                         balanceLoadingMore = page.isLoadingMore,
                         balanceLoadMoreError = page.loadMoreError?.let(::balanceErrorMessage),
                         balanceState = when {
-                            page.isLoading -> AccountRequestState.Loading
-                            page.error != null -> AccountRequestState.Error(balanceErrorMessage(page.error))
-                            page.hasLoaded -> AccountRequestState.Success
-                            else -> AccountRequestState.Idle
+                            page.isLoading -> UiRequestState.Loading
+                            page.error != null -> UiRequestState.Error(page.error)
+                            page.hasLoaded -> UiRequestState.Success
+                            else -> UiRequestState.Idle
                         }
                     )
                 }
@@ -71,7 +71,7 @@ class BalanceHistoryVM @Inject constructor(
 
     fun setBalanceSearch(search: String) = balancePager.search(search)
 
-    fun setBalanceFilter(filter: BalanceFilter) = balancePager.setFilter(filter)
+    fun setBalanceFilter(filter: CreditLogFilter) = balancePager.setFilter(filter)
 
     fun loadBalanceTransactions() = balancePager.refresh()
 

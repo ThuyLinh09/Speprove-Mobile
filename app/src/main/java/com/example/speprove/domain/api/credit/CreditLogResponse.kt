@@ -1,4 +1,4 @@
-package com.example.speprove.domain.api.account
+package com.example.speprove.domain.api.credit
 
 import com.example.speprove.domain.api.PaginationMeta
 
@@ -11,4 +11,9 @@ data class CreditLogResponse(
     val balanceAfter: Int,
     val createdAt: String,
     val refType: String?
+)
+
+data class CreditLogPageResponse(
+    val data: List<CreditLogResponse>,
+    val pagination: PaginationMeta
 )

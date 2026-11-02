@@ -2,7 +2,7 @@ package com.example.speprove.data.remote
 
 import com.example.speprove.domain.api.ApiResponse
 import com.example.speprove.domain.api.account.AccountResponse
-import com.example.speprove.domain.api.account.CreditLogResponse
+import com.example.speprove.domain.api.credit.CreditLogPageResponse
 import com.example.speprove.domain.api.account.UpdateProfileRequest
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
@@ -230,5 +230,5 @@ interface ApiInterface {
     suspend fun getCreditLogs(
         @QueryMap pagination: Map<String, String>,
         @Query("refType") refType: String? = null
-    ): Response<ApiResponse<List<CreditLogResponse>>>
+    ): Response<ApiResponse<CreditLogPageResponse>>
 }

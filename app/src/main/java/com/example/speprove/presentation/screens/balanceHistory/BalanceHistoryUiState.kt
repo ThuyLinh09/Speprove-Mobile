@@ -1,17 +1,17 @@
 package com.example.speprove.presentation.screens.balanceHistory
 
-import com.example.speprove.domain.models.account.BalanceFilter
-import com.example.speprove.domain.models.account.BalanceTransaction
-import com.example.speprove.presentation.screens.account.AccountRequestState
+import com.example.speprove.domain.models.credit.CreditLogFilter
+import com.example.speprove.domain.models.credit.CreditLog
+import com.example.speprove.presentation.common.UiRequestState
 
 data class BalanceHistoryUiState(
-    val balanceTransactions: List<BalanceTransaction> = emptyList(),
+    val creditLogs: List<CreditLog> = emptyList(),
     val balanceSearch: String = "",
-    val balanceFilter: BalanceFilter = BalanceFilter.ALL,
+    val creditLogFilter: CreditLogFilter = CreditLogFilter.ALL,
     val balancePage: Int = 0,
     val balanceHasNext: Boolean = false,
     val balanceTotal: Int = 0,
     val balanceLoadingMore: Boolean = false,
     val balanceLoadMoreError: String? = null,
-    val balanceState: AccountRequestState = AccountRequestState.Idle,
+    val balanceState: UiRequestState = UiRequestState.Idle,
 )
