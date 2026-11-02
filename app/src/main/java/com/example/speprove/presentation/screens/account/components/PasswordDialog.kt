@@ -47,7 +47,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.screens.account.AccountRequestState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -65,7 +64,7 @@ fun PasswordDialog(
     var newPassword by rememberSaveable { mutableStateOf("") }
     var confirmPassword by rememberSaveable { mutableStateOf("") }
 
-    val saving = requestState == AccountRequestState.Loading
+    val saving = requestState == UiRequestState.Loading
 
     val isValid = (!hasPassword || currentPassword.isNotBlank()) &&
             newPassword.isNotBlank() &&

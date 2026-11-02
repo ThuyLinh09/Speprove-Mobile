@@ -55,10 +55,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
-import com.example.speprove.presentation.screens.account.AccountRequestState
 import com.example.speprove.presentation.screens.account.AccountUiState
-import com.example.speprove.domain.models.account.BalanceTransaction
-import com.example.speprove.presentation.screens.account.MockTestHistoryItem
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -341,11 +338,7 @@ private fun AccountScreenPreview() {
                     Voice("voice-2", "James", "", 1, "en-GB", "", false)
                 ),
                 selectedVoiceId = "voice-1",
-                mockTestHistory = listOf(
-                    MockTestHistoryItem("test-1", "IELTS Speaking · Part 1", 6.5, "2026-10-25T02:30:00.000Z")
-                ),
                 voiceState = UiRequestState.Success,
-                mockTestHistoryState = AccountRequestState.Success,
             )
         )
     }

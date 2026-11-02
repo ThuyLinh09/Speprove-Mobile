@@ -25,7 +25,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.speprove.presentation.screens.account.AccountRequestState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider

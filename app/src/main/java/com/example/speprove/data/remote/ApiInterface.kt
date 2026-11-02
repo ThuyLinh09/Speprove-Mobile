@@ -225,6 +225,11 @@ interface ApiInterface {
         @Path("id") id: String
     ): Response<ApiResponse<SpeakingSessionQuestionResponse>>
 
+    @GET(SPEAKING_SESSION)
+    suspend fun getSpeakingSessions(
+        @QueryMap pagination: Map<String, String>
+    ): Response<ApiResponse<List<SpeakingSessionResponse>>>
+
     // Credit
     @GET(CREDIT_LOG)
     suspend fun getCreditLogs(

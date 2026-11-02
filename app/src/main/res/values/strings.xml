@@ -177,6 +177,17 @@
     <string name="balance_history_refund">Hoàn điểm</string>
     <string name="balance_history_manual">Khác</string>
     <string name="balance_history_transaction">Giao dịch credit</string>
+    <!-- Mock test history -->
+    <string name="mock_test_history_title">Lịch sử thi thử</string>
+    <string name="mock_test_history_count">%1$d bài thi</string>
+    <string name="mock_test_history_empty">Bạn chưa có lịch sử thi thử nào.</string>
+    <string name="mock_test_history_error">Không thể tải lịch sử thi thử. Vui lòng thử lại.</string>
+    <string name="mock_test_history_in_progress">Đang làm</string>
+    <string name="mock_test_history_processing">Đang chấm</string>
+    <string name="mock_test_history_completed">Hoàn thành</string>
+    <string name="mock_test_history_failed">Chấm điểm thất bại</string>
+    <string name="mock_test_history_refunded">Đã hoàn điểm</string>
+    <string name="mock_test_history_band">Band %1$.1f</string>
 
 <!--    Common-->
     <string name="back">Quay lại</string>
