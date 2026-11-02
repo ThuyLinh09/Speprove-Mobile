@@ -7,6 +7,9 @@ import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
 import com.example.speprove.domain.api.mockTest.MockTestQuestionResponse
 import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+import com.example.speprove.domain.api.mockTest.SpeakingSessionHistoryPage
+import com.example.speprove.data.remote.query.ListQuery
+import java.io.IOException
 import com.example.speprove.domain.repository.MockTestRepository
 import com.google.gson.Gson
 import retrofit2.Response
@@ -41,5 +44,17 @@ class MockTestRepositoryImpl @Inject constructor(
             return response.body()?.data ?: throw Exception("Empty response")
         }
         handleError(response)
+    }
+
+    override suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage {
+        val response = apiInterface.getSpeakingSessions(ListQuery(page = page, limit = limit).toQueryMap())
+        if (!response.isSuccessful) handleError(response)
+
+        val body = response.body() ?: throw IOException("Empty response")
+        if (!body.success) throw NetworkExceptionMapper.map(body.errorCode)
+        return SpeakingSessionHistoryPage(
+            items = body.data ?: throw IOException("Empty speaking session data"),
+            pagination = body.meta ?: throw IOException("Empty pagination metadata")
+        )
     }
 }

@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.common.navigation
 
 import android.net.Uri
+import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryScreen
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -15,6 +16,7 @@ import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordSc
 import com.example.speprove.presentation.screens.home.HomeScreen
 import com.example.speprove.presentation.screens.login.LoginScreen
 import com.example.speprove.presentation.screens.main.MainScreen
+import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryScreen
 import com.example.speprove.presentation.screens.practice.PracticeScreen
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryScreen
 import com.example.speprove.presentation.screens.register.RegisterScreen
@@ -226,6 +228,13 @@ fun AppNavController(){
                     navController.popBackStack()
                 }
             )
+        }
+
+        composable(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) {
+            MockTestHistoryScreen(onBack = { navController.popBackStack() })
+        }
+        composable(ScreenName.ACCOUNT_BALANCE_HISTORY) {
+            BalanceHistoryScreen(onBack = { navController.popBackStack() })
         }
 
         composable(ScreenName.MAIN_SCREEN){

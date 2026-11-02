@@ -1,0 +1,17 @@
+package com.example.speprove.presentation.screens.account
+
+import com.example.speprove.domain.models.account.Account
+import com.example.speprove.domain.models.voice.Voice
+import com.example.speprove.presentation.common.UiRequestState
+
+data class AccountUiState(
+    val account: Account?= null,
+    val accountState: UiRequestState = UiRequestState.Idle,
+    val requestState: UiRequestState = UiRequestState.Idle,
+
+    val voices: List<Voice> = emptyList(),
+    val selectedVoiceId: String = "",
+    val voiceState: UiRequestState = UiRequestState.Idle,
+
+    val snackbarMessage: String? = null,
+)

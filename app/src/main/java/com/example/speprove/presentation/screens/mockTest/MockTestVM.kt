@@ -33,7 +33,6 @@ private const val MIN_RECORDING_SECONDS = 10
 @HiltViewModel
 class MockTestVM @Inject constructor(
     private val mockTestUseCase: MockTestUseCase,
-    private val attemptUseCase: AttemptUseCase,
     private val voiceUseCase: VoiceUseCase,
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
@@ -605,12 +604,10 @@ class MockTestVM @Inject constructor(
 
         viewModelScope.launch {
             try {
-                attemptUseCase.submitMockTestAudio(
-                    audioFile,
-                    AudioPurpose.MOCK_TEST.value,
-                    sessionId,
-                    questionId,
-                    SpeakingSessionMode.MOCK_TEST.value
+                mockTestUseCase.submitAnswer(
+                    audioFile = audioFile,
+                    speakingSessionId = sessionId,
+                    forecastQuestionId = questionId
                 )
 
                 audioFile.delete()

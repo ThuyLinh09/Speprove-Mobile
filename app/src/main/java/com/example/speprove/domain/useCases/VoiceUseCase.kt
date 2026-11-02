@@ -1,5 +1,6 @@
 package com.example.speprove.domain.useCases
 
+import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.domain.repository.VoiceRepository
@@ -10,5 +11,9 @@ class VoiceUseCase @Inject constructor(
 ) {
     suspend fun getListVoice(): List<Voice> {
         return repository.getListVoice()
+    }
+
+    suspend fun updateSelectedVoice(request: UpdateSelectedVoiceRequest) {
+        return repository.updateSelectedVoice(request)
     }
 }

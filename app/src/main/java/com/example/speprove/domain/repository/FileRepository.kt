@@ -9,4 +9,9 @@ interface FileRepository {
         audioFile: File,
         purpose: String
     ): String
+
+    suspend fun uploadFile(
+        file: File,
+        purpose: String
+    ): String
 }

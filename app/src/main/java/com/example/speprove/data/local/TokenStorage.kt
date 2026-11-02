@@ -30,6 +30,15 @@ class TokenStorage @Inject constructor(
     fun getRefreshTokenExpired(): String? {
         return prefs.getString("refresh_token_expires", null)
     }
+
+    fun saveSelectedVoiceId(voiceId: String) {
+        prefs.edit().putString("selected_voice_id", voiceId).apply()
+    }
+
+    fun getSelectedVoiceId(): String? {
+        return prefs.getString("selected_voice_id", null)
+    }
+
     fun clear(){
         prefs.edit().clear().apply()
     }

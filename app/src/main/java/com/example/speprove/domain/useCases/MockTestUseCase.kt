@@ -6,6 +6,7 @@ import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
 import com.example.speprove.domain.api.mockTest.MockTestQuestionResponse
 import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+import com.example.speprove.domain.api.mockTest.SpeakingSessionHistoryPage
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.repository.AttemptRepository
@@ -26,6 +27,9 @@ class MockTestUseCase @Inject constructor(
     suspend fun getCurrentQuestion(sessionId: String): SpeakingSessionQuestionResponse{
         return mockTestRepository.getCurrentQuestion(sessionId)
     }
+
+    suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage =
+        mockTestRepository.getSpeakingSessions(page, limit)
 
     suspend fun submitAnswer(
         speakingSessionId: String,

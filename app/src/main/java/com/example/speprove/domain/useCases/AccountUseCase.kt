@@ -1,0 +1,23 @@
+package com.example.speprove.domain.useCases
+
+import com.example.speprove.domain.api.account.UpdateProfileRequest
+import com.example.speprove.domain.models.account.Account
+import com.example.speprove.domain.models.file.AudioPurpose
+import com.example.speprove.domain.repository.AccountRepository
+import com.example.speprove.domain.repository.FileRepository
+import java.io.File
+import javax.inject.Inject
+
+class AccountUseCase @Inject constructor(
+    private val accountRepository: AccountRepository,
+    private val fileRepository: FileRepository
+) {
+    suspend fun updateProfile(fullName: String, avatar: File?): Account {
+        val avatarId = avatar?.let { fileRepository.uploadFile(it, purpose = "user/avatar") }
+        return accountRepository.updateProfile(UpdateProfileRequest(avatarId = avatarId, fullName = fullName))
+    }
+
+    suspend fun getProfile(): Account {
+        return accountRepository.getProfile()
+    }
+}
