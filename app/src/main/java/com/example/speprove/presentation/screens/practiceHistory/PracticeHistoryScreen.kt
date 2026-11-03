@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +35,7 @@ import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
+import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.practiceHistory.components.IssueDetailPanel
 import com.example.speprove.presentation.screens.practiceHistory.components.PracticeHistoryBody
 import com.example.speprove.presentation.screens.practiceHistory.components.PronunciationDetailPanel
@@ -57,29 +59,13 @@ fun PracticeHistoryScreen(
         mutableStateOf<AssessmentIssue?>(null)
     }
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onBackClick
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back"
-                    )
-                }
-
-                Text(
-                    text = "Speaking History",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            ToolBarComponent(
+                showBackButton = true,
+                title = "Lịch Sử Luyện Tập",
+                onBackPress = onBackClick,
+            )
         }
     ) { paddingValues ->
         Box(

@@ -200,7 +200,7 @@ fun PracticeBody(
             }else{
                 Spacer(Modifier.height(20.dp))
                 Part23TabSelector(
-                    selectedPart = state.part,
+                    selectedPart = state.part?:2,
                     onPartSelected = { onSwitchPart(it) }
                 )
                 Spacer(Modifier.height(20.dp))

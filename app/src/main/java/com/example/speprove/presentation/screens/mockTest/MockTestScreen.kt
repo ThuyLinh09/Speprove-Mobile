@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
+import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.components.AudioRipple
 import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent
@@ -49,6 +50,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @Composable
 fun MockTestScreen(
     part: SpeakingSessionType,
+    onBackClick: () -> Unit,
     mockTestVM: MockTestVM = hiltViewModel()
 ) {
     val uiState by mockTestVM.uiState.collectAsStateWithLifecycle()
@@ -63,7 +65,12 @@ fun MockTestScreen(
                 ToolBarComponent(
                     showBackButton = uiState.phase == MockTestPhase.LOBBY ||
                         uiState.phase == MockTestPhase.DONE,
-                    title = "Phòng thi thử",
+                    title = when (uiState.phase) {
+                        MockTestPhase.LOBBY -> "Sảnh Thi Thử · ${getMockTestModeInfo(part).partLabel}"
+                        MockTestPhase.DONE -> "Hoàn thành bài thi"
+                        else -> "${getMockTestModeInfo(part).partLabel} · Đang thi"
+                    },
+                    onBackPress = onBackClick,
                 )
 //                state.response?.takeIf { !it.isFinished && it.totalQuestions > 0 }?.let { response ->
 //                    Text(

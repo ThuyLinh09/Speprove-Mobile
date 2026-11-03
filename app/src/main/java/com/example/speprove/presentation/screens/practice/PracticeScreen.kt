@@ -16,10 +16,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
+import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.practice.components.PracticeBody
 
 @Composable
 fun PracticeScreen(
+    onBackClick: () -> Unit,
     onHistoryClick: (String) -> Unit,
     practiceVM: PracticeVM = hiltViewModel(),
     forecastId: String,
@@ -63,6 +65,17 @@ fun PracticeScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        topBar = {
+            ToolBarComponent(
+                showBackButton = true,
+                title = if (part == "1") {
+                    "Luyện tập · Part 1"
+                } else {
+                    "Luyện tập"
+                },
+                onBackPress = onBackClick,
+            )
+        },
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState

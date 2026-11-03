@@ -21,6 +21,7 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppError
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
+import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.forecastTopic.components.Part1TopicsBody
 import com.example.speprove.presentation.screens.forecastTopic.components.Part2CategoriesBody
 import com.example.speprove.presentation.screens.forecastTopic.components.PartTabSelector
@@ -29,6 +30,7 @@ import com.example.speprove.presentation.screens.forecastTopic.components.PartTa
 fun ForecastTopicsScreen(
     forecastId: String,
     forecastTopicsVM: ForecastTopicsVM = hiltViewModel(),
+    onBackClick: () -> Unit,
     onPart1TopicClick: (id: String) -> Unit,
     onPart2CategoryClick: (category: String) -> Unit
 ){
@@ -40,7 +42,14 @@ fun ForecastTopicsScreen(
         mutableIntStateOf(1)
     }
     Scaffold(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            ToolBarComponent(
+                showBackButton = true,
+                title = "Forecast Topic",
+                onBackPress = onBackClick,
+            )
+        },
     ) { paddingValues ->
         Box(
             modifier = Modifier

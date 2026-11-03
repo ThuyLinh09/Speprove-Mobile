@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.account.AccountUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
@@ -76,7 +75,6 @@ fun AccountBody(
             snackbarHostState,
             modifier = Modifier.padding(bottom = 70.dp)
         ) },
-        topBar = { ToolBarComponent(title = stringResource(R.string.account)) }
     ) { contentPadding ->
         LazyColumn(
             modifier = Modifier
@@ -87,7 +85,6 @@ fun AccountBody(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-
             item {
                 ProfileCard(
                     displayName = state.account?.fullName ?: "Learner",

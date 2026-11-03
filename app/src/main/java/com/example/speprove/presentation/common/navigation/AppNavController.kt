@@ -164,6 +164,7 @@ fun AppNavController(){
             val forecastId = backStackEntry.arguments?.getString("forecastId") ?: ""
             ForecastTopicsScreen(
                 forecastId = forecastId,
+                onBackClick = { navController.popBackStack() },
                 onPart1TopicClick = { part1TopicId ->
                     navController.navigate(ScreenName.PRACTICE_SCREEN
                         .replace("{forecastId}", forecastId)
@@ -203,6 +204,7 @@ fun AppNavController(){
             val part = backStackEntry.arguments?.getString("part")
 
             PracticeScreen(
+                onBackClick = { navController.popBackStack() },
                 forecastId = forecastId,
                 part1TopicId = part1TopicId,
                 part2Category = part2Category ,
@@ -255,6 +257,7 @@ fun AppNavController(){
 
             MockTestScreen(
                 part = part,
+                onBackClick = { navController.popBackStack() },
             )
         }
 
