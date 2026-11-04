@@ -67,23 +67,20 @@ class MockTestVM @Inject constructor(
         getVoices()
     }
     fun getVoices() {
-//        if (_uiState.value.isLoading ||
-//            _uiState.value.voices.isNotEmpty()
-//        ) {
-//            return
-//        }
-
+        if (_lobbyState.value.isLoadingVoices || _lobbyState.value.voices.isNotEmpty()) return
         viewModelScope.launch {
-
+            _lobbyState.update { it.copy(isLoadingVoices = true, errorMessage = null) }
             try {
                 val voices = voiceUseCase.getListVoice()
 
                 _lobbyState.update {
-                    it.copy(voices = voices)
+                    it.copy(voices = voices, isLoadingVoices = false)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _lobbyState.update {
-                    it.copy(errorMessage = "Không thể tải giọng đọc")
+                    it.copy(isLoadingVoices = false, errorMessage = "Không thể tải giọng đọc")
                 }
             }
         }

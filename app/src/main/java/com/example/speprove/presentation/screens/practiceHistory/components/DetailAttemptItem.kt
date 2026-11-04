@@ -55,6 +55,7 @@ fun DetailAttemptItem(
             currentPosition = audioPlayerState.currentPosition,
             duration = audioPlayerState.duration,
             isPlaying = audioPlayerState.isPlaying,
+            isLoading = audioPlayerState.isLoading,
             onAudioClick = onAudioClick,
             onSeekTo = onSeekTo,
             modifier = Modifier.fillMaxWidth()

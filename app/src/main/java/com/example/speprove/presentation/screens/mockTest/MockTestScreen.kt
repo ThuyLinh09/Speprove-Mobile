@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.components.AudioRipple
+import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.mockTest.components.MockTestLobby
@@ -106,10 +106,7 @@ fun MockTestScreen(
                 micLevel = micLevel
             )
 
-            MockTestPhase.FETCHING -> LoadingMessage(
-                modifier = Modifier.padding(padding),
-                message = "Đang tải câu hỏi..."
-            )
+            MockTestPhase.FETCHING -> AppLoadingOverlay(message = "Đang tải câu hỏi...")
 
             MockTestPhase.EXAMINER_SPEAKING_INSTRUCTION -> {
                 AudioStatusContent(
@@ -228,10 +225,7 @@ fun MockTestScreen(
                 }
             }
 
-            MockTestPhase.SUBMITTING -> LoadingMessage(
-                modifier = Modifier.padding(padding),
-                message = "Đang nộp câu trả lời..."
-            )
+            MockTestPhase.SUBMITTING -> AppLoadingOverlay(message = "Đang nộp câu trả lời...")
 
             MockTestPhase.DONE -> Column(
                 modifier = Modifier
@@ -306,18 +300,6 @@ fun MockTestScreen(
                 TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
             }
         )
-    }
-}
-
-@Composable
-private fun LoadingMessage(modifier: Modifier = Modifier, message: String) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        CircularProgressIndicator()
-        Text(message, modifier = Modifier.padding(top = 16.dp))
     }
 }
 

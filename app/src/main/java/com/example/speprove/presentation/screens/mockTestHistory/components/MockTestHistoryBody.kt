@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +42,7 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryUiState
+import com.example.speprove.presentation.common.components.SkeletonCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,15 +88,10 @@ fun MockTestHistoryBody(
 
                 UiRequestState.Idle,
                 UiRequestState.Loading -> item("loading") {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            Modifier.size(28.dp)
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        repeat(4) {
+                            SkeletonCard(height = 112.dp, showLeading = false)
+                        }
                     }
                 }
 

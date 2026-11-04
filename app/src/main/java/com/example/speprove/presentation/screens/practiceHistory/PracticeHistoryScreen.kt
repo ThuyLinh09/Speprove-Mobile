@@ -34,7 +34,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.practiceHistory.components.IssueDetailPanel
 import com.example.speprove.presentation.screens.practiceHistory.components.PracticeHistoryBody
@@ -86,9 +85,6 @@ fun PracticeHistoryScreen(
                 onAudioClick = practiceHistoryVM :: toggleRecordedAudio,
                 onSeekTo = practiceHistoryVM :: seekRecordedAudio,
             )
-            if(uiState.practiceHistoryState == UiRequestState.Loading){
-                AppLoadingOverlay()
-            }
 
             AnimatedVisibility(
                 visible = selectedPronunciation != null,

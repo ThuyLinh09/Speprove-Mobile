@@ -14,7 +14,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppError
-import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
 
 @Composable
@@ -40,7 +39,7 @@ fun ForecastsScreen(
             when (val state = uiState.forecastState) {
 
                 is UiRequestState.Loading -> {
-                    AppLoadingOverlay()
+                    // Initial loading is represented by card skeletons in ForecastsBody.
                 }
 
                 is UiRequestState.Error -> {

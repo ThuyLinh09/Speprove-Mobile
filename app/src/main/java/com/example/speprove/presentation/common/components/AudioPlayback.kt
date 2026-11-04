@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -29,6 +30,7 @@ fun AudioPlayback(
     duration: Int,
     modifier: Modifier = Modifier,
     isPlaying: Boolean = false,
+    isLoading: Boolean = false,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
 ) {
@@ -42,24 +44,23 @@ fun AudioPlayback(
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            IconButton(
-                onClick = onAudioClick,
-                modifier = Modifier.size(26.dp)
-            ) {
-                Icon(
-                    imageVector = if (isPlaying) {
-                        Icons.Default.Pause
-                    } else {
-                        Icons.Default.PlayArrow
-                    },
-                    contentDescription = if (isPlaying) {
-                        "Pause recording"
-                    } else {
-                        "Play recording"
-                    },
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp)
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.padding(horizontal = 3.dp).size(20.dp),
+                    strokeWidth = 2.dp,
                 )
+            } else {
+                IconButton(
+                    onClick = onAudioClick,
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = if (isPlaying) "Pause recording" else "Play recording",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
             }
 
             Slider(

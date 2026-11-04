@@ -16,6 +16,8 @@ import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Topic
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.SkeletonCard
 
 @Composable
 fun Part1TopicsBody(
@@ -26,6 +28,12 @@ fun Part1TopicsBody(
         modifier = Modifier.fillMaxSize().padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+
+        if (state.forecastTopics.isNullOrEmpty() && state.forecastTopicState == UiRequestState.Loading) {
+            items(5) {
+                SkeletonCard(height = 88.dp, showLeading = false)
+            }
+        }
 
         items(state.forecastTopics ?: emptyList()){
             Part1TopicItem(

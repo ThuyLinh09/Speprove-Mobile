@@ -20,7 +20,6 @@ import com.example.speprove.domain.models.forecast.Part2Category
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppError
-import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.forecastTopic.components.Part1TopicsBody
 import com.example.speprove.presentation.screens.forecastTopic.components.Part2CategoriesBody
@@ -84,7 +83,7 @@ fun ForecastTopicsScreen(
             when (val state = uiState.forecastTopicState) {
 
                 is UiRequestState.Loading -> {
-                    AppLoadingOverlay()
+                    // Part 1 renders skeleton topic cards while the request is in flight.
                 }
 
                 is UiRequestState.Error -> {

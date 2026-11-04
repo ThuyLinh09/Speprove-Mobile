@@ -42,6 +42,7 @@ fun RecordedAudioDialog(
     onSeekTo: (Int) -> Unit,
     onDelete: () -> Unit,
     onSubmit: () -> Unit,
+    isLoading: Boolean = false,
 ) {
     BackHandler(enabled = true) {
 
@@ -75,6 +76,7 @@ fun RecordedAudioDialog(
                     currentPosition = currentPosition,
                     duration = duration,
                     isPlaying = isPlaying,
+                    isLoading = isLoading,
                     onAudioClick = onPlayPause,
                     onSeekTo = onSeekTo,
                     modifier = Modifier.fillMaxWidth()

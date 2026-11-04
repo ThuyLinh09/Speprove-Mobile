@@ -18,7 +18,6 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +44,7 @@ import com.example.speprove.presentation.common.components.SearchFilterBar
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.common.components.SkeletonCard
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BalanceHistoryBody(
@@ -92,11 +92,9 @@ fun BalanceHistoryBody(
                     refreshEnabled = !refreshing && !state.balanceLoadingMore
                 )
             }
-            if (refreshing || state.balanceState == UiRequestState.Idle) {
-                item(key = "loading") {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(28.dp))
-                    }
+            if ((refreshing || state.balanceState == UiRequestState.Idle) && state.creditLogs.isEmpty()) {
+                items(4, key = { "skeleton-$it" }) {
+                    SkeletonCard(height = 96.dp, showLeading = false)
                 }
             }
             val error = state.balanceState as? UiRequestState.Error

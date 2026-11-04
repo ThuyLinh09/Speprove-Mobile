@@ -110,10 +110,9 @@ fun PracticeScreen(
                 onSwitchPart3Index = practiceVM :: switchPart3Index
 
             )
-            if(uiState.practiceState == UiRequestState.Loading){
-                AppLoadingOverlay()
-            }
-            if(uiState.submitAudioState == UiRequestState.Loading){
+            if (uiState.practiceState == UiRequestState.Loading ||
+                uiState.submitAudioState == UiRequestState.Loading
+            ) {
                 AppLoadingOverlay()
             }
 

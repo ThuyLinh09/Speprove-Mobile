@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -56,6 +57,9 @@ import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.account.AccountUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.common.components.SkeletonBlock
+import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.SkeletonCircle
 
 @Composable
 fun AccountBody(
@@ -85,6 +89,29 @@ fun AccountBody(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (state.account == null && state.accountState == UiRequestState.Loading) {
+                item {
+                    SettingsGroup {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            SkeletonCircle(size = 56.dp)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                SkeletonBlock(Modifier.fillMaxWidth(0.65f).height(18.dp))
+                                SkeletonBlock(Modifier.fillMaxWidth(0.85f).height(12.dp))
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SkeletonBlock(Modifier.fillMaxWidth().height(50.dp).padding(16.dp))
+                    }
+                }
+                items(4) { SkeletonCard(height = 78.dp, showLeading = true) }
+            } else {
             item {
                 ProfileCard(
                     displayName = state.account?.fullName ?: "Learner",
@@ -186,6 +213,7 @@ fun AccountBody(
             }
             item {
                 Spacer(Modifier.height(70.dp))
+            }
             }
         }
     }
