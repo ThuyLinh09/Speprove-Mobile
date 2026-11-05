@@ -187,7 +187,13 @@
     <string name="mock_test_history_completed">Hoàn thành</string>
     <string name="mock_test_history_failed">Chấm điểm thất bại</string>
     <string name="mock_test_history_refunded">Đã hoàn điểm</string>
-    <string name="mock_test_history_band">Band %1$.1f</string>
+
+    <string name="mock_test_history_resume">Tiếp tục</string>
+    <string name="mock_test_history_processing_action">Đang chấm...</string>
+    <string name="mock_test_history_band">Band</string>
+    <string name="mock_test_history_view_result">Kết quả</string>
+    <string name="mock_test_history_retry">Chấm lại</string>
+    <string name="mock_test_history_retrying">Đang chấm</string>
 
 <!--    Common-->
     <string name="back">Quay lại</string>

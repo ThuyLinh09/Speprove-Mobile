@@ -50,6 +50,8 @@ import com.example.speprove.network.SELECT_VOICE
 import com.example.speprove.network.SET_PASSWORD
 import com.example.speprove.network.SPEAKING_SESSION
 import com.example.speprove.network.SPEAKING_SESSION_QUESTION
+import com.example.speprove.network.SPEAKING_SESSION_DETAILS
+import com.example.speprove.network.SPEAKING_SESSION_RETRY
 import com.example.speprove.network.UPDATE_PROFILE
 import com.example.speprove.network.UPLOAD_FILE
 import com.example.speprove.network.VOICE
@@ -229,6 +231,16 @@ interface ApiInterface {
     suspend fun getSpeakingSessions(
         @QueryMap pagination: Map<String, String>
     ): Response<ApiResponse<List<SpeakingSessionResponse>>>
+
+    @GET(SPEAKING_SESSION_DETAILS)
+    suspend fun getSpeakingSession(
+        @Path("id") id: String
+    ): Response<ApiResponse<SpeakingSessionResponse>>
+
+    @POST(SPEAKING_SESSION_RETRY)
+    suspend fun retrySpeakingSession(
+        @Path("id") id: String
+    ): Response<ApiResponse<SpeakingSessionResponse>>
 
     // Credit
     @GET(CREDIT_LOG)

@@ -10,4 +10,6 @@ interface MockTestRepository {
     suspend fun createNewSession(createNewSessionRequest: CreateNewSessionRequest): SpeakingSessionResponse
     suspend fun getCurrentQuestion(id: String): SpeakingSessionQuestionResponse
     suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage
+    suspend fun getSpeakingSession(id: String): SpeakingSessionResponse
+    suspend fun retrySpeakingSession(id: String): SpeakingSessionResponse
 }

@@ -260,6 +260,20 @@ class MockTestVM @Inject constructor(
             }
         }
     }
+
+    fun resumeSession(sessionId: String) {
+        if (uiState.value.sessionId == sessionId && uiState.value.phase != MockTestPhase.LOBBY) return
+        _uiState.update {
+            it.copy(
+                sessionId = sessionId,
+                phase = MockTestPhase.FETCHING,
+                errorMessage = null,
+                submitError = null
+            )
+        }
+        fetchCurrentQuestion()
+    }
+
     fun fetchCurrentQuestion() {
         timerJob?.cancel()
 

@@ -10,4 +10,6 @@ data class MockTestHistoryUiState(
     val mockTestHistoryHasNext: Boolean = false,
     val mockTestHistoryLoadingMore: Boolean = false,
     val mockTestHistoryLoadMoreError: String? = null,
+    val retryingSessionId: String? = null,
+    val retryError: String? = null,
 )

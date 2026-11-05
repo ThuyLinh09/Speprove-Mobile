@@ -31,6 +31,12 @@ class MockTestUseCase @Inject constructor(
     suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage =
         mockTestRepository.getSpeakingSessions(page, limit)
 
+    suspend fun getSpeakingSession(id: String): SpeakingSessionResponse =
+        mockTestRepository.getSpeakingSession(id)
+
+    suspend fun retrySpeakingSession(id: String): SpeakingSessionResponse =
+        mockTestRepository.retrySpeakingSession(id)
+
     suspend fun submitAnswer(
         speakingSessionId: String,
         forecastQuestionId: String,

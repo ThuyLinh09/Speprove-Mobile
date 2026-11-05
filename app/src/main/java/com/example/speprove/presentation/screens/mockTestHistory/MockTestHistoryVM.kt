@@ -49,7 +49,7 @@ class MockTestHistoryVM @Inject constructor(
                         mockTestHistoryLoadMoreError = page.loadMoreError?.let(::mockTestHistoryErrorMessage),
                         mockTestHistoryState = when {
                             page.isLoading -> UiRequestState.Loading
-                            page.error != null -> UiRequestState.Error(page.error)
+                            page.error != null -> UiRequestState.Error(page.error as? AppException ?: AppException.Unknow)
                             page.hasLoaded -> UiRequestState.Success
                             else -> UiRequestState.Idle
                         }
@@ -65,6 +65,27 @@ class MockTestHistoryVM @Inject constructor(
     }
 
     fun loadMoreMockTestHistory() = mockTestHistoryPager.loadMore()
+
+    fun retrySpeakingSession(sessionId: String) {
+        if (_uiState.value.retryingSessionId != null) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(retryingSessionId = sessionId, retryError = null) }
+            try {
+                mockTestUseCase.retrySpeakingSession(sessionId)
+                _uiState.update { it.copy(retryingSessionId = null) }
+                loadMockTestHistory()
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        retryingSessionId = null,
+                        retryError = mockTestHistoryErrorMessage(error)
+                    )
+                }
+            }
+        }
+    }
+
+    fun dismissRetryError() = _uiState.update { it.copy(retryError = null) }
 
     private fun mockTestHistoryErrorMessage(error: Exception): String =
         if (error is AppException) context.getString(ErrorMessageProvider.get(error))

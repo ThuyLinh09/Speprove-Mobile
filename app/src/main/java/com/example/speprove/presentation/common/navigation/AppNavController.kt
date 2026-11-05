@@ -9,7 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
-import com.example.speprove.presentation.screens.mockTest.MockTestResultScreen
+import com.example.speprove.presentation.screens.mockTestResult.MockTestResultScreen
 import com.example.speprove.presentation.screens.mockTest.MockTestScreen
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
@@ -233,7 +233,23 @@ fun AppNavController(){
         }
 
         composable(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) {
-            MockTestHistoryScreen(onBack = { navController.popBackStack() })
+            MockTestHistoryScreen(
+                onBack = { navController.popBackStack() },
+                onResume = { session ->
+                    SpeakingSessionType.entries.firstOrNull { it.value == session.type }?.let { part ->
+                        navController.navigate(
+                            ScreenName.MOCK_TEST_RESUME_SCREEN
+                                .replace("{sessionId}", session.id)
+                                .replace("{part}", part.name)
+                        )
+                    }
+                },
+                onViewResult = { session ->
+                    navController.navigate(
+                        ScreenName.MOCK_TEST_RESULT_SCREEN.replace("{speakingSessionId}", session.id)
+                    )
+                }
+            )
         }
         composable(ScreenName.ACCOUNT_BALANCE_HISTORY) {
             BalanceHistoryScreen(onBack = { navController.popBackStack() })
@@ -262,6 +278,22 @@ fun AppNavController(){
         }
 
         composable(
+            route = ScreenName.MOCK_TEST_RESUME_SCREEN,
+            arguments = listOf(
+                navArgument("sessionId") { type = NavType.StringType },
+                navArgument("part") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val sessionId = backStackEntry.arguments?.getString("sessionId").orEmpty()
+            val part = SpeakingSessionType.valueOf(backStackEntry.arguments?.getString("part").orEmpty())
+            MockTestScreen(
+                part = part,
+                sessionId = sessionId,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
             route = ScreenName.MOCK_TEST_RESULT_SCREEN,
             arguments = listOf(
                 navArgument("speakingSessionId") { type = NavType.StringType }
@@ -271,11 +303,7 @@ fun AppNavController(){
                 speakingSessionId = backStackEntry.arguments
                     ?.getString("speakingSessionId")
                     .orEmpty(),
-                onBackToHome = {
-                    navController.navigate(ScreenName.MAIN_SCREEN) {
-                        popUpTo(ScreenName.MAIN_SCREEN) { inclusive = true }
-                    }
-                }
+                onBack = { navController.popBackStack() }
             )
         }
 

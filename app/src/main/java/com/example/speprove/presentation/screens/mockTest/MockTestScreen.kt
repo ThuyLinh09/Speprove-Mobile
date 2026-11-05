@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun MockTestScreen(
     part: SpeakingSessionType,
     onBackClick: () -> Unit,
+    sessionId: String? = null,
     mockTestVM: MockTestVM = hiltViewModel()
 ) {
     val uiState by mockTestVM.uiState.collectAsStateWithLifecycle()
@@ -59,12 +61,16 @@ fun MockTestScreen(
     val audioPlayerState by mockTestVM.audioPlayerState.collectAsStateWithLifecycle()
     val micLevel by mockTestVM.micLevel.collectAsStateWithLifecycle()
 
+    LaunchedEffect(sessionId) {
+        sessionId?.let(mockTestVM::resumeSession)
+    }
+
     Scaffold(
         topBar = {
             Column {
                 ToolBarComponent(
                     showBackButton = uiState.phase == MockTestPhase.LOBBY ||
-                        uiState.phase == MockTestPhase.DONE,
+                            uiState.phase == MockTestPhase.DONE,
                     title = when (uiState.phase) {
                         MockTestPhase.LOBBY -> "Sảnh Thi Thử · ${getMockTestModeInfo(part).partLabel}"
                         MockTestPhase.DONE -> "Hoàn thành bài thi"
@@ -391,43 +397,6 @@ fun AudioStatusContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-    }
-}
-
-@Composable
-fun MockTestResultScreen(
-    speakingSessionId: String,
-    onBackToHome: () -> Unit
-) {
-    Scaffold(topBar = { ToolBarComponent(title = "Kết quả thi thử") }) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                Icons.Default.CheckCircle,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(68.dp)
-            )
-            Text(
-                "Bài thi đã hoàn tất",
-                modifier = Modifier.padding(top = 16.dp),
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Text(
-                "Phiên thi: $speakingSessionId\nKết quả chi tiết sẽ hiển thị khi dịch vụ phân tích hoàn tất.",
-                modifier = Modifier.padding(top = 10.dp, bottom = 24.dp),
-                textAlign = TextAlign.Center
-            )
-            Button(onClick = onBackToHome, modifier = Modifier.fillMaxWidth()) {
-                Text("Về màn hình chính")
-            }
-        }
     }
 }
 

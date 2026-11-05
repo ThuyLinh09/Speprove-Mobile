@@ -51,7 +51,10 @@ fun MockTestHistoryBody(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
-    onLoadMore: () -> Unit
+    onLoadMore: () -> Unit,
+    onResume: (SpeakingSessionResponse) -> Unit,
+    onViewResult: (SpeakingSessionResponse) -> Unit,
+    onRetrySession: (String) -> Unit
 ) {
     val loadMoreLabel = stringResource(R.string.load_more)
 
@@ -142,7 +145,13 @@ fun MockTestHistoryBody(
                         state.mockTestHistory,
                         key = { it.id }
                     ) { session ->
-                        MockTestHistoryCard(session)
+                        MockTestHistoryCard(
+                            session = session,
+                            onResume = { onResume(session) },
+                            onViewResult = { onViewResult(session) },
+                            onRetry = { onRetrySession(session.id) },
+                            isRetrying = state.retryingSessionId == session.id
+                        )
                     }
 
                     loadMoreFooter(
@@ -279,7 +288,10 @@ private fun MockTestHistoryBodyPreview() {
             onBack = {},
             onRetry = {},
             onRefresh = {},
-            onLoadMore = {}
+            onLoadMore = {},
+            onResume = {},
+            onViewResult = {},
+            onRetrySession = {}
         )
     }
 }

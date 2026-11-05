@@ -20,6 +20,7 @@ object ScreenName {
     const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}"
     const val ATTEMPT_SCREEN = "attempt_screen/{forecastQuestionId}"
     const val MOCK_TEST_SCREEN = "mock-test/{part}"
+    const val MOCK_TEST_RESUME_SCREEN = "mock-test/resume/{sessionId}/{part}"
     const val MOCK_TEST_RESULT_SCREEN = "mock-test/{speakingSessionId}/result"
 
 }
