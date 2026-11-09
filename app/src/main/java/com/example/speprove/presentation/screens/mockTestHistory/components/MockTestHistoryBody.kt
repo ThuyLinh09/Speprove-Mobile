@@ -37,7 +37,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResult
+import com.example.speprove.domain.models.mockTest.SpeakingSession
+import com.example.speprove.domain.models.mockTest.SpeakingSessionResult
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.loadMoreFooter
@@ -52,8 +53,8 @@ fun MockTestHistoryBody(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
-    onResume: (SpeakingSessionResponse) -> Unit,
-    onViewResult: (SpeakingSessionResponse) -> Unit,
+    onResume: (SpeakingSession) -> Unit,
+    onViewResult: (SpeakingSession) -> Unit,
     onRetrySession: (String) -> Unit
 ) {
     val loadMoreLabel = stringResource(R.string.load_more)
@@ -208,7 +209,7 @@ private fun MockTestHistoryBodyPreview() {
             state = MockTestHistoryUiState(
                 mockTestHistoryState = UiRequestState.Success,
                 mockTestHistory = listOf(
-                    SpeakingSessionResponse(
+                    SpeakingSession(
                         id = "session_001",
                         userId = "user_001",
                         forecastId = "forecast_001",
@@ -229,7 +230,7 @@ private fun MockTestHistoryBodyPreview() {
                         retryCount = 0
                     ),
 
-                    SpeakingSessionResponse(
+                    SpeakingSession(
                         id = "session_002",
                         userId = "user_001",
                         forecastId = "forecast_002",
@@ -250,7 +251,7 @@ private fun MockTestHistoryBodyPreview() {
                         retryCount = 0
                     ),
 
-                    SpeakingSessionResponse(
+                    SpeakingSession(
                         id = "session_003",
                         userId = "user_001",
                         forecastId = "forecast_003",
@@ -265,7 +266,7 @@ private fun MockTestHistoryBodyPreview() {
                         retryCount = 0
                     ),
 
-                    SpeakingSessionResponse(
+                    SpeakingSession(
                         id = "session_004",
                         userId = "user_001",
                         forecastId = "forecast_004",

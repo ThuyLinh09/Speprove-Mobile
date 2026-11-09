@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.mockTest.SpeakingSession
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
@@ -27,7 +27,7 @@ class MockTestHistoryVM @Inject constructor(
 ): ViewModel() {
     private val _uiState = MutableStateFlow(MockTestHistoryUiState())
     val uiState: StateFlow<MockTestHistoryUiState> = _uiState.asStateFlow()
-    private val mockTestHistoryPager = PagedListStateHolder<SpeakingSessionResponse, Unit>(
+    private val mockTestHistoryPager = PagedListStateHolder<SpeakingSession, Unit>(
         scope = viewModelScope,
         initialFilter = Unit,
         itemKey = { it.id },

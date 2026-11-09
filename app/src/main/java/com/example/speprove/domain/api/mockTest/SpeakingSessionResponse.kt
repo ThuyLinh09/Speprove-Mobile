@@ -1,6 +1,8 @@
 package com.example.speprove.domain.api.mockTest
 
 import com.example.speprove.domain.api.PaginationMeta
+import com.example.speprove.domain.api.attempt.AttemptResponse
+import com.example.speprove.domain.models.mockTest.SpeakingSessionResult
 
 data class SpeakingSessionResponse(
     val id: String,
@@ -15,18 +17,10 @@ data class SpeakingSessionResponse(
     val refundedAt: String?,
     val scoringQueuedAt: String?,
     val retryCount: Int?,
-//    val attempts: List<AttemptResponseDto>?
+    val attempts: List<AttemptResponse>? = null
 )
 
-data class SpeakingSessionHistoryPage(
+data class SpeakingSessionHistoryPageResponse(
     val items: List<SpeakingSessionResponse>,
     val pagination: PaginationMeta
-)
-
-data class SpeakingSessionResult(
-    val fluency: Double?,
-    val lexical: Double?,
-    val grammar: Double?,
-    val pronunciation: Double?,
-    val overall: Double?
 )

@@ -41,7 +41,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
-import com.example.speprove.presentation.common.components.AudioRipple
+import com.example.speprove.presentation.common.components.audio.AudioRipple
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent

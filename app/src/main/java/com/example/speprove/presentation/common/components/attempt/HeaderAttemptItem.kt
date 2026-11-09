@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.screens.practiceHistory.components
+package com.example.speprove.presentation.common.components.attempt
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.common.components
+package com.example.speprove.presentation.common.components.audio
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

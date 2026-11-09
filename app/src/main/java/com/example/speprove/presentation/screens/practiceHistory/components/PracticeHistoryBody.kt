@@ -13,6 +13,7 @@ import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryUiState
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.attempt.AttemptCard
 
 @Composable
 fun PracticeHistoryBody(
@@ -51,7 +52,6 @@ fun PracticeHistoryBody(
                 onWordClick = onWordClick,
                 onIssueClick = onIssueClick,
                 audioPlayerState = state.audioPlayerState,
-                audioState = state.audioState,
                 onAudioClick = onAudioClick,
                 onSeekTo = onSeekTo
             )

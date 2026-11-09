@@ -66,7 +66,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.components.AppButton
-import com.example.speprove.presentation.common.components.AudioPlayback
+import com.example.speprove.presentation.common.components.audio.AudioPlayback
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.models.MockTestModeInfo

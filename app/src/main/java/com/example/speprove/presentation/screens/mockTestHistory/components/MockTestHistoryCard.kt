@@ -14,17 +14,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,17 +33,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+import com.example.speprove.domain.models.mockTest.SpeakingSession
 import com.example.speprove.presentation.ui.theme.extendedColors
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 
-
-
 @Composable
 fun MockTestHistoryCard(
-    session: SpeakingSessionResponse,
+    session: SpeakingSession,
     onResume: () -> Unit,
     onViewResult: () -> Unit,
     onRetry: () -> Unit,
@@ -206,7 +200,7 @@ private fun ActionChip(
 }
 
 @Composable
-private fun SessionStatus(session: SpeakingSessionResponse) {
+private fun SessionStatus(session: SpeakingSession) {
     val (background, foreground) = sessionStatusColors(session)
 
     val text = when (session.status) {
@@ -239,7 +233,7 @@ private fun SessionStatus(session: SpeakingSessionResponse) {
 
 @Composable
 private fun sessionStatusColors(
-    session: SpeakingSessionResponse
+    session: SpeakingSession
 ): Pair<Color, Color> {
     val colors = MaterialTheme.extendedColors
 
@@ -267,7 +261,7 @@ private fun formatHistoryDate(isoDate: String): String = try {
     isoDate
 }
 
-private fun SpeakingSessionResponse.typeLabel(): String = when (type) {
+private fun SpeakingSession.typeLabel(): String = when (type) {
     "mock_p1" -> "Part 1"
     "mock_p2" -> "Part 2"
     "mock_p3" -> "Part 3"
@@ -287,7 +281,7 @@ private fun SpeakingSessionResponse.typeLabel(): String = when (type) {
 @Composable
 private fun MockTestHistoryAllStatusPreview() {
     val sessions = listOf(
-        SpeakingSessionResponse(
+        SpeakingSession(
             id = "1",
             userId = "user_1",
             forecastId = "forecast_1",
@@ -301,7 +295,7 @@ private fun MockTestHistoryAllStatusPreview() {
             scoringQueuedAt = null,
             retryCount = 0
         ),
-        SpeakingSessionResponse(
+        SpeakingSession(
             id = "2",
             userId = "user_1",
             forecastId = "forecast_1",
@@ -315,7 +309,7 @@ private fun MockTestHistoryAllStatusPreview() {
             scoringQueuedAt = null,
             retryCount = 0
         ),
-        SpeakingSessionResponse(
+        SpeakingSession(
             id = "3",
             userId = "user_1",
             forecastId = "forecast_1",
@@ -329,7 +323,7 @@ private fun MockTestHistoryAllStatusPreview() {
             scoringQueuedAt = "2026-11-03T14:10:00.000Z",
             retryCount = 0
         ),
-        SpeakingSessionResponse(
+        SpeakingSession(
             id = "4",
             userId = "user_1",
             forecastId = "forecast_1",
@@ -343,7 +337,7 @@ private fun MockTestHistoryAllStatusPreview() {
             scoringQueuedAt = null,
             retryCount = 0
         ),
-        SpeakingSessionResponse(
+        SpeakingSession(
             id = "5",
             userId = "user_1",
             forecastId = "forecast_1",
@@ -357,7 +351,7 @@ private fun MockTestHistoryAllStatusPreview() {
             scoringQueuedAt = null,
             retryCount = 2
         ),
-        SpeakingSessionResponse(
+        SpeakingSession(
             id = "6",
             userId = "user_1",
             forecastId = "forecast_1",

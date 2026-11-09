@@ -1,28 +1,38 @@
-package com.example.speprove.presentation.screens.practiceHistory.components
+package com.example.speprove.presentation.common.components.attempt
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
-import com.example.speprove.presentation.common.components.AudioPlayback
-import com.example.speprove.presentation.screens.practice.AudioState
-import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.common.components.audio.AudioPlayback
 
 @Composable
 fun DetailAttemptItem(
@@ -31,7 +41,6 @@ fun DetailAttemptItem(
     onIssueClick: (AssessmentIssue) -> Unit,
 
     audioPlayerState: AudioPlayerState,
-    audioState: AudioState,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
 ) {
@@ -74,6 +83,75 @@ fun DetailAttemptItem(
             onWordClick = onWordClick,
             onIssueClick = onIssueClick
         )
+    }
+}
+@Composable
+private fun EvaluationTabs(
+    selectedTab: EvaluationTab,
+    onTabSelected: (EvaluationTab) -> Unit
+) {
+    val tabWidth = 88.dp
+    val minSpacing = 4.dp
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        val totalTabWidth = tabWidth * EvaluationTab.entries.size
+        val availableSpacing =
+            (maxWidth - totalTabWidth) /
+                    (EvaluationTab.entries.size - 1)
+
+        val spacing = maxOf(
+            minSpacing,
+            availableSpacing
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(spacing)
+        ) {
+
+            EvaluationTab.entries.forEach { tab ->
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(
+                            color = if (selectedTab == tab) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(0.3f)
+                            }
+                        )
+                        .clickable {
+                            onTabSelected(tab)
+                        }
+                        .width(tabWidth)
+                        .padding(2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(tab.titleRes()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (selectedTab == tab) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+}
+
+private fun EvaluationTab.titleRes(): Int {
+    return when (this) {
+        EvaluationTab.FLUENCY -> R.string.fluency
+        EvaluationTab.PRONUNCIATION -> R.string.pronunciation
+        EvaluationTab.VOCABULARY -> R.string.vocabulary
+        EvaluationTab.GRAMMAR -> R.string.grammar
     }
 }
 

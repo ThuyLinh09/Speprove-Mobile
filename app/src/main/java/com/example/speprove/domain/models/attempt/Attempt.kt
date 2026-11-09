@@ -2,6 +2,8 @@ package com.example.speprove.domain.models.attempt
 
 data class Attempt(
     val id: String,
+    val part: Int,
+    val order: Int,
     val audioUrl: String,
     val isPublic : Boolean,
     val status: Int,
