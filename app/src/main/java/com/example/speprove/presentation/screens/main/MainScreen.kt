@@ -84,6 +84,7 @@ fun MainScreen(rootNavController: NavController){
                         accountVM = accountVM,
                         onMockTestHistory = { rootNavController.navigate(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
                         onBalanceHistory = { rootNavController.navigate(ScreenName.ACCOUNT_BALANCE_HISTORY) },
+                        onPayment = { rootNavController.navigate(ScreenName.PAYMENT) },
                         onLogout = {
                             rootNavController.navigate(ScreenName.LOGIN_SCREEN) {
                                 popUpTo(ScreenName.MAIN_SCREEN) {

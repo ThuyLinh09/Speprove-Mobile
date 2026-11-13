@@ -2,6 +2,7 @@ package com.example.speprove.presentation.common.navigation
 
 import android.net.Uri
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryScreen
+import com.example.speprove.presentation.screens.payment.PaymentScreen
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -253,6 +254,9 @@ fun AppNavController(){
         }
         composable(ScreenName.ACCOUNT_BALANCE_HISTORY) {
             BalanceHistoryScreen(onBack = { navController.popBackStack() })
+        }
+        composable(ScreenName.PAYMENT) {
+            PaymentScreen(onBack = { navController.popBackStack() })
         }
 
         composable(ScreenName.MAIN_SCREEN){
