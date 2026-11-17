@@ -17,6 +17,7 @@ fun AccountScreen(
     onLogout: () -> Unit,
     onMockTestHistory: () -> Unit,
     onBalanceHistory: () -> Unit,
+    onPayment: () -> Unit = {},
     accountVM: AccountVM = hiltViewModel()
 ) {
     val state by accountVM.uiState.collectAsStateWithLifecycle()
@@ -53,6 +54,7 @@ fun AccountScreen(
         onChooseVoice = { showVoiceDialog = true },
         onMockTestHistory = onMockTestHistory,
         onBalanceHistory = onBalanceHistory,
+        onPayment = onPayment,
         onLogout = { showLogoutConfirmation = true }
     )
 

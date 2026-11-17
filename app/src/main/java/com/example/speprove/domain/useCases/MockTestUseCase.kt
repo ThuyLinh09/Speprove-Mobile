@@ -3,11 +3,10 @@ package com.example.speprove.domain.useCases
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.attempt.CreateAttemptRequest
 import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
-import com.example.speprove.domain.api.mockTest.MockTestQuestionResponse
 import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
-import com.example.speprove.domain.api.mockTest.SpeakingSessionHistoryPage
 import com.example.speprove.domain.models.file.AudioPurpose
+import com.example.speprove.domain.models.mockTest.SpeakingSession
+import com.example.speprove.domain.models.mockTest.SpeakingSessionHistoryPage
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
@@ -20,7 +19,7 @@ class MockTestUseCase @Inject constructor(
     private val fileRepository: FileRepository,
     private val attemptRepository: AttemptRepository
 ) {
-    suspend fun createNewSession(createNewSessionRequest: CreateNewSessionRequest): SpeakingSessionResponse {
+    suspend fun createNewSession(createNewSessionRequest: CreateNewSessionRequest): SpeakingSession {
         return mockTestRepository.createNewSession(createNewSessionRequest)
     }
 
@@ -30,6 +29,12 @@ class MockTestUseCase @Inject constructor(
 
     suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage =
         mockTestRepository.getSpeakingSessions(page, limit)
+
+    suspend fun getSpeakingSession(id: String): SpeakingSession =
+        mockTestRepository.getSpeakingSession(id)
+
+    suspend fun retrySpeakingSession(id: String): SpeakingSession =
+        mockTestRepository.retrySpeakingSession(id)
 
     suspend fun submitAnswer(
         speakingSessionId: String,

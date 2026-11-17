@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
-import com.example.speprove.presentation.common.components.AudioPlayback
+import com.example.speprove.presentation.common.components.audio.AudioPlayback
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -42,6 +42,7 @@ fun RecordedAudioDialog(
     onSeekTo: (Int) -> Unit,
     onDelete: () -> Unit,
     onSubmit: () -> Unit,
+    isLoading: Boolean = false,
 ) {
     BackHandler(enabled = true) {
 
@@ -75,6 +76,7 @@ fun RecordedAudioDialog(
                     currentPosition = currentPosition,
                     duration = duration,
                     isPlaying = isPlaying,
+                    isLoading = isLoading,
                     onAudioClick = onPlayPause,
                     onSeekTo = onSeekTo,
                     modifier = Modifier.fillMaxWidth()

@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.screens.practiceHistory.components
+package com.example.speprove.presentation.common.components.attempt
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -15,7 +15,6 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
-import com.example.speprove.presentation.screens.practice.AudioState
 
 @Composable
 fun AttemptCard(
@@ -27,7 +26,6 @@ fun AttemptCard(
     onIssueClick: (AssessmentIssue) -> Unit,
 
     audioPlayerState: AudioPlayerState,
-    audioState: AudioState,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
 ) {
@@ -61,7 +59,6 @@ fun AttemptCard(
                         onWordClick = onWordClick,
                         onIssueClick = onIssueClick,
                         audioPlayerState = audioPlayerState,
-                        audioState = audioState,
                         onAudioClick = onAudioClick,
                         onSeekTo = onSeekTo
                     )

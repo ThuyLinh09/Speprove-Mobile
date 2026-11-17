@@ -27,7 +27,7 @@ import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.AudioPlayButton
+import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.screens.account.AccountUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 

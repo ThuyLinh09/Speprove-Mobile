@@ -7,7 +7,7 @@ import java.io.File
 
 data class PracticeUiState(
     // Question
-    val part: Int = 2,
+    val part: Int? = null,
     val questions: List<Question> = emptyList(),
     val selectedQuestion: Question? = null,
     val selectedPart3Index: Int = 0,

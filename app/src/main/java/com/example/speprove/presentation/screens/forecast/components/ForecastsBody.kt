@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.presentation.screens.forecast.ForecastsUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.SkeletonCard
 
 @Composable
 fun ForecastsBody(
@@ -43,6 +45,16 @@ fun ForecastsBody(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalArrangement = Arrangement.spacedBy(spaceWidth)
         ) {
+
+            if (state.forecasts.isEmpty() && state.forecastState == UiRequestState.Loading) {
+                items(6) {
+                    SkeletonCard(
+                        modifier = Modifier.padding(horizontal = spaceWidth / 2),
+                        height = 150.dp,
+                        showLeading = false,
+                    )
+                }
+            }
 
             items(state.forecasts ?: emptyList()){
                 ForecastItem(

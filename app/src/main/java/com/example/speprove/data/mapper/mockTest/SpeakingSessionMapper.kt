@@ -1,0 +1,28 @@
+package com.example.speprove.data.mapper.mockTest
+
+import com.example.speprove.data.mapper.BaseMapper
+import com.example.speprove.data.mapper.attempt.AttemptsMapper
+import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+import com.example.speprove.domain.models.mockTest.SpeakingSession
+
+object SpeakingSessionMapper: BaseMapper<SpeakingSessionResponse, SpeakingSession> {
+    override fun toDomain(response: SpeakingSessionResponse): SpeakingSession {
+        return SpeakingSession(
+            id = response.id,
+            userId = response.userId,
+            forecastId = response.forecastId,
+            voiceId = response.voiceId,
+            type = response.type,
+            status = response.status,
+            result = response.result,
+            startedAt = response.startedAt,
+            finishedAt = response.finishedAt,
+            refundedAt = response.refundedAt,
+            scoringQueuedAt = response.scoringQueuedAt,
+            retryCount = response.retryCount,
+            attempts = response.attempts.orEmpty().map {
+                AttemptsMapper.toDomain(it)
+            }
+        )
+    }
+}

@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.speprove.presentation.common.components.ToolBarComponent
 
 @Composable
 fun HomeScreen(
@@ -21,9 +20,6 @@ fun HomeScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize(),
-        topBar = {
-            ToolBarComponent(title = "Home")
-        }
     ){paddingValues ->
         Box(
             modifier = Modifier

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +43,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.AudioPlayButton
+import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.screens.practice.questionList.QuestionListPopup
@@ -162,18 +163,25 @@ fun PracticeBody(
                     ),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_hint),
-                        contentDescription = "Hint",
-                        modifier = Modifier.size(30.dp)
-                            .clickable {
-                                if(state.vocabularySuggestionState == UiRequestState.Success){
-                                    showSuggestionDialog = true
-                                }else{
-                                    onSuggestionClick()
+                    if (state.vocabularySuggestionState == UiRequestState.Loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(26.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(R.drawable.ic_hint),
+                            contentDescription = "Hint",
+                            modifier = Modifier.size(30.dp)
+                                .clickable {
+                                    if (state.vocabularySuggestionState == UiRequestState.Success) {
+                                        showSuggestionDialog = true
+                                    } else {
+                                        onSuggestionClick()
+                                    }
                                 }
-                            }
-                    )
+                        )
+                    }
 
                     Icon(
                         modifier = Modifier.size(30.dp)
@@ -200,7 +208,7 @@ fun PracticeBody(
             }else{
                 Spacer(Modifier.height(20.dp))
                 Part23TabSelector(
-                    selectedPart = state.part,
+                    selectedPart = state.part?:2,
                     onPartSelected = { onSwitchPart(it) }
                 )
                 Spacer(Modifier.height(20.dp))
@@ -235,14 +243,21 @@ fun PracticeBody(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
 
-                        AudioPlayButton(
-                            isPlaying = (state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.isPlaying),
-                            onClick = {
-                                if (checkRecording()) {
-                                    onAudioClick()
+                        if (state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(32.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            AudioPlayButton(
+                                isPlaying = (state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.isPlaying),
+                                onClick = {
+                                    if (checkRecording()) {
+                                        onAudioClick()
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
 
                         IconButton(
                             onClick = onToggleQuestionVisibility
@@ -309,6 +324,7 @@ fun PracticeBody(
                 currentPosition = audioPlayerState.currentPosition,
                 duration = audioPlayerState.duration,
                 isPlaying = (state.audioState == AudioState.PLAYING_RECORD && audioPlayerState.isPlaying),
+                isLoading = audioPlayerState.isLoading,
                 onPlayPause = onMyAudioClick,
                 onSeekTo = onSeekTo,
                 onDelete = onDeleteRecording,

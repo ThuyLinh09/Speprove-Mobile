@@ -11,6 +11,9 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryUiState
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.attempt.AttemptCard
 
 @Composable
 fun PracticeHistoryBody(
@@ -29,6 +32,11 @@ fun PracticeHistoryBody(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.attempts.isEmpty() && state.practiceHistoryState == UiRequestState.Loading) {
+            items(3) {
+                SkeletonCard(height = 130.dp, showLeading = false)
+            }
+        }
         items(
             items = state.attempts,
             key = { it.id }
@@ -44,7 +52,6 @@ fun PracticeHistoryBody(
                 onWordClick = onWordClick,
                 onIssueClick = onIssueClick,
                 audioPlayerState = state.audioPlayerState,
-                audioState = state.audioState,
                 onAudioClick = onAudioClick,
                 onSeekTo = onSeekTo
             )

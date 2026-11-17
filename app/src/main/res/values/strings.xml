@@ -48,6 +48,9 @@
     <string name="error_business_rule_violation">Thao tác không đáp ứng quy tắc nghiệp vụ.</string>
     <string name="error_operation_not_allowed">Không thể thực hiện thao tác này.</string>
     <string name="error_insufficient_balance">Số dư không đủ để thực hiện giao dịch.</string>
+    <string name="insufficient_balance_title">Bạn không đủ điểm</string>
+    <string name="insufficient_balance_message">Nạp thêm điểm để tiếp tục. Nội dung hiện tại sẽ được giữ lại để bạn thử lại sau.</string>
+    <string name="insufficient_balance_later">Để sau</string>
 
     <!-- EXTERNAL -->
     <string name="error_external_service">Dịch vụ bên ngoài hiện không khả dụng.</string>
@@ -187,7 +190,47 @@
     <string name="mock_test_history_completed">Hoàn thành</string>
     <string name="mock_test_history_failed">Chấm điểm thất bại</string>
     <string name="mock_test_history_refunded">Đã hoàn điểm</string>
-    <string name="mock_test_history_band">Band %1$.1f</string>
+
+    <string name="mock_test_history_resume">Tiếp tục</string>
+    <string name="mock_test_history_processing_action">Đang chấm...</string>
+    <string name="mock_test_history_band">Band</string>
+    <string name="mock_test_history_view_result">Kết quả</string>
+    <string name="mock_test_history_retry">Chấm lại</string>
+    <string name="mock_test_history_retrying">Đang chấm</string>
+
+    <!-- Payment -->
+    <string name="payment_top_up">Nạp điểm</string>
+    <string name="payment_title">Thanh toán</string>
+
+    <string name="payment_select_package">Chọn gói điểm</string>
+    <string name="payment_description">Nạp thêm điểm để tiếp tục trải nghiệm SpeProve.</string>
+
+    <string name="payment_package_name">Gói %1$d điểm</string>
+    <string name="payment_package_points">%1$d điểm</string>
+
+    <string name="payment_selected">Đã chọn</string>
+
+    <string name="payment_method">Phương thức thanh toán</string>
+    <string name="payment_create_qr">Tạo mã thanh toán</string>
+
+    <string name="payment_bank_transfer">Chuyển khoản ngân hàng</string>
+
+    <string name="payment_success_title">Nạp điểm thành công</string>
+    <string name="payment_success_message">Tài khoản đã được cộng %1$d điểm.</string>
+    <string name="payment_complete">Hoàn tất</string>
+
+    <string name="payment_scan_qr_instruction">Quét mã QR để chuyển khoản</string>
+    <string name="payment_qr_description">Mã QR chuyển khoản</string>
+
+    <string name="payment_amount_points">%1$s  •  %2$d điểm</string>
+
+    <string name="payment_bank">Ngân hàng</string>
+    <string name="payment_account_number">Số tài khoản</string>
+    <string name="payment_account_name">Chủ tài khoản</string>
+    <string name="payment_transfer_description">Nội dung chuyển khoản</string>
+
+    <string name="payment_waiting_confirmation">Đang chờ ngân hàng xác nhận. Màn hình sẽ tự cập nhật trạng thái.</string>
+    <string name="payment_transaction_status">Giao dịch %1$s.</string>
 
 <!--    Common-->
     <string name="back">Quay lại</string>

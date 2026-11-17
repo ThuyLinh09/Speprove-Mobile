@@ -59,7 +59,7 @@ class BalanceHistoryVM @Inject constructor(
                         balanceLoadMoreError = page.loadMoreError?.let(::balanceErrorMessage),
                         balanceState = when {
                             page.isLoading -> UiRequestState.Loading
-                            page.error != null -> UiRequestState.Error(page.error)
+                            page.error != null -> UiRequestState.Error(page.error as? AppException ?: AppException.Unknow)
                             page.hasLoaded -> UiRequestState.Success
                             else -> UiRequestState.Idle
                         }

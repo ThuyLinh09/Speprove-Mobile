@@ -10,16 +10,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.example.speprove.domain.exception.AppException
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
+import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
 import com.example.speprove.presentation.screens.practice.components.PracticeBody
 
 @Composable
 fun PracticeScreen(
+    onBackClick: () -> Unit,
+    onPaymentClick: () -> Unit = {},
     onHistoryClick: (String) -> Unit,
     practiceVM: PracticeVM = hiltViewModel(),
     forecastId: String,
@@ -29,6 +36,7 @@ fun PracticeScreen(
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
+    var showInsufficientBalance by remember { mutableStateOf(false) }
 
 
     LaunchedEffect(forecastId, part1TopicId, part2Category, part) {
@@ -41,6 +49,10 @@ fun PracticeScreen(
             }
         }
 
+    }
+    LaunchedEffect(uiState.submitAudioState) {
+        showInsufficientBalance =
+            (uiState.submitAudioState as? UiRequestState.Error)?.exception == AppException.InsufficientBalance
     }
     val snackbarHostState = remember {
         SnackbarHostState()
@@ -63,6 +75,17 @@ fun PracticeScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        topBar = {
+            ToolBarComponent(
+                showBackButton = true,
+                title = if (part == "1") {
+                    "Luyện tập · Part 1"
+                } else {
+                    "Luyện tập"
+                },
+                onBackPress = onBackClick,
+            )
+        },
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState
@@ -97,13 +120,21 @@ fun PracticeScreen(
                 onSwitchPart3Index = practiceVM :: switchPart3Index
 
             )
-            if(uiState.practiceState == UiRequestState.Loading){
-                AppLoadingOverlay()
-            }
-            if(uiState.submitAudioState == UiRequestState.Loading){
+            if (uiState.practiceState == UiRequestState.Loading ||
+                uiState.submitAudioState == UiRequestState.Loading
+            ) {
                 AppLoadingOverlay()
             }
 
         }
+    }
+    if (showInsufficientBalance) {
+        InsufficientBalanceDialog(
+            onDismiss = { showInsufficientBalance = false },
+            onPayment = {
+                showInsufficientBalance = false
+                onPaymentClick()
+            }
+        )
     }
 }

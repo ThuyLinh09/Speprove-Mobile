@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,11 +37,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResult
+import com.example.speprove.domain.models.mockTest.SpeakingSession
+import com.example.speprove.domain.models.mockTest.SpeakingSessionResult
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryUiState
+import com.example.speprove.presentation.common.components.SkeletonCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,7 +52,10 @@ fun MockTestHistoryBody(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
-    onLoadMore: () -> Unit
+    onLoadMore: () -> Unit,
+    onResume: (SpeakingSession) -> Unit,
+    onViewResult: (SpeakingSession) -> Unit,
+    onRetrySession: (String) -> Unit
 ) {
     val loadMoreLabel = stringResource(R.string.load_more)
 
@@ -88,15 +92,10 @@ fun MockTestHistoryBody(
 
                 UiRequestState.Idle,
                 UiRequestState.Loading -> item("loading") {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            Modifier.size(28.dp)
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        repeat(4) {
+                            SkeletonCard(height = 112.dp, showLeading = false)
+                        }
                     }
                 }
 
@@ -147,7 +146,13 @@ fun MockTestHistoryBody(
                         state.mockTestHistory,
                         key = { it.id }
                     ) { session ->
-                        MockTestHistoryCard(session)
+                        MockTestHistoryCard(
+                            session = session,
+                            onResume = { onResume(session) },
+                            onViewResult = { onViewResult(session) },
+                            onRetry = { onRetrySession(session.id) },
+                            isRetrying = state.retryingSessionId == session.id
+                        )
                     }
 
                     loadMoreFooter(
@@ -204,7 +209,7 @@ private fun MockTestHistoryBodyPreview() {
             state = MockTestHistoryUiState(
                 mockTestHistoryState = UiRequestState.Success,
                 mockTestHistory = listOf(
-                    SpeakingSessionResponse(
+                    SpeakingSession(
                         id = "session_001",
                         userId = "user_001",
                         forecastId = "forecast_001",
@@ -225,7 +230,7 @@ private fun MockTestHistoryBodyPreview() {
                         retryCount = 0
                     ),
 
-                    SpeakingSessionResponse(
+                    SpeakingSession(
                         id = "session_002",
                         userId = "user_001",
                         forecastId = "forecast_002",
@@ -246,7 +251,7 @@ private fun MockTestHistoryBodyPreview() {
                         retryCount = 0
                     ),
 
-                    SpeakingSessionResponse(
+                    SpeakingSession(
                         id = "session_003",
                         userId = "user_001",
                         forecastId = "forecast_003",
@@ -261,7 +266,7 @@ private fun MockTestHistoryBodyPreview() {
                         retryCount = 0
                     ),
 
-                    SpeakingSessionResponse(
+                    SpeakingSession(
                         id = "session_004",
                         userId = "user_001",
                         forecastId = "forecast_004",
@@ -284,7 +289,10 @@ private fun MockTestHistoryBodyPreview() {
             onBack = {},
             onRetry = {},
             onRefresh = {},
-            onLoadMore = {}
+            onLoadMore = {},
+            onResume = {},
+            onViewResult = {},
+            onRetrySession = {}
         )
     }
 }

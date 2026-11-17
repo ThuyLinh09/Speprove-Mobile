@@ -3,6 +3,7 @@ package com.example.speprove.presentation.common.navigation
 object ScreenName {
     const val ACCOUNT_MOCK_TEST_HISTORY = "account/mock-test-history"
     const val ACCOUNT_BALANCE_HISTORY = "account/balance-history"
+    const val PAYMENT = "account/payment_screen"
     const val HOME_SCREEN = "homeScreen"
     const val FORECAST_SCREEN = "forecastScreen"
     const val PROFILE_SCREEN = "ProfileScreen"
@@ -20,6 +21,7 @@ object ScreenName {
     const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}"
     const val ATTEMPT_SCREEN = "attempt_screen/{forecastQuestionId}"
     const val MOCK_TEST_SCREEN = "mock-test/{part}"
+    const val MOCK_TEST_RESUME_SCREEN = "mock-test/resume/{sessionId}/{part}"
     const val MOCK_TEST_RESULT_SCREEN = "mock-test/{speakingSessionId}/result"
 
 }

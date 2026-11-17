@@ -3,11 +3,14 @@ package com.example.speprove.data.mapper.attempt
 import com.example.speprove.data.mapper.BaseMapper
 import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.models.attempt.Attempt
+import kotlin.Int
 
 object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
     override fun toDomain(response: AttemptResponse): Attempt {
         return Attempt(
             id = response.id,
+            part = response.part,
+            order = response.order,
             audioUrl = response.audioUrl,
             isPublic = response.isPublic,
             status = response.status,

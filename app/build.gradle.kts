@@ -96,4 +96,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 
+    implementation(libs.compose.shimmer)
+    implementation("com.google.zxing:core:3.5.3")
+
 }

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -37,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,9 +56,11 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.account.AccountUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.common.components.SkeletonBlock
+import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.SkeletonCircle
 
 @Composable
 fun AccountBody(
@@ -67,6 +71,7 @@ fun AccountBody(
     onChooseVoice: () -> Unit = {},
     onMockTestHistory: () -> Unit = {},
     onBalanceHistory: () -> Unit = {},
+    onPayment: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -76,7 +81,6 @@ fun AccountBody(
             snackbarHostState,
             modifier = Modifier.padding(bottom = 70.dp)
         ) },
-        topBar = { ToolBarComponent(title = stringResource(R.string.account)) }
     ) { contentPadding ->
         LazyColumn(
             modifier = Modifier
@@ -87,14 +91,37 @@ fun AccountBody(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-
+            if (state.account == null && state.accountState == UiRequestState.Loading) {
+                item {
+                    SettingsGroup {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            SkeletonCircle(size = 56.dp)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                SkeletonBlock(Modifier.fillMaxWidth(0.65f).height(18.dp))
+                                SkeletonBlock(Modifier.fillMaxWidth(0.85f).height(12.dp))
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SkeletonBlock(Modifier.fillMaxWidth().height(50.dp).padding(16.dp))
+                    }
+                }
+                items(4) { SkeletonCard(height = 78.dp, showLeading = true) }
+            } else {
             item {
                 ProfileCard(
                     displayName = state.account?.fullName ?: "Learner",
                     email = state.account?.email ?: "",
                     coinBalance = state.account?.balance ?: 0,
                     avatarUrl = state.account?.avatarUrl,
-                    onEdit = onEditProfile
+                    onEdit = onEditProfile,
+                    onPayment = onPayment
                 )
             }
 
@@ -190,6 +217,7 @@ fun AccountBody(
             item {
                 Spacer(Modifier.height(70.dp))
             }
+            }
         }
     }
 
@@ -201,7 +229,8 @@ private fun ProfileCard(
     email: String,
     coinBalance: Int,
     avatarUrl: String?,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onPayment: () -> Unit
 ) {
     SettingsGroup {
         Row(
@@ -233,17 +262,69 @@ private fun ProfileCard(
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Text("Số dư hiện tại", style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f))
-            Text("$coinBalance credit", style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AccountBalanceWallet,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+
+                    Text(
+                        text = "Ví credit",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Text(
+                    text = "$coinBalance điểm",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            Surface(
+                onClick = onPayment,
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = 14.dp,
+                        vertical = 10.dp
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AddCircleOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+
+                    Text(
+                        text = "Nạp",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
+
     }
 }
 

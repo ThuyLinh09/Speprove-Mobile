@@ -5,6 +5,7 @@ import java.io.File
 
 data class MockTestLobbyUiState(
     val voices: List<Voice> = emptyList(),
+    val isLoadingVoices: Boolean = false,
     val selectedVoiceId: String? = null,
     val audioState: AudioState = AudioState.IDLE,
     val recordedAudio: File? = null,

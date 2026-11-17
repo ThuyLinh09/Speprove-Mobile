@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -64,7 +66,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.components.AppButton
-import com.example.speprove.presentation.common.components.AudioPlayback
+import com.example.speprove.presentation.common.components.audio.AudioPlayback
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.models.MockTestModeInfo
@@ -136,6 +138,7 @@ fun MockTestLobby(
             DeviceSetupCard(
                 audioPlayerState = audioPlayerState,
                 voices = uiState.voices,
+                isLoadingVoices = uiState.isLoadingVoices,
                 selectedVoiceId = uiState.selectedVoiceId,
                 onVoiceSelected = onSelectedVoice,
                 onTestSpeaker = onTestSpeaker,
@@ -381,6 +384,7 @@ private fun GuidelineRow(
 fun DeviceSetupCard(
     audioPlayerState: AudioPlayerState,
     voices: List<Voice>,
+    isLoadingVoices: Boolean = false,
     selectedVoiceId: String?,
     onVoiceSelected: (String) -> Unit,
     onTestSpeaker: (String) -> Unit,
@@ -438,12 +442,19 @@ fun DeviceSetupCard(
                 }
                 DeviceActionButton(
                     icon = {
-                        Icon(
-                            imageVector = Icons.Default.VolumeUp,
-                            contentDescription = null,
-                            tint = colors.primary,
-                            modifier = Modifier.size(30.dp)
-                        )
+                        if (audioPlayerState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.VolumeUp,
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
                     },
                     onClick = {
                         selectedVoice
@@ -456,6 +467,7 @@ fun DeviceSetupCard(
                 VoiceDropdown(
                     voices = voices,
                     selectedVoiceId = selectedVoiceId,
+                    isLoading = isLoadingVoices,
                     onVoiceSelected = onVoiceSelected,
                     modifier = Modifier.width(155.dp)
                 )
@@ -500,6 +512,7 @@ fun DeviceSetupCard(
                     currentPosition = audioPlayerState.currentPosition,
                     duration = audioPlayerState.duration,
                     isPlaying = audioPlayerState.isPlaying,
+                    isLoading = audioPlayerState.isLoading,
                     onAudioClick = onMyAudioClick,
                     onSeekTo = onSeekTo
                 )
@@ -533,6 +546,7 @@ private fun DeviceActionButton(
 private fun VoiceDropdown(
     voices: List<Voice>,
     selectedVoiceId: String?,
+    isLoading: Boolean,
     onVoiceSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -549,7 +563,7 @@ private fun VoiceDropdown(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { expanded = true },
+                .clickable(enabled = !isLoading) { expanded = true },
             shape = RoundedCornerShape(10.dp),
             color = colors.surface,
             border = BorderStroke(
@@ -566,17 +580,27 @@ private fun VoiceDropdown(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = selectedLabel,
+                    text = if (isLoading) "Đang tải giọng đọc..." else selectedLabel,
+                    modifier = Modifier.weight(1f),
                     color = colors.onSurface,
                     style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
 
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = "Chọn giọng đọc",
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Chọn giọng đọc",
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
 
