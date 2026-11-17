@@ -139,11 +139,11 @@ fun PaymentDetails(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                InfoRow(stringResource(R.string.payment_bank), payment.bin, onCopy)
+                InfoRow(stringResource(R.string.payment_bank), bankName(payment.bankBin), onCopy)
                 HorizontalDivider(color = colors.outlineVariant)
-                InfoRow(stringResource(R.string.payment_account_number), payment.accountNumber, onCopy)
+                InfoRow(stringResource(R.string.payment_account_number), payment.bankAccountNumber, onCopy)
                 HorizontalDivider(color = colors.outlineVariant)
-                InfoRow(stringResource(R.string.payment_account_name), payment.accountName, onCopy)
+                InfoRow(stringResource(R.string.payment_account_name), payment.accountHolderName, onCopy)
                 HorizontalDivider(color = colors.outlineVariant)
                 InfoRow(stringResource(R.string.payment_transfer_description), payment.description, onCopy)
             }
@@ -169,7 +169,21 @@ fun PaymentDetails(
     }
 }
 
-private fun money(value: Int): String = NumberFormat.getNumberInstance(Locale("vi", "VN")).format(value) + " ₫"
+private fun money(value: Double): String = NumberFormat.getNumberInstance(Locale("vi", "VN")).apply {
+    maximumFractionDigits = 0
+}.format(value) + " ₫"
+
+private fun bankName(bin: String): String = when (bin) {
+    "970422" -> "MB Bank"
+    "970415" -> "Vietinbank"
+    "970436" -> "Vietcombank"
+    "970418" -> "BIDV"
+    "970407" -> "Techcombank"
+    "970432" -> "VPBank"
+    "970423" -> "TPBank"
+    "970431" -> "Eximbank"
+    else -> bin
+}
 
 
 @Composable

@@ -27,6 +27,7 @@ data class MockTestUiState(
     val failedAudio: File? = null,
     val errorMessage: String? = null,
     val submitError: String? = null,
+    val insufficientBalance: Boolean = false,
     val sessionId: String? = null,
 ) {
 //    val question

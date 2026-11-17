@@ -206,6 +206,7 @@ fun AppNavController(){
 
             PracticeScreen(
                 onBackClick = { navController.popBackStack() },
+                onPaymentClick = { navController.navigate(ScreenName.PAYMENT) },
                 forecastId = forecastId,
                 part1TopicId = part1TopicId,
                 part2Category = part2Category ,
@@ -278,6 +279,7 @@ fun AppNavController(){
             MockTestScreen(
                 part = part,
                 onBackClick = { navController.popBackStack() },
+                onPaymentClick = { navController.navigate(ScreenName.PAYMENT) },
             )
         }
 

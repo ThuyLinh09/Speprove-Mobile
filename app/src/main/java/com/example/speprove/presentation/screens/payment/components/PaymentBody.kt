@@ -386,15 +386,15 @@ private val previewPaymentState = PaymentUiState(
 private val previewPaymentResponse = PaymentResult(
     id = "payment_001",
     orderCode = 123456789,
-    amount = 30000,
+    amount = 30000.0,
     points = 350,
     status = PaymentStatus.PENDING,
     method = PaymentMethod.BANK_TRANSFER,
     expiredAt = "2026-11-11T22:00:00",
     qrCode = "DEMO_PAYMENT_QR",
-    accountName = "NGUYEN VAN A",
-    accountNumber = "0123456789",
-    bin = "MB Bank",
+    accountHolderName = "NGUYEN VAN A",
+    bankAccountNumber = "0123456789",
+    bankBin = "970422",
     description = "NAP DIEM 123456789"
 )
 

@@ -48,6 +48,9 @@
     <string name="error_business_rule_violation">Thao tác không đáp ứng quy tắc nghiệp vụ.</string>
     <string name="error_operation_not_allowed">Không thể thực hiện thao tác này.</string>
     <string name="error_insufficient_balance">Số dư không đủ để thực hiện giao dịch.</string>
+    <string name="insufficient_balance_title">Bạn không đủ điểm</string>
+    <string name="insufficient_balance_message">Nạp thêm điểm để tiếp tục. Nội dung hiện tại sẽ được giữ lại để bạn thử lại sau.</string>
+    <string name="insufficient_balance_later">Để sau</string>
 
     <!-- EXTERNAL -->
     <string name="error_external_service">Dịch vụ bên ngoài hiện không khả dụng.</string>

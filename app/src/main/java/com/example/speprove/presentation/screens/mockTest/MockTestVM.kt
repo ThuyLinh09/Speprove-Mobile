@@ -240,6 +240,7 @@ class MockTestVM @Inject constructor(
 
     fun createNewSession(part: SpeakingSessionType) {
         viewModelScope.launch {
+            _uiState.update { it.copy(insufficientBalance = false, errorMessage = null) }
             try {
                 val response = mockTestUseCase.createNewSession(CreateNewSessionRequest(lobbyState.value.selectedVoiceId, part.value))
                 _uiState.update {
@@ -254,7 +255,8 @@ class MockTestVM @Inject constructor(
                 _uiState.update {
                     it.copy(
                         phase = MockTestPhase.LOBBY,
-                        errorMessage = e.message
+                        errorMessage = if (e == AppException.InsufficientBalance) null else e.message,
+                        insufficientBalance = e == AppException.InsufficientBalance
                     )
                 }
             }
@@ -652,6 +654,10 @@ class MockTestVM @Inject constructor(
 
     fun dismissError() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    fun dismissInsufficientBalance() {
+        _uiState.update { it.copy(insufficientBalance = false) }
     }
 
     override fun onCleared() {

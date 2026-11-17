@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.payment
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -38,6 +39,10 @@ fun PaymentScreen(
 ) {
     val state by paymentVM.uiState.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
+
+    BackHandler(enabled = true) {
+        if (state.payment != null) paymentVM.closePayment() else onBack()
+    }
 
     PaymentBody(
         state = state,

@@ -45,6 +45,7 @@ import com.example.speprove.presentation.common.components.audio.AudioRipple
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
 import com.example.speprove.presentation.screens.mockTest.components.MockTestLobby
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
@@ -52,6 +53,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun MockTestScreen(
     part: SpeakingSessionType,
     onBackClick: () -> Unit,
+    onPaymentClick: () -> Unit = {},
     sessionId: String? = null,
     mockTestVM: MockTestVM = hiltViewModel()
 ) {
@@ -261,6 +263,16 @@ fun MockTestScreen(
 //                }
             }
         }
+    }
+
+    if (uiState.insufficientBalance) {
+        InsufficientBalanceDialog(
+            onDismiss = mockTestVM::dismissInsufficientBalance,
+            onPayment = {
+                mockTestVM.dismissInsufficientBalance()
+                onPaymentClick()
+            }
+        )
     }
 
     uiState.errorMessage?.let { message ->
