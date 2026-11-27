@@ -3,6 +3,7 @@ package com.example.speprove.domain.repository
 import com.example.speprove.domain.api.auth.ChangePasswordRequest
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
+import com.example.speprove.domain.api.auth.GoogleLoginRequest
 import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.api.auth.SetPasswordRequest
@@ -14,6 +15,7 @@ interface AuthRepository {
     suspend fun login(
         request: LoginRequest
     )
+    suspend fun loginWithGoogle(request: GoogleLoginRequest)
     suspend fun logout()
     suspend fun register(
         request: RegisterRequest

@@ -11,6 +11,7 @@ import com.example.speprove.domain.api.attempt.AttemptResponse
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
 import com.example.speprove.domain.api.auth.LoginResponse
+import com.example.speprove.domain.api.auth.GoogleLoginRequest
 import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
@@ -65,6 +66,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
+import com.example.speprove.network.GOOGLE_MOBILE_LOGIN
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -80,6 +82,11 @@ interface ApiInterface {
     @POST(LOGIN)
     suspend fun login(
         @Body request: LoginRequest
+    ): Response<ApiResponse<LoginResponse>>
+
+    @POST(GOOGLE_MOBILE_LOGIN)
+    suspend fun loginWithGoogle(
+        @Body request: GoogleLoginRequest
     ): Response<ApiResponse<LoginResponse>>
 
     @POST(LOGOUT)

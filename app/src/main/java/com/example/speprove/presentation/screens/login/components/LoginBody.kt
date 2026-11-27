@@ -50,6 +50,7 @@ fun LoginBody(
     validateEmail: () -> Unit,
     validatePassword: () -> Unit,
     onLogin: () -> Unit,
+    onGoogleLogin: () -> Unit,
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit
 ){
@@ -182,9 +183,7 @@ fun LoginBody(
         Spacer(modifier = Modifier.height(24.dp))
 
         IconButton(
-            onClick = {
-                // Đăng nhập bằng google
-            },
+            onClick = onGoogleLogin,
             modifier = Modifier.size(50.dp)
         ) {
             Icon(
@@ -234,6 +233,7 @@ private fun LoginBodyPreview(){
             validateEmail = {},
             validatePassword = {},
             onLogin = {},
+            onGoogleLogin = {},
             onNavigateToRegister = {},
             onNavigateToForgotPassword = {}
         )

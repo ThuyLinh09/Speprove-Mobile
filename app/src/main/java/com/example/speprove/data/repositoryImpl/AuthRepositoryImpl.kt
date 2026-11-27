@@ -7,6 +7,7 @@ import com.example.speprove.domain.api.ApiResponse
 import com.example.speprove.domain.api.auth.ChangePasswordRequest
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
+import com.example.speprove.domain.api.auth.GoogleLoginRequest
 import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.api.auth.SetPasswordRequest
@@ -54,6 +55,20 @@ class AuthRepositoryImpl @Inject constructor(
             val loginData = body.data
                 ?: throw Exception("Empty login data")
 
+            tokenStorage.saveTokens(
+                accessToken = loginData.accessToken,
+                refreshToken = loginData.refreshToken,
+                refreshTokenExpiresAt = loginData.refreshTokenExpiresAt
+            )
+            return
+        }
+        handleError(response)
+    }
+
+    override suspend fun loginWithGoogle(request: GoogleLoginRequest) {
+        val response = apiInterface.loginWithGoogle(request)
+        if (response.isSuccessful) {
+            val loginData = response.body()?.data ?: throw Exception("Empty login data")
             tokenStorage.saveTokens(
                 accessToken = loginData.accessToken,
                 refreshToken = loginData.refreshToken,

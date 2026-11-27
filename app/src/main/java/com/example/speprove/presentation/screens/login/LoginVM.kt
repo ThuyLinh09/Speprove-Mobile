@@ -3,6 +3,7 @@ package com.example.speprove.presentation.screens.login
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.LoginRequest
+import com.example.speprove.domain.api.auth.GoogleLoginRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
@@ -82,6 +83,28 @@ class LoginVM @Inject constructor(
 
             }
         }
+    }
+
+    fun loginWithGoogle(idToken: String) {
+        if (uiState.value.loginState == UiRequestState.Loading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(loginState = UiRequestState.Loading) }
+            try {
+                authUseCase.loginWithGoogle(GoogleLoginRequest(idToken))
+                _uiState.update { it.copy(loginState = UiRequestState.Success) }
+            } catch (e: Exception) {
+                val appException = (e as? AppException) ?: AppException.Unknow
+                _uiState.update { it.copy(loginState = UiRequestState.Error(appException)) }
+            }
+        }
+    }
+
+    fun googleSignInFailed() {
+        _uiState.update { it.copy(loginState = UiRequestState.Error(AppException.ExternalService)) }
+    }
+
+    fun googleSignInCancelled() {
+        _uiState.update { it.copy(loginState = UiRequestState.Idle) }
     }
 
     fun validateEmail(){

@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.speprove.domain.api.auth.ChangePasswordRequest
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
+import com.example.speprove.domain.api.auth.GoogleLoginRequest
 import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.api.auth.SetPasswordRequest
@@ -49,6 +50,10 @@ class AuthUseCase @Inject constructor(
         request: LoginRequest
     ){
         return repository.login(request)
+    }
+
+    suspend fun loginWithGoogle(request: GoogleLoginRequest) {
+        repository.loginWithGoogle(request)
     }
 
     suspend fun logout(){
