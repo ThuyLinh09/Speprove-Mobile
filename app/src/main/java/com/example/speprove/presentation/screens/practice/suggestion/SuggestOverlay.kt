@@ -14,20 +14,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.example.speprove.R
+import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
+import com.example.speprove.presentation.common.UiRequestState
 
 @Composable
 fun SuggestionDialog(
     suggestions: List<VocabularySuggestion>,
     onDismiss: () -> Unit,
     onPlayAudio: (VocabularySuggestion) -> Unit,
-    onGetNextAudio: (Int) -> Unit
+    onGetNextAudio: (Int) -> Unit,
+    audioStates: Map<String, UiRequestState> = emptyMap(),
+    audioPlayerState: AudioPlayerState = AudioPlayerState()
 ) {
     Box(
         modifier = Modifier.fillMaxSize()
@@ -41,12 +48,22 @@ fun SuggestionDialog(
                 .aspectRatio(0.72f)
         ) {
 
-            SuggestionCardDeck(
-                suggestions = suggestions,
-                onPlayAudio = onPlayAudio,
-                modifier = Modifier.fillMaxSize(),
-                onGetNextAudio = onGetNextAudio
-            )
+            if (suggestions.isEmpty()) {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.practice_suggestions_empty))
+                    }
+                }
+            } else {
+                SuggestionCardDeck(
+                    suggestions = suggestions,
+                    onPlayAudio = onPlayAudio,
+                    modifier = Modifier.fillMaxSize(),
+                    onGetNextAudio = onGetNextAudio,
+                    audioStates = audioStates,
+                    audioPlayerState = audioPlayerState
+                )
+            }
 
             Surface(
                 modifier = Modifier

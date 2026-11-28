@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
@@ -43,6 +48,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
@@ -56,7 +62,6 @@ fun PracticeBody(
     audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
     onQuestionSelected: (Question) -> Unit,
-    onGetAudioUrl: (String, String) -> Unit,
     onToggleQuestionVisibility: () -> Unit,
     onSwitchPart: (Int) -> Unit,
     onSwitchPart3Index: (Int) -> Unit,
@@ -81,26 +86,15 @@ fun PracticeBody(
         mutableStateOf(false)
     }
 
+    LaunchedEffect(state.selectedQuestion?.id, state.part, state.selectedPart3Index) {
+        showSuggestionDialog = false
+    }
     LaunchedEffect(state.vocabularySuggestionState) {
         if (state.vocabularySuggestionState is UiRequestState.Success) {
             showSuggestionDialog = true
         }
     }
 
-    LaunchedEffect(state.part, state.selectedPart3Index) {
-        if (state.part == 3 && !state.selectedQuestion?.childPart3.isNullOrEmpty()) {
-            onGetAudioUrl(
-                state.selectedQuestion.childPart3[state.selectedPart3Index].questionId,
-                "6a39327951e4e740bc28e90f"
-            )
-        }
-        if (state.part == 2 && !state.selectedQuestion?.questionId.isNullOrEmpty()) {
-            onGetAudioUrl(
-                state.selectedQuestion.questionId,
-                "6a39327951e4e740bc28e90f"
-            )
-        }
-    }
     LaunchedEffect(state.submitAudioState) {
         if (state.submitAudioState is UiRequestState.Success) {
             showSuggestionDialog = false
@@ -123,6 +117,7 @@ fun PracticeBody(
 
         Column(
             modifier = Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -203,6 +198,14 @@ fun PracticeBody(
                 }
             }
 
+            val suggestionError = state.vocabularySuggestionState as? UiRequestState.Error
+            if (suggestionError != null) {
+                PracticeRequestError(
+                    message = stringResource(ErrorMessageProvider.get(suggestionError.exception)),
+                    onRetry = onSuggestionClick
+                )
+            }
+
             if(state.part == 1){
                 Spacer(Modifier.height(60.dp))
             }else{
@@ -243,7 +246,9 @@ fun PracticeBody(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
 
-                        if (state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.isLoading) {
+                        if (state.questionAudioState == UiRequestState.Loading ||
+                            (state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.isLoading)
+                        ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(32.dp),
                                 strokeWidth = 2.dp,
@@ -279,6 +284,21 @@ fun PracticeBody(
                     }
 
 
+                    val questionAudioError = state.questionAudioState as? UiRequestState.Error
+                    val questionPlaybackFailed = state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.error
+                    if (questionAudioError != null || questionPlaybackFailed) {
+                        PracticeRequestError(
+                            message = if (questionAudioError != null) {
+                                stringResource(ErrorMessageProvider.get(questionAudioError.exception))
+                            } else {
+                                stringResource(R.string.practice_audio_playback_error)
+                            },
+                            onRetry = {
+                                if (checkRecording()) onAudioClick()
+                            }
+                        )
+                    }
+
                     when (state.part) {
                         1-> {
                             state.selectedQuestion?.let {
@@ -299,10 +319,9 @@ fun PracticeBody(
                         }
 
                         3 -> {
-                            state.selectedQuestion?.childPart3?.let {
-
+                            state.selectedQuestion?.childPart3?.getOrNull(state.selectedPart3Index)?.let { question ->
                                 QuestionContent(
-                                    content = it[state.selectedPart3Index].content,
+                                    content = question.content,
                                     isVisible = state.isQuestionVisible
                                 )
                             }
@@ -355,8 +374,29 @@ fun PracticeBody(
                 onPlayAudio = { suggestion ->
                     onPlaySuggestionAudioClick(suggestion)
                 },
-                onGetNextAudio = onGetNextSuggestionAudio
+                onGetNextAudio = onGetNextSuggestionAudio,
+                audioStates = state.suggestionAudioStates,
+                audioPlayerState = audioPlayerState
             )
+        }
+    }
+}
+
+@Composable
+private fun PracticeRequestError(message: String, onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = message,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+        TextButton(onClick = onRetry) {
+            Text(stringResource(R.string.retry))
         }
     }
 }

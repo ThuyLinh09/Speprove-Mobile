@@ -31,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
+import com.example.speprove.data.audio.AudioPlayerState
+import com.example.speprove.presentation.common.UiRequestState
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -39,11 +41,13 @@ fun SuggestionCardDeck(
     suggestions: List<VocabularySuggestion>,
     onPlayAudio: (VocabularySuggestion) -> Unit,
     modifier: Modifier = Modifier,
-    onGetNextAudio: (Int) -> Unit
+    onGetNextAudio: (Int) -> Unit,
+    audioStates: Map<String, UiRequestState> = emptyMap(),
+    audioPlayerState: AudioPlayerState = AudioPlayerState()
 ) {
     if (suggestions.isEmpty()) return
 
-    var currentIndex by rememberSaveable {
+    var currentIndex by rememberSaveable(suggestions.map { it.id }) {
         mutableIntStateOf(0)
     }
 
@@ -54,7 +58,10 @@ fun SuggestionCardDeck(
         ?: return
 
     val nextIndex = currentIndex+1
-    LaunchedEffect(nextIndex) {
+    LaunchedEffect(currentSuggestion.id) {
+        onGetNextAudio(currentIndex)
+    }
+    LaunchedEffect(suggestions.getOrNull(nextIndex)?.id) {
         if (nextIndex < suggestions.size) {
             onGetNextAudio(nextIndex)
         }
@@ -105,6 +112,9 @@ fun SuggestionCardDeck(
             onPlayAudio = {
                 onPlayAudio(currentSuggestion)
             },
+            audioRequestState = audioStates[currentSuggestion.id] ?: UiRequestState.Idle,
+            audioPlayerState = audioPlayerState,
+            onRetryAudio = { onGetNextAudio(currentIndex) },
             modifier = Modifier
                 .width(300.dp)
                 .height(360.dp)

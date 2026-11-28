@@ -103,7 +103,6 @@ fun PracticeScreen(
                 state = uiState,
                 audioPlayerState = audioPlayerState,
                 onQuestionSelected = practiceVM :: selectQuestion,
-                onGetAudioUrl = practiceVM :: getAudioUrl,
                 onAudioClick = practiceVM :: playQuestion,
                 onToggleQuestionVisibility = practiceVM ::toggleQuestionVisibility,
                 onRecordClick = practiceVM :: toggleRecording,

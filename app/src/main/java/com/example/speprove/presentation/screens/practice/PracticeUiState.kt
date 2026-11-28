@@ -13,6 +13,7 @@ data class PracticeUiState(
     val selectedPart3Index: Int = 0,
 
     val audioUrl: String? = null,
+    val questionAudioState: UiRequestState = UiRequestState.Idle,
     val isQuestionVisible: Boolean = false,
 
     // Audio
@@ -21,6 +22,7 @@ data class PracticeUiState(
 
     // Suggestion
     val vocabularySuggestions: List<VocabularySuggestion> = emptyList(),
+    val suggestionAudioStates: Map<String, UiRequestState> = emptyMap(),
 
     // Loading
     val practiceState: UiRequestState = UiRequestState.Idle,

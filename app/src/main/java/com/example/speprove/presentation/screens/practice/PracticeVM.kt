@@ -17,6 +17,9 @@ import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +30,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private const val PRACTICE_VOICE_ID = "6a39327951e4e740bc28e90f"
 
 @HiltViewModel
 class PracticeVM @Inject constructor(
@@ -49,15 +54,35 @@ class PracticeVM @Inject constructor(
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
 
+    private var questionAudioJob: Job? = null
+    private var suggestionListJob: Job? = null
+    private val suggestionAudioJobs = mutableMapOf<String, Job>()
+
+    private fun currentQuestion(): Question? {
+        val state = _uiState.value
+        return if (state.part == 3) {
+            state.selectedQuestion?.childPart3?.getOrNull(state.selectedPart3Index)
+        } else {
+            state.selectedQuestion
+        }
+    }
+
     private fun resetQuestionState() {
-        audioPlayer.stop()
+        questionAudioJob?.cancel()
+        suggestionListJob?.cancel()
+        suggestionAudioJobs.values.forEach { it.cancel() }
+        suggestionAudioJobs.clear()
+        audioPlayer.release()
         _uiState.update {
             it.copy(
                 audioUrl = null,
+                questionAudioState = UiRequestState.Idle,
                 audioState = AudioState.IDLE,
                 recordedAudio = null,
                 isQuestionVisible = false,
-                vocabularySuggestionState = UiRequestState.Idle
+                vocabularySuggestionState = UiRequestState.Idle,
+                vocabularySuggestions = emptyList(),
+                suggestionAudioStates = emptyMap()
             )
         }
     }
@@ -78,12 +103,14 @@ class PracticeVM @Inject constructor(
         return true
     }
     fun checkPlayingAudio(){
-        if(uiState.value.audioState == AudioState.PLAYING_RECORD || uiState.value.audioState == AudioState.PLAYING_QUESTION){
+        if ((uiState.value.audioState == AudioState.PLAYING_RECORD ||
+                uiState.value.audioState == AudioState.PLAYING_QUESTION) && audioPlayer.state.value.isPlaying
+        ) {
             pauseAudio()
         }
     }
     fun selectQuestion(question: Question) {
-        checkPlayingAudio()
+        if (!checkRecording()) return
         resetQuestionState()
         _uiState.update {
             it.copy(
@@ -92,7 +119,7 @@ class PracticeVM @Inject constructor(
                 selectedPart3Index = 0
             )
         }
-        getAudioUrl(question.questionId, "6a39327951e4e740bc28e90f")
+        loadQuestionAudio()
     }
     fun getListPart1Question(forecastId: String, forecastTopicId: String){
         if(uiState.value.practiceState == UiRequestState.Loading){
@@ -160,23 +187,37 @@ class PracticeVM @Inject constructor(
         }
     }
 
-    fun getAudioUrl(questionId: String, voiceId: String){
-        viewModelScope.launch {
-            try{
-                val audioUrl = questionUseCase.getAudioQuestion(questionId, voiceId)
+    private fun loadQuestionAudio() {
+        val questionId = currentQuestion()?.questionId ?: return
+        if (questionAudioJob?.isActive == true) return
+        _uiState.update {
+            it.copy(audioUrl = null, questionAudioState = UiRequestState.Loading)
+        }
+        questionAudioJob = viewModelScope.launch {
+            try {
+                val audioUrl = questionUseCase.getAudioQuestion(questionId, PRACTICE_VOICE_ID)
+                ensureActive()
+                if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse
                 _uiState.update {
                     it.copy(
                         audioUrl = audioUrl,
-                        isQuestionVisible = false
+                        questionAudioState = UiRequestState.Success
                     )
                 }
                 playQuestion()
-            }
-            catch (e: AppException){
-
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AppException) {
+                ensureActive()
+                _uiState.update { it.copy(questionAudioState = UiRequestState.Error(e)) }
+            } catch (e: Exception) {
+                ensureActive()
+                Log.e("PracticeVM", "Question audio request failed", e)
+                _uiState.update {
+                    it.copy(questionAudioState = UiRequestState.Error(AppException.Unknow))
+                }
             }
         }
-
     }
     fun toggleQuestionVisibility() {
         _uiState.update {
@@ -186,16 +227,33 @@ class PracticeVM @Inject constructor(
         }
     }
     fun playQuestion(){
-        checkPlayingAudio()
         if (uiState.value.audioState == AudioState.RECORDING) {
             return
         }
-        val audioUrl = _uiState.value.audioUrl ?: return
-        audioPlayer.play(path = audioUrl)
-        _uiState.update {
-            it.copy(
-                audioState = AudioState.PLAYING_QUESTION
-            )
+        val audioUrl = _uiState.value.audioUrl
+        if (audioUrl == null) {
+            loadQuestionAudio()
+            return
+        }
+        try {
+            audioPlayer.play(path = audioUrl)
+            _uiState.update {
+                it.copy(
+                    audioState = AudioState.PLAYING_QUESTION,
+                    questionAudioState = UiRequestState.Success
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("PracticeVM", "Question audio playback failed", e)
+            audioPlayer.release()
+            _uiState.update {
+                it.copy(
+                    audioState = AudioState.IDLE,
+                    questionAudioState = UiRequestState.Error(AppException.Unknow)
+                )
+            }
         }
     }
 
@@ -265,7 +323,7 @@ class PracticeVM @Inject constructor(
         }
     }
     fun startRecording() {
-        audioPlayer.stop()
+        audioPlayer.release()
         checkPlayingAudio()
         audioRecorder.startRecording()
 
@@ -290,7 +348,7 @@ class PracticeVM @Inject constructor(
 
         audio?.delete()
 
-        audioPlayer.stop()
+        audioPlayer.release()
 
         _uiState.update {
             it.copy(
@@ -302,19 +360,14 @@ class PracticeVM @Inject constructor(
     }
 
     fun submitAudio() {
-        val selectedQuestion = uiState.value.selectedQuestion
-        val questionId = if(uiState.value.part != 3){
-            selectedQuestion?.id ?: return
-        }else{
-            selectedQuestion?.childPart3?.get(uiState.value.selectedPart3Index)?.id ?: return
-        }
+        val questionId = currentQuestion()?.id ?: return
         val audioFile = uiState.value.recordedAudio ?: return
 
         if (!audioFile.exists() || audioFile.length() == 0L) {
             return
         }
         viewModelScope.launch {
-            audioPlayer.stop()
+            audioPlayer.release()
 
             _uiState.update {
                 it.copy(
@@ -348,23 +401,21 @@ class PracticeVM @Inject constructor(
     }
 
     fun getListSuggestion(){
-        val selectedQuestion = uiState.value.selectedQuestion
-        val questionId = if(selectedQuestion?.part != 3){
-            selectedQuestion?.id ?: return
-        }else{
-            selectedQuestion.childPart3?.get(uiState.value.selectedPart3Index)?.id ?: return
+        val questionId = currentQuestion()?.id ?: return
+        if (suggestionListJob?.isActive == true) return
+        suggestionAudioJobs.values.forEach { it.cancel() }
+        suggestionAudioJobs.clear()
+        _uiState.update {
+            it.copy(
+                vocabularySuggestionState = UiRequestState.Loading,
+                vocabularySuggestions = emptyList(),
+                suggestionAudioStates = emptyMap()
+            )
         }
-
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    vocabularySuggestionState = UiRequestState.Loading
-                )
-            }
-
+        suggestionListJob = viewModelScope.launch {
             try {
                 val vocabularySuggestions = vocabularySuggestionsUseCase(questionId = questionId)
-
+                ensureActive()
                 _uiState.update {
                     it.copy(
                         vocabularySuggestionState = UiRequestState.Success,
@@ -373,37 +424,76 @@ class PracticeVM @Inject constructor(
                 }
                 getSuggestionAudio(0)
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: AppException) {
-
+                ensureActive()
                 _uiState.update {
                     it.copy(
                         vocabularySuggestionState = UiRequestState.Error(e)
                     )
+                }
+            } catch (e: Exception) {
+                ensureActive()
+                Log.e("PracticeVM", "Vocabulary suggestions request failed", e)
+                _uiState.update {
+                    it.copy(vocabularySuggestionState = UiRequestState.Error(AppException.Unknow))
                 }
             }
         }
     }
 
     fun playSuggestionAudio(suggestion: VocabularySuggestion){
-        val audioUrl = suggestion.audioUrl ?: return
-        audioPlayer.play(path = audioUrl)
+        if (!checkRecording()) return
+        val currentIndex = _uiState.value.vocabularySuggestions.indexOfFirst { it.id == suggestion.id }
+        val currentSuggestion = _uiState.value.vocabularySuggestions.getOrNull(currentIndex) ?: return
+        val audioUrl = currentSuggestion.audioUrl
+        if (audioUrl.isNullOrBlank()) {
+            getSuggestionAudio(currentIndex)
+            return
+        }
+        try {
+            audioPlayer.play(path = audioUrl)
+            _uiState.update {
+                it.copy(
+                    audioState = AudioState.IDLE,
+                    suggestionAudioStates = it.suggestionAudioStates + (suggestion.id to UiRequestState.Success)
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("PracticeVM", "Suggestion audio playback failed", e)
+            audioPlayer.release()
+            _uiState.update {
+                it.copy(
+                    audioState = AudioState.IDLE,
+                    suggestionAudioStates = it.suggestionAudioStates +
+                        (suggestion.id to UiRequestState.Error(AppException.Unknow))
+                )
+            }
+        }
     }
     fun getSuggestionAudio(index: Int){
         val suggestion = uiState.value.vocabularySuggestions.getOrNull(index)
             ?: return
 
-        if (suggestion.audioUrl != null) {
+        if (!suggestion.audioUrl.isNullOrBlank()) {
             return
         }
-
-        viewModelScope.launch {
+        val suggestionId = suggestion.id
+        if (suggestionAudioJobs[suggestionId]?.isActive == true) return
+        _uiState.update {
+            it.copy(suggestionAudioStates = it.suggestionAudioStates + (suggestionId to UiRequestState.Loading))
+        }
+        suggestionAudioJobs[suggestionId] = viewModelScope.launch {
             try {
-                val suggestionId = suggestion.id
                 val audioUrl = vocabularySuggestionsUseCase.getSuggestionAudio(
                     suggestionId = suggestionId,
-                    voiceId = "6a39327951e4e740bc28e90f"
+                    voiceId = PRACTICE_VOICE_ID
                 )
-
+                ensureActive()
+                if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse
                 _uiState.update { state ->
 
                     val currentIndex = state.vocabularySuggestions
@@ -420,27 +510,49 @@ class PracticeVM @Inject constructor(
                         )
 
                     state.copy(
-                        vocabularySuggestions = updatedSuggestions
+                        vocabularySuggestions = updatedSuggestions,
+                        suggestionAudioStates = state.suggestionAudioStates + (suggestionId to UiRequestState.Success)
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: AppException) {
-                // handle error
+                ensureActive()
+                _uiState.update {
+                    it.copy(suggestionAudioStates = it.suggestionAudioStates + (suggestionId to UiRequestState.Error(e)))
+                }
+            } catch (e: Exception) {
+                ensureActive()
+                Log.e("PracticeVM", "Suggestion audio request failed", e)
+                _uiState.update {
+                    it.copy(
+                        suggestionAudioStates = it.suggestionAudioStates +
+                            (suggestionId to UiRequestState.Error(AppException.Unknow))
+                    )
+                }
             }
         }
     }
 
     fun switchPart(part: Int){
+        if (_uiState.value.part == part || !checkRecording()) return
+        resetQuestionState()
         _uiState.update {
             it.copy(
                 part = part
             )
         }
+        loadQuestionAudio()
     }
     fun switchPart3Index(index: Int){
+        if (_uiState.value.selectedPart3Index == index || !checkRecording()) return
+        if (_uiState.value.selectedQuestion?.childPart3?.getOrNull(index) == null) return
+        resetQuestionState()
         _uiState.update {
             it.copy(
                 selectedPart3Index = index
             )
         }
+        loadQuestionAudio()
     }
 }
