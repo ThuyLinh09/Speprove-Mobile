@@ -1,4 +1,4 @@
-package com.example.speprove.domain.models.mockTest
+package com.example.speprove.domain.models.speakingSession
 
 import com.example.speprove.domain.api.PaginationMeta
 import com.example.speprove.domain.models.attempt.Attempt

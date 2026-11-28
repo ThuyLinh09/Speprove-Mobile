@@ -1,4 +1,4 @@
-package com.example.speprove.domain.models.mockTest
+package com.example.speprove.domain.models.speakingSession
 
 data class SpeakingSessionResult(
     val fluency: Double?,

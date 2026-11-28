@@ -8,8 +8,8 @@ import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
 import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
 import com.example.speprove.data.remote.query.ListQuery
-import com.example.speprove.domain.models.mockTest.SpeakingSession
-import com.example.speprove.domain.models.mockTest.SpeakingSessionHistoryPage
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage
 import java.io.IOException
 import com.example.speprove.domain.repository.MockTestRepository
 import com.google.gson.Gson

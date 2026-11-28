@@ -9,7 +9,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.screens.mockTestHistory.components.MockTestHistoryBody
 import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
-import com.example.speprove.domain.models.mockTest.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
 
 @Composable
 fun MockTestHistoryScreen(

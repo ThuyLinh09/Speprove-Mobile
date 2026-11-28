@@ -2,7 +2,7 @@ package com.example.speprove.domain.api.mockTest
 
 import com.example.speprove.domain.api.PaginationMeta
 import com.example.speprove.domain.api.attempt.AttemptResponse
-import com.example.speprove.domain.models.mockTest.SpeakingSessionResult
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 
 data class SpeakingSessionResponse(
     val id: String,

@@ -36,8 +36,8 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
-import com.example.speprove.domain.models.mockTest.SpeakingSession
-import com.example.speprove.domain.models.mockTest.SpeakingSessionResult
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard

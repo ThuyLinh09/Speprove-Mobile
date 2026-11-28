@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.models.mockTest.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState

@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
-import com.example.speprove.domain.models.mockTest.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.presentation.ui.theme.extendedColors
 import java.text.SimpleDateFormat
 import java.util.Locale
