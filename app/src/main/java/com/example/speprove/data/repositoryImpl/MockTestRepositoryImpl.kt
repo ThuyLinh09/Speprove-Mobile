@@ -3,6 +3,7 @@ package com.example.speprove.data.repositoryImpl
 import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.mapper.mockTest.SpeakingSessionMapper
 import com.example.speprove.data.mapper.mockTest.SpeakingSessionQuestionMapper
+import com.example.speprove.data.mapper.pagination.PaginationMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.domain.exception.AppException
@@ -34,7 +35,7 @@ class MockTestRepositoryImpl @Inject constructor(
         val pagination = body.meta ?: throw AppException.InvalidServerResponse
         return SpeakingSessionHistoryPage(
             items = SpeakingSessionMapper.mapList(data),
-            pagination = pagination
+            pagination = PaginationMapper.toDomain(pagination)
         )
     }
 

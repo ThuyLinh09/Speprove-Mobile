@@ -1,7 +1,7 @@
 package com.example.speprove.domain.models.speakingSession
 
-import com.example.speprove.data.remote.dto.PaginationMeta
 import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.domain.models.pagination.Pagination
 
 data class SpeakingSession(
     val id: String,
@@ -21,5 +21,5 @@ data class SpeakingSession(
 
 data class SpeakingSessionHistoryPage(
     val items: List<SpeakingSession>,
-    val pagination: PaginationMeta
+    val pagination: Pagination
 )

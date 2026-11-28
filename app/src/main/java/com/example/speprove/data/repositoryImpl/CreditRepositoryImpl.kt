@@ -2,6 +2,7 @@ package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.mapper.account.CreditLogMapper
+import com.example.speprove.data.mapper.pagination.PaginationMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.data.remote.dto.ApiResponse
@@ -25,6 +26,11 @@ class CreditRepositoryImpl @Inject constructor(private val api: ApiInterface) : 
         val body = response.body() ?: throw IOException("Empty response")
         if (!body.success) throw NetworkExceptionMapper.map(body.errorCode)
         val result = body.data?.data ?: throw IOException("Empty credit log data")
-        return CrediLogPage(result.map(CreditLogMapper::toDomain), body.data.pagination ?: throw IOException("Empty pagination metadata"))
+        return CrediLogPage(
+            items = result.map(CreditLogMapper::toDomain),
+            pagination = PaginationMapper.toDomain(
+                body.data.pagination ?: throw IOException("Empty pagination metadata")
+            )
+        )
     }
 }
