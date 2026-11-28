@@ -14,6 +14,6 @@ data class CreditLogResponse(
 )
 
 data class CreditLogPageResponse(
-    val data: List<CreditLogResponse>,
-    val pagination: PaginationMeta
+    val data: List<CreditLogResponse>?,
+    val pagination: PaginationMeta?
 )
