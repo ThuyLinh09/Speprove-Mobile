@@ -3,7 +3,7 @@ package com.example.speprove.presentation.screens.forgotPassword
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.domain.api.auth.ForgotPasswordRequest
+import com.example.speprove.data.remote.dto.auth.ForgotPasswordRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator

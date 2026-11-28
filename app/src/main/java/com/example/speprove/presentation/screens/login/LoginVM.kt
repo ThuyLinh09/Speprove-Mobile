@@ -3,8 +3,8 @@ package com.example.speprove.presentation.screens.login
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.domain.api.auth.LoginRequest
-import com.example.speprove.domain.api.auth.GoogleLoginRequest
+import com.example.speprove.data.remote.dto.auth.LoginRequest
+import com.example.speprove.data.remote.dto.auth.GoogleLoginRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator

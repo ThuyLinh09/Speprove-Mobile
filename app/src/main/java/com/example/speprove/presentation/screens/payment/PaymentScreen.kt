@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.speprove.domain.api.payment.PaymentResponse
+import com.example.speprove.data.remote.dto.payment.PaymentResponse
 import com.example.speprove.domain.models.payment.PaymentResult
 import com.example.speprove.presentation.screens.payment.components.PaymentBody
 import com.google.zxing.BarcodeFormat

@@ -2,8 +2,8 @@ package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.remote.ApiInterface
-import com.example.speprove.domain.api.ApiResponse
-import com.example.speprove.domain.api.file.UploadAudioResponse
+import com.example.speprove.data.remote.dto.ApiResponse
+import com.example.speprove.data.remote.dto.file.UploadAudioResponse
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.repository.FileRepository
 import com.google.gson.Gson

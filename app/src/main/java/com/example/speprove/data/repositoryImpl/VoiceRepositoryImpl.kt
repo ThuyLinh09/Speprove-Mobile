@@ -4,8 +4,8 @@ import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.mapper.forecast.ForecastsMapper
 import com.example.speprove.data.mapper.voice.VoiceMapper
 import com.example.speprove.data.remote.ApiInterface
-import com.example.speprove.domain.api.ApiResponse
-import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
+import com.example.speprove.data.remote.dto.ApiResponse
+import com.example.speprove.data.remote.dto.voice.UpdateSelectedVoiceRequest
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.domain.repository.VoiceRepository

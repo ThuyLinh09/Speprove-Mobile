@@ -1,9 +1,9 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.api.attempt.AttemptResponse
-import com.example.speprove.domain.api.attempt.CreateAttemptRequest
-import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
-import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
+import com.example.speprove.data.remote.dto.attempt.AttemptResponse
+import com.example.speprove.data.remote.dto.attempt.CreateAttemptRequest
+import com.example.speprove.data.remote.dto.mockTest.CreateNewSessionRequest
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage

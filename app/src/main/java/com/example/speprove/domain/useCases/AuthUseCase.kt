@@ -1,15 +1,15 @@
 package com.example.speprove.domain.useCases
 
 import android.util.Log
-import com.example.speprove.domain.api.auth.ChangePasswordRequest
-import com.example.speprove.domain.api.auth.ForgotPasswordRequest
-import com.example.speprove.domain.api.auth.LoginRequest
-import com.example.speprove.domain.api.auth.GoogleLoginRequest
-import com.example.speprove.domain.api.auth.RegisterRequest
-import com.example.speprove.domain.api.auth.ResetPasswordRequest
-import com.example.speprove.domain.api.auth.SetPasswordRequest
-import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
-import com.example.speprove.domain.api.auth.VerifyRequest
+import com.example.speprove.data.remote.dto.auth.ChangePasswordRequest
+import com.example.speprove.data.remote.dto.auth.ForgotPasswordRequest
+import com.example.speprove.data.remote.dto.auth.LoginRequest
+import com.example.speprove.data.remote.dto.auth.GoogleLoginRequest
+import com.example.speprove.data.remote.dto.auth.RegisterRequest
+import com.example.speprove.data.remote.dto.auth.ResetPasswordRequest
+import com.example.speprove.data.remote.dto.auth.SetPasswordRequest
+import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
+import com.example.speprove.data.remote.dto.auth.VerifyRequest
 import com.example.speprove.domain.repository.AuthRepository
 import java.text.SimpleDateFormat
 import java.util.Date

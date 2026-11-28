@@ -1,7 +1,7 @@
 package com.example.speprove.data.mapper.attempt
 
 import com.example.speprove.data.mapper.BaseMapper
-import com.example.speprove.domain.api.attempt.AttemptResponse
+import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.models.attempt.Attempt
 import kotlin.Int
 

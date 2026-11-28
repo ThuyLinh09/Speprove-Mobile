@@ -1,8 +1,8 @@
 package com.example.speprove.domain.repository
 
-import com.example.speprove.domain.api.attempt.AttemptResponse
-import com.example.speprove.domain.api.attempt.CreateAttemptRequest
-import com.example.speprove.domain.api.question.AudioUrlResponse
+import com.example.speprove.data.remote.dto.attempt.AttemptResponse
+import com.example.speprove.data.remote.dto.attempt.CreateAttemptRequest
+import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.models.attempt.Attempt
 
 interface AttemptRepository {

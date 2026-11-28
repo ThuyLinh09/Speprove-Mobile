@@ -1,6 +1,6 @@
 package com.example.speprove.domain.models.speakingSession
 
-import com.example.speprove.domain.api.PaginationMeta
+import com.example.speprove.data.remote.dto.PaginationMeta
 import com.example.speprove.domain.models.attempt.Attempt
 
 data class SpeakingSession(

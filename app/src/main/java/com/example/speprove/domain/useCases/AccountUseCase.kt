@@ -1,6 +1,6 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.api.account.UpdateProfileRequest
+import com.example.speprove.data.remote.dto.account.UpdateProfileRequest
 import com.example.speprove.domain.models.account.Account
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.repository.AccountRepository

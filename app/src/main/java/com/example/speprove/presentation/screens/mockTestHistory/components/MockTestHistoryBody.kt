@@ -36,7 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.ErrorMessageProvider

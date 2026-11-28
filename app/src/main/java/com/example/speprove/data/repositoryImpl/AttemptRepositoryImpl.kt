@@ -3,10 +3,10 @@ package com.example.speprove.data.repositoryImpl
 import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.mapper.attempt.AttemptsMapper
 import com.example.speprove.data.remote.ApiInterface
-import com.example.speprove.domain.api.ApiResponse
-import com.example.speprove.domain.api.attempt.AttemptResponse
-import com.example.speprove.domain.api.attempt.CreateAttemptRequest
-import com.example.speprove.domain.api.question.AudioUrlResponse
+import com.example.speprove.data.remote.dto.ApiResponse
+import com.example.speprove.data.remote.dto.attempt.AttemptResponse
+import com.example.speprove.data.remote.dto.attempt.CreateAttemptRequest
+import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.repository.AttemptRepository
 import com.google.gson.Gson

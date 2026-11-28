@@ -15,9 +15,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.data.local.TokenStorage
-import com.example.speprove.domain.api.auth.ChangePasswordRequest
-import com.example.speprove.domain.api.auth.SetPasswordRequest
-import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
+import com.example.speprove.data.remote.dto.auth.ChangePasswordRequest
+import com.example.speprove.data.remote.dto.auth.SetPasswordRequest
+import com.example.speprove.data.remote.dto.voice.UpdateSelectedVoiceRequest
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
 import com.example.speprove.domain.useCases.MockTestUseCase

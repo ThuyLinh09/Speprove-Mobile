@@ -2,7 +2,7 @@ package com.example.speprove.data.mapper.mockTest
 
 import com.example.speprove.data.mapper.BaseMapper
 import com.example.speprove.data.mapper.attempt.AttemptsMapper
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 
 object SpeakingSessionMapper: BaseMapper<SpeakingSessionResponse, SpeakingSession> {

@@ -1,8 +1,8 @@
 package com.example.speprove.domain.repository
 
-import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
-import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+import com.example.speprove.data.remote.dto.mockTest.CreateNewSessionRequest
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage
 

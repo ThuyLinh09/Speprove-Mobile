@@ -1,6 +1,6 @@
 package com.example.speprove.domain.repository
 
-import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
+import com.example.speprove.data.remote.dto.voice.UpdateSelectedVoiceRequest
 import com.example.speprove.domain.models.voice.Voice
 
 interface VoiceRepository {

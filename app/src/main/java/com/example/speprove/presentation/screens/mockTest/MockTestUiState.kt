@@ -1,7 +1,7 @@
 package com.example.speprove.presentation.screens.mockTest
 
-import com.example.speprove.domain.api.mockTest.MockTestQuestionResponse
-import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
+import com.example.speprove.data.remote.dto.mockTest.MockTestQuestionResponse
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
 import java.io.File
 
 enum class MockTestPhase {

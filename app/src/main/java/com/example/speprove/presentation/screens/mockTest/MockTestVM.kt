@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
-import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
+import com.example.speprove.data.remote.dto.mockTest.CreateNewSessionRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode

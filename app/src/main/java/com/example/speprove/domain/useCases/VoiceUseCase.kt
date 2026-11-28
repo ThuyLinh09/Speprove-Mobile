@@ -1,6 +1,6 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
+import com.example.speprove.data.remote.dto.voice.UpdateSelectedVoiceRequest
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.domain.repository.VoiceRepository

@@ -1,6 +1,6 @@
 package com.example.speprove.data.error
 
-import com.example.speprove.domain.api.ApiResponse
+import com.example.speprove.data.remote.dto.ApiResponse
 import com.example.speprove.domain.exception.AppException
 import com.google.gson.Gson
 import com.google.gson.JsonParseException

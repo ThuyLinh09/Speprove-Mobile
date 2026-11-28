@@ -1,7 +1,7 @@
 package com.example.speprove.data.mapper.account
 
 import com.example.speprove.data.mapper.BaseMapper
-import com.example.speprove.domain.api.account.AccountResponse
+import com.example.speprove.data.remote.dto.account.AccountResponse
 import com.example.speprove.domain.models.account.Account
 
 object AccountMapper: BaseMapper<AccountResponse, Account> {

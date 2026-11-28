@@ -3,8 +3,8 @@ package com.example.speprove.data.repositoryImpl
 import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.mapper.account.AccountMapper
 import com.example.speprove.data.remote.ApiInterface
-import com.example.speprove.domain.api.ApiResponse
-import com.example.speprove.domain.api.account.UpdateProfileRequest
+import com.example.speprove.data.remote.dto.ApiResponse
+import com.example.speprove.data.remote.dto.account.UpdateProfileRequest
 import com.example.speprove.domain.models.account.Account
 import com.example.speprove.domain.repository.AccountRepository
 import com.google.gson.Gson

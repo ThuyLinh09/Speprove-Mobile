@@ -1,6 +1,6 @@
 package com.example.speprove.domain.models.credit
 
-import com.example.speprove.domain.api.PaginationMeta
+import com.example.speprove.data.remote.dto.PaginationMeta
 
 data class CreditLog(
     val id: String,

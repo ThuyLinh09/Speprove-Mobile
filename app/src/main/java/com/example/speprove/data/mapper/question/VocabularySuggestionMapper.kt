@@ -1,7 +1,7 @@
 package com.example.speprove.data.mapper.question
 
 import com.example.speprove.data.mapper.BaseMapper
-import com.example.speprove.domain.api.question.VocabularySuggestionResponse
+import com.example.speprove.data.remote.dto.question.VocabularySuggestionResponse
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel

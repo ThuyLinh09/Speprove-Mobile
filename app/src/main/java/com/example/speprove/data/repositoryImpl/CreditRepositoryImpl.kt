@@ -4,7 +4,7 @@ import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.mapper.account.CreditLogMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
-import com.example.speprove.domain.api.ApiResponse
+import com.example.speprove.data.remote.dto.ApiResponse
 import com.example.speprove.domain.models.credit.CreditLogFilter
 import com.example.speprove.domain.models.credit.CrediLogPage
 import com.example.speprove.domain.repository.CreditRepository

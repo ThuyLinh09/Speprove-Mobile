@@ -3,10 +3,10 @@ package com.example.speprove.data.repositoryImpl
 import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.mapper.mockTest.SpeakingSessionMapper
 import com.example.speprove.data.remote.ApiInterface
-import com.example.speprove.domain.api.ApiResponse
-import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
-import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
+import com.example.speprove.data.remote.dto.ApiResponse
+import com.example.speprove.data.remote.dto.mockTest.CreateNewSessionRequest
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage
