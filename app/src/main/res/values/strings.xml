@@ -55,6 +55,8 @@
     <!-- EXTERNAL -->
     <string name="error_external_service">Dịch vụ bên ngoài hiện không khả dụng.</string>
     <string name="error_service_timeout">Kết nối tới dịch vụ đã hết thời gian chờ.</string>
+    <string name="error_network_unavailable">Không thể kết nối. Hãy kiểm tra mạng và thử lại.</string>
+    <string name="error_invalid_server_response">Máy chủ trả về dữ liệu không hợp lệ. Vui lòng thử lại sau.</string>
 
     <!-- COMMON -->
     <string name="error_unknown">Đã xảy ra lỗi không xác định.</string>

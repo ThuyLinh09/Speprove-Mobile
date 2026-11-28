@@ -1,18 +1,21 @@
 package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.local.TokenStorage
+import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.api.ApiResponse
 import com.example.speprove.domain.api.auth.ChangePasswordRequest
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
+import com.example.speprove.domain.api.auth.LoginResponse
 import com.example.speprove.domain.api.auth.GoogleLoginRequest
 import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.api.auth.SetPasswordRequest
 import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.api.auth.VerifyRequest
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.auth.AuthData
 import com.example.speprove.domain.repository.AuthRepository
 import com.google.gson.Gson
@@ -42,42 +45,29 @@ class AuthRepositoryImpl @Inject constructor(
         throw NetworkExceptionMapper.map(apiError.errorCode)
     }
 
-    override suspend fun login(
-        request: LoginRequest
-    ){
-        val response = apiInterface.login(request)
-
-
-        if(response.isSuccessful){
-
-            val body = response.body()
-                ?: throw Exception("Empty response")
-            val loginData = body.data
-                ?: throw Exception("Empty login data")
-
-            tokenStorage.saveTokens(
-                accessToken = loginData.accessToken,
-                refreshToken = loginData.refreshToken,
-                refreshTokenExpiresAt = loginData.refreshTokenExpiresAt
-            )
-            return
-        }
-        handleError(response)
+    override suspend fun login(request: LoginRequest) {
+        saveLoginTokens(ApiRequest.requireData { apiInterface.login(request) })
     }
 
     override suspend fun loginWithGoogle(request: GoogleLoginRequest) {
-        val response = apiInterface.loginWithGoogle(request)
-        if (response.isSuccessful) {
-            val loginData = response.body()?.data ?: throw Exception("Empty login data")
-            tokenStorage.saveTokens(
-                accessToken = loginData.accessToken,
-                refreshToken = loginData.refreshToken,
-                refreshTokenExpiresAt = loginData.refreshTokenExpiresAt
-            )
-            return
-        }
-        handleError(response)
+        saveLoginTokens(ApiRequest.requireData { apiInterface.loginWithGoogle(request) })
     }
+
+    private fun saveLoginTokens(loginData: LoginResponse) {
+        if (loginData.accessToken.isNullOrBlank() ||
+            loginData.refreshToken.isNullOrBlank() ||
+            loginData.refreshTokenExpiresAt.isNullOrBlank()
+        ) {
+            throw AppException.InvalidServerResponse
+        }
+
+        tokenStorage.saveTokens(
+            accessToken = loginData.accessToken,
+            refreshToken = loginData.refreshToken,
+            refreshTokenExpiresAt = loginData.refreshTokenExpiresAt
+        )
+    }
+
     override suspend fun logout(){
         val response = apiInterface.logout()
         if (response.isSuccessful) {
