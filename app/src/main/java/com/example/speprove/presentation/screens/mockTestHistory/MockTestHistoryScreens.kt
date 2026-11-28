@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.mockTestHistory
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -9,6 +10,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.screens.mockTestHistory.components.MockTestHistoryBody
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.UiRequestState
 
 @Composable
 fun MockTestHistoryScreen(
@@ -30,11 +33,11 @@ fun MockTestHistoryScreen(
         onRetrySession = mockTestHistoryVM::retrySpeakingSession
     )
 
-    state.retryError?.let { message ->
+    (state.retryState as? UiRequestState.Error)?.let { error ->
         AlertDialog(
             onDismissRequest = mockTestHistoryVM::dismissRetryError,
             title = { Text("Không thể chấm lại") },
-            text = { Text(message) },
+            text = { Text(stringResource(ErrorMessageProvider.get(error.exception))) },
             confirmButton = {
                 TextButton(onClick = mockTestHistoryVM::dismissRetryError) { Text("Đóng") }
             }

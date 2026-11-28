@@ -150,7 +150,8 @@ fun MockTestHistoryBody(
                             onResume = { onResume(session) },
                             onViewResult = { onViewResult(session) },
                             onRetry = { onRetrySession(session.id) },
-                            isRetrying = state.retryingSessionId == session.id
+                            isRetrying = state.retryState == UiRequestState.Loading && state.retryingSessionId == session.id,
+                            canRetry = state.retryState != UiRequestState.Loading
                         )
                     }
 

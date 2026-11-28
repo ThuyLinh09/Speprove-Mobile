@@ -11,5 +11,5 @@ data class MockTestHistoryUiState(
     val mockTestHistoryLoadingMore: Boolean = false,
     val mockTestHistoryLoadMoreError: String? = null,
     val retryingSessionId: String? = null,
-    val retryError: String? = null,
+    val retryState: UiRequestState = UiRequestState.Idle,
 )

@@ -1,9 +1,9 @@
 package com.example.speprove.presentation.screens.mockTestHistory
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.useCases.MockTestUseCase
@@ -13,6 +13,10 @@ import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +31,7 @@ class MockTestHistoryVM @Inject constructor(
 ): ViewModel() {
     private val _uiState = MutableStateFlow(MockTestHistoryUiState())
     val uiState: StateFlow<MockTestHistoryUiState> = _uiState.asStateFlow()
+    private var retryJob: Job? = null
     private val mockTestHistoryPager = PagedListStateHolder<SpeakingSession, Unit>(
         scope = viewModelScope,
         initialFilter = Unit,
@@ -69,27 +74,48 @@ class MockTestHistoryVM @Inject constructor(
     fun loadMoreMockTestHistory() = mockTestHistoryPager.loadMore()
 
     fun retrySpeakingSession(sessionId: String) {
-        if (_uiState.value.retryingSessionId != null) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(retryingSessionId = sessionId, retryError = null) }
+        if (sessionId.isBlank() || retryJob?.isActive == true ||
+            _uiState.value.retryState == UiRequestState.Loading
+        ) return
+        _uiState.update { it.copy(retryingSessionId = sessionId, retryState = UiRequestState.Loading) }
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 mockTestUseCase.retrySpeakingSession(sessionId)
-                _uiState.update { it.copy(retryingSessionId = null) }
+                ensureActive()
+                _uiState.update { it.copy(retryingSessionId = null, retryState = UiRequestState.Success) }
                 loadMockTestHistory()
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
+                ensureActive()
+                val appError = error as? AppException ?: AppException.Unknow
+                if (error !is AppException) Log.e("MockTestHistoryVM", "Failed to retry speaking session", error)
                 _uiState.update {
                     it.copy(
                         retryingSessionId = null,
-                        retryError = mockTestHistoryErrorMessage(error)
+                        retryState = UiRequestState.Error(appError)
                     )
                 }
             }
         }
+        retryJob = job
+        job.invokeOnCompletion {
+            if (retryJob === job) {
+                retryJob = null
+                _uiState.update {
+                    it.copy(
+                        retryingSessionId = null,
+                        retryState = if (it.retryState == UiRequestState.Loading) UiRequestState.Idle else it.retryState
+                    )
+                }
+            }
+        }
+        job.start()
     }
 
-    fun dismissRetryError() = _uiState.update { it.copy(retryError = null) }
-
-    private fun mockTestHistoryErrorMessage(error: Exception): String =
-        if (error is AppException) context.getString(ErrorMessageProvider.get(error))
-        else context.getString(R.string.mock_test_history_error)
+    fun dismissRetryError() {
+        _uiState.update {
+            if (it.retryState is UiRequestState.Error) it.copy(retryState = UiRequestState.Idle) else it
+        }
+    }
 }
