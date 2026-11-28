@@ -5,6 +5,6 @@ data class MockTestQuestionResponse(
     val questionId: String,
     val part: Int,
     val content: String,
-    val bulletPoints: List<String>,
+    val bulletPoints: List<String>?,
     val audioUrl: String?
 )

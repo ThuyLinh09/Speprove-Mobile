@@ -1,7 +1,7 @@
 package com.example.speprove.presentation.screens.mockTest
 
-import com.example.speprove.data.remote.dto.mockTest.MockTestQuestionResponse
-import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
+import com.example.speprove.domain.models.speakingSession.MockTestQuestion
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
 import java.io.File
 
 enum class MockTestPhase {
@@ -18,8 +18,8 @@ enum class MockTestPhase {
 
 data class MockTestUiState(
     val phase: MockTestPhase = MockTestPhase.LOBBY,
-    val response: SpeakingSessionQuestionResponse? = null,
-    val question: MockTestQuestionResponse? = null,
+    val response: SpeakingSessionQuestion? = null,
+    val question: MockTestQuestion? = null,
     val remainingSeconds: Int = 0,
     val elapsedSeconds: Int = 0,
     val notes: String = "",

@@ -15,10 +15,16 @@ import retrofit2.Response
 internal object ApiRequest {
     private val gson = Gson()
 
+    suspend fun <T : Any> requireBody(
+        request: suspend () -> Response<ApiResponse<T>>
+    ): ApiResponse<T> {
+        return execute(request) ?: throw AppException.InvalidServerResponse
+    }
+
     suspend fun <T : Any> requireData(
         request: suspend () -> Response<ApiResponse<T>>
     ): T {
-        return execute(request)?.data ?: throw AppException.InvalidServerResponse
+        return requireBody(request).data ?: throw AppException.InvalidServerResponse
     }
 
     suspend fun requireSuccess(request: suspend () -> Response<ApiResponse<Unit>>) {

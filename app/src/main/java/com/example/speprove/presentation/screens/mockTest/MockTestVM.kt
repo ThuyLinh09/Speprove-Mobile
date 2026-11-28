@@ -5,11 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
-import com.example.speprove.data.remote.dto.mockTest.CreateNewSessionRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
+import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
@@ -242,10 +242,15 @@ class MockTestVM @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(insufficientBalance = false, errorMessage = null) }
             try {
-                val response = mockTestUseCase.createNewSession(CreateNewSessionRequest(lobbyState.value.selectedVoiceId, part.value))
+                val session = mockTestUseCase.createNewSession(
+                    CreateNewSessionParams(
+                        voiceId = lobbyState.value.selectedVoiceId,
+                        type = part.value
+                    )
+                )
                 _uiState.update {
                     it.copy(
-                        sessionId = response.id,
+                        sessionId = session.id,
                         phase = MockTestPhase.FETCHING,
                         errorMessage = null
                     )
@@ -306,7 +311,7 @@ class MockTestVM @Inject constructor(
                     return@launch
                 }
 
-                val question = response.question
+                val question = response.question ?: throw AppException.InvalidServerResponse
 
                 _uiState.update {
                     it.copy(

@@ -24,7 +24,7 @@ import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.data.remote.dto.file.UploadFileResponse
 import com.example.speprove.data.remote.dto.forecast.ForecastResponse
 import com.example.speprove.data.remote.dto.forecast.ForecastTopicResponse
-import com.example.speprove.data.remote.dto.mockTest.CreateNewSessionRequest
+import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.data.remote.dto.question.QuestionResponse
 import com.example.speprove.data.remote.dto.question.VocabularySuggestionResponse
@@ -200,7 +200,7 @@ interface ApiInterface {
     // Mock Test
     @POST(SPEAKING_SESSION)
     suspend fun createNewSession(
-        @Body createNewSessionRequest: CreateNewSessionRequest
+        @Body params: CreateNewSessionParams
     ): Response<ApiResponse<SpeakingSessionResponse>>
 
     @GET(SPEAKING_SESSION_QUESTION)
