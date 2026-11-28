@@ -10,7 +10,10 @@ data class PracticeHistoryUiState(
     val selectedAttempt: Attempt? = null,
     val expandedId: String? = null,
     val practiceHistoryState: UiRequestState = UiRequestState.Idle,
+    val attemptDetailState: UiRequestState = UiRequestState.Idle,
     val audioPlayerState: AudioPlayerState = AudioPlayerState(),
     val audioState: AudioState = AudioState.IDLE,
-    val expectedAudioUrl: String? = null
+    val expectedAudioUrl: String? = null,
+    val expectedAudioState: UiRequestState = UiRequestState.Idle,
+    val spokenAudioState: UiRequestState = UiRequestState.Idle
 )

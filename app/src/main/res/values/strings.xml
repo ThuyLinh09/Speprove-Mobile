@@ -247,4 +247,5 @@
 
     <string name="practice_audio_playback_error">Không thể phát âm thanh. Vui lòng thử lại.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
+    <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>
 </resources>

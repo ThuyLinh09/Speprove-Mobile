@@ -15,5 +15,7 @@ data class MockTestResultUiState(
     val attemptDetailState: UiRequestState = UiRequestState.Idle,
     val audioPlayerState: AudioPlayerState = AudioPlayerState(),
     val audioState: AudioState = AudioState.IDLE,
-    val expectedAudioUrl: String? = null
+    val expectedAudioUrl: String? = null,
+    val expectedAudioState: UiRequestState = UiRequestState.Idle,
+    val spokenAudioState: UiRequestState = UiRequestState.Idle
 )

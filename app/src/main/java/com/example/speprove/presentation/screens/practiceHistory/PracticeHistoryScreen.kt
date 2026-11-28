@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,10 @@ fun PracticeHistoryScreen(
     practiceHistoryVM: PracticeHistoryVM = hiltViewModel()
 ) {
     val uiState by practiceHistoryVM.uiState.collectAsStateWithLifecycle()
+    val wordAudioPlayerState by practiceHistoryVM.wordAudioPlayerState.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) {
+        onDispose { practiceHistoryVM.stopAllAudio() }
+    }
     LaunchedEffect(forecastQuestionId) {
         practiceHistoryVM.getListAttempt(forecastQuestionId)
     }
@@ -42,6 +47,10 @@ fun PracticeHistoryScreen(
 
     var selectedIssue by remember {
         mutableStateOf<AssessmentIssue?>(null)
+    }
+    LaunchedEffect(uiState.expandedId) {
+        selectedPronunciation = null
+        selectedIssue = null
     }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -63,13 +72,20 @@ fun PracticeHistoryScreen(
                 state = uiState,
                 onAttemptItemClick = practiceHistoryVM :: expandItem,
                 onWordClick = { assessment ->
+                    val attemptId = uiState.selectedAttempt?.id ?: return@PracticeHistoryBody
                     selectedPronunciation = assessment
+                    selectedIssue = null
+                    practiceHistoryVM.getWordAudio(attemptId, assessment.wordIndex)
                 },
                 onIssueClick = {issue ->
                     selectedIssue = issue
+                    selectedPronunciation = null
+                    practiceHistoryVM.stopWordAudio()
                 },
                 onAudioClick = practiceHistoryVM :: toggleRecordedAudio,
                 onSeekTo = practiceHistoryVM :: seekRecordedAudio,
+                onRetry = { practiceHistoryVM.getListAttempt(forecastQuestionId) },
+                onRetryAttempt = practiceHistoryVM::getAttemptDetail,
             )
 
             AnimatedVisibility(
@@ -86,11 +102,16 @@ fun PracticeHistoryScreen(
                         assessment = assessment,
                         onDismiss = {
                             selectedPronunciation = null
+                            practiceHistoryVM.stopWordAudio()
                         },
                         onPlayExpectedAudio = practiceHistoryVM :: playExpectedAudio,
-                        onPlaySpokenAudio = practiceHistoryVM :: playSpokenAudio
+                        onPlaySpokenAudio = practiceHistoryVM :: playSpokenAudio,
+                        expectedAudioState = uiState.expectedAudioState,
+                        spokenAudioState = uiState.spokenAudioState,
+                        expectedAudioUrl = uiState.expectedAudioUrl,
+                        audioPlayerState = wordAudioPlayerState,
+                        onRetryExpectedAudio = practiceHistoryVM::retryExpectedAudio
                     )
-                    practiceHistoryVM.getWordAudio(uiState.selectedAttempt!!.id, assessment.wordIndex)
 
                 }
             }

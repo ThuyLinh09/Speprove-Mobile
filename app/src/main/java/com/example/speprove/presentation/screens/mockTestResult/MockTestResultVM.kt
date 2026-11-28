@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.mockTestResult
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioPlayer
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import javax.inject.Inject
 
@@ -27,6 +30,11 @@ class MockTestResultVM @Inject constructor(
     ) : ViewModel() {
     private val _uiState = MutableStateFlow(MockTestResultUiState())
     val uiState = _uiState.asStateFlow()
+    val wordAudioPlayerState = wordAudioPlayer.state
+    private var loadJob: Job? = null
+    private var detailJob: Job? = null
+    private var wordAudioJob: Job? = null
+    private var selectedWord: Pair<String, Int>? = null
 
     init {
         viewModelScope.launch {
@@ -43,10 +51,17 @@ class MockTestResultVM @Inject constructor(
 
     fun load(sessionId: String) {
         if (sessionId.isBlank()) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(resultState = UiRequestState.Loading) }
+        loadJob?.cancel()
+        detailJob?.cancel()
+        stopAllAudio()
+        loadJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(resultState = UiRequestState.Loading, session = null, selectedAttempt = null,
+                    expandedId = null, attemptDetailState = UiRequestState.Idle)
+            }
             try {
                 val session = mockTestUseCase.getSpeakingSession(sessionId)
+                ensureActive()
                 _uiState.update {
                     it.copy(
                         resultState = UiRequestState.Success,
@@ -56,6 +71,7 @@ class MockTestResultVM @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                ensureActive()
                 _uiState.update {
                     it.copy(resultState = UiRequestState.Error(error as? AppException ?: AppException.Unknow))
                 }
@@ -64,6 +80,7 @@ class MockTestResultVM @Inject constructor(
     }
 
     fun expandItem(resultId: String) {
+        detailJob?.cancel()
         stopAllAudio()
         val isCollapsing = _uiState.value.expandedId == resultId
         _uiState.update {
@@ -76,12 +93,19 @@ class MockTestResultVM @Inject constructor(
     }
 
     fun getAttemptDetail(id: String){
-        if (_uiState.value.selectedAttempt?.id == id) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(attemptDetailState = UiRequestState.Loading) }
+        if (_uiState.value.expandedId != id) return
+        if (_uiState.value.selectedAttempt?.id == id) {
+            _uiState.update { it.copy(attemptDetailState = UiRequestState.Success) }
+            return
+        }
+        detailJob?.cancel()
+        stopAllAudio()
+        detailJob = viewModelScope.launch {
+            _uiState.update { it.copy(selectedAttempt = null, attemptDetailState = UiRequestState.Loading) }
 
             try {
                 val attempt = attemptUseCase.getAttemptDetail(id)
+                ensureActive()
                 _uiState.update {
                     it.copy(
                         selectedAttempt = attempt,
@@ -91,6 +115,7 @@ class MockTestResultVM @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                ensureActive()
                 _uiState.update {
                     it.copy(attemptDetailState = UiRequestState.Error(error as? AppException ?: AppException.Unknow))
                 }
@@ -104,7 +129,7 @@ class MockTestResultVM @Inject constructor(
                 mainAudioPlayer.pause()
                 _uiState.update { it.copy(audioState = AudioState.PAUSED_RECORD) }
             }
-            playerState.url == _uiState.value.selectedAttempt?.audioUrl && playerState.duration > 0 -> {
+            !playerState.error && playerState.url == _uiState.value.selectedAttempt?.audioUrl && playerState.duration > 0 -> {
                 mainAudioPlayer.resume()
                 _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD) }
             }
@@ -113,7 +138,7 @@ class MockTestResultVM @Inject constructor(
     }
     fun playAudio(){
         val audioUrl = _uiState.value.selectedAttempt?.audioUrl ?: return
-        wordAudioPlayer.stop()
+        wordAudioPlayer.release()
         mainAudioPlayer.play(path = audioUrl)
         _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD) }
     }
@@ -121,61 +146,92 @@ class MockTestResultVM @Inject constructor(
         mainAudioPlayer.seekTo(position)
     }
     fun playExpectedAudio(){
-        mainAudioPlayer.pause()
-        wordAudioPlayer.stop()
-
-        _uiState.update {
-            it.copy(
-                audioState = AudioState.PAUSED_RECORD
-            )
-        }
         val url = _uiState.value.expectedAudioUrl ?: return
-
-        wordAudioPlayer.play(path = url)
+        try {
+            pauseMainAudio()
+            wordAudioPlayer.release()
+            wordAudioPlayer.play(path = url)
+            _uiState.update { it.copy(expectedAudioState = UiRequestState.Success) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            wordAudioPlayer.release()
+            Log.e("MockTestResultVM", "Expected audio playback failed", e)
+            _uiState.update { it.copy(expectedAudioState = UiRequestState.Error(AppException.Unknow)) }
+        }
     }
     fun playSpokenAudio(
         startTime: Double,
         endTime: Double
     ) {
-        mainAudioPlayer.pause()
-        wordAudioPlayer.stop()
-
-        _uiState.update {
-            it.copy(
-                audioState = AudioState.PAUSED_RECORD
-            )
-        }
+        if (startTime < 0 || endTime <= startTime) return
         val audioUrl = _uiState.value.selectedAttempt?.audioUrl ?: return
-
-        wordAudioPlayer.playSegment(
-            path = audioUrl,
-            startTime = startTime,
-            endTime = endTime
-        )
+        try {
+            pauseMainAudio()
+            wordAudioPlayer.release()
+            wordAudioPlayer.playSegment(path = audioUrl, startTime = startTime, endTime = endTime)
+            _uiState.update { it.copy(spokenAudioState = UiRequestState.Success) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            wordAudioPlayer.release()
+            Log.e("MockTestResultVM", "Spoken audio playback failed", e)
+            _uiState.update { it.copy(spokenAudioState = UiRequestState.Error(AppException.Unknow)) }
+        }
     }
 
     fun getWordAudio(id: String, wordIndex: Int){
-        viewModelScope.launch {
-            _uiState.update { it.copy(expectedAudioUrl = null) }
+        if (_uiState.value.selectedAttempt?.id != id || _uiState.value.expandedId != id) return
+        val key = id to wordIndex
+        if (selectedWord == key &&
+            (wordAudioJob?.isActive == true || _uiState.value.expectedAudioState == UiRequestState.Success)
+        ) return
+        wordAudioJob?.cancel()
+        wordAudioPlayer.release()
+        selectedWord = key
+        _uiState.update {
+            it.copy(expectedAudioUrl = null, expectedAudioState = UiRequestState.Loading, spokenAudioState = UiRequestState.Idle)
+        }
+        wordAudioJob = viewModelScope.launch {
             try {
                 val audioUrl = attemptUseCase.getWordAudio(id, wordIndex, "6a39327951e4e740bc28e90f")
+                ensureActive()
+                if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse
                 _uiState.update {
                     it.copy(
-                        expectedAudioUrl = audioUrl
+                        expectedAudioUrl = audioUrl,
+                        expectedAudioState = UiRequestState.Success
                     )
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                ensureActive()
+                Log.e("MockTestResultVM", "Word audio request failed", e)
+                _uiState.update {
+                    it.copy(expectedAudioState = UiRequestState.Error(e as? AppException ?: AppException.Unknow))
+                }
             }
         }
     }
 
-    fun stopWordAudio() = wordAudioPlayer.stop()
+    fun retryExpectedAudio() {
+        if (_uiState.value.expectedAudioUrl != null) playExpectedAudio()
+        else selectedWord?.let { (id, index) -> getWordAudio(id, index) }
+    }
+
+    fun stopWordAudio() {
+        wordAudioJob?.cancel()
+        selectedWord = null
+        wordAudioPlayer.release()
+        _uiState.update {
+            it.copy(expectedAudioUrl = null, expectedAudioState = UiRequestState.Idle, spokenAudioState = UiRequestState.Idle)
+        }
+    }
 
     fun stopAllAudio() {
-        mainAudioPlayer.stop()
-        wordAudioPlayer.stop()
+        mainAudioPlayer.release()
+        stopWordAudio()
         _uiState.update { it.copy(audioState = AudioState.IDLE) }
     }
 
@@ -183,5 +239,12 @@ class MockTestResultVM @Inject constructor(
         mainAudioPlayer.release()
         wordAudioPlayer.release()
         super.onCleared()
+    }
+
+    private fun pauseMainAudio() {
+        val state = mainAudioPlayer.state.value
+        if (state.isLoading || state.error) mainAudioPlayer.release()
+        else if (state.isPlaying) mainAudioPlayer.pause()
+        _uiState.update { it.copy(audioState = AudioState.PAUSED_RECORD) }
     }
 }
