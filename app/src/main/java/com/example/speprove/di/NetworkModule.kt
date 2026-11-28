@@ -6,7 +6,7 @@ import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.AuthInterceptor
 import com.example.speprove.data.remote.RefreshApiInterface
 import com.example.speprove.data.remote.TokenAuthenticator
-import com.example.speprove.network.BASE_URL
+import com.example.speprove.data.remote.BASE_URL
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
