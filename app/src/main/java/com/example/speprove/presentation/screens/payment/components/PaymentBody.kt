@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,11 +42,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.payment.CreditPackage
 import com.example.speprove.domain.models.payment.PaymentMethod
 import com.example.speprove.domain.models.payment.PaymentResult
 import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.presentation.screens.payment.PaymentUiState
+import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import java.text.NumberFormat
 import java.util.Locale
@@ -60,10 +64,15 @@ fun PaymentBody(
     onClosePayment: () -> Unit,
     onCopy: (String) -> Unit,
     onDone: () -> Unit,
+    onRetryPackages: () -> Unit = {},
+    onRetryPaymentStatus: () -> Unit = {},
     onPaymentMethodSelected: (PaymentMethod) -> Unit
 ) {
     val payment = state.payment
     val colors = MaterialTheme.colorScheme
+    val creating = state.createPaymentState == UiRequestState.Loading
+    val canSelectPackage = state.packagesState == UiRequestState.Success && !creating
+    val canCreate = canSelectPackage && state.packages.any { it._id == state.selectedId }
 
     Scaffold(
         containerColor = colors.background,
@@ -96,7 +105,9 @@ fun PaymentBody(
                 payment = payment,
                 modifier = Modifier.padding(padding),
                 onCopy = onCopy,
-                onDone = onDone
+                onDone = onDone,
+                statusState = state.paymentStatusState,
+                onRetryStatus = onRetryPaymentStatus
             )
         } else {
             LazyColumn(
@@ -130,7 +141,7 @@ fun PaymentBody(
                     }
                 }
 
-                if (state.loading) {
+                if (state.packagesState == UiRequestState.Loading) {
                     item {
                         Box(
                             modifier = Modifier
@@ -145,12 +156,17 @@ fun PaymentBody(
                     }
                 }
 
+                if (state.packagesState == UiRequestState.Success && state.packages.isEmpty()) {
+                    item { Text(stringResource(R.string.payment_packages_empty)) }
+                }
+
                 state.packages.forEach { pkg ->
                     item(key = pkg._id) {
                         val selected = pkg._id == state.selectedId
 
                         Card(
                             onClick = { onSelect(pkg._id) },
+                            enabled = canSelectPackage,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(
@@ -215,21 +231,14 @@ fun PaymentBody(
                     }
                 }
 
-                state.error?.let { error ->
+                (state.packagesState as? UiRequestState.Error)?.let { error ->
                     item {
-                        Card(
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = colors.errorContainer
-                            )
-                        ) {
-                            Text(
-                                text = stringResource(error),
-                                modifier = Modifier.padding(12.dp),
-                                color = colors.onErrorContainer,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
+                        PaymentRequestError(error.exception, onRetryPackages)
+                    }
+                }
+                (state.createPaymentState as? UiRequestState.Error)?.let { error ->
+                    item {
+                        PaymentRequestError(error.exception, onCreate, retryEnabled = canCreate)
                     }
                 }
 
@@ -258,7 +267,7 @@ fun PaymentBody(
                                 Card(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
+                                        .clickable(enabled = !creating) {
                                             onPaymentMethodSelected(method)
                                         },
                                     shape = RoundedCornerShape(14.dp),
@@ -286,6 +295,7 @@ fun PaymentBody(
                                     ) {
                                         RadioButton(
                                             selected = state.paymentMethod == method,
+                                            enabled = !creating,
                                             onClick = {
                                                 onPaymentMethodSelected(method)
                                             }
@@ -322,7 +332,7 @@ fun PaymentBody(
                 item {
                     Button(
                         onClick = onCreate,
-                        enabled = state.selectedId != null && !state.creating,
+                        enabled = canCreate,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -332,7 +342,7 @@ fun PaymentBody(
                             contentColor = colors.onPrimary
                         )
                     ) {
-                        if (state.creating) {
+                        if (creating) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
@@ -347,6 +357,25 @@ fun PaymentBody(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PaymentRequestError(error: AppException, onRetry: () -> Unit, retryEnabled: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.errorContainer)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = stringResource(ErrorMessageProvider.get(error)),
+                color = colors.onErrorContainer,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            TextButton(onClick = onRetry, enabled = retryEnabled) { Text(stringResource(R.string.retry)) }
         }
     }
 }
@@ -378,9 +407,7 @@ private val previewPaymentState = PaymentUiState(
         )
     ),
     selectedId = "2",
-    loading = false,
-    creating = false,
-    error = null
+    packagesState = UiRequestState.Success
 )
 
 private val previewPaymentResponse = PaymentResult(
@@ -414,7 +441,7 @@ private fun PaymentBodyPreview() {
             onClosePayment = {},
             onCopy = {},
             onDone = {},
-            {}
+            onPaymentMethodSelected = {}
         )
     }
 }
@@ -437,7 +464,7 @@ private fun PaymentBodyQrPreview() {
             onClosePayment = {},
             onCopy = {},
             onDone = {},
-            {}
+            onPaymentMethodSelected = {}
         )
     }
 }
@@ -462,7 +489,7 @@ private fun PaymentBodySuccessPreview() {
             onClosePayment = {},
             onCopy = {},
             onDone = {},
-            {}
+            onPaymentMethodSelected = {}
         )
     }
 }

@@ -18,14 +18,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -35,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.payment.PaymentResult
 import com.example.speprove.domain.models.payment.PaymentStatus
+import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.UiRequestState
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import java.text.NumberFormat
@@ -45,7 +52,9 @@ fun PaymentDetails(
     payment: PaymentResult,
     modifier: Modifier,
     onCopy: (String) -> Unit,
-    onDone: () -> Unit
+    onDone: () -> Unit,
+    statusState: UiRequestState = UiRequestState.Idle,
+    onRetryStatus: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val paid = payment.status == PaymentStatus.SUCCESS
@@ -53,6 +62,7 @@ fun PaymentDetails(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -97,7 +107,7 @@ fun PaymentDetails(
                 color = colors.onBackground
             )
 
-            QrImage(payment.qrCode)?.let {
+            remember(payment.qrCode) { QrImage(payment.qrCode) }?.let {
                 Box(
                     modifier = Modifier
                         .background(
@@ -148,11 +158,33 @@ fun PaymentDetails(
                 InfoRow(stringResource(R.string.payment_transfer_description), payment.description, onCopy)
             }
 
-            Text(
-                stringResource(R.string.payment_waiting_confirmation),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
-            )
+            if (payment.status == PaymentStatus.PENDING) {
+                when (statusState) {
+                    is UiRequestState.Error -> {
+                        Text(
+                            stringResource(ErrorMessageProvider.get(statusState.exception)),
+                            color = colors.error
+                        )
+                        TextButton(onClick = onRetryStatus) {
+                            Text(stringResource(R.string.payment_retry_status))
+                        }
+                    }
+                    else -> {
+                        Text(
+                            stringResource(R.string.payment_waiting_confirmation),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                        if (statusState == UiRequestState.Loading) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text(
+                                stringResource(R.string.payment_checking_status),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
 
             if (
                 payment.status == PaymentStatus.FAILED ||

@@ -232,6 +232,9 @@
     <string name="payment_transfer_description">Nội dung chuyển khoản</string>
 
     <string name="payment_waiting_confirmation">Đang chờ ngân hàng xác nhận. Màn hình sẽ tự cập nhật trạng thái.</string>
+    <string name="payment_retry_status">Kiểm tra lại</string>
+    <string name="payment_checking_status">Đang kiểm tra trạng thái thanh toán...</string>
+    <string name="payment_packages_empty">Hiện chưa có gói credit nào.</string>
     <string name="payment_transaction_status">Giao dịch %1$s.</string>
 
 <!--    Common-->
