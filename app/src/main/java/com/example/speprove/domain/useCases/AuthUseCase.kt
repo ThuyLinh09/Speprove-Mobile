@@ -1,15 +1,14 @@
 package com.example.speprove.domain.useCases
 
+import com.example.speprove.domain.params.auth.SetPasswordParams
+import com.example.speprove.domain.params.auth.ChangePasswordParams
+import com.example.speprove.domain.params.auth.ResetPasswordParams
+import com.example.speprove.domain.params.auth.ForgotPasswordParams
+import com.example.speprove.domain.params.auth.VerifyParams
+import com.example.speprove.domain.params.auth.RegisterParams
+import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.LoginParams
 import android.util.Log
-import com.example.speprove.data.remote.dto.auth.ChangePasswordRequest
-import com.example.speprove.data.remote.dto.auth.ForgotPasswordRequest
-import com.example.speprove.data.remote.dto.auth.LoginRequest
-import com.example.speprove.data.remote.dto.auth.GoogleLoginRequest
-import com.example.speprove.data.remote.dto.auth.RegisterRequest
-import com.example.speprove.data.remote.dto.auth.ResetPasswordRequest
-import com.example.speprove.data.remote.dto.auth.SetPasswordRequest
-import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
-import com.example.speprove.data.remote.dto.auth.VerifyRequest
 import com.example.speprove.domain.repository.AuthRepository
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -40,59 +39,43 @@ class AuthUseCase @Inject constructor(
         }
     }
 
-    suspend fun forgotPassword(
-        request: ForgotPasswordRequest
-    ){
-        return repository.forgotPassword(request)
+    suspend fun login(params: LoginParams) {
+        repository.login(params)
     }
 
-    suspend fun login(
-        request: LoginRequest
-    ){
-        return repository.login(request)
+    suspend fun loginWithGoogle(params: GoogleLoginParams) {
+        repository.loginWithGoogle(params)
     }
 
-    suspend fun loginWithGoogle(request: GoogleLoginRequest) {
-        repository.loginWithGoogle(request)
+    suspend fun register(params: RegisterParams) {
+        repository.register(params)
     }
 
-    suspend fun logout(){
-        return repository.logout()
+    suspend fun verifyRegister(params: VerifyParams) {
+        repository.verifyRegister(params)
     }
 
-    suspend fun register(
-        request: RegisterRequest
-    ) {
-        return repository.register(request)
+    suspend fun forgotPassword(params: ForgotPasswordParams) {
+        repository.forgotPassword(params)
     }
 
-    suspend fun resetPassword(
-        request: ResetPasswordRequest
-    ){
-        return repository.resetPassword(request)
+    suspend fun verifyForgotPassword(params: VerifyParams): String {
+        return repository.verifyForgotPassword(params)
     }
 
-    suspend fun verifyForgotPassword(
-        request: VerifyRequest
-    ): VerifyForgotPasswordResponse {
-        return repository.verifyForgotPassword(request)
+    suspend fun resetPassword(params: ResetPasswordParams) {
+        repository.resetPassword(params)
     }
 
-    suspend fun verifyRegister(
-        request: VerifyRequest
-    ){
-        return repository.verifyRegister(request)
+    suspend fun changePassword(params: ChangePasswordParams) {
+        repository.changePassword(params)
     }
 
-    suspend fun changePassword(
-        request: ChangePasswordRequest
-    ){
-        return repository.changePassword(request)
+    suspend fun setPassword(params: SetPasswordParams) {
+        repository.setPassword(params)
     }
 
-    suspend fun setPassword(
-        request: SetPasswordRequest
-    ){
-        return repository.setPassword(request)
+    suspend fun logout() {
+        repository.logout()
     }
 }

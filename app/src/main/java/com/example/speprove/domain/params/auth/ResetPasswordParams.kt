@@ -1,6 +1,6 @@
-package com.example.speprove.data.remote.dto.auth
+package com.example.speprove.domain.params.auth
 
-data class ResetPasswordRequest(
+data class ResetPasswordParams(
     val newPassword: String,
     val confirmPassword: String,
     val resetToken: String

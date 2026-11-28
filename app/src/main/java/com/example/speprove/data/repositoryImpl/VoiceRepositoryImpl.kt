@@ -5,7 +5,7 @@ import com.example.speprove.data.mapper.forecast.ForecastsMapper
 import com.example.speprove.data.mapper.voice.VoiceMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.dto.ApiResponse
-import com.example.speprove.data.remote.dto.voice.UpdateSelectedVoiceRequest
+import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.domain.repository.VoiceRepository
@@ -48,8 +48,8 @@ class VoiceRepositoryImpl @Inject constructor(
         handleError(response)
     }
 
-    override suspend fun updateSelectedVoice(request: UpdateSelectedVoiceRequest){
-        val response = apiInterface.updateSelectedVoice(request)
+    override suspend fun updateSelectedVoice(params: UpdateSelectedVoiceParams){
+        val response = apiInterface.updateSelectedVoice(params)
         if(response.isSuccessful){
             return
         }

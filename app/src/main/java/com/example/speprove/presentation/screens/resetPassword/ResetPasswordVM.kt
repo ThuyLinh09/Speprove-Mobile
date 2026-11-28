@@ -1,9 +1,9 @@
 package com.example.speprove.presentation.screens.resetPassword
 
+import com.example.speprove.domain.params.auth.ResetPasswordParams
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.data.remote.dto.auth.ResetPasswordRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
@@ -54,7 +54,7 @@ class ResetPasswordVM @Inject constructor(
 
             try {
                 authUseCase.resetPassword(
-                    ResetPasswordRequest(
+                    ResetPasswordParams(
                         newPassword = uiState.value.newPassword,
                         confirmPassword = uiState.value.confirmPassword,
                         resetToken = uiState.value.resetToken

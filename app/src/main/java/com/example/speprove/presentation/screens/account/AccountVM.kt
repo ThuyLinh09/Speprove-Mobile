@@ -1,5 +1,8 @@
 package com.example.speprove.presentation.screens.account
 
+import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
+import com.example.speprove.domain.params.auth.SetPasswordParams
+import com.example.speprove.domain.params.auth.ChangePasswordParams
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -15,9 +18,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.data.local.TokenStorage
-import com.example.speprove.data.remote.dto.auth.ChangePasswordRequest
-import com.example.speprove.data.remote.dto.auth.SetPasswordRequest
-import com.example.speprove.data.remote.dto.voice.UpdateSelectedVoiceRequest
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
 import com.example.speprove.domain.useCases.MockTestUseCase
@@ -103,7 +103,7 @@ class AccountVM @Inject constructor(
             try {
                 if(currentPassword != null){
                     authUseCase.changePassword(
-                        ChangePasswordRequest(
+                        ChangePasswordParams(
                             currentPassword = currentPassword,
                             newPassword = newPassword,
                             confirmPassword = confirmPassword,
@@ -111,7 +111,7 @@ class AccountVM @Inject constructor(
                     )
                 }else{
                     authUseCase.setPassword(
-                        SetPasswordRequest(
+                        SetPasswordParams(
                             newPassword = newPassword,
                             confirmPassword = confirmPassword,
                         )
@@ -202,7 +202,7 @@ class AccountVM @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(requestState = UiRequestState.Loading) }
             try {
-                voiceUseCase.updateSelectedVoice(UpdateSelectedVoiceRequest(voiceId))
+                voiceUseCase.updateSelectedVoice(UpdateSelectedVoiceParams(selectedVoiceId = voiceId))
                 _uiState.update {
                     it.copy(
                         selectedVoiceId = voiceId,

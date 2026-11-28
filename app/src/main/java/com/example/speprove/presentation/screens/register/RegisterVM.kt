@@ -1,9 +1,9 @@
 package com.example.speprove.presentation.screens.register
 
+import com.example.speprove.domain.params.auth.RegisterParams
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.data.remote.dto.auth.RegisterRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
@@ -57,7 +57,7 @@ class RegisterVM @Inject constructor(
 
             try {
                 authUseCase.register(
-                    RegisterRequest(
+                    RegisterParams(
                         email = uiState.value.email,
                         password = uiState.value.password,
                         confirmPassword = uiState.value.confirmPassword

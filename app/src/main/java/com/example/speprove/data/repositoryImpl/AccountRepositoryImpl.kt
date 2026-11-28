@@ -4,7 +4,7 @@ import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.mapper.account.AccountMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.dto.ApiResponse
-import com.example.speprove.data.remote.dto.account.UpdateProfileRequest
+import com.example.speprove.domain.params.account.UpdateProfileParams
 import com.example.speprove.domain.models.account.Account
 import com.example.speprove.domain.repository.AccountRepository
 import com.google.gson.Gson
@@ -33,8 +33,8 @@ class AccountRepositoryImpl @Inject constructor(
         throw NetworkExceptionMapper.map(apiError.errorCode)
     }
 
-    override suspend fun updateProfile(request: UpdateProfileRequest): Account {
-        val response = apiInterface.updateProfile(request)
+    override suspend fun updateProfile(params: UpdateProfileParams): Account {
+        val response = apiInterface.updateProfile(params)
         if (response.isSuccessful) {
             val body = response.body() ?: throw Exception("Empty response")
             val data = body.data ?: throw Exception("Empty data")

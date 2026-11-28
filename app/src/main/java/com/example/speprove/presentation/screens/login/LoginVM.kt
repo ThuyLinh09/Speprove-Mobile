@@ -1,10 +1,10 @@
 package com.example.speprove.presentation.screens.login
 
+import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.LoginParams
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.data.remote.dto.auth.LoginRequest
-import com.example.speprove.data.remote.dto.auth.GoogleLoginRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
@@ -51,12 +51,12 @@ class LoginVM @Inject constructor(
     }
 
     fun login() {
-        val request = LoginRequest(email = uiState.value.email, password = uiState.value.password)
-        submitLogin { authUseCase.login(request) }
+        val params = LoginParams(email = uiState.value.email, password = uiState.value.password)
+        submitLogin { authUseCase.login(params) }
     }
 
     fun loginWithGoogle(idToken: String) {
-        submitLogin { authUseCase.loginWithGoogle(GoogleLoginRequest(idToken)) }
+        submitLogin { authUseCase.loginWithGoogle(GoogleLoginParams(idToken)) }
     }
 
     private fun submitLogin(action: suspend () -> Unit) {

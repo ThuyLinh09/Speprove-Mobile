@@ -1,9 +1,9 @@
 package com.example.speprove.presentation.screens.forgotPassword
 
+import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.data.remote.dto.auth.ForgotPasswordRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
@@ -39,7 +39,9 @@ class ForgotPasswordVM @Inject constructor(
         viewModelScope.launch {
             try {
                 authUseCase.forgotPassword(
-                    ForgotPasswordRequest(email = uiState.value.email)
+                    ForgotPasswordParams(
+                        email = uiState.value.email
+                    )
                 )
                 _uiState.update {
                     it.copy(

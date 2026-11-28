@@ -3,16 +3,15 @@ package com.example.speprove.data.repositoryImpl
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.remote.ApiInterface
-import com.example.speprove.data.remote.dto.auth.ChangePasswordRequest
-import com.example.speprove.data.remote.dto.auth.ForgotPasswordRequest
-import com.example.speprove.data.remote.dto.auth.LoginRequest
+import com.example.speprove.domain.params.auth.ChangePasswordParams
+import com.example.speprove.domain.params.auth.ForgotPasswordParams
+import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.LoginResponse
-import com.example.speprove.data.remote.dto.auth.GoogleLoginRequest
-import com.example.speprove.data.remote.dto.auth.RegisterRequest
-import com.example.speprove.data.remote.dto.auth.ResetPasswordRequest
-import com.example.speprove.data.remote.dto.auth.SetPasswordRequest
-import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
-import com.example.speprove.data.remote.dto.auth.VerifyRequest
+import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.RegisterParams
+import com.example.speprove.domain.params.auth.ResetPasswordParams
+import com.example.speprove.domain.params.auth.SetPasswordParams
+import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.auth.AuthData
 import com.example.speprove.domain.repository.AuthRepository
@@ -22,12 +21,14 @@ class AuthRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface,
     private val tokenStorage: TokenStorage
 ): AuthRepository {
-    override suspend fun login(request: LoginRequest) {
-        saveLoginTokens(ApiRequest.requireData { apiInterface.login(request) })
+    override suspend fun login(params: LoginParams) {
+        val data = ApiRequest.requireData { apiInterface.login(params) }
+        saveLoginTokens(data)
     }
 
-    override suspend fun loginWithGoogle(request: GoogleLoginRequest) {
-        saveLoginTokens(ApiRequest.requireData { apiInterface.loginWithGoogle(request) })
+    override suspend fun loginWithGoogle(params: GoogleLoginParams) {
+        val data = ApiRequest.requireData { apiInterface.loginWithGoogle(params) }
+        saveLoginTokens(data)
     }
 
     private fun saveLoginTokens(loginData: LoginResponse) {
@@ -50,26 +51,34 @@ class AuthRepositoryImpl @Inject constructor(
         tokenStorage.clear()
     }
 
-    override suspend fun register(request: RegisterRequest) {
-        ApiRequest.requireSuccess { apiInterface.register(request) }
+    override suspend fun register(params: RegisterParams) {
+        ApiRequest.requireSuccess {
+            apiInterface.register(params)
+        }
     }
 
-    override suspend fun verifyRegister(request: VerifyRequest) {
-        ApiRequest.requireSuccess { apiInterface.verifyRegister(request) }
+    override suspend fun verifyRegister(params: VerifyParams) {
+        ApiRequest.requireSuccess {
+            apiInterface.verifyRegister(params)
+        }
     }
 
-    override suspend fun forgotPassword(request: ForgotPasswordRequest) {
-        ApiRequest.requireSuccess { apiInterface.forgotPassword(request) }
+    override suspend fun forgotPassword(params: ForgotPasswordParams) {
+        ApiRequest.requireSuccess {
+            apiInterface.forgotPassword(params)
+        }
     }
 
-    override suspend fun verifyForgotPassword(request: VerifyRequest): VerifyForgotPasswordResponse {
-        val data = ApiRequest.requireData { apiInterface.verifyForgotPassword(request) }
+    override suspend fun verifyForgotPassword(params: VerifyParams): String {
+        val data = ApiRequest.requireData { apiInterface.verifyForgotPassword(params) }
         if (data.resetToken.isNullOrBlank()) throw AppException.InvalidServerResponse
-        return data
+        return data.resetToken
     }
 
-    override suspend fun resetPassword(request: ResetPasswordRequest) {
-        ApiRequest.requireSuccess { apiInterface.resetPassword(request) }
+    override suspend fun resetPassword(params: ResetPasswordParams) {
+        ApiRequest.requireSuccess {
+            apiInterface.resetPassword(params)
+        }
     }
 
     override suspend fun getAuthData(): AuthData? {
@@ -88,12 +97,16 @@ class AuthRepositoryImpl @Inject constructor(
         return AuthData(accessToken, refreshToken, refreshTokenExpires)
     }
 
-    override suspend fun changePassword(request: ChangePasswordRequest) {
-        ApiRequest.requireSuccess { apiInterface.changePassword(request) }
+    override suspend fun changePassword(params: ChangePasswordParams) {
+        ApiRequest.requireSuccess {
+            apiInterface.changePassword(params)
+        }
     }
 
-    override suspend fun setPassword(request: SetPasswordRequest) {
-        ApiRequest.requireSuccess { apiInterface.setPassword(request) }
+    override suspend fun setPassword(params: SetPasswordParams) {
+        ApiRequest.requireSuccess {
+            apiInterface.setPassword(params)
+        }
     }
 
 }

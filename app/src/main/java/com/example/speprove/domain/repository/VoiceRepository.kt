@@ -1,10 +1,10 @@
 package com.example.speprove.domain.repository
 
-import com.example.speprove.data.remote.dto.voice.UpdateSelectedVoiceRequest
+import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
 import com.example.speprove.domain.models.voice.Voice
 
 interface VoiceRepository {
     suspend fun getListVoice(): List<Voice>
-    suspend fun updateSelectedVoice(request: UpdateSelectedVoiceRequest)
+    suspend fun updateSelectedVoice(params: UpdateSelectedVoiceParams)
 
 }

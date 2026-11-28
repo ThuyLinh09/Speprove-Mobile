@@ -6,21 +6,21 @@ import com.example.speprove.data.remote.dto.credit.CreditLogPageResponse
 import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
 import com.example.speprove.data.remote.dto.payment.CreatePaymentRequest
 import com.example.speprove.data.remote.dto.payment.PaymentResponse
-import com.example.speprove.data.remote.dto.account.UpdateProfileRequest
+import com.example.speprove.domain.params.account.UpdateProfileParams
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
-import com.example.speprove.data.remote.dto.auth.ForgotPasswordRequest
-import com.example.speprove.data.remote.dto.auth.LoginRequest
+import com.example.speprove.domain.params.auth.ForgotPasswordParams
+import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.LoginResponse
-import com.example.speprove.data.remote.dto.auth.GoogleLoginRequest
-import com.example.speprove.data.remote.dto.auth.RegisterRequest
-import com.example.speprove.data.remote.dto.auth.ResetPasswordRequest
+import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.RegisterParams
+import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
-import com.example.speprove.data.remote.dto.auth.VerifyRequest
+import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.data.remote.dto.file.UploadAudioResponse
 import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.data.remote.dto.attempt.CreateAttemptRequest
-import com.example.speprove.data.remote.dto.auth.ChangePasswordRequest
-import com.example.speprove.data.remote.dto.auth.SetPasswordRequest
+import com.example.speprove.domain.params.auth.ChangePasswordParams
+import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.data.remote.dto.file.UploadFileResponse
 import com.example.speprove.data.remote.dto.forecast.ForecastResponse
 import com.example.speprove.data.remote.dto.forecast.ForecastTopicResponse
@@ -29,7 +29,7 @@ import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResp
 import com.example.speprove.data.remote.dto.question.QuestionResponse
 import com.example.speprove.data.remote.dto.question.VocabularySuggestionResponse
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
-import com.example.speprove.data.remote.dto.voice.UpdateSelectedVoiceRequest
+import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
 import com.example.speprove.data.remote.dto.voice.VoiceResponse
 
 import okhttp3.MultipartBody
@@ -50,12 +50,12 @@ interface ApiInterface {
     // Auth
     @POST(LOGIN)
     suspend fun login(
-        @Body request: LoginRequest
+        @Body params: LoginParams
     ): Response<ApiResponse<LoginResponse>>
 
     @POST(GOOGLE_MOBILE_LOGIN)
     suspend fun loginWithGoogle(
-        @Body request: GoogleLoginRequest
+        @Body params: GoogleLoginParams
     ): Response<ApiResponse<LoginResponse>>
 
     @POST(LOGOUT)
@@ -64,37 +64,37 @@ interface ApiInterface {
 
     @POST(REGISTER)
     suspend fun register(
-        @Body request: RegisterRequest
+        @Body params: RegisterParams
     ): Response<ApiResponse<Unit>>
 
     @POST(VERIFY_REGISTER)
     suspend fun verifyRegister(
-        @Body request: VerifyRequest
+        @Body params: VerifyParams
     ): Response<ApiResponse<Unit>>
 
     @POST(FORGOT_PASSWORD)
     suspend fun forgotPassword(
-        @Body request: ForgotPasswordRequest
+        @Body params: ForgotPasswordParams
     ): Response<ApiResponse<Unit>>
 
     @POST(VERIFY_FORGOT_PASSWORD)
     suspend fun verifyForgotPassword(
-        @Body request: VerifyRequest
+        @Body params: VerifyParams
     ): Response<ApiResponse<VerifyForgotPasswordResponse>>
 
     @POST(RESET_PASSWORD)
     suspend fun resetPassword(
-        @Body resetPasswordRequest: ResetPasswordRequest
+        @Body params: ResetPasswordParams
     ): Response<ApiResponse<Unit>>
 
     @PUT(CHANGE_PASSWORD)
     suspend fun changePassword(
-        @Body changePasswordRequest: ChangePasswordRequest
+        @Body params: ChangePasswordParams
     ): Response<ApiResponse<Unit>>
 
     @PUT(SET_PASSWORD)
     suspend fun setPassword(
-        @Body setPasswordRequest: SetPasswordRequest
+        @Body params: SetPasswordParams
     ): Response<ApiResponse<Unit>>
 
     // Account
@@ -103,7 +103,7 @@ interface ApiInterface {
     ): Response<ApiResponse<AccountResponse>>
     @PUT(UPDATE_PROFILE)
     suspend fun updateProfile(
-        @Body updateProfileRequest: UpdateProfileRequest
+        @Body params: UpdateProfileParams
     ): Response<ApiResponse<AccountResponse>>
 
     // Forecast
@@ -194,7 +194,7 @@ interface ApiInterface {
 
     @PUT(SELECT_VOICE)
     suspend fun updateSelectedVoice(
-        @Body request: UpdateSelectedVoiceRequest
+        @Body params: UpdateSelectedVoiceParams
     ): Response<ApiResponse<Unit>>
 
     // Mock Test
