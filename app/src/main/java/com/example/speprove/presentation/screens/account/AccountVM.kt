@@ -97,13 +97,9 @@ class AccountVM @Inject constructor(
     }
 
     fun changePassword(currentPassword: String?, newPassword: String, confirmPassword: String){
+        if (_uiState.value.requestState == UiRequestState.Loading) return
+        _uiState.update { it.copy(requestState = UiRequestState.Loading) }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    requestState = UiRequestState.Loading
-                )
-            }
-
             try {
                 if(currentPassword != null){
                     authUseCase.changePassword(
@@ -128,12 +124,18 @@ class AccountVM @Inject constructor(
                         requestState = UiRequestState.Success
                     )
                 }
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(requestState = UiRequestState.Idle) }
+                throw e
             } catch (e: AppException){
                 _uiState.update {
                     it.copy(
                         requestState = UiRequestState.Error(e)
                     )
                 }
+            } catch (e: Exception) {
+                Log.e("AccountVM", "Password change failed", e)
+                _uiState.update { it.copy(requestState = UiRequestState.Error(AppException.Unknow)) }
             }
         }
     }
@@ -216,16 +218,24 @@ class AccountVM @Inject constructor(
     }
 
     fun logout() {
-
+        if (_uiState.value.logoutState == UiRequestState.Loading) return
+        _uiState.update { it.copy(logoutState = UiRequestState.Loading, snackbarMessage = null) }
         viewModelScope.launch {
-
             try {
                 authUseCase.logout()
-                tokenStorage.clear()
-            }
-            catch (e: AppException){
-                Log.d("VM", "exception = ${e::class.simpleName}")
-
+                _uiState.update { it.copy(logoutState = UiRequestState.Success) }
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(logoutState = UiRequestState.Idle) }
+                throw e
+            } catch (e: Exception) {
+                val error = e as? AppException ?: AppException.Unknow
+                if (e !is AppException) Log.e("AccountVM", "Logout failed", e)
+                _uiState.update {
+                    it.copy(
+                        logoutState = UiRequestState.Error(error),
+                        snackbarMessage = context.getString(ErrorMessageProvider.get(error))
+                    )
+                }
             }
         }
     }

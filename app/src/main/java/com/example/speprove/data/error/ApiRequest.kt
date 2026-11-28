@@ -18,6 +18,17 @@ internal object ApiRequest {
     suspend fun <T : Any> requireData(
         request: suspend () -> Response<ApiResponse<T>>
     ): T {
+        return execute(request)?.data ?: throw AppException.InvalidServerResponse
+    }
+
+    suspend fun requireSuccess(request: suspend () -> Response<ApiResponse<Unit>>) {
+        execute(request, allowNoContent = true)
+    }
+
+    private suspend fun <T> execute(
+        request: suspend () -> Response<ApiResponse<T>>,
+        allowNoContent: Boolean = false
+    ): ApiResponse<T>? {
         val response = try {
             request()
         } catch (e: SocketTimeoutException) {
@@ -36,10 +47,11 @@ internal object ApiRequest {
         }
 
         if (!response.isSuccessful) throw httpError(response)
+        if (allowNoContent && response.code() == 204) return null
 
         val body = response.body() ?: throw AppException.InvalidServerResponse
         if (!body.success) throw NetworkExceptionMapper.map(body.errorCode)
-        return body.data ?: throw AppException.InvalidServerResponse
+        return body
     }
 
     private fun httpError(response: Response<*>): AppException {

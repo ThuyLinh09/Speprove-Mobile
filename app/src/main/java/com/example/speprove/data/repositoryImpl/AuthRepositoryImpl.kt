@@ -2,9 +2,7 @@ package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.error.ApiRequest
-import com.example.speprove.data.error.NetworkExceptionMapper
 import com.example.speprove.data.remote.ApiInterface
-import com.example.speprove.domain.api.ApiResponse
 import com.example.speprove.domain.api.auth.ChangePasswordRequest
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
 import com.example.speprove.domain.api.auth.LoginRequest
@@ -18,33 +16,12 @@ import com.example.speprove.domain.api.auth.VerifyRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.auth.AuthData
 import com.example.speprove.domain.repository.AuthRepository
-import com.google.gson.Gson
-import retrofit2.Response
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface,
     private val tokenStorage: TokenStorage
 ): AuthRepository {
-    private fun handleError(response: Response<*>): Nothing {
-        val errorBody = response.errorBody()?.string()
-
-        if (errorBody.isNullOrBlank()) {
-            throw Exception("Unknown error")
-        }
-
-        val apiError = try {
-            Gson().fromJson(
-                errorBody,
-                ApiResponse::class.java
-            )
-        } catch (e: Exception) {
-            throw Exception("Server error")
-        }
-
-        throw NetworkExceptionMapper.map(apiError.errorCode)
-    }
-
     override suspend fun login(request: LoginRequest) {
         saveLoginTokens(ApiRequest.requireData { apiInterface.login(request) })
     }
@@ -69,63 +46,30 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun logout(){
-        val response = apiInterface.logout()
-        if (response.isSuccessful) {
-            return
-        }
-
-        handleError(response)
+        ApiRequest.requireSuccess { apiInterface.logout() }
+        tokenStorage.clear()
     }
 
     override suspend fun register(request: RegisterRequest) {
-        val response = apiInterface.register(request)
-        if (response.isSuccessful) {
-            return
-        }
-
-        handleError(response)
+        ApiRequest.requireSuccess { apiInterface.register(request) }
     }
 
     override suspend fun verifyRegister(request: VerifyRequest) {
-        val response = apiInterface.verifyRegister(request)
-
-        if(response.isSuccessful){
-            return
-        }
-
-        handleError(response)
+        ApiRequest.requireSuccess { apiInterface.verifyRegister(request) }
     }
 
     override suspend fun forgotPassword(request: ForgotPasswordRequest) {
-        val response = apiInterface.forgotPassword(request)
-
-        if(response.isSuccessful){
-            return
-        }
-
-        handleError(response)
+        ApiRequest.requireSuccess { apiInterface.forgotPassword(request) }
     }
 
     override suspend fun verifyForgotPassword(request: VerifyRequest): VerifyForgotPasswordResponse {
-        val response = apiInterface.verifyForgotPassword(request)
-
-        if(response.isSuccessful) {
-            val body = response.body()
-                ?: throw Exception("Empty response")
-            val data = body.data
-                ?: throw Exception("Empty data")
-            return data
-        }
-        handleError(response)
+        val data = ApiRequest.requireData { apiInterface.verifyForgotPassword(request) }
+        if (data.resetToken.isNullOrBlank()) throw AppException.InvalidServerResponse
+        return data
     }
 
     override suspend fun resetPassword(request: ResetPasswordRequest) {
-        val response = apiInterface.resetPassword(request)
-
-        if(response.isSuccessful){
-            return
-        }
-        handleError(response)
+        ApiRequest.requireSuccess { apiInterface.resetPassword(request) }
     }
 
     override suspend fun getAuthData(): AuthData? {
@@ -145,21 +89,11 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun changePassword(request: ChangePasswordRequest) {
-        val response = apiInterface.changePassword(request)
-
-        if(response.isSuccessful){
-            return
-        }
-        handleError(response)
+        ApiRequest.requireSuccess { apiInterface.changePassword(request) }
     }
 
     override suspend fun setPassword(request: SetPasswordRequest) {
-        val response = apiInterface.setPassword(request)
-
-        if(response.isSuccessful){
-            return
-        }
-        handleError(response)
+        ApiRequest.requireSuccess { apiInterface.setPassword(request) }
     }
 
 }

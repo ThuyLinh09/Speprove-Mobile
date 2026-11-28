@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.forgotPassword
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.ForgotPasswordRequest
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -32,15 +34,9 @@ class ForgotPasswordVM @Inject constructor(
     }
 
     fun send(){
-        if(uiState.value.forgotPasswordState == UiRequestState.Loading){
-            return
-        }
+        if (_uiState.value.forgotPasswordState == UiRequestState.Loading) return
+        _uiState.update { it.copy(forgotPasswordState = UiRequestState.Loading) }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    forgotPasswordState = UiRequestState.Loading
-                )
-            }
             try {
                 authUseCase.forgotPassword(
                     ForgotPasswordRequest(email = uiState.value.email)
@@ -50,12 +46,18 @@ class ForgotPasswordVM @Inject constructor(
                         forgotPasswordState = UiRequestState.Success
                     )
                 }
-            } catch (e: AppException){
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(forgotPasswordState = UiRequestState.Idle) }
+                throw e
+            } catch (e: AppException) {
                 _uiState.update {
                     it.copy(
                         forgotPasswordState = UiRequestState.Error(e)
                     )
                 }
+            } catch (e: Exception) {
+                Log.e("ForgotPasswordVM", "Authentication request failed", e)
+                _uiState.update { it.copy(forgotPasswordState = UiRequestState.Error(AppException.Unknow)) }
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.verify
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.api.auth.VerifyRequest
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -29,12 +31,9 @@ class VerifyRegisterVM @Inject constructor(
     }
 
     fun verify(){
+        if (_uiState.value.verifyState == UiRequestState.Loading) return
+        _uiState.update { it.copy(verifyState = UiRequestState.Loading) }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    verifyState = UiRequestState.Loading
-                )
-            }
 
             try {
                 authUseCase.verifyRegister(
@@ -49,12 +48,18 @@ class VerifyRegisterVM @Inject constructor(
                         verifyState = UiRequestState.Success
                     )
                 }
-            } catch (e: AppException){
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(verifyState = UiRequestState.Idle) }
+                throw e
+            } catch (e: AppException) {
                 _uiState.update {
                     it.copy(
                         verifyState = UiRequestState.Error(e)
                     )
                 }
+            } catch (e: Exception) {
+                Log.e("VerifyRegisterVM", "Authentication request failed", e)
+                _uiState.update { it.copy(verifyState = UiRequestState.Error(AppException.Unknow)) }
             }
         }
     }

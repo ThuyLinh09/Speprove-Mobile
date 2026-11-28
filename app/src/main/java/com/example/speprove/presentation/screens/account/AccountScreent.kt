@@ -6,6 +6,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.account.components.AccountBody
 import com.example.speprove.presentation.screens.account.components.EditProfileDialog
 import com.example.speprove.presentation.screens.account.components.LogoutConfirmationDialog
@@ -22,6 +23,10 @@ fun AccountScreen(
 ) {
     val state by accountVM.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.logoutState) {
+        if (state.logoutState == UiRequestState.Success) onLogout()
+    }
 
     LaunchedEffect(state.snackbarMessage) {
         state.snackbarMessage?.let {
@@ -104,8 +109,10 @@ fun AccountScreen(
             onConfirm = {
                 showLogoutConfirmation = false
                 accountVM.logout()
-                onLogout()
             }
         )
+    }
+    if (state.logoutState == UiRequestState.Loading) {
+        AppLoadingOverlay()
     }
 }

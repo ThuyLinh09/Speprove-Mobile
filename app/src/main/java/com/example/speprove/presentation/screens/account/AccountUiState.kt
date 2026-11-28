@@ -8,6 +8,7 @@ data class AccountUiState(
     val account: Account?= null,
     val accountState: UiRequestState = UiRequestState.Idle,
     val requestState: UiRequestState = UiRequestState.Idle,
+    val logoutState: UiRequestState = UiRequestState.Idle,
 
     val voices: List<Voice> = emptyList(),
     val selectedVoiceId: String = "",
