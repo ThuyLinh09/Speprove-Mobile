@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +48,7 @@ import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
 import com.example.speprove.presentation.screens.mockTest.components.MockTestLobby
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -62,9 +64,13 @@ fun MockTestScreen(
 
     val audioPlayerState by mockTestVM.audioPlayerState.collectAsStateWithLifecycle()
     val micLevel by mockTestVM.micLevel.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) {
+        onDispose { mockTestVM.stopWork() }
+    }
 
     LaunchedEffect(sessionId) {
-        sessionId?.let(mockTestVM::resumeSession)
+        if (sessionId != null) mockTestVM.resumeSession(sessionId)
+        else mockTestVM.getVoices()
     }
 
     Scaffold(
@@ -72,7 +78,9 @@ fun MockTestScreen(
             Column {
                 ToolBarComponent(
                     showBackButton = uiState.phase == MockTestPhase.LOBBY ||
-                            uiState.phase == MockTestPhase.DONE,
+                            uiState.phase == MockTestPhase.DONE ||
+                            (uiState.phase == MockTestPhase.FETCHING &&
+                                    (uiState.questionState is UiRequestState.Error || uiState.questionState == UiRequestState.Idle)),
                     title = when (uiState.phase) {
                         MockTestPhase.LOBBY -> "Sảnh Thi Thử · ${getMockTestModeInfo(part).partLabel}"
                         MockTestPhase.DONE -> "Hoàn thành bài thi"
@@ -111,10 +119,27 @@ fun MockTestScreen(
                 },
                 onTestMicrophone = mockTestVM :: onTestMicrophone,
                 onTestSpeaker = mockTestVM :: onTestSpeaker,
-                micLevel = micLevel
+                micLevel = micLevel,
+                isCreatingSession = uiState.createSessionState == UiRequestState.Loading,
+                onRetryVoices = mockTestVM::getVoices
             )
 
-            MockTestPhase.FETCHING -> AppLoadingOverlay(message = "Đang tải câu hỏi...")
+            MockTestPhase.FETCHING -> {
+                if (uiState.questionState == UiRequestState.Loading || uiState.questionState == UiRequestState.Success) {
+                    AppLoadingOverlay(message = "Đang tải câu hỏi...")
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(uiState.errorMessage ?: "Phiên thi đang tạm dừng. Bạn có thể tiếp tục tải câu hỏi.")
+                        TextButton(onClick = mockTestVM::fetchCurrentQuestion) {
+                            Text(if (uiState.questionState is UiRequestState.Error) "Thử lại" else "Tiếp tục")
+                        }
+                    }
+                }
+            }
 
             MockTestPhase.EXAMINER_SPEAKING_INSTRUCTION -> {
                 AudioStatusContent(
@@ -212,7 +237,8 @@ fun MockTestScreen(
                         enabled = true
                     )
 
-                    RecordingBars()
+                    if (uiState.isRecording) RecordingBars()
+                    else TextButton(onClick = mockTestVM::retryRecording) { Text("Ghi âm lại") }
 
                     Text(
                         text = "Thời gian tối thiểu: 10 giây",
@@ -233,7 +259,21 @@ fun MockTestScreen(
                 }
             }
 
-            MockTestPhase.SUBMITTING -> AppLoadingOverlay(message = "Đang nộp câu trả lời...")
+            MockTestPhase.SUBMITTING -> {
+                if (uiState.submitState == UiRequestState.Loading) {
+                    AppLoadingOverlay(message = "Đang nộp câu trả lời...")
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("Bản ghi âm đang được giữ để gửi lại.")
+                        TextButton(onClick = mockTestVM::resubmit) { Text("Thử nộp lại") }
+                        TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                    }
+                }
+            }
 
             MockTestPhase.DONE -> Column(
                 modifier = Modifier
@@ -275,21 +315,14 @@ fun MockTestScreen(
         )
     }
 
-    uiState.errorMessage?.let { message ->
+    uiState.errorMessage?.takeIf { uiState.phase != MockTestPhase.FETCHING }?.let { message ->
         AlertDialog(
             onDismissRequest = mockTestVM::dismissError,
             title = { Text("Không thể tiếp tục") },
             text = { Text(message) },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        when (uiState.phase) {
-                            MockTestPhase.USER_SPEAKING -> mockTestVM.retryRecording()
-                            MockTestPhase.FETCHING,
-                            MockTestPhase.EXAMINER_SPEAKING_INSTRUCTION -> mockTestVM.fetchCurrentQuestion()
-                            else -> mockTestVM.dismissError()
-                        }
-                    }
+                    onClick = mockTestVM::retryCurrentAction
                 ) {
                     Text(
                         if (uiState.phase == MockTestPhase.USER_SPEAKING) "Ghi âm lại"

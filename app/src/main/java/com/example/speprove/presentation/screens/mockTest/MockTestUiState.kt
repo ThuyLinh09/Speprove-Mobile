@@ -3,6 +3,7 @@ package com.example.speprove.presentation.screens.mockTest
 import com.example.speprove.domain.models.speakingSession.MockTestQuestion
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
 import java.io.File
+import com.example.speprove.presentation.common.UiRequestState
 
 enum class MockTestPhase {
     LOBBY,
@@ -29,6 +30,9 @@ data class MockTestUiState(
     val submitError: String? = null,
     val insufficientBalance: Boolean = false,
     val sessionId: String? = null,
+    val createSessionState: UiRequestState = UiRequestState.Idle,
+    val questionState: UiRequestState = UiRequestState.Idle,
+    val submitState: UiRequestState = UiRequestState.Idle,
 ) {
 //    val question
 //        get() = response?.question
