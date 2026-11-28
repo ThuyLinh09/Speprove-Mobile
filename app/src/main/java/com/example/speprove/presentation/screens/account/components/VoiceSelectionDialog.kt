@@ -182,6 +182,13 @@ internal fun VoiceSelectionDialog(
                 if (playbackFailed || audio.error) {
                     Text(stringResource(R.string.voice_playback_error), color = MaterialTheme.colorScheme.error)
                 }
+                val requestError = state.requestState as? UiRequestState.Error
+                if (requestError != null) {
+                    Text(
+                        text = stringResource(ErrorMessageProvider.get(requestError.exception)),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),

@@ -211,8 +211,8 @@ class AccountVM @Inject constructor(
                     )
                 }
                 tokenStorage.saveSelectedVoiceId(voiceId)
-            }catch (e: AppException){
-
+            } catch (e: AppException) {
+                _uiState.update { it.copy(requestState = UiRequestState.Error(e)) }
             }
         }
     }
