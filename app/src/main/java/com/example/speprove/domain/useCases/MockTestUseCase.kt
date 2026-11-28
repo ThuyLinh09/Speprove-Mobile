@@ -1,13 +1,12 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.data.remote.dto.attempt.AttemptResponse
-import com.example.speprove.data.remote.dto.attempt.CreateAttemptRequest
 import com.example.speprove.data.remote.dto.mockTest.CreateNewSessionRequest
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
+import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.repository.MockTestRepository
@@ -40,13 +39,13 @@ class MockTestUseCase @Inject constructor(
         speakingSessionId: String,
         forecastQuestionId: String,
         audioFile: File
-    ): AttemptResponse {
+    ): String {
         val fileId = fileRepository.uploadAudio(
             audioFile = audioFile,
             purpose = AudioPurpose.MOCK_TEST.value
         )
         return attemptRepository.createAttempt(
-            CreateAttemptRequest(
+            CreateAttemptParams(
                 speakingSessionId = speakingSessionId,
                 forecastQuestionId = forecastQuestionId,
                 audioFileId = fileId,

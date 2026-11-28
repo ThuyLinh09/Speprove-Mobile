@@ -1,7 +1,5 @@
 package com.example.speprove.domain.repository
 
-import com.example.speprove.data.remote.dto.file.UploadAudioResponse
-import com.example.speprove.domain.models.file.AudioPurpose
 import java.io.File
 
 interface FileRepository {

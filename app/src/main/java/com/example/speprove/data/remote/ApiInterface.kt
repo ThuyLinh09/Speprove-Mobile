@@ -18,7 +18,7 @@ import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.data.remote.dto.file.UploadAudioResponse
 import com.example.speprove.data.remote.dto.question.AudioUrlResponse
-import com.example.speprove.data.remote.dto.attempt.CreateAttemptRequest
+import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.data.remote.dto.file.UploadFileResponse
@@ -137,7 +137,7 @@ interface ApiInterface {
 
     @POST(ATTEMPT)
     suspend fun createAttempt(
-        @Body createAttemptRequest: CreateAttemptRequest
+        @Body params: CreateAttemptParams
     ): Response<ApiResponse<AttemptResponse>>
 
     @GET(ATTEMPT)

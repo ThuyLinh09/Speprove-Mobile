@@ -158,10 +158,10 @@ class MockTestResultVM @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(expectedAudioUrl = null) }
             try {
-                val wordAudioResponse = attemptUseCase.getWordAudio(id, wordIndex, "6a39327951e4e740bc28e90f")
+                val audioUrl = attemptUseCase.getWordAudio(id, wordIndex, "6a39327951e4e740bc28e90f")
                 _uiState.update {
                     it.copy(
-                        expectedAudioUrl = wordAudioResponse.audioUrl
+                        expectedAudioUrl = audioUrl
                     )
                 }
             } catch (error: CancellationException) {
