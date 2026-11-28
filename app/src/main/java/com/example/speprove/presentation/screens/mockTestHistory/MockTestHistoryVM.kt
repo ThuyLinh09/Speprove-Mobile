@@ -46,10 +46,12 @@ class MockTestHistoryVM @Inject constructor(
                         mockTestHistoryTotal = page.total,
                         mockTestHistoryHasNext = page.hasNext,
                         mockTestHistoryLoadingMore = page.isLoadingMore,
-                        mockTestHistoryLoadMoreError = page.loadMoreError?.let(::mockTestHistoryErrorMessage),
+                        mockTestHistoryLoadMoreError = page.loadMoreError?.let { error ->
+                            context.getString(ErrorMessageProvider.get(error))
+                        },
                         mockTestHistoryState = when {
                             page.isLoading -> UiRequestState.Loading
-                            page.error != null -> UiRequestState.Error(page.error as? AppException ?: AppException.Unknow)
+                            page.error != null -> UiRequestState.Error(page.error)
                             page.hasLoaded -> UiRequestState.Success
                             else -> UiRequestState.Idle
                         }
