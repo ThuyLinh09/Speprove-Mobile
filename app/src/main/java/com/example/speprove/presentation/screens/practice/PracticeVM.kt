@@ -163,10 +163,10 @@ class PracticeVM @Inject constructor(
     fun getAudioUrl(questionId: String, voiceId: String){
         viewModelScope.launch {
             try{
-                val audioUrlResponse = questionUseCase.getAudioQuestion(questionId, voiceId)
+                val audioUrl = questionUseCase.getAudioQuestion(questionId, voiceId)
                 _uiState.update {
                     it.copy(
-                        audioUrl = audioUrlResponse.audioUrl,
+                        audioUrl = audioUrl,
                         isQuestionVisible = false
                     )
                 }
@@ -399,7 +399,7 @@ class PracticeVM @Inject constructor(
         viewModelScope.launch {
             try {
                 val suggestionId = suggestion.id
-                val response = vocabularySuggestionsUseCase.getSuggestionAudio(
+                val audioUrl = vocabularySuggestionsUseCase.getSuggestionAudio(
                     suggestionId = suggestionId,
                     voiceId = "6a39327951e4e740bc28e90f"
                 )
@@ -416,7 +416,7 @@ class PracticeVM @Inject constructor(
                         state.vocabularySuggestions.toMutableList()
                     updatedSuggestions[currentIndex] =
                         updatedSuggestions[currentIndex].copy(
-                            audioUrl = response.audioUrl
+                            audioUrl = audioUrl
                         )
 
                     state.copy(
