@@ -9,7 +9,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun HomeScreen(
@@ -27,15 +26,6 @@ fun HomeScreen(
                 .fillMaxSize(),
             contentAlignment = Alignment.Center
         ){
-//            when(state){
-//                is NetworkUIState.LOADING ->{
-//                    AppProgressBar()
-//                }
-//                is NetworkUIState.SUCCESS -> {
-//                    HomeBody(state.data, onClick = onClick )
-//                }
-//                else -> Unit
-//            }
         }
     }
 }
