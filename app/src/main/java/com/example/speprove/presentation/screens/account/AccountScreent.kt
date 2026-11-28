@@ -41,22 +41,40 @@ fun AccountScreen(
     var showPasswordDialog by rememberSaveable {
         mutableStateOf(false)
     }
-    LaunchedEffect(state.requestState) {
-        if (state.requestState == UiRequestState.Success) {
+    LaunchedEffect(state.profileUpdateState) {
+        if (state.profileUpdateState == UiRequestState.Success) {
             showEditProfile = false
+            accountVM.resetProfileUpdateState()
+        }
+    }
+    LaunchedEffect(state.passwordState) {
+        if (state.passwordState == UiRequestState.Success) {
             showPasswordDialog = false
-            showLogoutConfirmation = false
+            accountVM.resetPasswordState()
+        }
+    }
+    LaunchedEffect(state.voiceUpdateState) {
+        if (state.voiceUpdateState == UiRequestState.Success) {
             showVoiceDialog = false
+            accountVM.resetVoiceUpdateState()
         }
     }
     AccountBody(
         state = state,
         snackbarHostState = snackbarHostState,
         onEditProfile = {
+            accountVM.resetProfileUpdateState()
             showEditProfile = true
         },
-        onChangePassword = { showPasswordDialog = true},
-        onChooseVoice = { showVoiceDialog = true },
+        onChangePassword = {
+            accountVM.resetPasswordState()
+            showPasswordDialog = true
+        },
+        onChooseVoice = {
+            accountVM.resetVoiceUpdateState()
+            showVoiceDialog = true
+        },
+        onRetryProfile = accountVM::loadProfile,
         onMockTestHistory = onMockTestHistory,
         onBalanceHistory = onBalanceHistory,
         onPayment = onPayment,
@@ -66,7 +84,7 @@ fun AccountScreen(
     if (showPasswordDialog) {
         PasswordDialog(
             hasPassword = state.account?.hasPassword ?: false,
-            requestState = state.requestState,
+            requestState = state.passwordState,
             onDismiss = {
                 showPasswordDialog = false
             },
@@ -95,7 +113,8 @@ fun AccountScreen(
         EditProfileDialog(
             displayName = state.account?.fullName.orEmpty(),
             avatarUrl = state.account?.avatarUrl,
-            requestState = state.requestState,
+            requestState = state.profileUpdateState,
+            imageError = state.profileImageError,
             onDismiss = { showEditProfile = false },
             onConfirm = accountVM::updateProfile
         )
