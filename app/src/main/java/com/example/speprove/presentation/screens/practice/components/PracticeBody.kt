@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.ErrorMessageProvider
@@ -77,6 +78,7 @@ fun PracticeBody(
     onPlaySuggestionAudioClick: (VocabularySuggestion) -> Unit,
     onGetNextSuggestionAudio: (Int) -> Unit,
 
+    onSubmissionHandled: () -> Unit = {},
     onHistoryClick: (String) -> Unit
 ){
     var showQuestionList by remember {
@@ -95,20 +97,19 @@ fun PracticeBody(
         }
     }
 
-    LaunchedEffect(state.submitAudioState) {
+    LaunchedEffect(state.submitAudioState, state.submittedQuestionId) {
         if (state.submitAudioState is UiRequestState.Success) {
+            val questionId = state.submittedQuestionId ?: return@LaunchedEffect
             showSuggestionDialog = false
-            onDeleteRecording()
-            val question = state.selectedQuestion
-            if(state.part != 3 && question != null){
-                onHistoryClick(question.id)
-            }
-            if(state.part == 3){
-                question?.childPart3?.getOrNull(state.selectedPart3Index)?.let {
-                    onHistoryClick(it.id)
-                }
-            }
+            onSubmissionHandled()
+            onHistoryClick(questionId)
         }
+    }
+    val submitError = state.submitAudioState as? UiRequestState.Error
+    val submitErrorMessage = when {
+        submitError == null || submitError.exception == AppException.InsufficientBalance -> null
+        state.submitValidationError != null -> stringResource(state.submitValidationError)
+        else -> stringResource(ErrorMessageProvider.get(submitError.exception))
     }
     Box(
         modifier = Modifier
@@ -336,6 +337,9 @@ fun PracticeBody(
                 state.audioState == AudioState.RECORDING,
                 onClick = onRecordClick
             )
+            if (state.recordedAudio == null && submitErrorMessage != null) {
+                Text(submitErrorMessage, color = MaterialTheme.colorScheme.error)
+            }
 
         }
         if(state.recordedAudio != null){
@@ -347,7 +351,10 @@ fun PracticeBody(
                 onPlayPause = onMyAudioClick,
                 onSeekTo = onSeekTo,
                 onDelete = onDeleteRecording,
-                onSubmit = onSubmitAudioClick
+                onSubmit = onSubmitAudioClick,
+                isSubmitting = state.submitAudioState == UiRequestState.Loading,
+                errorMessage = submitErrorMessage,
+                canSubmit = state.submitValidationError == null
             )
         }
 

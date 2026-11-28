@@ -9,13 +9,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +47,9 @@ fun RecordedAudioDialog(
     onDelete: () -> Unit,
     onSubmit: () -> Unit,
     isLoading: Boolean = false,
+    isSubmitting: Boolean = false,
+    errorMessage: String? = null,
+    canSubmit: Boolean = true,
 ) {
     BackHandler(enabled = true) {
 
@@ -61,7 +68,7 @@ fun RecordedAudioDialog(
             shape = RoundedCornerShape(20.dp)
         ){
             Column(
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)
             ) {
 
                 Text(
@@ -72,7 +79,7 @@ fun RecordedAudioDialog(
                 )
                 HorizontalDivider( color = MaterialTheme.colorScheme.outlineVariant )
                 Spacer(Modifier.height(16.dp))
-                AudioPlayback(
+                if (!isSubmitting) AudioPlayback(
                     currentPosition = currentPosition,
                     duration = duration,
                     isPlaying = isPlaying,
@@ -87,6 +94,17 @@ fun RecordedAudioDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (errorMessage != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(errorMessage, color = MaterialTheme.colorScheme.error)
+                    if (canSubmit) {
+                        Text(
+                            stringResource(R.string.practice_submit_recording_kept),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -94,6 +112,7 @@ fun RecordedAudioDialog(
                 ) {
                     OutlinedButton(
                         onClick = onDelete,
+                        enabled = !isSubmitting,
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
@@ -119,6 +138,7 @@ fun RecordedAudioDialog(
 
                     Button(
                         onClick = onSubmit,
+                        enabled = !isSubmitting && canSubmit,
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
@@ -127,13 +147,18 @@ fun RecordedAudioDialog(
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Send,
-                            contentDescription = "Submit"
-                        )
+                        if (isSubmitting) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(imageVector = Icons.Default.Send, contentDescription = "Submit")
+                        }
 
                         Text(
-                            text = stringResource(R.string.submit),
+                            text = stringResource(when {
+                                isSubmitting -> R.string.practice_submitting
+                                errorMessage != null && canSubmit -> R.string.practice_retry_submit
+                                else -> R.string.submit
+                            }),
                             modifier = Modifier.padding(start = 4.dp),
                             style = MaterialTheme.typography.labelLarge
                         )

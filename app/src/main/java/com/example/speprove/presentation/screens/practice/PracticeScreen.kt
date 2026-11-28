@@ -7,6 +7,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -37,6 +38,9 @@ fun PracticeScreen(
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
     var showInsufficientBalance by remember { mutableStateOf(false) }
+    DisposableEffect(practiceVM) {
+        onDispose { practiceVM.cancelSubmission() }
+    }
 
 
     LaunchedEffect(forecastId, part1TopicId, part2Category, part) {
@@ -111,6 +115,7 @@ fun PracticeScreen(
                 checkRecording = practiceVM :: checkRecording,
                 onDeleteRecording = practiceVM :: deleteRecording,
                 onSubmitAudioClick = practiceVM :: submitAudio,
+                onSubmissionHandled = practiceVM::onSubmissionHandled,
                 onSuggestionClick = practiceVM :: getListSuggestion,
                 onPlaySuggestionAudioClick = practiceVM :: playSuggestionAudio,
                 onGetNextSuggestionAudio = practiceVM :: getSuggestionAudio,
@@ -119,9 +124,7 @@ fun PracticeScreen(
                 onSwitchPart3Index = practiceVM :: switchPart3Index
 
             )
-            if (uiState.practiceState == UiRequestState.Loading ||
-                uiState.submitAudioState == UiRequestState.Loading
-            ) {
+            if (uiState.practiceState == UiRequestState.Loading) {
                 AppLoadingOverlay()
             }
 
@@ -129,9 +132,13 @@ fun PracticeScreen(
     }
     if (showInsufficientBalance) {
         InsufficientBalanceDialog(
-            onDismiss = { showInsufficientBalance = false },
+            onDismiss = {
+                showInsufficientBalance = false
+                practiceVM.dismissSubmitError()
+            },
             onPayment = {
                 showInsufficientBalance = false
+                practiceVM.dismissSubmitError()
                 onPaymentClick()
             }
         )

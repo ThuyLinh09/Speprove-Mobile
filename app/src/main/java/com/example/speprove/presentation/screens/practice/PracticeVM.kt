@@ -3,6 +3,7 @@ package com.example.speprove.presentation.screens.practice
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
@@ -18,6 +19,7 @@ import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -55,6 +57,7 @@ class PracticeVM @Inject constructor(
     val uiEvent = _uiEvent.asSharedFlow()
 
     private var questionAudioJob: Job? = null
+    private var submitJob: Job? = null
     private var suggestionListJob: Job? = null
     private val suggestionAudioJobs = mutableMapOf<String, Job>()
 
@@ -68,6 +71,7 @@ class PracticeVM @Inject constructor(
     }
 
     private fun resetQuestionState() {
+        cancelSubmission()
         questionAudioJob?.cancel()
         suggestionListJob?.cancel()
         suggestionAudioJobs.values.forEach { it.cancel() }
@@ -79,6 +83,9 @@ class PracticeVM @Inject constructor(
                 questionAudioState = UiRequestState.Idle,
                 audioState = AudioState.IDLE,
                 recordedAudio = null,
+                submitAudioState = UiRequestState.Idle,
+                submitValidationError = null,
+                submittedQuestionId = null,
                 isQuestionVisible = false,
                 vocabularySuggestionState = UiRequestState.Idle,
                 vocabularySuggestions = emptyList(),
@@ -87,6 +94,7 @@ class PracticeVM @Inject constructor(
         }
     }
     fun checkRecording(): Boolean {
+        if (isSubmissionBusy()) return false
 
         if (uiState.value.audioState == AudioState.RECORDING) {
             viewModelScope.launch {
@@ -258,6 +266,7 @@ class PracticeVM @Inject constructor(
     }
 
     fun toggleRecordedAudio() {
+        if (isSubmissionBusy()) return
         when (_uiState.value.audioState) {
 
             AudioState.PLAYING_RECORD -> {
@@ -287,6 +296,7 @@ class PracticeVM @Inject constructor(
     }
 
     fun playMyRecord(){
+        if (isSubmissionBusy()) return
         checkPlayingAudio()
         val audio = _uiState.value.recordedAudio ?: return
         audioPlayer.play(path = audio.absolutePath)
@@ -298,6 +308,7 @@ class PracticeVM @Inject constructor(
     }
 
     fun seekRecordedAudio(position: Int) {
+        if (isSubmissionBusy()) return
         audioPlayer.seekTo(position)
     }
     fun pauseAudio(){
@@ -309,6 +320,7 @@ class PracticeVM @Inject constructor(
     }
 
     override fun onCleared() {
+        cancelSubmission()
         Log.d("PracticeVM", "CLEARED ${hashCode()}")
         audioPlayer.release()
         audioRecorder.release()
@@ -323,17 +335,23 @@ class PracticeVM @Inject constructor(
         }
     }
     fun startRecording() {
+        if (isSubmissionBusy()) return
         audioPlayer.release()
         checkPlayingAudio()
         audioRecorder.startRecording()
 
         _uiState.update {
             it.copy(
-                audioState = AudioState.RECORDING
+                audioState = AudioState.RECORDING,
+                recordedAudio = null,
+                submitAudioState = UiRequestState.Idle,
+                submitValidationError = null,
+                submittedQuestionId = null
             )
         }
     }
     fun stopRecording() {
+        if (isSubmissionBusy()) return
         val file = audioRecorder.stopRecording()
 
         _uiState.update {
@@ -344,6 +362,7 @@ class PracticeVM @Inject constructor(
         }
     }
     fun deleteRecording() {
+        if (isSubmissionBusy()) return
         val audio = _uiState.value.recordedAudio
 
         audio?.delete()
@@ -354,28 +373,36 @@ class PracticeVM @Inject constructor(
             it.copy(
                 recordedAudio = null,
                 audioState = AudioState.IDLE,
-                submitAudioState = UiRequestState.Idle
+                submitAudioState = UiRequestState.Idle,
+                submitValidationError = null,
+                submittedQuestionId = null
             )
         }
     }
 
     fun submitAudio() {
-        val questionId = currentQuestion()?.id ?: return
-        val audioFile = uiState.value.recordedAudio ?: return
-
-        if (!audioFile.exists() || audioFile.length() == 0L) {
+        if (isSubmissionBusy() || _uiState.value.audioState == AudioState.RECORDING) return
+        val questionId = currentQuestion()?.id?.takeIf { it.isNotBlank() }
+        if (questionId == null) {
+            reportSubmitValidationError(R.string.practice_submit_question_required)
             return
         }
-        viewModelScope.launch {
-            audioPlayer.release()
-
-            _uiState.update {
-                it.copy(
-                    submitAudioState = UiRequestState.Loading
-                )
-            }
-
+        val audioFile = _uiState.value.recordedAudio
+        if (audioFile == null || !audioFile.isFile || !audioFile.canRead() || audioFile.length() == 0L) {
+            reportSubmitValidationError(R.string.practice_recording_unavailable)
+            return
+        }
+        _uiState.update {
+            it.copy(
+                submitAudioState = UiRequestState.Loading,
+                submitValidationError = null,
+                submittedQuestionId = null,
+                audioState = AudioState.IDLE
+            )
+        }
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
+                audioPlayer.release()
                 attemptUseCase.submitAudio(
                     forecastQuestionId = questionId,
                     audioFile = audioFile,
@@ -383,22 +410,74 @@ class PracticeVM @Inject constructor(
                     mode = SpeakingSessionMode.PRACTICE.value
                 )
 
+                ensureActive()
+                if (currentQuestion()?.id != questionId || _uiState.value.recordedAudio != audioFile) return@launch
+                runCatching { audioFile.delete() }.onFailure {
+                    Log.w("PracticeVM", "Failed to delete submitted recording", it)
+                }
                 _uiState.update {
                     it.copy(
-                        submitAudioState = UiRequestState.Success
+                        recordedAudio = null,
+                        submitAudioState = UiRequestState.Success,
+                        submittedQuestionId = questionId
                     )
                 }
-
-            } catch (e: AppException) {
-
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ensureActive()
+                val error = e as? AppException ?: AppException.Unknow
+                if (e !is AppException) Log.e("PracticeVM", "Failed to submit practice recording", e)
                 _uiState.update {
-                    it.copy(
-                        submitAudioState = UiRequestState.Error(e)
-                    )
+                    it.copy(submitAudioState = UiRequestState.Error(error))
                 }
             }
         }
+        submitJob = job
+        job.invokeOnCompletion {
+            if (submitJob === job) {
+                submitJob = null
+                _uiState.update {
+                    if (it.submitAudioState == UiRequestState.Loading) it.copy(submitAudioState = UiRequestState.Idle) else it
+                }
+            }
+        }
+        job.start()
     }
+
+    fun cancelSubmission() {
+        submitJob?.cancel()
+        submitJob = null
+        _uiState.update {
+            if (it.submitAudioState == UiRequestState.Loading) it.copy(submitAudioState = UiRequestState.Idle) else it
+        }
+    }
+
+    fun onSubmissionHandled() {
+        _uiState.update {
+            if (it.submitAudioState == UiRequestState.Success) {
+                it.copy(submitAudioState = UiRequestState.Idle, submittedQuestionId = null)
+            } else it
+        }
+    }
+
+    fun dismissSubmitError() {
+        _uiState.update {
+            if (it.submitAudioState is UiRequestState.Error) {
+                it.copy(submitAudioState = UiRequestState.Idle, submitValidationError = null)
+            } else it
+        }
+    }
+
+    private fun reportSubmitValidationError(messageRes: Int) {
+        _uiState.update {
+            it.copy(submitAudioState = UiRequestState.Error(AppException.Validation), submitValidationError = messageRes)
+        }
+    }
+
+    private fun isSubmissionBusy(): Boolean = submitJob?.isActive == true ||
+        _uiState.value.submitAudioState == UiRequestState.Loading ||
+        _uiState.value.submitAudioState == UiRequestState.Success
 
     fun getListSuggestion(){
         val questionId = currentQuestion()?.id ?: return

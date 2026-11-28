@@ -27,5 +27,7 @@ data class PracticeUiState(
     // Loading
     val practiceState: UiRequestState = UiRequestState.Idle,
     val submitAudioState: UiRequestState = UiRequestState.Idle,
+    val submitValidationError: Int? = null,
+    val submittedQuestionId: String? = null,
     val vocabularySuggestionState: UiRequestState = UiRequestState.Idle
 )
