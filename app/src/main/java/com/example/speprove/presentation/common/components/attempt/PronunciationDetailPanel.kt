@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,6 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.data.audio.AudioPlayerState
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.domain.models.attempt.AttemptPhonemeAssessment
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -45,8 +50,20 @@ fun PronunciationDetailPanel(
     assessment: AttemptWordAssessment,
     onDismiss: () -> Unit,
     onPlayExpectedAudio: () -> Unit,
-    onPlaySpokenAudio: (Double, Double) -> Unit
+    onPlaySpokenAudio: (Double, Double) -> Unit,
+    expectedAudioState: UiRequestState = UiRequestState.Idle,
+    spokenAudioState: UiRequestState = UiRequestState.Idle,
+    expectedAudioUrl: String? = null,
+    audioPlayerState: AudioPlayerState = AudioPlayerState(),
+    onRetryExpectedAudio: () -> Unit = {}
 ) {
+    val isExpectedAudio = expectedAudioUrl != null && audioPlayerState.url == expectedAudioUrl
+    val expectedError = expectedAudioState as? UiRequestState.Error
+    val expectedPlaybackError = isExpectedAudio && audioPlayerState.error
+    val spokenError = spokenAudioState as? UiRequestState.Error
+    val spokenPlaybackError = !isExpectedAudio && audioPlayerState.error
+    val startTime = assessment.startTime
+    val endTime = assessment.endTime
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -114,17 +131,42 @@ fun PronunciationDetailPanel(
                     label = stringResource(R.string.pronunciation_expected) + " ",
                     value = assessment.expectedIpa ?: "—",
                     onPlay = {
-                        onPlayExpectedAudio()
-                    }
+                        if (expectedError != null || expectedPlaybackError) onRetryExpectedAudio()
+                        else onPlayExpectedAudio()
+                    },
+                    isLoading = expectedAudioState == UiRequestState.Loading || (isExpectedAudio && audioPlayerState.isLoading),
+                    enabled = expectedError != null || expectedPlaybackError ||
+                        (expectedAudioState == UiRequestState.Success && !(isExpectedAudio && audioPlayerState.isPlaying)),
+                    isError = expectedError != null || expectedPlaybackError
                 )
+                if (expectedError != null || expectedPlaybackError) {
+                    Text(
+                        text = if (expectedError != null) stringResource(ErrorMessageProvider.get(expectedError.exception))
+                        else stringResource(R.string.practice_audio_playback_error),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
 
                 PronunciationIpaRow(
                     label = stringResource(R.string.pronunciation_spoken) + " ",
                     value = assessment.spokenIpa ?: "—",
                     onPlay = {
-                        onPlaySpokenAudio(assessment.startTime ?: 0.0, assessment.endTime ?: 0.0)
-                    }
+                        if (startTime != null && endTime != null) onPlaySpokenAudio(startTime, endTime)
+                    },
+                    isLoading = !isExpectedAudio && audioPlayerState.isLoading,
+                    enabled = startTime != null && endTime != null && startTime >= 0 && endTime > startTime &&
+                        !(!isExpectedAudio && audioPlayerState.isPlaying),
+                    isError = spokenError != null || spokenPlaybackError
                 )
+                if (spokenError != null || spokenPlaybackError) {
+                    Text(
+                        text = if (spokenError != null) stringResource(ErrorMessageProvider.get(spokenError.exception))
+                        else stringResource(R.string.practice_audio_playback_error),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
     }
@@ -181,7 +223,10 @@ private fun PronunciationPanelHeader(
 private fun PronunciationIpaRow(
     label: String,
     value: String,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    isLoading: Boolean = false,
+    enabled: Boolean = true,
+    isError: Boolean = false
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -210,14 +255,19 @@ private fun PronunciationIpaRow(
             )
             OutlinedButton(
                 onClick = onPlay,
+                enabled = enabled && !isLoading,
                 modifier = Modifier.size(40.dp),
                 contentPadding = PaddingValues(0.dp),
                 shape = CircleShape
             ) {
-                Icon(
-                    imageVector = Icons.Default.VolumeUp,
-                    contentDescription = "Play expected pronunciation"
-                )
+                if (isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(
+                        imageVector = if (isError) Icons.Default.Refresh else Icons.Default.VolumeUp,
+                        contentDescription = if (isError) stringResource(R.string.retry) else label
+                    )
+                }
             }
         }
     }

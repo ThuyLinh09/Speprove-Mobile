@@ -1,13 +1,12 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.api.attempt.AttemptResponse
-import com.example.speprove.domain.api.attempt.CreateAttemptRequest
-import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
-import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.domain.models.file.AudioPurpose
-import com.example.speprove.domain.models.mockTest.SpeakingSession
-import com.example.speprove.domain.models.mockTest.SpeakingSessionHistoryPage
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
+import com.example.speprove.domain.params.attempt.CreateAttemptParams
+import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.repository.MockTestRepository
@@ -19,11 +18,11 @@ class MockTestUseCase @Inject constructor(
     private val fileRepository: FileRepository,
     private val attemptRepository: AttemptRepository
 ) {
-    suspend fun createNewSession(createNewSessionRequest: CreateNewSessionRequest): SpeakingSession {
-        return mockTestRepository.createNewSession(createNewSessionRequest)
+    suspend fun createNewSession(params: CreateNewSessionParams): SpeakingSession {
+        return mockTestRepository.createNewSession(params)
     }
 
-    suspend fun getCurrentQuestion(sessionId: String): SpeakingSessionQuestionResponse{
+    suspend fun getCurrentQuestion(sessionId: String): SpeakingSessionQuestion {
         return mockTestRepository.getCurrentQuestion(sessionId)
     }
 
@@ -40,13 +39,13 @@ class MockTestUseCase @Inject constructor(
         speakingSessionId: String,
         forecastQuestionId: String,
         audioFile: File
-    ): AttemptResponse {
+    ): String {
         val fileId = fileRepository.uploadAudio(
             audioFile = audioFile,
             purpose = AudioPurpose.MOCK_TEST.value
         )
         return attemptRepository.createAttempt(
-            CreateAttemptRequest(
+            CreateAttemptParams(
                 speakingSessionId = speakingSessionId,
                 forecastQuestionId = forecastQuestionId,
                 audioFileId = fileId,

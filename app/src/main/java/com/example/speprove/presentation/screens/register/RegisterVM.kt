@@ -1,9 +1,9 @@
 package com.example.speprove.presentation.screens.register
 
+import com.example.speprove.domain.params.auth.RegisterParams
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.domain.api.auth.RegisterRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -50,19 +51,13 @@ class RegisterVM @Inject constructor(
         }
     }
     fun register(){
-        if(uiState.value.registerState == UiRequestState.Loading){
-            return
-        }
+        if (_uiState.value.registerState == UiRequestState.Loading) return
+        _uiState.update { it.copy(registerState = UiRequestState.Loading) }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    registerState = UiRequestState.Loading
-                )
-            }
 
             try {
                 authUseCase.register(
-                    RegisterRequest(
+                    RegisterParams(
                         email = uiState.value.email,
                         password = uiState.value.password,
                         confirmPassword = uiState.value.confirmPassword
@@ -75,7 +70,10 @@ class RegisterVM @Inject constructor(
                     )
                 }
             }
-            catch (e: AppException){
+            catch (e: CancellationException) {
+                _uiState.update { it.copy(registerState = UiRequestState.Idle) }
+                throw e
+            } catch (e: AppException) {
                 Log.d("VM", "exception = ${e::class.simpleName}")
 
                 _uiState.update {
@@ -84,6 +82,9 @@ class RegisterVM @Inject constructor(
                     )
                 }
 
+            } catch (e: Exception) {
+                Log.e("RegisterVM", "Authentication request failed", e)
+                _uiState.update { it.copy(registerState = UiRequestState.Error(AppException.Unknow)) }
             }
         }
     }

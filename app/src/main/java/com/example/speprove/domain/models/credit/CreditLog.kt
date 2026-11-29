@@ -1,6 +1,6 @@
 package com.example.speprove.domain.models.credit
 
-import com.example.speprove.domain.api.PaginationMeta
+import com.example.speprove.domain.models.pagination.Pagination
 
 data class CreditLog(
     val id: String,
@@ -16,4 +16,4 @@ enum class CreditLogFilter(val apiValue: String?) {
     ALL(null), PAYMENT("payment"), USAGE("usage"), REFUND("refund"), MANUAL("manual")
 }
 
-data class CrediLogPage(val items: List<CreditLog>, val pagination: PaginationMeta)
+data class CrediLogPage(val items: List<CreditLog>, val pagination: Pagination)

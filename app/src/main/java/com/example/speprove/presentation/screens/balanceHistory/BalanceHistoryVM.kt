@@ -3,7 +3,6 @@ package com.example.speprove.presentation.screens.balanceHistory
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.credit.CreditLogFilter
 import com.example.speprove.domain.models.credit.CreditLog
@@ -59,7 +58,7 @@ class BalanceHistoryVM @Inject constructor(
                         balanceLoadMoreError = page.loadMoreError?.let(::balanceErrorMessage),
                         balanceState = when {
                             page.isLoading -> UiRequestState.Loading
-                            page.error != null -> UiRequestState.Error(page.error as? AppException ?: AppException.Unknow)
+                            page.error != null -> UiRequestState.Error(page.error)
                             page.hasLoaded -> UiRequestState.Success
                             else -> UiRequestState.Idle
                         }
@@ -77,7 +76,6 @@ class BalanceHistoryVM @Inject constructor(
 
     fun loadMoreBalanceTransactions() = balancePager.loadMore()
 
-    private fun balanceErrorMessage(error: Exception): String =
-        if (error is AppException) context.getString(ErrorMessageProvider.get(error))
-        else context.getString(R.string.balance_history_error)
+    private fun balanceErrorMessage(error: AppException): String =
+        context.getString(ErrorMessageProvider.get(error))
 }

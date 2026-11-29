@@ -52,6 +52,8 @@ sealed class AppException: Exception(){
     // External
     object ExternalService: AppException()
     object ServiceTimeout: AppException()
+    object NetworkUnavailable: AppException()
+    object InvalidServerResponse: AppException()
 
     // Common
     object Unknow: AppException()

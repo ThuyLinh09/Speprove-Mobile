@@ -6,6 +6,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.account.components.AccountBody
 import com.example.speprove.presentation.screens.account.components.EditProfileDialog
 import com.example.speprove.presentation.screens.account.components.LogoutConfirmationDialog
@@ -23,6 +24,10 @@ fun AccountScreen(
     val state by accountVM.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    LaunchedEffect(state.logoutState) {
+        if (state.logoutState == UiRequestState.Success) onLogout()
+    }
+
     LaunchedEffect(state.snackbarMessage) {
         state.snackbarMessage?.let {
             snackbarHostState.showSnackbar(it)
@@ -36,22 +41,40 @@ fun AccountScreen(
     var showPasswordDialog by rememberSaveable {
         mutableStateOf(false)
     }
-    LaunchedEffect(state.requestState) {
-        if (state.requestState == UiRequestState.Success) {
+    LaunchedEffect(state.profileUpdateState) {
+        if (state.profileUpdateState == UiRequestState.Success) {
             showEditProfile = false
+            accountVM.resetProfileUpdateState()
+        }
+    }
+    LaunchedEffect(state.passwordState) {
+        if (state.passwordState == UiRequestState.Success) {
             showPasswordDialog = false
-            showLogoutConfirmation = false
+            accountVM.resetPasswordState()
+        }
+    }
+    LaunchedEffect(state.voiceUpdateState) {
+        if (state.voiceUpdateState == UiRequestState.Success) {
             showVoiceDialog = false
+            accountVM.resetVoiceUpdateState()
         }
     }
     AccountBody(
         state = state,
         snackbarHostState = snackbarHostState,
         onEditProfile = {
+            accountVM.resetProfileUpdateState()
             showEditProfile = true
         },
-        onChangePassword = { showPasswordDialog = true},
-        onChooseVoice = { showVoiceDialog = true },
+        onChangePassword = {
+            accountVM.resetPasswordState()
+            showPasswordDialog = true
+        },
+        onChooseVoice = {
+            accountVM.resetVoiceUpdateState()
+            showVoiceDialog = true
+        },
+        onRetryProfile = accountVM::loadProfile,
         onMockTestHistory = onMockTestHistory,
         onBalanceHistory = onBalanceHistory,
         onPayment = onPayment,
@@ -61,7 +84,7 @@ fun AccountScreen(
     if (showPasswordDialog) {
         PasswordDialog(
             hasPassword = state.account?.hasPassword ?: false,
-            requestState = state.requestState,
+            requestState = state.passwordState,
             onDismiss = {
                 showPasswordDialog = false
             },
@@ -90,7 +113,8 @@ fun AccountScreen(
         EditProfileDialog(
             displayName = state.account?.fullName.orEmpty(),
             avatarUrl = state.account?.avatarUrl,
-            requestState = state.requestState,
+            requestState = state.profileUpdateState,
+            imageError = state.profileImageError,
             onDismiss = { showEditProfile = false },
             onConfirm = accountVM::updateProfile
         )
@@ -104,8 +128,10 @@ fun AccountScreen(
             onConfirm = {
                 showLogoutConfirmation = false
                 accountVM.logout()
-                onLogout()
             }
         )
+    }
+    if (state.logoutState == UiRequestState.Loading) {
+        AppLoadingOverlay()
     }
 }

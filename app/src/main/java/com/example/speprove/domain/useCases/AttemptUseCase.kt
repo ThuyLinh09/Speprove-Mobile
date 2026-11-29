@@ -1,11 +1,7 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.api.attempt.AttemptResponse
-import com.example.speprove.domain.api.attempt.CreateAttemptRequest
-import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.models.attempt.Attempt
-import com.example.speprove.domain.models.file.AudioPurpose
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
+import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
 import java.io.File
@@ -20,18 +16,18 @@ class AttemptUseCase @Inject constructor(
         purpose: String,
         forecastQuestionId: String,
         mode: String
-    ): AttemptResponse {
+    ): String {
         val fileId = fileRepository.uploadAudio(
             audioFile = audioFile,
             purpose = purpose
         )
 
-         return attemptRepository.createAttempt(
-             CreateAttemptRequest(
-                 forecastQuestionId = forecastQuestionId,
-                 audioFileId = fileId,
-                 mode = mode
-             )
+        return attemptRepository.createAttempt(
+            CreateAttemptParams(
+                forecastQuestionId = forecastQuestionId,
+                audioFileId = fileId,
+                mode = mode
+            )
         )
     }
 
@@ -46,7 +42,7 @@ class AttemptUseCase @Inject constructor(
     suspend fun getAttemptDetail(id: String): Attempt {
         return attemptRepository.getAttemptDetail(id)
     }
-    suspend fun getWordAudio(id: String, wordIndex: Int, voiceId: String): AudioUrlResponse {
+    suspend fun getWordAudio(id: String, wordIndex: Int, voiceId: String): String {
         return attemptRepository.getWordAudio(id, wordIndex, voiceId)
     }
 }

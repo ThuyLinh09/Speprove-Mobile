@@ -1,8 +1,9 @@
 package com.example.speprove.presentation.screens.resetPassword
 
+import com.example.speprove.domain.params.auth.ResetPasswordParams
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.domain.api.auth.ResetPasswordRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -46,16 +48,13 @@ class ResetPasswordVM @Inject constructor(
         }
     }
     fun resetPassword(){
+        if (_uiState.value.resetPasswordState == UiRequestState.Loading) return
+        _uiState.update { it.copy(resetPasswordState = UiRequestState.Loading) }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    resetPasswordState = UiRequestState.Loading
-                )
-            }
 
             try {
                 authUseCase.resetPassword(
-                    ResetPasswordRequest(
+                    ResetPasswordParams(
                         newPassword = uiState.value.newPassword,
                         confirmPassword = uiState.value.confirmPassword,
                         resetToken = uiState.value.resetToken
@@ -67,12 +66,18 @@ class ResetPasswordVM @Inject constructor(
                         resetPasswordState = UiRequestState.Success
                     )
                 }
-            } catch (e: AppException){
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(resetPasswordState = UiRequestState.Idle) }
+                throw e
+            } catch (e: AppException) {
                 _uiState.update {
                     it.copy(
                         resetPasswordState = UiRequestState.Error(e)
                     )
                 }
+            } catch (e: Exception) {
+                Log.e("ResetPasswordVM", "Authentication request failed", e)
+                _uiState.update { it.copy(resetPasswordState = UiRequestState.Error(AppException.Unknow)) }
             }
         }
     }

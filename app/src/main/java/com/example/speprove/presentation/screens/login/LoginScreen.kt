@@ -29,6 +29,11 @@ fun LoginScreen(
     val uiState by loginVM.uiState.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val launchGoogleSignIn = rememberGoogleSignInLauncher(
+        onTokenReceived = loginVM::loginWithGoogle,
+        onCancelled = loginVM::googleSignInCancelled,
+        onFailure = loginVM::googleSignInFailed
+    )
     LaunchedEffect(uiState.loginState) {
         if (uiState.loginState is UiRequestState.Success) {
             onLoginSuccess()
@@ -57,6 +62,7 @@ fun LoginScreen(
                 validateEmail = loginVM::validateEmail,
                 validatePassword = loginVM::validatePassword,
                 onLogin = loginVM::login,
+                onGoogleLogin = launchGoogleSignIn,
                 onNavigateToRegister = onNavigateToRegister,
                 onNavigateToForgotPassword = onNavigateToForgotPassword,
                 state = uiState

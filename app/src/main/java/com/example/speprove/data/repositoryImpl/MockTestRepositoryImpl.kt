@@ -1,82 +1,51 @@
 package com.example.speprove.data.repositoryImpl
 
-import com.example.speprove.data.error.NetworkExceptionMapper
+import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.mapper.mockTest.SpeakingSessionMapper
+import com.example.speprove.data.mapper.mockTest.SpeakingSessionQuestionMapper
+import com.example.speprove.data.mapper.pagination.PaginationMapper
 import com.example.speprove.data.remote.ApiInterface
-import com.example.speprove.domain.api.ApiResponse
-import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
-import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
 import com.example.speprove.data.remote.query.ListQuery
-import com.example.speprove.domain.models.mockTest.SpeakingSession
-import com.example.speprove.domain.models.mockTest.SpeakingSessionHistoryPage
-import java.io.IOException
+import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
+import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 import com.example.speprove.domain.repository.MockTestRepository
-import com.google.gson.Gson
-import retrofit2.Response
 import javax.inject.Inject
-import kotlin.collections.map
 
 class MockTestRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface
 ) : MockTestRepository {
-
-    private fun handleError(response: Response<*>): Nothing {
-        val errorBody = response.errorBody()?.string()
-        if (errorBody.isNullOrBlank()) throw Exception("Unknown error")
-        val apiError = try {
-            Gson().fromJson(errorBody, ApiResponse::class.java)
-        } catch (e: Exception) {
-            throw Exception("Server error")
-        }
-        throw NetworkExceptionMapper.map(apiError.errorCode)
+    override suspend fun createNewSession(params: CreateNewSessionParams): SpeakingSession {
+        val data = ApiRequest.requireData { apiInterface.createNewSession(params) }
+        return SpeakingSessionMapper.toDomain(data)
     }
 
-    override suspend fun createNewSession(createNewSessionRequest: CreateNewSessionRequest): SpeakingSession {
-        val response = apiInterface.createNewSession(createNewSessionRequest)
-        if (response.isSuccessful) {
-            val result = response.body()?.data ?: throw IOException("Empty speaking session data")
-            return SpeakingSessionMapper.toDomain(result)
-        }
-        handleError(response)
-    }
-
-    override suspend fun getCurrentQuestion(id: String): SpeakingSessionQuestionResponse {
-        val response = apiInterface.getCurrentQuestion(id)
-        if (response.isSuccessful) {
-            return response.body()?.data ?: throw Exception("Empty response")
-        }
-        handleError(response)
+    override suspend fun getCurrentQuestion(id: String): SpeakingSessionQuestion {
+        val data = ApiRequest.requireData { apiInterface.getCurrentQuestion(id) }
+        return SpeakingSessionQuestionMapper.toDomain(data)
     }
 
     override suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage {
-        val response = apiInterface.getSpeakingSessions(ListQuery(page = page, limit = limit).toQueryMap())
-        if (!response.isSuccessful) handleError(response)
-
-        val body = response.body() ?: throw IOException("Empty response")
-        if (!body.success) throw NetworkExceptionMapper.map(body.errorCode)
-        val result = body.data ?: throw IOException("Empty speaking session data")
+        val body = ApiRequest.requireBody {
+            apiInterface.getSpeakingSessions(ListQuery(page = page, limit = limit).toQueryMap())
+        }
+        val data = body.data ?: throw AppException.InvalidServerResponse
+        val pagination = body.meta ?: throw AppException.InvalidServerResponse
         return SpeakingSessionHistoryPage(
-            items = result.map(SpeakingSessionMapper::toDomain),
-            pagination = body.meta ?: throw IOException("Empty pagination metadata")
+            items = SpeakingSessionMapper.mapList(data),
+            pagination = PaginationMapper.toDomain(pagination)
         )
     }
 
     override suspend fun getSpeakingSession(id: String): SpeakingSession {
-        val response = apiInterface.getSpeakingSession(id)
-        if (!response.isSuccessful) handleError(response)
-        val body = response.body() ?: throw IOException("Empty response")
-        if (!body.success) throw NetworkExceptionMapper.map(body.errorCode)
-        val result = body.data ?: throw IOException("Empty speaking session data")
-        return SpeakingSessionMapper.toDomain(result)
+        val data = ApiRequest.requireData { apiInterface.getSpeakingSession(id) }
+        return SpeakingSessionMapper.toDomain(data)
     }
 
     override suspend fun retrySpeakingSession(id: String): SpeakingSession {
-        val response = apiInterface.retrySpeakingSession(id)
-        if (!response.isSuccessful) handleError(response)
-        val body = response.body() ?: throw IOException("Empty response")
-        if (!body.success) throw NetworkExceptionMapper.map(body.errorCode)
-        val result = body.data ?: throw IOException("Empty speaking session data")
-        return SpeakingSessionMapper.toDomain(result)
+        val data = ApiRequest.requireData { apiInterface.retrySpeakingSession(id) }
+        return SpeakingSessionMapper.toDomain(data)
     }
 }

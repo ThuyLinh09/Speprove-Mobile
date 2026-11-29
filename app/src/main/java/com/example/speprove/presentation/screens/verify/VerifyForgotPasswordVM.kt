@@ -1,8 +1,9 @@
 package com.example.speprove.presentation.screens.verify
 
+import com.example.speprove.domain.params.auth.VerifyParams
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.domain.api.auth.VerifyRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.presentation.common.UiRequestState
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -29,16 +31,13 @@ class VerifyForgotPasswordVM @Inject constructor(
     }
 
     fun verify(){
+        if (_uiState.value.verifyState == UiRequestState.Loading) return
+        _uiState.update { it.copy(verifyState = UiRequestState.Loading) }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    verifyState = UiRequestState.Loading
-                )
-            }
 
             try {
-                val response = authUseCase.verifyForgotPassword(
-                    VerifyRequest(
+                val resetToken = authUseCase.verifyForgotPassword(
+                    VerifyParams(
                         email = uiState.value.email,
                         otp = uiState.value.otpText
                     )
@@ -46,16 +45,22 @@ class VerifyForgotPasswordVM @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        resetToken = response.resetToken,
+                        resetToken = resetToken,
                         verifyState = UiRequestState.Success
                     )
                 }
-            } catch (e: AppException){
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(verifyState = UiRequestState.Idle) }
+                throw e
+            } catch (e: AppException) {
                 _uiState.update {
                     it.copy(
                         verifyState = UiRequestState.Error(e)
                     )
                 }
+            } catch (e: Exception) {
+                Log.e("VerifyForgotPasswordVM", "Authentication request failed", e)
+                _uiState.update { it.copy(verifyState = UiRequestState.Error(AppException.Unknow)) }
             }
         }
     }

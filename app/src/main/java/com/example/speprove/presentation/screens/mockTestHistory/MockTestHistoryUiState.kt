@@ -1,6 +1,6 @@
 package com.example.speprove.presentation.screens.mockTestHistory
 
-import com.example.speprove.domain.models.mockTest.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.presentation.common.UiRequestState
 
 data class MockTestHistoryUiState(
@@ -11,5 +11,5 @@ data class MockTestHistoryUiState(
     val mockTestHistoryLoadingMore: Boolean = false,
     val mockTestHistoryLoadMoreError: String? = null,
     val retryingSessionId: String? = null,
-    val retryError: String? = null,
+    val retryState: UiRequestState = UiRequestState.Idle,
 )

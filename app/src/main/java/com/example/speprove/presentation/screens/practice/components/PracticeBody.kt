@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,13 +40,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
@@ -56,7 +63,6 @@ fun PracticeBody(
     audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
     onQuestionSelected: (Question) -> Unit,
-    onGetAudioUrl: (String, String) -> Unit,
     onToggleQuestionVisibility: () -> Unit,
     onSwitchPart: (Int) -> Unit,
     onSwitchPart3Index: (Int) -> Unit,
@@ -72,6 +78,10 @@ fun PracticeBody(
     onPlaySuggestionAudioClick: (VocabularySuggestion) -> Unit,
     onGetNextSuggestionAudio: (Int) -> Unit,
 
+    onSubmissionHandled: () -> Unit = {},
+    recordingEnabled: Boolean = true,
+    onRecordingErrorAction: () -> Unit = onRecordClick,
+    recordingErrorActionLabel: Int = R.string.retry,
     onHistoryClick: (String) -> Unit
 ){
     var showQuestionList by remember {
@@ -81,40 +91,28 @@ fun PracticeBody(
         mutableStateOf(false)
     }
 
+    LaunchedEffect(state.selectedQuestion?.id, state.part, state.selectedPart3Index) {
+        showSuggestionDialog = false
+    }
     LaunchedEffect(state.vocabularySuggestionState) {
         if (state.vocabularySuggestionState is UiRequestState.Success) {
             showSuggestionDialog = true
         }
     }
 
-    LaunchedEffect(state.part, state.selectedPart3Index) {
-        if (state.part == 3 && !state.selectedQuestion?.childPart3.isNullOrEmpty()) {
-            onGetAudioUrl(
-                state.selectedQuestion.childPart3[state.selectedPart3Index].questionId,
-                "6a39327951e4e740bc28e90f"
-            )
-        }
-        if (state.part == 2 && !state.selectedQuestion?.questionId.isNullOrEmpty()) {
-            onGetAudioUrl(
-                state.selectedQuestion.questionId,
-                "6a39327951e4e740bc28e90f"
-            )
+    LaunchedEffect(state.submitAudioState, state.submittedQuestionId) {
+        if (state.submitAudioState is UiRequestState.Success) {
+            val questionId = state.submittedQuestionId ?: return@LaunchedEffect
+            showSuggestionDialog = false
+            onSubmissionHandled()
+            onHistoryClick(questionId)
         }
     }
-    LaunchedEffect(state.submitAudioState) {
-        if (state.submitAudioState is UiRequestState.Success) {
-            showSuggestionDialog = false
-            onDeleteRecording()
-            val question = state.selectedQuestion
-            if(state.part != 3 && question != null){
-                onHistoryClick(question.id)
-            }
-            if(state.part == 3){
-                question?.childPart3?.getOrNull(state.selectedPart3Index)?.let {
-                    onHistoryClick(it.id)
-                }
-            }
-        }
+    val submitError = state.submitAudioState as? UiRequestState.Error
+    val submitErrorMessage = when {
+        submitError == null || submitError.exception == AppException.InsufficientBalance -> null
+        state.submitValidationError != null -> stringResource(state.submitValidationError)
+        else -> stringResource(ErrorMessageProvider.get(submitError.exception))
     }
     Box(
         modifier = Modifier
@@ -123,6 +121,7 @@ fun PracticeBody(
 
         Column(
             modifier = Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -203,6 +202,14 @@ fun PracticeBody(
                 }
             }
 
+            val suggestionError = state.vocabularySuggestionState as? UiRequestState.Error
+            if (suggestionError != null) {
+                PracticeRequestError(
+                    message = stringResource(ErrorMessageProvider.get(suggestionError.exception)),
+                    onRetry = onSuggestionClick
+                )
+            }
+
             if(state.part == 1){
                 Spacer(Modifier.height(60.dp))
             }else{
@@ -243,7 +250,9 @@ fun PracticeBody(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
 
-                        if (state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.isLoading) {
+                        if (state.questionAudioState == UiRequestState.Loading ||
+                            (state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.isLoading)
+                        ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(32.dp),
                                 strokeWidth = 2.dp,
@@ -279,6 +288,21 @@ fun PracticeBody(
                     }
 
 
+                    val questionAudioError = state.questionAudioState as? UiRequestState.Error
+                    val questionPlaybackFailed = state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.error
+                    if (questionAudioError != null || questionPlaybackFailed) {
+                        PracticeRequestError(
+                            message = if (questionAudioError != null) {
+                                stringResource(ErrorMessageProvider.get(questionAudioError.exception))
+                            } else {
+                                stringResource(R.string.practice_audio_playback_error)
+                            },
+                            onRetry = {
+                                if (checkRecording()) onAudioClick()
+                            }
+                        )
+                    }
+
                     when (state.part) {
                         1-> {
                             state.selectedQuestion?.let {
@@ -299,10 +323,9 @@ fun PracticeBody(
                         }
 
                         3 -> {
-                            state.selectedQuestion?.childPart3?.let {
-
+                            state.selectedQuestion?.childPart3?.getOrNull(state.selectedPart3Index)?.let { question ->
                                 QuestionContent(
-                                    content = it[state.selectedPart3Index].content,
+                                    content = question.content,
                                     isVisible = state.isQuestionVisible
                                 )
                             }
@@ -315,20 +338,39 @@ fun PracticeBody(
 
             RecordingAudioButton(
                 state.audioState == AudioState.RECORDING,
+                enabled = recordingEnabled,
                 onClick = onRecordClick
             )
+            state.recordingError?.let { messageRes ->
+                Text(stringResource(messageRes), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onRecordingErrorAction, enabled = recordingEnabled) {
+                    Text(stringResource(recordingErrorActionLabel))
+                }
+            }
+            if (state.recordedAudio == null && submitErrorMessage != null) {
+                Text(submitErrorMessage, color = MaterialTheme.colorScheme.error)
+            }
 
         }
         if(state.recordedAudio != null){
+            val recordedPlayer = audioPlayerState.takeIf { it.url == state.recordedAudio.absolutePath }
+                ?: AudioPlayerState()
+            val playbackErrorRes = state.recordedPlaybackError
+                ?: R.string.practice_recording_playback_error.takeIf { recordedPlayer.error }
             RecordedAudioDialog(
-                currentPosition = audioPlayerState.currentPosition,
-                duration = audioPlayerState.duration,
-                isPlaying = (state.audioState == AudioState.PLAYING_RECORD && audioPlayerState.isPlaying),
-                isLoading = audioPlayerState.isLoading,
+                currentPosition = recordedPlayer.currentPosition,
+                duration = recordedPlayer.duration,
+                isPlaying = recordedPlayer.isPlaying,
+                isLoading = recordedPlayer.isLoading,
                 onPlayPause = onMyAudioClick,
                 onSeekTo = onSeekTo,
                 onDelete = onDeleteRecording,
-                onSubmit = onSubmitAudioClick
+                onSubmit = onSubmitAudioClick,
+                isSubmitting = state.submitAudioState == UiRequestState.Loading,
+                errorMessage = submitErrorMessage,
+                canSubmit = state.submitValidationError == null && playbackErrorRes != R.string.practice_recording_unavailable,
+                playbackErrorMessage = playbackErrorRes?.let { stringResource(it) },
+                canRetryPlayback = playbackErrorRes != R.string.practice_recording_unavailable
             )
         }
 
@@ -355,8 +397,29 @@ fun PracticeBody(
                 onPlayAudio = { suggestion ->
                     onPlaySuggestionAudioClick(suggestion)
                 },
-                onGetNextAudio = onGetNextSuggestionAudio
+                onGetNextAudio = onGetNextSuggestionAudio,
+                audioStates = state.suggestionAudioStates,
+                audioPlayerState = audioPlayerState
             )
+        }
+    }
+}
+
+@Composable
+private fun PracticeRequestError(message: String, onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = message,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+        TextButton(onClick = onRetry) {
+            Text(stringResource(R.string.retry))
         }
     }
 }

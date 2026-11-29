@@ -1,6 +1,6 @@
 package com.example.speprove.data.mapper.account
 
-import com.example.speprove.domain.api.credit.CreditLogResponse
+import com.example.speprove.data.remote.dto.credit.CreditLogResponse
 import com.example.speprove.domain.models.credit.CreditLog
 import kotlin.math.abs
 

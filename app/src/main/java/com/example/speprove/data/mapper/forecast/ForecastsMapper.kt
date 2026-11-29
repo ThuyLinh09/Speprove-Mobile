@@ -1,7 +1,7 @@
 package com.example.speprove.data.mapper.forecast
 
 import com.example.speprove.data.mapper.BaseMapper
-import com.example.speprove.domain.api.forecast.ForecastResponse
+import com.example.speprove.data.remote.dto.forecast.ForecastResponse
 import com.example.speprove.domain.models.forecast.Forecast
 
 object ForecastsMapper: BaseMapper<ForecastResponse, Forecast> {

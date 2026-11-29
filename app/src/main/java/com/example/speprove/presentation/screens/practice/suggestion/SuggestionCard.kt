@@ -1,6 +1,8 @@
 package com.example.speprove.presentation.screens.practice.suggestion
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -19,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +34,11 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.example.speprove.R
+import com.example.speprove.data.audio.AudioPlayerState
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
@@ -38,8 +48,16 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun SuggestionCard(
     suggestion: VocabularySuggestion,
     onPlayAudio: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    audioRequestState: UiRequestState = UiRequestState.Idle,
+    audioPlayerState: AudioPlayerState = AudioPlayerState(),
+    onRetryAudio: () -> Unit = {}
 ) {
+    val isCurrentAudio = !suggestion.audioUrl.isNullOrBlank() && suggestion.audioUrl == audioPlayerState.url
+    val isAudioLoading = audioRequestState == UiRequestState.Loading || (isCurrentAudio && audioPlayerState.isLoading)
+    val requestError = audioRequestState as? UiRequestState.Error
+    val playbackFailed = isCurrentAudio && audioPlayerState.error
+    val hasAudioError = requestError != null || playbackFailed
     val levelColor = when (suggestion.level) {
         VocabularySuggestionLevel.BASIC -> Color(0xFF3B82B6)
         VocabularySuggestionLevel.INTERMEDIATE -> Color(0xFF3F9D8A)
@@ -71,6 +89,7 @@ fun SuggestionCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
         ) {
 
@@ -86,15 +105,35 @@ fun SuggestionCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                IconButton(
-                    onClick = onPlayAudio
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VolumeUp,
-                        contentDescription = "Phát âm",
-                        tint = MaterialTheme.colorScheme.primary
+                if (isAudioLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
                     )
+                } else {
+                    IconButton(
+                        onClick = if (hasAudioError && suggestion.audioUrl.isNullOrBlank()) onRetryAudio else onPlayAudio,
+                        enabled = hasAudioError || (!suggestion.audioUrl.isNullOrBlank() && !(isCurrentAudio && audioPlayerState.isPlaying))
+                    ) {
+                        Icon(
+                            imageVector = if (hasAudioError) Icons.Rounded.Refresh else Icons.Rounded.VolumeUp,
+                            contentDescription = if (hasAudioError) stringResource(R.string.retry) else "Phát âm",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
+            }
+
+            if (hasAudioError) {
+                Text(
+                    text = if (requestError != null) {
+                        stringResource(ErrorMessageProvider.get(requestError.exception))
+                    } else {
+                        stringResource(R.string.practice_audio_playback_error)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
 
             Surface(

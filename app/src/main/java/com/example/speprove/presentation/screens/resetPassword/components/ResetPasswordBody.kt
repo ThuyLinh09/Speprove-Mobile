@@ -34,6 +34,7 @@ import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.AppTextField
 import com.example.speprove.presentation.screens.resetPassword.ResetPasswordUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.common.components.AuthPage
 
 @Composable
 fun ResetPasswordBody(
@@ -49,14 +50,7 @@ fun ResetPasswordBody(
     var newPasswordTouched by remember { mutableStateOf(false) }
     var confirmPasswordTouched by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-//            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    AuthPage {
         Text(
             text = stringResource(R.string.reset_password),
             color = MaterialTheme.colorScheme.onBackground,

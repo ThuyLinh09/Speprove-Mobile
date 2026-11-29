@@ -1,15 +1,18 @@
 package com.example.speprove.presentation.screens.login
 
-import androidx.lifecycle.ViewModel;
+import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.LoginParams
+import android.util.Log
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.domain.api.auth.LoginRequest
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.domain.validation.PasswordValidator
 import com.example.speprove.presentation.common.UiRequestState
-import javax.inject.Inject;
-import dagger.hilt.android.lifecycle.HiltViewModel;
+import javax.inject.Inject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +30,7 @@ class LoginVM @Inject constructor(
         _uiState.update {
             it.copy(
                 email = email,
-                loginState = UiRequestState.Idle
+                loginState = if (it.loginState is UiRequestState.Error) UiRequestState.Idle else it.loginState
             )
         }
         if(uiState.value.emailError != null){
@@ -39,7 +42,7 @@ class LoginVM @Inject constructor(
         _uiState.update {
             it.copy(
                 password = password,
-                loginState = UiRequestState.Idle
+                loginState = if (it.loginState is UiRequestState.Error) UiRequestState.Idle else it.loginState
             )
         }
         if(uiState.value.passwordError != null){
@@ -47,40 +50,44 @@ class LoginVM @Inject constructor(
         }
     }
 
-    fun login(){
-        if(uiState.value.loginState == UiRequestState.Loading){
-            return
-        }
+    fun login() {
+        val params = LoginParams(email = uiState.value.email, password = uiState.value.password)
+        submitLogin { authUseCase.login(params) }
+    }
+
+    fun loginWithGoogle(idToken: String) {
+        submitLogin { authUseCase.loginWithGoogle(GoogleLoginParams(idToken)) }
+    }
+
+    private fun submitLogin(action: suspend () -> Unit) {
+        if (uiState.value.loginState == UiRequestState.Loading) return
+        _uiState.update { it.copy(loginState = UiRequestState.Loading) }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    loginState = UiRequestState.Loading
-                )
-            }
-
             try {
-                authUseCase.login(
-                    LoginRequest(
-                        email =  uiState.value.email,
-                        password = uiState.value.password
-                    )
-                )
-
-                _uiState.update {
-                    it.copy(
-                        loginState = UiRequestState.Success
-                    )
-                }
+                action()
+                _uiState.update { it.copy(loginState = UiRequestState.Success) }
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(loginState = UiRequestState.Idle) }
+                throw e
+            } catch (e: AppException) {
+                _uiState.update { it.copy(loginState = UiRequestState.Error(e)) }
+            } catch (e: Exception) {
+                Log.e("LoginVM", "Unexpected login failure", e)
+                _uiState.update { it.copy(loginState = UiRequestState.Error(AppException.Unknow)) }
             }
-            catch (e: AppException) {
+        }
+    }
 
-                _uiState.update {
-                    it.copy(
-                        loginState = UiRequestState.Error(e)
-                    )
-                }
+    fun googleSignInFailed() {
+        _uiState.update {
+            if (it.loginState == UiRequestState.Loading || it.loginState == UiRequestState.Success) it
+            else it.copy(loginState = UiRequestState.Error(AppException.ExternalService))
+        }
+    }
 
-            }
+    fun googleSignInCancelled() {
+        _uiState.update {
+            if (it.loginState is UiRequestState.Error) it.copy(loginState = UiRequestState.Idle) else it
         }
     }
 

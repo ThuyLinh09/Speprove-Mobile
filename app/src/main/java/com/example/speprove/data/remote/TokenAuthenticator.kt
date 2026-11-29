@@ -2,7 +2,7 @@ package com.example.speprove.data.remote
 
 import android.util.Log
 import com.example.speprove.data.local.TokenStorage
-import com.example.speprove.domain.api.auth.RefreshTokenRequest
+import com.example.speprove.data.remote.dto.auth.RefreshTokenRequest
 import kotlinx.coroutines.runBlocking
 import okhttp3.Authenticator
 import okhttp3.Request

@@ -17,7 +17,7 @@ class AuthInterceptor (
         val path = chain.request().url.encodedPath
         val isAuthEndpoint =
             path.contains("auth/register")||
-            path.contains("auth/google")||
+            path.contains("auth/google/mobile")||
             path.contains("auth/login")
 
         if(!token.isNullOrBlank() && !isAuthEndpoint) {

@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,23 +86,31 @@ fun MockTestLobby(
     onCreateSession: () -> Unit,
     onTestSpeaker: (String) -> Unit = {},
     onTestMicrophone: () -> Unit = {},
-    micLevel: Float
+    micLevel: Float,
+    isCreatingSession: Boolean = false,
+    onRetryVoices: () -> Unit = {}
 ) {
 
     val modeInfo = getMockTestModeInfo(type)
     val colorScheme = MaterialTheme.colorScheme
     val context = LocalContext.current
+    var pendingStart by remember { mutableStateOf(false) }
+    var permissionDenied by remember { mutableStateOf(false) }
 
     val microphonePermissionLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission()
         ) { granted ->
             if (granted) {
-                onTestMicrophone()
+                if (pendingStart) onCreateSession() else onTestMicrophone()
             }
+            permissionDenied = !granted
+            pendingStart = false
         }
 
     val requestMicrophoneTest = {
+        pendingStart = false
+        permissionDenied = false
         val hasPermission = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO
@@ -113,6 +122,15 @@ fun MockTestLobby(
             microphonePermissionLauncher.launch(
                 Manifest.permission.RECORD_AUDIO
             )
+        }
+    }
+    val requestStart = {
+        permissionDenied = false
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            onCreateSession()
+        } else {
+            pendingStart = true
+            microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
     Scaffold(
@@ -138,7 +156,7 @@ fun MockTestLobby(
             DeviceSetupCard(
                 audioPlayerState = audioPlayerState,
                 voices = uiState.voices,
-                isLoadingVoices = uiState.isLoadingVoices,
+                isLoadingVoices = uiState.isLoadingVoices || isCreatingSession,
                 selectedVoiceId = uiState.selectedVoiceId,
                 onVoiceSelected = onSelectedVoice,
                 onTestSpeaker = onTestSpeaker,
@@ -150,10 +168,20 @@ fun MockTestLobby(
                 onSeekTo = onSeekTo
             )
 
+            if (permissionDenied) {
+                Text(stringResource(R.string.error_permission_denied), color = colorScheme.error)
+            }
+            uiState.errorMessage?.let { message ->
+                Text(message, color = colorScheme.error)
+                if (uiState.voices.isEmpty() && !uiState.isLoadingVoices) {
+                    TextButton(onClick = onRetryVoices) { Text(stringResource(R.string.retry)) }
+                }
+            }
+            if (isCreatingSession) CircularProgressIndicator(modifier = Modifier.size(24.dp))
             AppButton(
-                title = "Bắt Đầu Thi",
-                onCreateSession,
-                onEnabled = true
+                title = if (isCreatingSession) "Đang tạo phiên thi..." else "Bắt Đầu Thi",
+                onClick = requestStart,
+                onEnabled = !isCreatingSession && uiState.audioState != AudioState.PLAYING_MIC_TEST
             )
         }
     }

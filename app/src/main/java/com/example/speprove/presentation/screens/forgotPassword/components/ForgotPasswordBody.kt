@@ -28,6 +28,7 @@ import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.AppTextField
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.common.components.AuthPage
 
 @Composable
 fun ForgotPasswordBody(
@@ -36,14 +37,7 @@ fun ForgotPasswordBody(
     validateEmail: () -> Unit,
     onSend: () -> Unit
 ){
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-//            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    AuthPage {
         var emailTouched by remember { mutableStateOf(false) }
         Text(
             text = stringResource(id = R.string.forgot_password),

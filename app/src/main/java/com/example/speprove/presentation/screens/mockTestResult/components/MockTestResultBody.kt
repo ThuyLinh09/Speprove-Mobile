@@ -36,8 +36,8 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
-import com.example.speprove.domain.models.mockTest.SpeakingSession
-import com.example.speprove.domain.models.mockTest.SpeakingSessionResult
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
@@ -53,6 +53,7 @@ fun MockTestResultBody(
     onIssueClick: (AssessmentIssue) -> Unit,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
+    onRetryAttempt: (String) -> Unit,
     ) {
     Column(
         modifier = Modifier
@@ -99,7 +100,8 @@ fun MockTestResultBody(
                                 onWordClick = onWordClick,
                                 onIssueClick = onIssueClick,
                                 onAudioClick = onAudioClick,
-                                onSeekTo = onSeekTo
+                                onSeekTo = onSeekTo,
+                                onRetryAttempt = onRetryAttempt
                             )
                         }
                 }
@@ -447,6 +449,7 @@ private fun PartResultSection(
     onIssueClick: (AssessmentIssue) -> Unit,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
+    onRetryAttempt: (String) -> Unit,
     ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -492,26 +495,10 @@ private fun PartResultSection(
                 onIssueClick = onIssueClick,
                 audioPlayerState = state.audioPlayerState,
                 onAudioClick = onAudioClick,
-                onSeekTo = onSeekTo
+                onSeekTo = onSeekTo,
+                detailState = state.attemptDetailState,
+                onRetryDetail = { onRetryAttempt(attempt.id) }
             )
-
-            if (state.expandedId == attempt.id && state.selectedAttempt?.id != attempt.id) {
-                when (val detailState = state.attemptDetailState) {
-                    UiRequestState.Loading -> Box(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                    }
-                    is UiRequestState.Error -> Text(
-                        text = detailState.exception.message ?: "Không thể tải chi tiết câu trả lời.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 12.dp)
-                    )
-                    else -> Unit
-                }
-            }
 
         }
     }
@@ -579,7 +566,8 @@ private fun MockTestResultBodyPreview() {
             {},
             {},
             {},
-            {}
+            {},
+            onRetryAttempt = {}
         )
     }
 }

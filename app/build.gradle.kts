@@ -6,6 +6,7 @@ val localProperties = Properties().apply {
 
 val baseUrl = localProperties.getProperty("BASE_URL")
     ?: error("BASE_URL not found in local.properties")
+val googleWebClientId = localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "")
 
 plugins {
     alias(libs.plugins.android.application)
@@ -36,6 +37,7 @@ android {
             "BASE_URL",
             "\"$baseUrl\""
         )
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     buildTypes {
@@ -97,6 +99,9 @@ dependencies {
     implementation(libs.coil.network.okhttp)
 
     implementation(libs.compose.shimmer)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     implementation("com.google.zxing:core:3.5.3")
 
 }

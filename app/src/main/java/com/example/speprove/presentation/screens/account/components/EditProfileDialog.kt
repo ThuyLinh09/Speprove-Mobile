@@ -36,6 +36,7 @@ fun EditProfileDialog(
     displayName: String,
     avatarUrl: String?,
     requestState: UiRequestState = UiRequestState.Idle,
+    imageError: Int? = null,
     onDismiss: () -> Unit,
     onConfirm: (String, Uri?) -> Unit
 ) {
@@ -120,7 +121,7 @@ fun EditProfileDialog(
 
                     if (requestState is UiRequestState.Error) {
                         Text(
-                            stringResource(ErrorMessageProvider.get(requestState.exception)),
+                            stringResource(imageError ?: ErrorMessageProvider.get(requestState.exception)),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall
                         )

@@ -38,9 +38,10 @@ internal fun VoiceSelectionDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    var selectedId by rememberSaveable {
+    var selectedId by rememberSaveable(state.selectedVoiceId) {
         mutableStateOf(state.selectedVoiceId)
     }
+    val saving = state.voiceUpdateState == UiRequestState.Loading
     val player = remember { AudioPlayer() }
     val audio by player.state.collectAsStateWithLifecycle()
     var playbackFailed by remember { mutableStateOf(false) }
@@ -113,6 +114,7 @@ internal fun VoiceSelectionDialog(
                                         .fillMaxWidth()
                                         .selectable(
                                             selected = selected,
+                                            enabled = !saving,
                                             role = Role.RadioButton,
                                             onClick = {
                                                 selectedId = voice.id
@@ -182,13 +184,20 @@ internal fun VoiceSelectionDialog(
                 if (playbackFailed || audio.error) {
                     Text(stringResource(R.string.voice_playback_error), color = MaterialTheme.colorScheme.error)
                 }
+                val requestError = state.voiceUpdateState as? UiRequestState.Error
+                if (requestError != null) {
+                    Text(
+                        text = stringResource(ErrorMessageProvider.get(requestError.exception)),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
-                        enabled = state.requestState != UiRequestState.Loading,
+                        enabled = !saving,
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
@@ -208,7 +217,8 @@ internal fun VoiceSelectionDialog(
                     }
 
                     Button(
-                        enabled = state.requestState != UiRequestState.Loading,
+                        enabled = !saving && state.voiceState == UiRequestState.Success &&
+                                state.voices.any { it.id == selectedId },
                         onClick = { onConfirm(selectedId)},
                         modifier = Modifier
                             .weight(1f)
@@ -218,12 +228,12 @@ internal fun VoiceSelectionDialog(
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        if (state.requestState == UiRequestState.Loading) {
+                        if (saving) {
                             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
                         }
                         Text(
-                            if (state.requestState == UiRequestState.Loading) stringResource(R.string.saving) else stringResource(R.string.save),
+                            if (saving) stringResource(R.string.saving) else stringResource(R.string.save),
                             style = MaterialTheme.typography.labelMedium
                         )
                     }

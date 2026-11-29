@@ -61,6 +61,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.common.components.SkeletonBlock
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.SkeletonCircle
+import com.example.speprove.presentation.common.ErrorMessageProvider
 
 @Composable
 fun AccountBody(
@@ -69,6 +70,7 @@ fun AccountBody(
     onEditProfile: () -> Unit = {},
     onChangePassword: () -> Unit = {},
     onChooseVoice: () -> Unit = {},
+    onRetryProfile: () -> Unit = {},
     onMockTestHistory: () -> Unit = {},
     onBalanceHistory: () -> Unit = {},
     onPayment: () -> Unit = {},
@@ -114,15 +116,31 @@ fun AccountBody(
                 }
                 items(4) { SkeletonCard(height = 78.dp, showLeading = true) }
             } else {
-            item {
-                ProfileCard(
-                    displayName = state.account?.fullName ?: "Learner",
-                    email = state.account?.email ?: "",
-                    coinBalance = state.account?.balance ?: 0,
-                    avatarUrl = state.account?.avatarUrl,
-                    onEdit = onEditProfile,
-                    onPayment = onPayment
-                )
+            val profileError = state.accountState as? UiRequestState.Error
+            if (profileError != null) {
+                item {
+                    SettingsGroup {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = stringResource(ErrorMessageProvider.get(profileError.exception)),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            TextButton(onClick = onRetryProfile) { Text(stringResource(R.string.retry)) }
+                        }
+                    }
+                }
+            }
+            if (state.account != null) {
+                item {
+                    ProfileCard(
+                        displayName = state.account.fullName,
+                        email = state.account.email,
+                        coinBalance = state.account.balance,
+                        avatarUrl = state.account.avatarUrl,
+                        onEdit = onEditProfile,
+                        onPayment = onPayment
+                    )
+                }
             }
 
             item { SectionTitle(stringResource(R.string.settings_account)) }
@@ -132,7 +150,8 @@ fun AccountBody(
                         icon = Icons.Default.Lock,
                         title = stringResource(R.string.settings_change_password),
                         subtitle = stringResource(R.string.settings_change_password_desc),
-                        onClick = onChangePassword
+                        onClick = onChangePassword,
+                        enabled = state.account != null
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsRow(
@@ -140,7 +159,8 @@ fun AccountBody(
                         title = stringResource(R.string.settings_voice),
                         subtitle = state.voices.firstOrNull { it.id == state.selectedVoiceId }
                             ?.displayName ?: stringResource(R.string.settings_voice_desc),
-                        onClick = onChooseVoice
+                        onClick = onChooseVoice,
+                        enabled = state.account != null
                     )
                 }
             }
@@ -355,10 +375,12 @@ private fun SettingsRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    enabled: Boolean = true
 ) {
     TextButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 76.dp),

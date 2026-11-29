@@ -2,6 +2,7 @@ package com.example.speprove.data.audio
 
 import android.content.Context
 import android.media.MediaRecorder
+import android.util.Log
 import java.io.File
 import javax.inject.Inject
 
@@ -38,16 +39,21 @@ class AudioRecorder @Inject constructor(
 
     fun stopRecording(): File? {
         val recorder = mediaRecorder ?: return null
+        val file = outputFile
+        // The caller owns the completed file; later cleanup only applies to an active recording.
+        mediaRecorder = null
+        outputFile = null
 
         return try {
             recorder.stop()
-            outputFile
+            file
         } catch (e: RuntimeException) {
-            outputFile?.delete()
+            file?.delete()
             null
         } finally {
-            recorder.release()
-            mediaRecorder = null
+            runCatching { recorder.release() }.onFailure {
+                Log.w("AudioRecorder", "Failed to release stopped recorder", it)
+            }
         }
     }
 

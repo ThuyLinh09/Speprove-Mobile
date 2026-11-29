@@ -1,65 +1,36 @@
 package com.example.speprove.data.remote
 
-import com.example.speprove.domain.api.ApiResponse
-import com.example.speprove.domain.api.account.AccountResponse
-import com.example.speprove.domain.api.credit.CreditLogPageResponse
-import com.example.speprove.domain.api.payment.CreditPackageResponse
-import com.example.speprove.domain.api.payment.CreatePaymentRequest
-import com.example.speprove.domain.api.payment.PaymentResponse
-import com.example.speprove.domain.api.account.UpdateProfileRequest
-import com.example.speprove.domain.api.attempt.AttemptResponse
-import com.example.speprove.domain.api.auth.ForgotPasswordRequest
-import com.example.speprove.domain.api.auth.LoginRequest
-import com.example.speprove.domain.api.auth.LoginResponse
-import com.example.speprove.domain.api.auth.RegisterRequest
-import com.example.speprove.domain.api.auth.ResetPasswordRequest
-import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
-import com.example.speprove.domain.api.auth.VerifyRequest
-import com.example.speprove.domain.api.file.UploadAudioResponse
-import com.example.speprove.domain.api.question.AudioUrlResponse
-import com.example.speprove.domain.api.attempt.CreateAttemptRequest
-import com.example.speprove.domain.api.auth.ChangePasswordRequest
-import com.example.speprove.domain.api.auth.SetPasswordRequest
-import com.example.speprove.domain.api.file.UploadFileResponse
-import com.example.speprove.domain.api.forecast.ForecastResponse
-import com.example.speprove.domain.api.forecast.ForecastTopicResponse
-import com.example.speprove.domain.api.mockTest.CreateNewSessionRequest
-import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
-import com.example.speprove.domain.api.question.QuestionResponse
-import com.example.speprove.domain.api.question.VocabularySuggestionResponse
-import com.example.speprove.network.ATTEMPT
-import com.example.speprove.network.ATTEMPT_WORD_AUDIO
-import com.example.speprove.network.AUDIO_URL
-import com.example.speprove.network.FORECAST
-import com.example.speprove.network.FORECAST_TOPIC
-import com.example.speprove.network.FORGOT_PASSWORD
-import com.example.speprove.network.LOGIN
-import com.example.speprove.network.FORECAST_QUESTION
-import com.example.speprove.network.REGISTER
-import com.example.speprove.network.RESET_PASSWORD
-import com.example.speprove.network.SUGGESTION
-import com.example.speprove.network.SUGGESTION_AUDIO
-import com.example.speprove.network.UPLOAD_AUDIO
-import com.example.speprove.network.VERIFY_FORGOT_PASSWORD
-import com.example.speprove.network.VERIFY_REGISTER
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
-import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
-import com.example.speprove.domain.api.voice.VoiceResponse
-import com.example.speprove.network.CHANGE_PASSWORD
-import com.example.speprove.network.CREDIT_LOG
-import com.example.speprove.network.CREDIT_PACKAGE
-import com.example.speprove.network.PAYMENT
-import com.example.speprove.network.GET_MY_ACCOUNT
-import com.example.speprove.network.LOGOUT
-import com.example.speprove.network.SELECT_VOICE
-import com.example.speprove.network.SET_PASSWORD
-import com.example.speprove.network.SPEAKING_SESSION
-import com.example.speprove.network.SPEAKING_SESSION_QUESTION
-import com.example.speprove.network.SPEAKING_SESSION_DETAILS
-import com.example.speprove.network.SPEAKING_SESSION_RETRY
-import com.example.speprove.network.UPDATE_PROFILE
-import com.example.speprove.network.UPLOAD_FILE
-import com.example.speprove.network.VOICE
+import com.example.speprove.data.remote.dto.ApiResponse
+import com.example.speprove.data.remote.dto.account.AccountResponse
+import com.example.speprove.data.remote.dto.credit.CreditLogPageResponse
+import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
+import com.example.speprove.data.remote.dto.payment.CreatePaymentRequest
+import com.example.speprove.data.remote.dto.payment.PaymentResponse
+import com.example.speprove.domain.params.account.UpdateProfileParams
+import com.example.speprove.data.remote.dto.attempt.AttemptResponse
+import com.example.speprove.domain.params.auth.ForgotPasswordParams
+import com.example.speprove.domain.params.auth.LoginParams
+import com.example.speprove.data.remote.dto.auth.LoginResponse
+import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.RegisterParams
+import com.example.speprove.domain.params.auth.ResetPasswordParams
+import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
+import com.example.speprove.domain.params.auth.VerifyParams
+import com.example.speprove.data.remote.dto.file.UploadAudioResponse
+import com.example.speprove.data.remote.dto.question.AudioUrlResponse
+import com.example.speprove.domain.params.attempt.CreateAttemptParams
+import com.example.speprove.domain.params.auth.ChangePasswordParams
+import com.example.speprove.domain.params.auth.SetPasswordParams
+import com.example.speprove.data.remote.dto.file.UploadFileResponse
+import com.example.speprove.data.remote.dto.forecast.ForecastResponse
+import com.example.speprove.data.remote.dto.forecast.ForecastTopicResponse
+import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
+import com.example.speprove.data.remote.dto.question.QuestionResponse
+import com.example.speprove.data.remote.dto.question.VocabularySuggestionResponse
+import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
+import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
+import com.example.speprove.data.remote.dto.voice.VoiceResponse
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -79,7 +50,12 @@ interface ApiInterface {
     // Auth
     @POST(LOGIN)
     suspend fun login(
-        @Body request: LoginRequest
+        @Body params: LoginParams
+    ): Response<ApiResponse<LoginResponse>>
+
+    @POST(GOOGLE_MOBILE_LOGIN)
+    suspend fun loginWithGoogle(
+        @Body params: GoogleLoginParams
     ): Response<ApiResponse<LoginResponse>>
 
     @POST(LOGOUT)
@@ -88,37 +64,37 @@ interface ApiInterface {
 
     @POST(REGISTER)
     suspend fun register(
-        @Body request: RegisterRequest
+        @Body params: RegisterParams
     ): Response<ApiResponse<Unit>>
 
     @POST(VERIFY_REGISTER)
     suspend fun verifyRegister(
-        @Body request: VerifyRequest
+        @Body params: VerifyParams
     ): Response<ApiResponse<Unit>>
 
     @POST(FORGOT_PASSWORD)
     suspend fun forgotPassword(
-        @Body request: ForgotPasswordRequest
+        @Body params: ForgotPasswordParams
     ): Response<ApiResponse<Unit>>
 
     @POST(VERIFY_FORGOT_PASSWORD)
     suspend fun verifyForgotPassword(
-        @Body request: VerifyRequest
+        @Body params: VerifyParams
     ): Response<ApiResponse<VerifyForgotPasswordResponse>>
 
     @POST(RESET_PASSWORD)
     suspend fun resetPassword(
-        @Body resetPasswordRequest: ResetPasswordRequest
+        @Body params: ResetPasswordParams
     ): Response<ApiResponse<Unit>>
 
     @PUT(CHANGE_PASSWORD)
     suspend fun changePassword(
-        @Body changePasswordRequest: ChangePasswordRequest
+        @Body params: ChangePasswordParams
     ): Response<ApiResponse<Unit>>
 
     @PUT(SET_PASSWORD)
     suspend fun setPassword(
-        @Body setPasswordRequest: SetPasswordRequest
+        @Body params: SetPasswordParams
     ): Response<ApiResponse<Unit>>
 
     // Account
@@ -127,7 +103,7 @@ interface ApiInterface {
     ): Response<ApiResponse<AccountResponse>>
     @PUT(UPDATE_PROFILE)
     suspend fun updateProfile(
-        @Body updateProfileRequest: UpdateProfileRequest
+        @Body params: UpdateProfileParams
     ): Response<ApiResponse<AccountResponse>>
 
     // Forecast
@@ -161,7 +137,7 @@ interface ApiInterface {
 
     @POST(ATTEMPT)
     suspend fun createAttempt(
-        @Body createAttemptRequest: CreateAttemptRequest
+        @Body params: CreateAttemptParams
     ): Response<ApiResponse<AttemptResponse>>
 
     @GET(ATTEMPT)
@@ -218,13 +194,13 @@ interface ApiInterface {
 
     @PUT(SELECT_VOICE)
     suspend fun updateSelectedVoice(
-        @Body request: UpdateSelectedVoiceRequest
+        @Body params: UpdateSelectedVoiceParams
     ): Response<ApiResponse<Unit>>
 
     // Mock Test
     @POST(SPEAKING_SESSION)
     suspend fun createNewSession(
-        @Body createNewSessionRequest: CreateNewSessionRequest
+        @Body params: CreateNewSessionParams
     ): Response<ApiResponse<SpeakingSessionResponse>>
 
     @GET(SPEAKING_SESSION_QUESTION)

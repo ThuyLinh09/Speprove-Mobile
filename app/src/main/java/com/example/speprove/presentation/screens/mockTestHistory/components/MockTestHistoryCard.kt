@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,7 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
-import com.example.speprove.domain.models.mockTest.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.presentation.ui.theme.extendedColors
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -45,7 +46,8 @@ fun MockTestHistoryCard(
     onResume: () -> Unit,
     onViewResult: () -> Unit,
     onRetry: () -> Unit,
-    isRetrying: Boolean
+    isRetrying: Boolean,
+    canRetry: Boolean = true
 ) {
     val (statusBackground, statusColor) = sessionStatusColors(session)
 
@@ -152,7 +154,8 @@ fun MockTestHistoryCard(
                             background = statusBackground,
                             foreground = statusColor,
                             onClick = onRetry,
-                            enabled = !isRetrying
+                            enabled = canRetry && !isRetrying,
+                            loading = isRetrying
                         )
                     }
                 }
@@ -167,7 +170,8 @@ private fun ActionChip(
     background: Color,
     foreground: Color,
     onClick: () -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    loading: Boolean = false
 ) {
     Surface(
         onClick = onClick,
@@ -183,12 +187,20 @@ private fun ActionChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = foreground,
-                modifier = Modifier.size(16.dp)
-            )
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    color = foreground,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = foreground,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
             Text(
                 text = text,
                 color = foreground,

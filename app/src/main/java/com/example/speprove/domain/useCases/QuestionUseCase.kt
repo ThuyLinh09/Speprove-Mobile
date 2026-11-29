@@ -1,6 +1,5 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.api.question.AudioUrlResponse
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.repository.QuestionRepository
 import javax.inject.Inject
@@ -14,7 +13,7 @@ class QuestionUseCase @Inject constructor(
     suspend fun getListPart2Question(forecastId: String, category: String): List<Question> {
         return repository.getListPart2Question(forecastId, category)
     }
-    suspend fun getAudioQuestion(questionId: String, voiceId: String): AudioUrlResponse {
+    suspend fun getAudioQuestion(questionId: String, voiceId: String): String {
         return repository.getAudioUrl(questionId, voiceId)
     }
 }

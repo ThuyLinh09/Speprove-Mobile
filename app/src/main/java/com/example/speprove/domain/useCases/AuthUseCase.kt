@@ -1,15 +1,17 @@
 package com.example.speprove.domain.useCases
 
-import android.util.Log
-import com.example.speprove.domain.api.auth.ChangePasswordRequest
-import com.example.speprove.domain.api.auth.ForgotPasswordRequest
-import com.example.speprove.domain.api.auth.LoginRequest
-import com.example.speprove.domain.api.auth.RegisterRequest
-import com.example.speprove.domain.api.auth.ResetPasswordRequest
-import com.example.speprove.domain.api.auth.SetPasswordRequest
-import com.example.speprove.domain.api.auth.VerifyForgotPasswordResponse
-import com.example.speprove.domain.api.auth.VerifyRequest
+import com.example.speprove.domain.params.auth.SetPasswordParams
+import com.example.speprove.domain.params.auth.ChangePasswordParams
+import com.example.speprove.domain.params.auth.ResetPasswordParams
+import com.example.speprove.domain.params.auth.ForgotPasswordParams
+import com.example.speprove.domain.params.auth.VerifyParams
+import com.example.speprove.domain.params.auth.RegisterParams
+import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.domain.repository.AuthRepository
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -20,74 +22,57 @@ class AuthUseCase @Inject constructor(
     private val repository: AuthRepository
 ) {
     suspend fun checkAuth(): Boolean {
-        val authData = repository.getAuthData() ?: return false
+        currentCoroutineContext().ensureActive()
+        val authData = repository.getAuthData()
+        currentCoroutineContext().ensureActive()
+        if (authData == null || authData.accessToken.isBlank() || authData.refreshToken.isBlank()) return false
 
-        return try {
-            val format = SimpleDateFormat(
-                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-                Locale.US
-            )
-
-            format.timeZone = TimeZone.getTimeZone("UTC")
-
-            val date = format.parse(authData.refreshTokenExpires)
-            Log.d("TokenExpires", "Token Expires: $date")
-
-            date != null && date.after(Date())
-        } catch (e: Exception){
-            false
+        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+            isLenient = false
         }
+        val position = ParsePosition(0)
+        val expiresAt = format.parse(authData.refreshTokenExpires, position) ?: return false
+        return position.index == authData.refreshTokenExpires.length && expiresAt.after(Date())
     }
 
-    suspend fun forgotPassword(
-        request: ForgotPasswordRequest
-    ){
-        return repository.forgotPassword(request)
+    suspend fun login(params: LoginParams) {
+        repository.login(params)
     }
 
-    suspend fun login(
-        request: LoginRequest
-    ){
-        return repository.login(request)
+    suspend fun loginWithGoogle(params: GoogleLoginParams) {
+        repository.loginWithGoogle(params)
     }
 
-    suspend fun logout(){
-        return repository.logout()
+    suspend fun register(params: RegisterParams) {
+        repository.register(params)
     }
 
-    suspend fun register(
-        request: RegisterRequest
-    ) {
-        return repository.register(request)
+    suspend fun verifyRegister(params: VerifyParams) {
+        repository.verifyRegister(params)
     }
 
-    suspend fun resetPassword(
-        request: ResetPasswordRequest
-    ){
-        return repository.resetPassword(request)
+    suspend fun forgotPassword(params: ForgotPasswordParams) {
+        repository.forgotPassword(params)
     }
 
-    suspend fun verifyForgotPassword(
-        request: VerifyRequest
-    ): VerifyForgotPasswordResponse {
-        return repository.verifyForgotPassword(request)
+    suspend fun verifyForgotPassword(params: VerifyParams): String {
+        return repository.verifyForgotPassword(params)
     }
 
-    suspend fun verifyRegister(
-        request: VerifyRequest
-    ){
-        return repository.verifyRegister(request)
+    suspend fun resetPassword(params: ResetPasswordParams) {
+        repository.resetPassword(params)
     }
 
-    suspend fun changePassword(
-        request: ChangePasswordRequest
-    ){
-        return repository.changePassword(request)
+    suspend fun changePassword(params: ChangePasswordParams) {
+        repository.changePassword(params)
     }
 
-    suspend fun setPassword(
-        request: SetPasswordRequest
-    ){
-        return repository.setPassword(request)
+    suspend fun setPassword(params: SetPasswordParams) {
+        repository.setPassword(params)
+    }
+
+    suspend fun logout() {
+        repository.logout()
     }
 }

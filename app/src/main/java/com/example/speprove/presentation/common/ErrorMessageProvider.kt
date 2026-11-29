@@ -57,6 +57,8 @@ object ErrorMessageProvider {
             // EXTERNAL
             AppException.ExternalService -> R.string.error_external_service
             AppException.ServiceTimeout -> R.string.error_service_timeout
+            AppException.NetworkUnavailable -> R.string.error_network_unavailable
+            AppException.InvalidServerResponse -> R.string.error_invalid_server_response
 
             // COMMON
             AppException.Unknow -> R.string.error_unknown

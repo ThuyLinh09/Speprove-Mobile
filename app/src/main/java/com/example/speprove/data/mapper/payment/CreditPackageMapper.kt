@@ -1,7 +1,7 @@
 package com.example.speprove.data.mapper.payment
 
 import com.example.speprove.data.mapper.BaseMapper
-import com.example.speprove.domain.api.payment.CreditPackageResponse
+import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
 import com.example.speprove.domain.models.payment.CreditPackage
 
 object CreditPackageMapper: BaseMapper<CreditPackageResponse, CreditPackage> {

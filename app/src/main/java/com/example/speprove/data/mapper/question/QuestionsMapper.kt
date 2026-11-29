@@ -1,7 +1,7 @@
 package com.example.speprove.data.mapper.question
 
 import com.example.speprove.data.mapper.BaseMapper
-import com.example.speprove.domain.api.question.QuestionResponse
+import com.example.speprove.data.remote.dto.question.QuestionResponse
 import com.example.speprove.domain.models.question.Parent
 import com.example.speprove.domain.models.question.Question
 

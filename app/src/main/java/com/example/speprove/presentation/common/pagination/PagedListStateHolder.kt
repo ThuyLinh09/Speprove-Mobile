@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.common.pagination
 
+import android.util.Log
 import com.example.speprove.domain.exception.AppException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +29,7 @@ data class PagedListState<T, F>(
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
     val error: AppException? = null,
-    val loadMoreError: Exception? = null
+    val loadMoreError: AppException? = null
 )
 
 class PagedListStateHolder<T, F>(
@@ -80,7 +81,7 @@ class PagedListStateHolder<T, F>(
         _state.update {
             it.copy(isLoading = refresh, isLoadingMore = !refresh, error = null, loadMoreError = null)
         }
-        requestJob = scope.launch(start = CoroutineStart.LAZY) {
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 if (debounce) delay(searchDebounceMillis)
                 val result = loadPage(request)
@@ -100,14 +101,25 @@ class PagedListStateHolder<T, F>(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: AppException) {
+            } catch (e: Exception) {
                 ensureActive()
+                val error = e as? AppException ?: AppException.Unknow
+                if (e !is AppException) {
+                    Log.e("PagedListStateHolder", "Failed to load page ${request.page}", e)
+                }
                 _state.update {
-                    if (refresh) it.copy(isLoading = false, error = e)
-                    else it.copy(isLoadingMore = false, loadMoreError = e)
+                    if (refresh) it.copy(isLoading = false, error = error)
+                    else it.copy(isLoadingMore = false, loadMoreError = error)
                 }
             }
         }
-        requestJob?.start()
+        requestJob = job
+        job.invokeOnCompletion {
+            if (requestJob === job) {
+                requestJob = null
+                _state.update { it.copy(isLoading = false, isLoadingMore = false) }
+            }
+        }
+        job.start()
     }
 }

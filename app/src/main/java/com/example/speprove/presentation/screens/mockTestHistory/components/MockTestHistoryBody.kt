@@ -36,9 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
-import com.example.speprove.domain.api.mockTest.SpeakingSessionResponse
-import com.example.speprove.domain.models.mockTest.SpeakingSession
-import com.example.speprove.domain.models.mockTest.SpeakingSessionResult
+import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.loadMoreFooter
@@ -151,7 +150,8 @@ fun MockTestHistoryBody(
                             onResume = { onResume(session) },
                             onViewResult = { onViewResult(session) },
                             onRetry = { onRetrySession(session.id) },
-                            isRetrying = state.retryingSessionId == session.id
+                            isRetrying = state.retryState == UiRequestState.Loading && state.retryingSessionId == session.id,
+                            canRetry = state.retryState != UiRequestState.Loading
                         )
                     }
 

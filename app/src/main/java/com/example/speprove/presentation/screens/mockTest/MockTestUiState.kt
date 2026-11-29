@@ -1,8 +1,9 @@
 package com.example.speprove.presentation.screens.mockTest
 
-import com.example.speprove.domain.api.mockTest.MockTestQuestionResponse
-import com.example.speprove.domain.api.mockTest.SpeakingSessionQuestionResponse
+import com.example.speprove.domain.models.speakingSession.MockTestQuestion
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
 import java.io.File
+import com.example.speprove.presentation.common.UiRequestState
 
 enum class MockTestPhase {
     LOBBY,
@@ -18,8 +19,8 @@ enum class MockTestPhase {
 
 data class MockTestUiState(
     val phase: MockTestPhase = MockTestPhase.LOBBY,
-    val response: SpeakingSessionQuestionResponse? = null,
-    val question: MockTestQuestionResponse? = null,
+    val response: SpeakingSessionQuestion? = null,
+    val question: MockTestQuestion? = null,
     val remainingSeconds: Int = 0,
     val elapsedSeconds: Int = 0,
     val notes: String = "",
@@ -29,6 +30,9 @@ data class MockTestUiState(
     val submitError: String? = null,
     val insufficientBalance: Boolean = false,
     val sessionId: String? = null,
+    val createSessionState: UiRequestState = UiRequestState.Idle,
+    val questionState: UiRequestState = UiRequestState.Idle,
+    val submitState: UiRequestState = UiRequestState.Idle,
 ) {
 //    val question
 //        get() = response?.question

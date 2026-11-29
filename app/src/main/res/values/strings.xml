@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">Speprove</string>
+    <string name="brand_tagline">Luyện IELTS Speaking mỗi ngày</string>
+    <string name="splash_loading">Đang khởi động...</string>
+    <string name="splash_auth_error">Không thể kiểm tra phiên đăng nhập</string>
 
     <!-- SYSTEM -->
     <string name="error_internal_server">Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.</string>
@@ -55,6 +58,8 @@
     <!-- EXTERNAL -->
     <string name="error_external_service">Dịch vụ bên ngoài hiện không khả dụng.</string>
     <string name="error_service_timeout">Kết nối tới dịch vụ đã hết thời gian chờ.</string>
+    <string name="error_network_unavailable">Không thể kết nối. Hãy kiểm tra mạng và thử lại.</string>
+    <string name="error_invalid_server_response">Máy chủ trả về dữ liệu không hợp lệ. Vui lòng thử lại sau.</string>
 
     <!-- COMMON -->
     <string name="error_unknown">Đã xảy ra lỗi không xác định.</string>
@@ -230,6 +235,9 @@
     <string name="payment_transfer_description">Nội dung chuyển khoản</string>
 
     <string name="payment_waiting_confirmation">Đang chờ ngân hàng xác nhận. Màn hình sẽ tự cập nhật trạng thái.</string>
+    <string name="payment_retry_status">Kiểm tra lại</string>
+    <string name="payment_checking_status">Đang kiểm tra trạng thái thanh toán...</string>
+    <string name="payment_packages_empty">Hiện chưa có gói credit nào.</string>
     <string name="payment_transaction_status">Giao dịch %1$s.</string>
 
 <!--    Common-->
@@ -243,4 +251,22 @@
     <string name="load_more">Xem thêm</string>
 
 
+    <string name="practice_audio_playback_error">Không thể phát âm thanh. Vui lòng thử lại.</string>
+    <string name="practice_submitting">Đang nộp...</string>
+    <string name="practice_retry_submit">Nộp lại</string>
+    <string name="practice_recording_unavailable">Bản ghi không tồn tại, không đọc được hoặc không có dữ liệu. Vui lòng xóa bản ghi và ghi âm lại.</string>
+    <string name="practice_submit_question_required">Vui lòng chọn câu hỏi trước khi nộp bài.</string>
+    <string name="practice_submit_recording_kept">Bản ghi vẫn được giữ để bạn thử nộp lại.</string>
+    <string name="practice_microphone_permission_required">Cần cấp quyền micro để ghi âm câu trả lời.</string>
+    <string name="practice_microphone_settings">Mở cài đặt</string>
+    <string name="practice_recording_start_error">Không thể mở micro. Vui lòng thử lại.</string>
+    <string name="practice_recording_save_error">Không lưu được bản ghi hợp lệ. Vui lòng ghi âm lại.</string>
+    <string name="practice_start_recording">Bắt đầu ghi âm</string>
+    <string name="practice_stop_recording">Dừng ghi âm</string>
+    <string name="practice_recording_playback_error">Không thể phát bản ghi. Bạn có thể thử nghe lại hoặc nộp bản ghi hiện có.</string>
+    <string name="practice_retry_recording_playback">Nghe lại</string>
+    <string name="practice_questions_loading">Đang tải danh sách câu hỏi...</string>
+    <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
+    <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
+    <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>
 </resources>

@@ -1,7 +1,6 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.api.voice.UpdateSelectedVoiceRequest
-import com.example.speprove.domain.models.forecast.Forecast
+import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.domain.repository.VoiceRepository
 import javax.inject.Inject
@@ -13,7 +12,7 @@ class VoiceUseCase @Inject constructor(
         return repository.getListVoice()
     }
 
-    suspend fun updateSelectedVoice(request: UpdateSelectedVoiceRequest) {
-        return repository.updateSelectedVoice(request)
+    suspend fun updateSelectedVoice(params: UpdateSelectedVoiceParams) {
+        return repository.updateSelectedVoice(params)
     }
 }

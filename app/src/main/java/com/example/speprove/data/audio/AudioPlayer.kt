@@ -1,6 +1,8 @@
 package com.example.speprove.data.audio
 
 import android.media.MediaPlayer
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,54 +20,59 @@ class AudioPlayer @Inject constructor() {
     private val _state = MutableStateFlow(AudioPlayerState())
     val state: StateFlow<AudioPlayerState> = _state.asStateFlow()
 
-    fun play(path : String){
-        mediaPlayer?.release()
+    fun play(path: String) {
+        release()
         _state.update {
             AudioPlayerState(
                 url = path,
                 isLoading = true
             )
         }
-        mediaPlayer = MediaPlayer().apply {
-            setDataSource(path)
-            setOnPreparedListener {
-                start()
-                _state.update {
-                    it.copy(
-                        isPlaying = true,
-                        isLoading = false,
-                        duration = duration
-                    )
-                }
-                startProgressUpdate()
-            }
-
-            setOnCompletionListener {
-                _state.update {
-                    it.copy(
-                        isPlaying = false,
-                        currentPosition = it.duration
-                    )
-                }
-            }
-            
-            setOnErrorListener { player, i, i1 ->
-                _state.update {
-                    it.copy(
-                        isPlaying = false,
-                        isLoading = false,
-                        error = true
-                    )
+        val player = MediaPlayer()
+        mediaPlayer = player
+        try {
+            player.apply {
+                setDataSource(path)
+                setOnPreparedListener { preparedPlayer ->
+                    if (mediaPlayer !== preparedPlayer) return@setOnPreparedListener
+                    try {
+                        val preparedDuration = preparedPlayer.duration
+                        preparedPlayer.start()
+                        _state.update {
+                            it.copy(isPlaying = true, isLoading = false, duration = preparedDuration)
+                        }
+                        startProgressUpdate()
+                    } catch (e: Exception) {
+                        playbackFailed(preparedPlayer, e)
+                    }
                 }
 
-                true
-            }
+                setOnCompletionListener { completedPlayer ->
+                    if (mediaPlayer !== completedPlayer) return@setOnCompletionListener
+                    progressJob?.cancel()
+                    _state.update {
+                        it.copy(isPlaying = false, currentPosition = it.duration)
+                    }
+                }
 
-            prepareAsync()
+                setOnErrorListener { failedPlayer, what, extra ->
+                    if (mediaPlayer !== failedPlayer) return@setOnErrorListener true
+                    Log.w("AudioPlayer", "Playback failed: $what/$extra")
+                    playbackFailed(failedPlayer)
+                    true
+                }
+
+                prepareAsync()
+            }
+        } catch (e: Exception) {
+            playbackFailed(player, e)
+            throw e
         }
     }
     fun pause() {
-        mediaPlayer?.pause()
+        val player = mediaPlayer ?: return
+        if (_state.value.isLoading || _state.value.error || _state.value.duration <= 0) return
+        player.pause()
         progressJob?.cancel()
         _state.update {
             it.copy(isPlaying = false)
@@ -73,7 +80,9 @@ class AudioPlayer @Inject constructor() {
     }
 
     fun resume() {
-        mediaPlayer?.start()
+        val player = mediaPlayer ?: return
+        if (_state.value.isLoading || _state.value.error || _state.value.duration <= 0) return
+        player.start()
         _state.update {
             it.copy(isPlaying = true)
         }
@@ -81,48 +90,60 @@ class AudioPlayer @Inject constructor() {
     }
 
     fun seekTo(position: Int) {
-        mediaPlayer?.seekTo(position)
+        val player = mediaPlayer ?: return
+        val current = _state.value
+        if (current.isLoading || current.error || current.duration <= 0) return
+        val target = position.coerceIn(0, current.duration)
+        player.seekTo(target)
         _state.update {
-            it.copy(currentPosition = position)
+            it.copy(currentPosition = target)
         }
     }
 
 
     fun stop() {
-        progressJob?.cancel()
-        mediaPlayer?.let {
-            if(it.isPlaying){
-                it.stop()
-            }
-            it.release()
-        }
-
-        mediaPlayer = null
-        _state.value = AudioPlayerState()
+        release()
     }
 
-    fun release(){
+    fun release() {
         progressJob?.cancel()
-        mediaPlayer?.release()
+        progressJob = null
+        val player = mediaPlayer
         mediaPlayer = null
         _state.value = AudioPlayerState()
+        runCatching { player?.release() }.onFailure {
+            Log.w("AudioPlayer", "Failed to release player", it)
+        }
     }
     private fun startProgressUpdate() {
         progressJob?.cancel()
+        val player = mediaPlayer ?: return
 
         progressJob = CoroutineScope(Dispatchers.Main).launch {
-            while (mediaPlayer?.isPlaying == true) {
-                val position = mediaPlayer?.currentPosition ?: 0
-
-                _state.update {
-                    it.copy(
-                        currentPosition = position
-                    )
+            try {
+                while (mediaPlayer === player && player.isPlaying) {
+                    val position = player.currentPosition
+                    _state.update { it.copy(currentPosition = position) }
+                    delay(100)
                 }
-
-                delay(100)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                playbackFailed(player, e)
             }
         }
+    }
+
+    private fun playbackFailed(player: MediaPlayer, error: Exception? = null) {
+        if (mediaPlayer !== player) return
+        if (error != null) Log.e("AudioPlayer", "Audio playback failed", error)
+        progressJob?.cancel()
+        progressJob = null
+        mediaPlayer = null
+        runCatching { player.release() }.onFailure {
+            Log.w("AudioPlayer", "Failed to release failed player", it)
+        }
+        _state.update { it.copy(isPlaying = false, isLoading = false, error = true) }
     }
 
     fun playSegment(
@@ -132,38 +153,49 @@ class AudioPlayer @Inject constructor() {
     ) {
         if (startTime < 0 || endTime <= startTime) return
 
-        mediaPlayer?.release()
-        progressJob?.cancel()
+        release()
+        _state.value = AudioPlayerState(url = path, isLoading = true)
 
-        mediaPlayer = MediaPlayer().apply {
+        val player = MediaPlayer()
+        mediaPlayer = player
+        player.apply {
             setDataSource(path)
 
             setOnPreparedListener { player ->
-                val startPosition = (startTime * 1000-100).toInt()
+                if (mediaPlayer !== player) return@setOnPreparedListener
+                val startPosition = (startTime * 1000 - 100).toInt().coerceAtLeast(0)
                 val endPosition = (endTime * 1000).toInt()
 
                 player.seekTo(startPosition)
                 player.start()
+                _state.update {
+                    it.copy(isLoading = false, isPlaying = true, duration = player.duration)
+                }
 
-                CoroutineScope(Dispatchers.Main).launch {
+                progressJob = CoroutineScope(Dispatchers.Main).launch {
                     while (player.isPlaying) {
                         if (player.currentPosition >= endPosition) {
                             player.pause()
                             player.seekTo(endPosition)
+                            _state.update { it.copy(isPlaying = false, currentPosition = endPosition) }
                             break
                         }
-
+                        _state.update { it.copy(currentPosition = player.currentPosition) }
                         delay(50)
                     }
                 }
             }
 
-            setOnCompletionListener {
+            setOnCompletionListener { completedPlayer ->
+                if (mediaPlayer !== completedPlayer) return@setOnCompletionListener
                 release()
                 mediaPlayer = null
             }
 
             setOnErrorListener { player, _, _ ->
+                if (mediaPlayer !== player) return@setOnErrorListener true
+                progressJob?.cancel()
+                _state.update { it.copy(isLoading = false, isPlaying = false, error = true) }
                 player.release()
                 mediaPlayer = null
                 true

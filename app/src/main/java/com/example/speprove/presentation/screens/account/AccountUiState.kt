@@ -7,7 +7,11 @@ import com.example.speprove.presentation.common.UiRequestState
 data class AccountUiState(
     val account: Account?= null,
     val accountState: UiRequestState = UiRequestState.Idle,
-    val requestState: UiRequestState = UiRequestState.Idle,
+    val profileUpdateState: UiRequestState = UiRequestState.Idle,
+    val passwordState: UiRequestState = UiRequestState.Idle,
+    val voiceUpdateState: UiRequestState = UiRequestState.Idle,
+    val profileImageError: Int? = null,
+    val logoutState: UiRequestState = UiRequestState.Idle,
 
     val voices: List<Voice> = emptyList(),
     val selectedVoiceId: String = "",

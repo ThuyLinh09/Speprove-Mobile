@@ -13,17 +13,23 @@ data class PracticeUiState(
     val selectedPart3Index: Int = 0,
 
     val audioUrl: String? = null,
+    val questionAudioState: UiRequestState = UiRequestState.Idle,
     val isQuestionVisible: Boolean = false,
 
     // Audio
     val audioState: AudioState = AudioState.IDLE,
     val recordedAudio: File? = null,
+    val recordingError: Int? = null,
+    val recordedPlaybackError: Int? = null,
 
     // Suggestion
     val vocabularySuggestions: List<VocabularySuggestion> = emptyList(),
+    val suggestionAudioStates: Map<String, UiRequestState> = emptyMap(),
 
     // Loading
     val practiceState: UiRequestState = UiRequestState.Idle,
     val submitAudioState: UiRequestState = UiRequestState.Idle,
+    val submitValidationError: Int? = null,
+    val submittedQuestionId: String? = null,
     val vocabularySuggestionState: UiRequestState = UiRequestState.Idle
 )
