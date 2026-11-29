@@ -57,6 +57,8 @@ class PracticeVM @Inject constructor(
     val uiEvent = _uiEvent.asSharedFlow()
 
     private var questionAudioJob: Job? = null
+    private var recordingActive = false
+    private var screenActive = false
     private var questionListJob: Job? = null
     private var questionListRequest: QuestionListRequest? = null
     private var submitJob: Job? = null
@@ -73,6 +75,7 @@ class PracticeVM @Inject constructor(
     }
 
     private fun resetQuestionState() {
+        cancelActiveRecording()
         cancelSubmission()
         questionAudioJob?.cancel()
         suggestionListJob?.cancel()
@@ -85,6 +88,7 @@ class PracticeVM @Inject constructor(
                 questionAudioState = UiRequestState.Idle,
                 audioState = AudioState.IDLE,
                 recordedAudio = null,
+                recordingError = null,
                 submitAudioState = UiRequestState.Idle,
                 submitValidationError = null,
                 submittedQuestionId = null,
@@ -98,7 +102,7 @@ class PracticeVM @Inject constructor(
     fun checkRecording(): Boolean {
         if (isSubmissionBusy()) return false
 
-        if (uiState.value.audioState == AudioState.RECORDING) {
+        if (recordingActive) {
             viewModelScope.launch {
                 _uiEvent.emit(
                     UiEvent.ShowMessage(
@@ -154,7 +158,6 @@ class PracticeVM @Inject constructor(
         cancelQuestionLoading()
         questionListRequest = request
         resetQuestionState()
-        audioRecorder.cancelRecording()
         _uiState.update {
             it.copy(
                 practiceState = UiRequestState.Loading,
@@ -259,7 +262,7 @@ class PracticeVM @Inject constructor(
         }
     }
     fun playQuestion(){
-        if (uiState.value.audioState == AudioState.RECORDING) {
+        if (recordingActive) {
             return
         }
         val audioUrl = _uiState.value.audioUrl
@@ -344,46 +347,114 @@ class PracticeVM @Inject constructor(
     }
 
     override fun onCleared() {
+        onScreenStopped()
         cancelQuestionLoading()
         cancelSubmission()
         Log.d("PracticeVM", "CLEARED ${hashCode()}")
         audioPlayer.release()
-        audioRecorder.release()
         super.onCleared()
     }
 
     fun toggleRecording() {
-        if (uiState.value.audioState != AudioState.RECORDING) {
+        if (!recordingActive) {
             startRecording()
         } else {
             stopRecording()
         }
     }
-    fun startRecording() {
-        if (isSubmissionBusy()) return
-        audioPlayer.release()
-        checkPlayingAudio()
-        audioRecorder.startRecording()
-
-        _uiState.update {
-            it.copy(
-                audioState = AudioState.RECORDING,
-                recordedAudio = null,
-                submitAudioState = UiRequestState.Idle,
-                submitValidationError = null,
-                submittedQuestionId = null
-            )
+    fun startRecording(expectedQuestionId: String? = null) {
+        if (expectedQuestionId != null && currentQuestion()?.id != expectedQuestionId) return
+        if (!screenActive || !canStartRecording()) return
+        try {
+            audioPlayer.release()
+            audioRecorder.startRecording()
+            recordingActive = true
+            _uiState.update {
+                it.copy(
+                    audioState = AudioState.RECORDING,
+                    recordingError = null,
+                    submitAudioState = UiRequestState.Idle,
+                    submitValidationError = null,
+                    submittedQuestionId = null
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SecurityException) {
+            onMicrophonePermissionDenied()
+        } catch (e: Exception) {
+            Log.e("PracticeVM", "Failed to start recording", e)
+            _uiState.update {
+                it.copy(audioState = AudioState.IDLE, recordingError = R.string.practice_recording_start_error)
+            }
         }
     }
-    fun stopRecording() {
-        if (isSubmissionBusy()) return
-        val file = audioRecorder.stopRecording()
 
+    fun canStartRecording(): Boolean = !recordingActive && !isSubmissionBusy() &&
+        _uiState.value.practiceState == UiRequestState.Success &&
+        currentQuestion()?.id?.isNotBlank() == true && _uiState.value.recordedAudio == null
+
+    fun stopRecording() {
+        if (!recordingActive) return
+        recordingActive = false
+        try {
+            val file = audioRecorder.stopRecording()
+            if (file == null || !file.isFile || !file.canRead() || file.length() == 0L) {
+                file?.delete()
+                _uiState.update {
+                    it.copy(
+                        audioState = AudioState.IDLE,
+                        recordedAudio = null,
+                        recordingError = R.string.practice_recording_save_error
+                    )
+                }
+            } else {
+                _uiState.update { it.copy(audioState = AudioState.IDLE, recordedAudio = file, recordingError = null) }
+            }
+        } catch (e: CancellationException) {
+            _uiState.update { it.copy(audioState = AudioState.IDLE) }
+            throw e
+        } catch (e: Exception) {
+            Log.e("PracticeVM", "Failed to save recording", e)
+            _uiState.update {
+                it.copy(
+                    audioState = AudioState.IDLE,
+                    recordedAudio = null,
+                    recordingError = R.string.practice_recording_save_error
+                )
+            }
+        }
+    }
+
+    fun onMicrophonePermissionDenied() {
+        if (recordingActive) return
         _uiState.update {
-            it.copy(
-                audioState = AudioState.IDLE,
-                recordedAudio = file
-            )
+            it.copy(audioState = AudioState.IDLE, recordingError = R.string.practice_microphone_permission_required)
+        }
+    }
+
+    fun onMicrophonePermissionGranted() {
+        _uiState.update {
+            if (it.recordingError == R.string.practice_microphone_permission_required) it.copy(recordingError = null) else it
+        }
+    }
+
+    fun onScreenStarted() {
+        screenActive = true
+    }
+
+    fun onScreenStopped() {
+        screenActive = false
+        stopRecording()
+    }
+
+    private fun cancelActiveRecording() {
+        if (!recordingActive) return
+        recordingActive = false
+        try {
+            audioRecorder.cancelRecording()
+        } catch (e: Exception) {
+            Log.w("PracticeVM", "Failed to cancel recording", e)
         }
     }
     fun deleteRecording() {
@@ -398,6 +469,7 @@ class PracticeVM @Inject constructor(
             it.copy(
                 recordedAudio = null,
                 audioState = AudioState.IDLE,
+                recordingError = null,
                 submitAudioState = UiRequestState.Idle,
                 submitValidationError = null,
                 submittedQuestionId = null
@@ -406,7 +478,7 @@ class PracticeVM @Inject constructor(
     }
 
     fun submitAudio() {
-        if (isSubmissionBusy() || _uiState.value.audioState == AudioState.RECORDING) return
+        if (isSubmissionBusy() || recordingActive) return
         val questionId = currentQuestion()?.id?.takeIf { it.isNotBlank() }
         if (questionId == null) {
             reportSubmitValidationError(R.string.practice_submit_question_required)

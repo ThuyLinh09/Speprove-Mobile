@@ -19,6 +19,7 @@ data class PracticeUiState(
     // Audio
     val audioState: AudioState = AudioState.IDLE,
     val recordedAudio: File? = null,
+    val recordingError: Int? = null,
 
     // Suggestion
     val vocabularySuggestions: List<VocabularySuggestion> = emptyList(),

@@ -1,5 +1,17 @@
 package com.example.speprove.presentation.screens.practice
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
@@ -28,6 +42,9 @@ import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.ErrorMessageProvider
@@ -49,8 +66,76 @@ fun PracticeScreen(
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
     var showInsufficientBalance by remember { mutableStateOf(false) }
-    DisposableEffect(practiceVM) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var pendingRecordingQuestionId by remember { mutableStateOf<String?>(null) }
+    var microphonePermissionBlocked by rememberSaveable { mutableStateOf(false) }
+    val recordingQuestionId = if (uiState.part == 3) {
+        uiState.selectedQuestion?.childPart3?.getOrNull(uiState.selectedPart3Index)?.id
+    } else uiState.selectedQuestion?.id
+    val microphonePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val questionId = pendingRecordingQuestionId
+        pendingRecordingQuestionId = null
+        if (questionId != null && questionId == recordingQuestionId &&
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && practiceVM.canStartRecording()
+        ) {
+            if (granted) {
+                microphonePermissionBlocked = false
+                practiceVM.onMicrophonePermissionGranted()
+                practiceVM.startRecording(questionId)
+            } else {
+                microphonePermissionBlocked = context.findActivity()?.let {
+                    !ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.RECORD_AUDIO)
+                } ?: false
+                practiceVM.onMicrophonePermissionDenied()
+            }
+        }
+    }
+    val openMicrophoneSettings = {
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+    val requestRecording = {
+        when {
+            uiState.audioState == AudioState.RECORDING -> practiceVM.stopRecording()
+            pendingRecordingQuestionId != null || !practiceVM.canStartRecording() -> Unit
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> {
+                microphonePermissionBlocked = false
+                practiceVM.onMicrophonePermissionGranted()
+                practiceVM.startRecording(recordingQuestionId)
+            }
+            microphonePermissionBlocked -> openMicrophoneSettings()
+            else -> {
+                pendingRecordingQuestionId = recordingQuestionId
+                microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+    }
+    DisposableEffect(practiceVM, lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    practiceVM.onScreenStarted()
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        microphonePermissionBlocked = false
+                        practiceVM.onMicrophonePermissionGranted()
+                    }
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    practiceVM.onScreenStopped()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) practiceVM.onScreenStarted()
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            practiceVM.onScreenStopped()
             practiceVM.cancelSubmission()
             practiceVM.cancelQuestionLoading()
         }
@@ -135,7 +220,11 @@ fun PracticeScreen(
                         onQuestionSelected = practiceVM::selectQuestion,
                         onAudioClick = practiceVM::playQuestion,
                         onToggleQuestionVisibility = practiceVM::toggleQuestionVisibility,
-                        onRecordClick = practiceVM::toggleRecording,
+                        onRecordClick = requestRecording,
+                        recordingEnabled = pendingRecordingQuestionId == null &&
+                                (uiState.audioState == AudioState.RECORDING || practiceVM.canStartRecording()),
+                        onRecordingErrorAction = if (microphonePermissionBlocked) openMicrophoneSettings else requestRecording,
+                        recordingErrorActionLabel = if (microphonePermissionBlocked) R.string.practice_microphone_settings else R.string.retry,
                         onMyAudioClick = practiceVM::toggleRecordedAudio,
                         onSeekTo = practiceVM::seekRecordedAudio,
                         checkRecording = practiceVM::checkRecording,
@@ -167,6 +256,12 @@ fun PracticeScreen(
             }
         )
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable

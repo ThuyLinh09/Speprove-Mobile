@@ -23,23 +23,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.R
 
 @Composable
 fun RecordingAudioButton(
     isRecording: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val label = stringResource(if (isRecording) R.string.practice_stop_recording else R.string.practice_start_recording)
     Box(
         modifier = Modifier
             .size(64.dp)
+            .alpha(if (enabled) 1f else 0.5f)
             .clip(CircleShape)
             .background(
                 MaterialTheme.colorScheme.primaryContainer
             )
-            .clickable(onClick = onClick),
+            .semantics { contentDescription = label }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
 
@@ -47,7 +57,7 @@ fun RecordingAudioButton(
 
             Icon(
                 imageVector = Icons.Default.Mic,
-                contentDescription = "Start recording",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(30.dp)
             )

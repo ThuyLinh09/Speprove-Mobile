@@ -254,6 +254,12 @@
     <string name="practice_recording_unavailable">Bản ghi không tồn tại, không đọc được hoặc không có dữ liệu. Vui lòng xóa bản ghi và ghi âm lại.</string>
     <string name="practice_submit_question_required">Vui lòng chọn câu hỏi trước khi nộp bài.</string>
     <string name="practice_submit_recording_kept">Bản ghi vẫn được giữ để bạn thử nộp lại.</string>
+    <string name="practice_microphone_permission_required">Cần cấp quyền micro để ghi âm câu trả lời.</string>
+    <string name="practice_microphone_settings">Mở cài đặt</string>
+    <string name="practice_recording_start_error">Không thể mở micro. Vui lòng thử lại.</string>
+    <string name="practice_recording_save_error">Không lưu được bản ghi hợp lệ. Vui lòng ghi âm lại.</string>
+    <string name="practice_start_recording">Bắt đầu ghi âm</string>
+    <string name="practice_stop_recording">Dừng ghi âm</string>
     <string name="practice_questions_loading">Đang tải danh sách câu hỏi...</string>
     <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>

@@ -79,6 +79,9 @@ fun PracticeBody(
     onGetNextSuggestionAudio: (Int) -> Unit,
 
     onSubmissionHandled: () -> Unit = {},
+    recordingEnabled: Boolean = true,
+    onRecordingErrorAction: () -> Unit = onRecordClick,
+    recordingErrorActionLabel: Int = R.string.retry,
     onHistoryClick: (String) -> Unit
 ){
     var showQuestionList by remember {
@@ -335,8 +338,15 @@ fun PracticeBody(
 
             RecordingAudioButton(
                 state.audioState == AudioState.RECORDING,
+                enabled = recordingEnabled,
                 onClick = onRecordClick
             )
+            state.recordingError?.let { messageRes ->
+                Text(stringResource(messageRes), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onRecordingErrorAction, enabled = recordingEnabled) {
+                    Text(stringResource(recordingErrorActionLabel))
+                }
+            }
             if (state.recordedAudio == null && submitErrorMessage != null) {
                 Text(submitErrorMessage, color = MaterialTheme.colorScheme.error)
             }
