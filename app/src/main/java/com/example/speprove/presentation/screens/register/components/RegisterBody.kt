@@ -39,6 +39,7 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.AppTextField
+import com.example.speprove.presentation.common.components.AuthPage
 import com.example.speprove.presentation.screens.register.RegisterUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
@@ -60,14 +61,7 @@ fun RegisterBody(
     var passwordTouched by remember { mutableStateOf(false) }
     var confirmPasswordTouched by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-//            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    AuthPage {
         Text(
             text = stringResource(R.string.create_account),
             color = MaterialTheme.colorScheme.onBackground,

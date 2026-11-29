@@ -39,6 +39,7 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.AppTextField
+import com.example.speprove.presentation.common.components.AuthPage
 import com.example.speprove.presentation.screens.login.LoginUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
@@ -57,13 +58,7 @@ fun LoginBody(
     var passwordVisible by remember { mutableStateOf(false) }
     var emailTouched by remember { mutableStateOf(false) }
     var passwordTouched by remember { mutableStateOf(false) }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    AuthPage {
         Text(
             text = stringResource(id = R.string.login),
             color = MaterialTheme.colorScheme.onBackground,

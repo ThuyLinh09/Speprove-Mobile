@@ -31,6 +31,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.screens.verify.VerifyUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.common.components.AuthPage
 
 @Composable
 fun VerifyRegisterBody(
@@ -39,14 +40,7 @@ fun VerifyRegisterBody(
     onOtpChange: (String) -> Unit,
     onVerify: () -> Unit
 ){
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-//            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    AuthPage {
 
         var otpValue by remember { mutableStateOf("") }
         var isOtpFilled by remember { mutableStateOf(false) }
