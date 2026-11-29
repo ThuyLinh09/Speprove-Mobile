@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -50,6 +51,8 @@ fun RecordedAudioDialog(
     isSubmitting: Boolean = false,
     errorMessage: String? = null,
     canSubmit: Boolean = true,
+    playbackErrorMessage: String? = null,
+    canRetryPlayback: Boolean = true,
 ) {
     BackHandler(enabled = true) {
 
@@ -79,15 +82,24 @@ fun RecordedAudioDialog(
                 )
                 HorizontalDivider( color = MaterialTheme.colorScheme.outlineVariant )
                 Spacer(Modifier.height(16.dp))
-                if (!isSubmitting) AudioPlayback(
-                    currentPosition = currentPosition,
-                    duration = duration,
-                    isPlaying = isPlaying,
-                    isLoading = isLoading,
-                    onAudioClick = onPlayPause,
-                    onSeekTo = onSeekTo,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!isSubmitting) {
+                    if (playbackErrorMessage != null) {
+                        Text(playbackErrorMessage, color = MaterialTheme.colorScheme.error)
+                        if (canRetryPlayback) {
+                            TextButton(onClick = onPlayPause) {
+                                Text(stringResource(R.string.practice_retry_recording_playback))
+                            }
+                        }
+                    } else AudioPlayback(
+                        currentPosition = currentPosition,
+                        duration = duration,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        onAudioClick = onPlayPause,
+                        onSeekTo = onSeekTo,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.review_recording),

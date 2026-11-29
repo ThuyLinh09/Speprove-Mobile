@@ -64,7 +64,8 @@ fun AudioPlayback(
             }
 
             Slider(
-                value = currentPosition.toFloat(),
+                value = currentPosition.coerceIn(0, duration.coerceAtLeast(0)).toFloat(),
+                enabled = !isLoading && duration > 0,
                 onValueChange = {
                     onSeekTo(it.toInt())
                 },

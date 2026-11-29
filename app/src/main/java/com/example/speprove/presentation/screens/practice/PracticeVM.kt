@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import java.io.File
 
 private const val PRACTICE_VOICE_ID = "6a39327951e4e740bc28e90f"
 
@@ -89,6 +90,7 @@ class PracticeVM @Inject constructor(
                 audioState = AudioState.IDLE,
                 recordedAudio = null,
                 recordingError = null,
+                recordedPlaybackError = null,
                 submitAudioState = UiRequestState.Idle,
                 submitValidationError = null,
                 submittedQuestionId = null,
@@ -262,7 +264,7 @@ class PracticeVM @Inject constructor(
         }
     }
     fun playQuestion(){
-        if (recordingActive) {
+        if (!screenActive || recordingActive) {
             return
         }
         val audioUrl = _uiState.value.audioUrl
@@ -293,56 +295,97 @@ class PracticeVM @Inject constructor(
     }
 
     fun toggleRecordedAudio() {
-        if (isSubmissionBusy()) return
-        when (_uiState.value.audioState) {
-
-            AudioState.PLAYING_RECORD -> {
-                audioPlayer.pause()
-
-                _uiState.update {
-                    it.copy(
-                        audioState = AudioState.PAUSED_RECORD
-                    )
+        if (!screenActive || recordingActive || isSubmissionBusy()) return
+        val file = playableRecording() ?: return
+        val player = audioPlayer.state.value
+        if (player.url == file.absolutePath && player.isLoading) return
+        try {
+            when {
+                player.url == file.absolutePath && player.isPlaying -> pauseAudio()
+                player.url == file.absolutePath && !player.error && player.duration > 0 &&
+                    player.currentPosition < player.duration -> {
+                    audioPlayer.resume()
+                    _uiState.update {
+                        it.copy(audioState = AudioState.PLAYING_RECORD, recordedPlaybackError = null)
+                    }
                 }
+                else -> playMyRecord()
             }
-
-            AudioState.PAUSED_RECORD -> {
-                audioPlayer.resume()
-
-                _uiState.update {
-                    it.copy(
-                        audioState = AudioState.PLAYING_RECORD
-                    )
-                }
-            }
-
-            else -> {
-                playMyRecord()
-            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            recordedPlaybackFailed(e)
         }
     }
 
-    fun playMyRecord(){
-        if (isSubmissionBusy()) return
-        checkPlayingAudio()
-        val audio = _uiState.value.recordedAudio ?: return
-        audioPlayer.play(path = audio.absolutePath)
-        _uiState.update {
-            it.copy(
-                audioState = AudioState.PLAYING_RECORD
-            )
+    fun playMyRecord() {
+        if (!screenActive || recordingActive || isSubmissionBusy()) return
+        val file = playableRecording() ?: return
+        _uiState.update { it.copy(recordedPlaybackError = null) }
+        try {
+            audioPlayer.play(path = file.absolutePath)
+            _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            recordedPlaybackFailed(e)
         }
     }
 
     fun seekRecordedAudio(position: Int) {
-        if (isSubmissionBusy()) return
-        audioPlayer.seekTo(position)
+        if (!screenActive || recordingActive || isSubmissionBusy()) return
+        val path = _uiState.value.recordedAudio?.absolutePath ?: return
+        val player = audioPlayer.state.value
+        if (player.url != path || player.isLoading || player.error || player.duration <= 0) return
+        try {
+            audioPlayer.seekTo(position.coerceIn(0, player.duration))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            recordedPlaybackFailed(e)
+        }
     }
-    fun pauseAudio(){
-        audioPlayer.pause()
 
+    fun pauseAudio() {
+        val player = audioPlayer.state.value
+        if (!player.isPlaying) return
+        val isRecordingPlayback = player.url == _uiState.value.recordedAudio?.absolutePath
+        try {
+            audioPlayer.pause()
+            _uiState.update {
+                it.copy(audioState = if (isRecordingPlayback) AudioState.PAUSED_RECORD else AudioState.IDLE)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (isRecordingPlayback) recordedPlaybackFailed(e)
+            else {
+                Log.e("PracticeVM", "Failed to pause question audio", e)
+                audioPlayer.release()
+                _uiState.update {
+                    it.copy(audioState = AudioState.IDLE, questionAudioState = UiRequestState.Error(AppException.Unknow))
+                }
+            }
+        }
+    }
+
+    private fun playableRecording(): File? {
+        val file = _uiState.value.recordedAudio
+        if (file == null || !file.isFile || !file.canRead() || file.length() == 0L) {
+            audioPlayer.release()
+            _uiState.update {
+                it.copy(audioState = AudioState.IDLE, recordedPlaybackError = R.string.practice_recording_unavailable)
+            }
+            return null
+        }
+        return file
+    }
+
+    private fun recordedPlaybackFailed(error: Exception) {
+        Log.e("PracticeVM", "Recorded audio playback failed", error)
+        audioPlayer.release()
         _uiState.update {
-            it.copy(audioState = AudioState.PAUSED_RECORD,)
+            it.copy(audioState = AudioState.IDLE, recordedPlaybackError = R.string.practice_recording_playback_error)
         }
     }
 
@@ -373,6 +416,7 @@ class PracticeVM @Inject constructor(
                 it.copy(
                     audioState = AudioState.RECORDING,
                     recordingError = null,
+                    recordedPlaybackError = null,
                     submitAudioState = UiRequestState.Idle,
                     submitValidationError = null,
                     submittedQuestionId = null
@@ -409,7 +453,14 @@ class PracticeVM @Inject constructor(
                     )
                 }
             } else {
-                _uiState.update { it.copy(audioState = AudioState.IDLE, recordedAudio = file, recordingError = null) }
+                _uiState.update {
+                    it.copy(
+                        audioState = AudioState.IDLE,
+                        recordedAudio = file,
+                        recordingError = null,
+                        recordedPlaybackError = null
+                    )
+                }
             }
         } catch (e: CancellationException) {
             _uiState.update { it.copy(audioState = AudioState.IDLE) }
@@ -446,6 +497,8 @@ class PracticeVM @Inject constructor(
     fun onScreenStopped() {
         screenActive = false
         stopRecording()
+        audioPlayer.release()
+        _uiState.update { it.copy(audioState = AudioState.IDLE) }
     }
 
     private fun cancelActiveRecording() {
@@ -470,6 +523,7 @@ class PracticeVM @Inject constructor(
                 recordedAudio = null,
                 audioState = AudioState.IDLE,
                 recordingError = null,
+                recordedPlaybackError = null,
                 submitAudioState = UiRequestState.Idle,
                 submitValidationError = null,
                 submittedQuestionId = null
@@ -620,7 +674,7 @@ class PracticeVM @Inject constructor(
     }
 
     fun playSuggestionAudio(suggestion: VocabularySuggestion){
-        if (!checkRecording()) return
+        if (!screenActive || !checkRecording()) return
         val currentIndex = _uiState.value.vocabularySuggestions.indexOfFirst { it.id == suggestion.id }
         val currentSuggestion = _uiState.value.vocabularySuggestions.getOrNull(currentIndex) ?: return
         val audioUrl = currentSuggestion.audioUrl

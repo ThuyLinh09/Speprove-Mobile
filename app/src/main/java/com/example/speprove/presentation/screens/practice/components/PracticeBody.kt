@@ -353,18 +353,24 @@ fun PracticeBody(
 
         }
         if(state.recordedAudio != null){
+            val recordedPlayer = audioPlayerState.takeIf { it.url == state.recordedAudio.absolutePath }
+                ?: AudioPlayerState()
+            val playbackErrorRes = state.recordedPlaybackError
+                ?: R.string.practice_recording_playback_error.takeIf { recordedPlayer.error }
             RecordedAudioDialog(
-                currentPosition = audioPlayerState.currentPosition,
-                duration = audioPlayerState.duration,
-                isPlaying = (state.audioState == AudioState.PLAYING_RECORD && audioPlayerState.isPlaying),
-                isLoading = audioPlayerState.isLoading,
+                currentPosition = recordedPlayer.currentPosition,
+                duration = recordedPlayer.duration,
+                isPlaying = recordedPlayer.isPlaying,
+                isLoading = recordedPlayer.isLoading,
                 onPlayPause = onMyAudioClick,
                 onSeekTo = onSeekTo,
                 onDelete = onDeleteRecording,
                 onSubmit = onSubmitAudioClick,
                 isSubmitting = state.submitAudioState == UiRequestState.Loading,
                 errorMessage = submitErrorMessage,
-                canSubmit = state.submitValidationError == null
+                canSubmit = state.submitValidationError == null && playbackErrorRes != R.string.practice_recording_unavailable,
+                playbackErrorMessage = playbackErrorRes?.let { stringResource(it) },
+                canRetryPlayback = playbackErrorRes != R.string.practice_recording_unavailable
             )
         }
 

@@ -260,6 +260,8 @@
     <string name="practice_recording_save_error">Không lưu được bản ghi hợp lệ. Vui lòng ghi âm lại.</string>
     <string name="practice_start_recording">Bắt đầu ghi âm</string>
     <string name="practice_stop_recording">Dừng ghi âm</string>
+    <string name="practice_recording_playback_error">Không thể phát bản ghi. Bạn có thể thử nghe lại hoặc nộp bản ghi hiện có.</string>
+    <string name="practice_retry_recording_playback">Nghe lại</string>
     <string name="practice_questions_loading">Đang tải danh sách câu hỏi...</string>
     <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
