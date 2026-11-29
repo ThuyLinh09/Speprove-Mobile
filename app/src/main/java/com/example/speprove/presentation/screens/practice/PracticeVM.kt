@@ -57,6 +57,8 @@ class PracticeVM @Inject constructor(
     val uiEvent = _uiEvent.asSharedFlow()
 
     private var questionAudioJob: Job? = null
+    private var questionListJob: Job? = null
+    private var questionListRequest: QuestionListRequest? = null
     private var submitJob: Job? = null
     private var suggestionListJob: Job? = null
     private val suggestionAudioJobs = mutableMapOf<String, Job>()
@@ -129,70 +131,92 @@ class PracticeVM @Inject constructor(
         }
         loadQuestionAudio()
     }
-    fun getListPart1Question(forecastId: String, forecastTopicId: String){
-        if(uiState.value.practiceState == UiRequestState.Loading){
+    fun loadQuestions(forecastId: String, part: Int?, forecastTopicId: String?, category: String?) {
+        loadQuestionList(
+            QuestionListRequest(
+                forecastId = forecastId,
+                part = part,
+                forecastTopicId = if (part == 1) forecastTopicId else null,
+                category = if (part == 2) category else null
+            )
+        )
+    }
+
+    fun retryQuestionList() {
+        questionListRequest?.let { loadQuestionList(it, force = true) }
+    }
+
+    private fun loadQuestionList(request: QuestionListRequest, force: Boolean = false) {
+        if (questionListRequest == request) {
+            if (questionListJob?.isActive == true || _uiState.value.practiceState == UiRequestState.Loading) return
+            if (!force && _uiState.value.practiceState != UiRequestState.Idle) return
+        }
+        cancelQuestionLoading()
+        questionListRequest = request
+        resetQuestionState()
+        audioRecorder.cancelRecording()
+        _uiState.update {
+            it.copy(
+                practiceState = UiRequestState.Loading,
+                questions = emptyList(),
+                selectedQuestion = null,
+                selectedPart3Index = 0,
+                part = request.part
+            )
+        }
+        if (!request.isValid) {
+            _uiState.update { it.copy(practiceState = UiRequestState.Error(AppException.BadRequest)) }
             return
         }
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    practiceState = UiRequestState.Loading,
-                    part = 1
-
-                )
-            }
-
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
-                val questions = questionUseCase.getListPart1Question(forecastId, forecastTopicId)
+                val questions = when (request.part) {
+                    1 -> questionUseCase.getListPart1Question(request.forecastId, request.forecastTopicId.orEmpty())
+                    else -> questionUseCase.getListPart2Question(request.forecastId, request.category.orEmpty())
+                }
+                ensureActive()
+                _uiState.update { it.copy(practiceState = UiRequestState.Success, questions = questions) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ensureActive()
+                val error = e as? AppException ?: AppException.Unknow
+                if (e !is AppException) Log.e("PracticeVM", "Failed to load practice questions", e)
+                _uiState.update { it.copy(practiceState = UiRequestState.Error(error)) }
+            }
+        }
+        questionListJob = job
+        job.invokeOnCompletion {
+            if (questionListJob === job) {
+                questionListJob = null
                 _uiState.update {
-                    it.copy(
-                        practiceState = UiRequestState.Success,
-                        questions = questions
-                    )
+                    if (it.practiceState == UiRequestState.Loading) it.copy(practiceState = UiRequestState.Idle) else it
                 }
             }
-            catch (e: AppException){
-                _uiState.update {
-                    it.copy(
-                        practiceState = UiRequestState.Error(e)
+        }
+        job.start()
+    }
 
-                    )
-                }
-            }
+    fun cancelQuestionLoading() {
+        questionListJob?.cancel()
+        questionListJob = null
+        _uiState.update {
+            if (it.practiceState == UiRequestState.Loading) it.copy(practiceState = UiRequestState.Idle) else it
         }
     }
 
-    fun getListPart2Question(forecastId: String, category: String){
-        if(uiState.value.practiceState == UiRequestState.Loading){
-            return
-        }
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    practiceState = UiRequestState.Loading,
-                    part = 2
-
-                )
+    private data class QuestionListRequest(
+        val forecastId: String,
+        val part: Int?,
+        val forecastTopicId: String?,
+        val category: String?
+    ) {
+        val isValid: Boolean
+            get() = forecastId.isNotBlank() && when (part) {
+                1 -> !forecastTopicId.isNullOrBlank()
+                2 -> !category.isNullOrBlank()
+                else -> false
             }
-
-            try {
-                val questions = questionUseCase.getListPart2Question(forecastId, category)
-                _uiState.update {
-                    it.copy(
-                        practiceState = UiRequestState.Success,
-                        questions = questions
-                    )
-                }
-            }
-            catch (e: AppException){
-                _uiState.update {
-                    it.copy(
-                        practiceState = UiRequestState.Error(e)
-
-                    )
-                }
-            }
-        }
     }
 
     private fun loadQuestionAudio() {
@@ -320,6 +344,7 @@ class PracticeVM @Inject constructor(
     }
 
     override fun onCleared() {
+        cancelQuestionLoading()
         cancelSubmission()
         Log.d("PracticeVM", "CLEARED ${hashCode()}")
         audioPlayer.release()
