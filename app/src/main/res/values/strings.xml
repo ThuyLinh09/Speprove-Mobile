@@ -2,6 +2,7 @@
     <string name="app_name">Speprove</string>
     <string name="brand_tagline">Luyện IELTS Speaking mỗi ngày</string>
     <string name="splash_loading">Đang khởi động...</string>
+    <string name="splash_auth_error">Không thể kiểm tra phiên đăng nhập</string>
 
     <!-- SYSTEM -->
     <string name="error_internal_server">Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.</string>

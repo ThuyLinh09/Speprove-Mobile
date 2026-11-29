@@ -8,8 +8,10 @@ import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.domain.params.auth.RegisterParams
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.LoginParams
-import android.util.Log
 import com.example.speprove.domain.repository.AuthRepository
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -20,23 +22,18 @@ class AuthUseCase @Inject constructor(
     private val repository: AuthRepository
 ) {
     suspend fun checkAuth(): Boolean {
-        val authData = repository.getAuthData() ?: return false
+        currentCoroutineContext().ensureActive()
+        val authData = repository.getAuthData()
+        currentCoroutineContext().ensureActive()
+        if (authData == null || authData.accessToken.isBlank() || authData.refreshToken.isBlank()) return false
 
-        return try {
-            val format = SimpleDateFormat(
-                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-                Locale.US
-            )
-
-            format.timeZone = TimeZone.getTimeZone("UTC")
-
-            val date = format.parse(authData.refreshTokenExpires)
-            Log.d("TokenExpires", "Token Expires: $date")
-
-            date != null && date.after(Date())
-        } catch (e: Exception){
-            false
+        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+            isLenient = false
         }
+        val position = ParsePosition(0)
+        val expiresAt = format.parse(authData.refreshTokenExpires, position) ?: return false
+        return position.index == authData.refreshTokenExpires.length && expiresAt.after(Date())
     }
 
     suspend fun login(params: LoginParams) {
