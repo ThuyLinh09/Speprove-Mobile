@@ -15,6 +15,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -40,7 +44,13 @@ fun ForecastsBody(
     onLoadMore: () -> Unit = {}
 ) {
     val gridState = rememberLazyGridState()
-    LaunchedEffect(state.search) { gridState.scrollToItem(0) }
+    var previousSearch by rememberSaveable { mutableStateOf(state.search) }
+    LaunchedEffect(state.search) {
+        if (previousSearch != state.search) {
+            gridState.scrollToItem(0)
+            previousSearch = state.search
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         SearchFilterBar(
             query = state.search,

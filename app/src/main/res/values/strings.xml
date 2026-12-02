@@ -275,4 +275,7 @@
     <string name="forecast_search_empty">Không tìm thấy bộ đề phù hợp.</string>
     <string name="forecast_topic_empty">Chưa có chủ đề nào trong bộ đề này.</string>
     <string name="forecast_topic_search_empty">Không tìm thấy chủ đề phù hợp.</string>
+    <string name="voice_room_title">Phòng nói</string>
+    <string name="voice_room_description">Luyện IELTS Speaking và trò chuyện cùng những người học khác.</string>
+    <string name="voice_room_coming_soon">Sắp ra mắt</string>
 </resources>

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -63,6 +64,9 @@ fun BottomNavigationBar(
                     onClick = {
                         if( !selected){
                             navHostController.navigate(destinations.route){
+                                popUpTo(navHostController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
                                 launchSingleTop = true
                                 restoreState = true
                             }

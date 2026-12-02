@@ -38,8 +38,8 @@ import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.ScreenName
 import com.example.speprove.presentation.screens.account.AccountScreen
 import com.example.speprove.presentation.screens.forecast.ForecastsScreen
-import com.example.speprove.presentation.screens.home.HomeScreen
 import com.example.speprove.presentation.screens.mockTest.MockTestSelectionScreen
+import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomScreen
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -57,12 +57,9 @@ fun MainScreen(rootNavController: NavController){
         ) {
             NavHost(
                 navController = navController,
-                startDestination = AppDestinations.HOME.route,
+                startDestination = AppDestinations.FORECAST.route,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                composable(AppDestinations.HOME.route) {
-                    HomeScreen(onClick = {})
-                }
                 composable(AppDestinations.FORECAST.route) {
                     ForecastsScreen(
                         onForecastClick = { forecastId ->
@@ -76,6 +73,9 @@ fun MainScreen(rootNavController: NavController){
                             rootNavController.navigate(ScreenName.MOCK_TEST_SCREEN.replace("{part}", part.name))
                         }
                     )
+                }
+                composable(AppDestinations.VOICE_ROOM.route) {
+                    VoiceRoomScreen()
                 }
                 composable(AppDestinations.PROFILE.route) { entry ->
                     val accountOwner = remember(entry) { rootNavController.getBackStackEntry(ScreenName.MAIN_SCREEN) }
