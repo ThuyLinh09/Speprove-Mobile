@@ -269,4 +269,10 @@
     <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
     <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>
+    <string name="forecast_search">Tìm bộ đề…</string>
+    <string name="forecast_topic_search">Tìm chủ đề…</string>
+    <string name="forecast_empty">Chưa có bộ đề nào.</string>
+    <string name="forecast_search_empty">Không tìm thấy bộ đề phù hợp.</string>
+    <string name="forecast_topic_empty">Chưa có chủ đề nào trong bộ đề này.</string>
+    <string name="forecast_topic_search_empty">Không tìm thấy chủ đề phù hợp.</string>
 </resources>

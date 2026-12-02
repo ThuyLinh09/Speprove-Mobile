@@ -108,11 +108,14 @@ interface ApiInterface {
 
     // Forecast
     @GET(FORECAST)
-    suspend fun getListForecast(): Response<ApiResponse<List<ForecastResponse>>>
+    suspend fun getListForecast(
+        @QueryMap query: Map<String, String>
+    ): Response<ApiResponse<List<ForecastResponse>>>
 
     @GET(FORECAST_TOPIC)
     suspend fun getListForecastTopic(
-        @Query("forecastId") forecastId: String
+        @Query("forecastId") forecastId: String,
+        @QueryMap query: Map<String, String>
     ): Response<ApiResponse<List<ForecastTopicResponse>>>
 
     @GET(FORECAST_QUESTION)
