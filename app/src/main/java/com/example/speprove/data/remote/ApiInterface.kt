@@ -31,7 +31,12 @@ import com.example.speprove.data.remote.dto.question.VocabularySuggestionRespons
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
 import com.example.speprove.data.remote.dto.voice.VoiceResponse
+
+import com.example.speprove.data.remote.dto.voiceRoom.CreateVoiceRoomResponse
+import com.example.speprove.data.remote.dto.voiceRoom.JoinVoiceRoomResponse
 import com.example.speprove.data.remote.dto.voiceRoom.VoiceRoomResponse
+import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
+import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -248,4 +253,21 @@ interface ApiInterface {
     suspend fun getActiveVoiceRooms(
         @QueryMap query: Map<String, String>
     ): Response<ApiResponse<List<VoiceRoomResponse>>>
+
+    @GET(VOICE_ROOM_DETAILS)
+    suspend fun getVoiceRoom(@Path("id") id: String): Response<ApiResponse<VoiceRoomResponse>>
+
+    @POST(VOICE_ROOM)
+    suspend fun createVoiceRoom(
+        @Body params: CreateVoiceRoomParams
+    ): Response<ApiResponse<CreateVoiceRoomResponse>>
+
+    @POST(VOICE_ROOM_JOIN)
+    suspend fun joinVoiceRoom(
+        @Path("id") id: String,
+        @Body params: JoinVoiceRoomParams
+    ): Response<ApiResponse<JoinVoiceRoomResponse>>
+
+    @POST(VOICE_ROOM_LEAVE)
+    suspend fun leaveVoiceRoom(@Path("id") id: String): Response<ApiResponse<Unit>>
 }

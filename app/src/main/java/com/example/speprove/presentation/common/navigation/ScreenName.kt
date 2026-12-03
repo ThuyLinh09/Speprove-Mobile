@@ -14,6 +14,7 @@ object ScreenName {
     const val FORGOT_PASSWORD_SCREEN = "forgot_password_screen"
     const val VERIFY_FORGOT_PASSWORD_SCREEN = "verify_forgot_password_screen/{email}"
     const val RESET_PASSWORD_SCREEN = "reset_password_screen/{resetToken}"
+    const val VOICE_ROOM_SCREEN = "voice-room/{roomId}"
     const val MAIN_SCREEN = "main_screen"
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}"
     const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}"

@@ -4,6 +4,7 @@ import android.net.Uri
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryScreen
 import com.example.speprove.presentation.screens.payment.PaymentScreen
 import androidx.compose.runtime.Composable
+import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailScreen
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -257,6 +258,16 @@ fun AppNavController(){
         }
         composable(ScreenName.PAYMENT) {
             PaymentScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = ScreenName.VOICE_ROOM_SCREEN,
+            arguments = listOf(navArgument("roomId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            VoiceRoomDetailScreen(
+                roomId = backStackEntry.arguments?.getString("roomId").orEmpty(),
+                onBack = { navController.popBackStack() }
+            )
         }
 
         composable(ScreenName.MAIN_SCREEN){

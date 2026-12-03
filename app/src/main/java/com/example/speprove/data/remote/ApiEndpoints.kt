@@ -58,3 +58,6 @@ const val PAYMENT = "payment"
 
 // Voice room
 const val VOICE_ROOM = "voice-room"
+const val VOICE_ROOM_DETAILS = "voice-room/{id}"
+const val VOICE_ROOM_JOIN = "voice-room/{id}/join"
+const val VOICE_ROOM_LEAVE = "voice-room/{id}/leave"

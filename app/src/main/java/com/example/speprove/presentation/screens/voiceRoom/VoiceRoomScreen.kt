@@ -1,21 +1,80 @@
 package com.example.speprove.presentation.screens.voiceRoom
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.presentation.screens.voiceRoom.components.CreateVoiceRoomDialog
+import com.example.speprove.presentation.screens.voiceRoom.components.JoinVoiceRoomDialog
 import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomBody
 
 @Composable
-fun VoiceRoomScreen(voiceRoomVM: VoiceRoomVM = hiltViewModel()) {
+fun VoiceRoomScreen(
+    voiceRoomVM: VoiceRoomVM = hiltViewModel(),
+    onNavigateToRoom: (String) -> Unit
+) {
     val state by voiceRoomVM.uiState.collectAsStateWithLifecycle()
-    VoiceRoomBody(
-        state = state,
-        onSearch = voiceRoomVM::search,
-        onTopicTypeChange = voiceRoomVM::setTopicType,
-        onLevelChange = voiceRoomVM::setLevel,
-        onClearFilters = voiceRoomVM::clearFilters,
-        onRefresh = voiceRoomVM::refresh,
-        onLoadMore = voiceRoomVM::loadMore
-    )
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { voiceRoomVM.onResume() }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val message = state.messageRes?.let { stringResource(it) }
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            voiceRoomVM.clearMessage()
+        }
+    }
+    LaunchedEffect(state.joinedRoomId) {
+        state.joinedRoomId?.let { roomId ->
+            onNavigateToRoom(roomId)
+            voiceRoomVM.onRoomNavigationHandled(roomId)
+        }
+    }
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = 90.dp)) }
+    ) { _ ->
+        VoiceRoomBody(
+            state = state,
+            onSearch = voiceRoomVM::search,
+            onTopicTypeChange = voiceRoomVM::setTopicType,
+            onLevelChange = voiceRoomVM::setLevel,
+            onClearFilters = voiceRoomVM::clearFilters,
+            onRefresh = voiceRoomVM::refresh,
+            onLoadMore = voiceRoomVM::loadMore,
+            onCreateRoom = voiceRoomVM::openCreateDialog,
+            onJoinRoom = voiceRoomVM::selectRoom
+        )
+    }
+    if (state.showCreateDialog) {
+        CreateVoiceRoomDialog(
+            createdRoom = state.createdRoom,
+            createState = state.createState,
+            joinState = state.joinState,
+            joinErrorRes = state.joinErrorRes,
+            onDismiss = voiceRoomVM::dismissCreateDialog,
+            onConfirm = voiceRoomVM::createAndJoin
+        )
+    }
+    state.pinRoom?.let { room ->
+        JoinVoiceRoomDialog(
+            roomId = room.id,
+            roomTitle = room.title,
+            requestState = state.joinState,
+            errorRes = state.joinErrorRes,
+            onDismiss = voiceRoomVM::dismissPinDialog,
+            onConfirm = voiceRoomVM::submitPin
+        )
+    }
 }

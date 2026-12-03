@@ -2,12 +2,17 @@ package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.mapper.pagination.PaginationMapper
+import com.example.speprove.data.mapper.voiceRoom.VoiceRoomConnectionMapper
 import com.example.speprove.data.mapper.voiceRoom.VoiceRoomMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.voiceRoom.VoiceRoom
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomPage
+import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
+import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
 import com.example.speprove.domain.repository.VoiceRoomRepository
 import javax.inject.Inject
 
@@ -22,5 +27,20 @@ class VoiceRoomRepositoryImpl @Inject constructor(private val api: ApiInterface)
         val data = body.data ?: throw AppException.InvalidServerResponse
         val meta = body.meta ?: throw AppException.InvalidServerResponse
         return VoiceRoomPage(VoiceRoomMapper.mapList(data), PaginationMapper.toDomain(meta))
+    }
+
+    override suspend fun getRoom(id: String): VoiceRoom =
+        VoiceRoomMapper.toDomain(ApiRequest.requireData { api.getVoiceRoom(id) })
+
+    override suspend fun createRoom(params: CreateVoiceRoomParams): VoiceRoom {
+        val data = ApiRequest.requireData { api.createVoiceRoom(params) }
+        return VoiceRoomMapper.toDomain(data.room)
+    }
+
+    override suspend fun joinRoom(id: String, params: JoinVoiceRoomParams): VoiceRoomConnection =
+        VoiceRoomConnectionMapper.toDomain(ApiRequest.requireData { api.joinVoiceRoom(id, params) })
+
+    override suspend fun leaveRoom(id: String) {
+        ApiRequest.requireSuccess { api.leaveVoiceRoom(id) }
     }
 }

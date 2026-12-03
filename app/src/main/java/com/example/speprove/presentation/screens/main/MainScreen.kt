@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.main
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +76,13 @@ fun MainScreen(rootNavController: NavController){
                     )
                 }
                 composable(AppDestinations.VOICE_ROOM.route) {
-                    VoiceRoomScreen()
+                    VoiceRoomScreen(
+                        onNavigateToRoom = { roomId ->
+                            rootNavController.navigate(ScreenName.VOICE_ROOM_SCREEN.replace("{roomId}", Uri.encode(roomId))) {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
                 }
                 composable(AppDestinations.PROFILE.route) { entry ->
                     val accountOwner = remember(entry) { rootNavController.getBackStackEntry(ScreenName.MAIN_SCREEN) }
