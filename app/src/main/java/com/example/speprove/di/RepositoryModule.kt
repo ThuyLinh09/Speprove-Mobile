@@ -12,6 +12,7 @@ import com.example.speprove.data.repositoryImpl.ForecastRepositoryImpl
 import com.example.speprove.data.repositoryImpl.MockTestRepositoryImpl
 import com.example.speprove.data.repositoryImpl.QuestionRepositoryImpl
 import com.example.speprove.data.repositoryImpl.VoiceRepositoryImpl
+import com.example.speprove.data.repositoryImpl.VoiceRoomRepositoryImpl
 import com.example.speprove.domain.repository.AccountRepository
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.AuthRepository
@@ -22,6 +23,7 @@ import com.example.speprove.domain.repository.ForecastRepository
 import com.example.speprove.domain.repository.MockTestRepository
 import com.example.speprove.domain.repository.QuestionRepository
 import com.example.speprove.domain.repository.VoiceRepository
+import com.example.speprove.domain.repository.VoiceRoomRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -90,4 +92,10 @@ object RepositoryModule {
     @Singleton
     @Provides
     fun paymentRepository(apiInterface: ApiInterface): PaymentRepository = PaymentRepositoryImpl(apiInterface)
+
+
+    @Singleton
+    @Provides
+    fun voiceRoomRepository(apiInterface: ApiInterface): VoiceRoomRepository =
+        VoiceRoomRepositoryImpl(apiInterface)
 }

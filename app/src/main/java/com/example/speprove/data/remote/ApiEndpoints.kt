@@ -55,3 +55,6 @@ const val SPEAKING_SESSION_RETRY = "speaking-session/{id}/retry"
 const val CREDIT_LOG = "credit-log"
 const val CREDIT_PACKAGE = "credit-package"
 const val PAYMENT = "payment"
+
+// Voice room
+const val VOICE_ROOM = "voice-room"

@@ -1,6 +1,9 @@
 <resources>
+    <!-- App -->
     <string name="app_name">Speprove</string>
     <string name="brand_tagline">Luyện IELTS Speaking mỗi ngày</string>
+
+    <!-- Splash -->
     <string name="splash_loading">Đang khởi động...</string>
     <string name="splash_auth_error">Không thể kiểm tra phiên đăng nhập</string>
 
@@ -141,7 +144,7 @@
     <string name="profile_empty_image">Ảnh đã chọn không có dữ liệu.</string>
     <string name="profile_update_success">Đã cập nhật thông tin cá nhân</string>
 
-    <!-- Forecast -->
+    <!-- Practice recording -->
     <string name="your_recording">Bản ghi của bạn</string>
     <string name="review_recording">Hãy nghe lại bản ghi trước khi nộp.</string>
     <string name="delete">Xóa</string>
@@ -240,7 +243,7 @@
     <string name="payment_packages_empty">Hiện chưa có gói credit nào.</string>
     <string name="payment_transaction_status">Giao dịch %1$s.</string>
 
-<!--    Common-->
+    <!-- Common -->
     <string name="back">Quay lại</string>
     <string name="retry">Thử lại</string>
     <string name="all">Tất cả</string>
@@ -251,6 +254,7 @@
     <string name="load_more">Xem thêm</string>
 
 
+    <!-- Practice -->
     <string name="practice_audio_playback_error">Không thể phát âm thanh. Vui lòng thử lại.</string>
     <string name="practice_submitting">Đang nộp...</string>
     <string name="practice_retry_submit">Nộp lại</string>
@@ -268,14 +272,36 @@
     <string name="practice_questions_loading">Đang tải danh sách câu hỏi...</string>
     <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
+
+    <!-- Practice history -->
     <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>
+
+    <!-- Forecast -->
     <string name="forecast_search">Tìm bộ đề…</string>
     <string name="forecast_topic_search">Tìm chủ đề…</string>
     <string name="forecast_empty">Chưa có bộ đề nào.</string>
     <string name="forecast_search_empty">Không tìm thấy bộ đề phù hợp.</string>
     <string name="forecast_topic_empty">Chưa có chủ đề nào trong bộ đề này.</string>
     <string name="forecast_topic_search_empty">Không tìm thấy chủ đề phù hợp.</string>
+
+    <!-- Voice room -->
     <string name="voice_room_title">Phòng nói</string>
-    <string name="voice_room_description">Luyện IELTS Speaking và trò chuyện cùng những người học khác.</string>
-    <string name="voice_room_coming_soon">Sắp ra mắt</string>
+    <string name="voice_room_search">Tìm phòng theo tên…</string>
+    <string name="voice_room_all_topics">Tất cả chủ đề</string>
+    <string name="voice_room_all_levels">Tất cả trình độ</string>
+    <string name="voice_room_topic_free_talk">Free Talk</string>
+    <string name="voice_room_topic_part_1">Part 1</string>
+    <string name="voice_room_topic_part_2">Part 2</string>
+    <string name="voice_room_topic_part_3">Part 3</string>
+    <string name="voice_room_level_all">Mọi trình độ</string>
+    <string name="voice_room_level_beginner">Cơ bản</string>
+    <string name="voice_room_level_intermediate">Trung cấp</string>
+    <string name="voice_room_level_advanced">Nâng cao</string>
+    <string name="voice_room_private">Phòng riêng tư</string>
+    <string name="voice_room_host">Chủ phòng</string>
+    <string name="voice_room_participant_count">%1$d/%2$d người</string>
+    <string name="voice_room_count">%1$d phòng</string>
+    <string name="voice_room_empty">Hiện chưa có phòng nói nào đang mở.</string>
+    <string name="voice_room_empty_filter">Không tìm thấy phòng phù hợp.</string>
+    <string name="voice_room_clear_filters">Xóa tìm kiếm và bộ lọc</string>
 </resources>

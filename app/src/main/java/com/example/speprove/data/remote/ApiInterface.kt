@@ -31,6 +31,7 @@ import com.example.speprove.data.remote.dto.question.VocabularySuggestionRespons
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
 import com.example.speprove.data.remote.dto.voice.VoiceResponse
+import com.example.speprove.data.remote.dto.voiceRoom.VoiceRoomResponse
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -241,4 +242,10 @@ interface ApiInterface {
 
     @GET("$PAYMENT/{id}")
     suspend fun getPayment(@Path("id") id: String): Response<ApiResponse<PaymentResponse>>
+
+    // Voice room
+    @GET(VOICE_ROOM)
+    suspend fun getActiveVoiceRooms(
+        @QueryMap query: Map<String, String>
+    ): Response<ApiResponse<List<VoiceRoomResponse>>>
 }
