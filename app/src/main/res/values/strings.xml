@@ -329,10 +329,33 @@
     <string name="voice_room_closed">Phòng không còn tồn tại hoặc đã kết thúc.</string>
 
     <!-- Voice room detail -->
-    <string name="voice_room_entry_ready">Sẵn sàng tham gia</string>
-    <string name="voice_room_audio_pending">Trò chuyện âm thanh sẽ được bổ sung trong bản cập nhật tiếp theo.</string>
     <string name="voice_room_session_missing">Thông tin tham gia không còn. Vui lòng quay lại danh sách và vào lại phòng.</string>
     <string name="voice_room_leave">Rời phòng</string>
     <string name="voice_room_leaving">Đang rời…</string>
     <string name="voice_room_leave_sync_error">Đã rời phòng trên thiết bị. Không thể cập nhật trạng thái với máy chủ.</string>
+
+    <!-- Voice room detail: audio -->
+    <string name="voice_room_connecting">Đang kết nối âm thanh…</string>
+    <string name="voice_room_connected">Đã kết nối âm thanh</string>
+    <string name="voice_room_reconnecting">Mất mạng. Đang kết nối lại…</string>
+    <string name="voice_room_disconnected">Đã ngắt kết nối âm thanh</string>
+    <string name="voice_room_connection_failed">Không thể kết nối âm thanh. Hãy thử lại hoặc rời phòng rồi vào lại.</string>
+    <string name="voice_room_removed">Bạn đã được đưa ra khỏi phòng.</string>
+    <string name="voice_room_duplicate_connection">Tài khoản đang tham gia phòng trên thiết bị khác. Vui lòng rời phòng và vào lại khi cần.</string>
+    <string name="voice_room_microphone_permission">Cho phép sử dụng micro để nói chuyện. Bạn vẫn có thể nghe mọi người trong phòng.</string>
+    <string name="voice_room_microphone_restricted">Bạn chưa được cấp quyền phát biểu trong phòng.</string>
+    <string name="voice_room_microphone_failed">Không thể thay đổi trạng thái micro. Vui lòng thử lại.</string>
+    <string name="voice_room_microphone_hint">Micro tắt khi mới vào phòng. Nhấn Bật micro khi bạn muốn nói.</string>
+    <string name="voice_room_playback_failed">Không nhận được một luồng âm thanh trong phòng. Hãy kiểm tra kết nối mạng.</string>
+    <string name="voice_room_mic_on">Bật micro</string>
+    <string name="voice_room_mic_off">Tắt micro</string>
+    <string name="voice_room_audio_on">Bật âm thanh</string>
+    <string name="voice_room_audio_off">Tắt âm thanh</string>
+    <string name="voice_room_open_settings">Mở cài đặt</string>
+    <string name="voice_room_connected_count">Đang tham gia (%1$d)</string>
+    <string name="voice_room_participant">Người tham gia</string>
+    <string name="voice_room_you">%1$s (Bạn)</string>
+    <string name="voice_room_speaking">Đang nói</string>
+    <string name="voice_room_mic_enabled">Micro đang bật</string>
+    <string name="voice_room_mic_disabled">Micro đang tắt</string>
 </resources>

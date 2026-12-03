@@ -1,18 +1,39 @@
 package com.example.speprove.presentation.screens.voiceRoomDetail
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.R
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomAudioControls
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomDetailBody
 
 @Composable
@@ -22,28 +43,95 @@ fun VoiceRoomDetailScreen(
     voiceRoomDetailVM: VoiceRoomDetailVM = hiltViewModel()
 ) {
     val state by voiceRoomDetailVM.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(roomId) {
-        voiceRoomDetailVM.load(roomId)
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var permissionBlocked by rememberSaveable { mutableStateOf(false) }
+    var permissionPending by rememberSaveable { mutableStateOf(false) }
+    val microphoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionPending = false
+        permissionBlocked = !granted && context.findActivity()?.let {
+            !ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.RECORD_AUDIO)
+        } == true
+        voiceRoomDetailVM.setMicrophonePermission(granted)
+        if (granted && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            voiceRoomDetailVM.toggleMicrophone()
+        }
     }
+    val openSettings = {
+        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    val onMicrophoneClick = {
+        when {
+            permissionPending -> Unit
+            state.audio.microphoneEnabled -> voiceRoomDetailVM.toggleMicrophone()
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> {
+                permissionBlocked = false
+                voiceRoomDetailVM.setMicrophonePermission(true)
+                voiceRoomDetailVM.toggleMicrophone()
+            }
+            permissionBlocked -> openSettings()
+            else -> {
+                permissionPending = true
+                microphoneLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+    }
+    DisposableEffect(voiceRoomDetailVM, lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                    if (granted) permissionBlocked = false
+                    voiceRoomDetailVM.setMicrophonePermission(granted)
+                    voiceRoomDetailVM.onScreenStarted()
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    if (context.findActivity()?.isChangingConfigurations != true) voiceRoomDetailVM.onScreenStopped()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(roomId) { voiceRoomDetailVM.load(roomId) }
     LaunchedEffect(state.leaveState) {
         if (state.leaveState == UiRequestState.Success) onBack()
     }
-    val onLeave = voiceRoomDetailVM::leaveRoom
-    BackHandler(onBack = onLeave)
+    BackHandler(onBack = voiceRoomDetailVM::leaveRoom)
     Scaffold(
         topBar = {
-            ToolBarComponent(
-                showBackButton = true,
-                title = stringResource(R.string.voice_room_title),
-                onBackPress = onLeave
-            )
+            ToolBarComponent(showBackButton = true, title = stringResource(R.string.voice_room_title),
+                onBackPress = voiceRoomDetailVM::leaveRoom)
+        },
+        bottomBar = {
+            if (state.room != null) {
+                VoiceRoomAudioControls(
+                    state = state,
+                    permissionPending = permissionPending,
+                    onMicrophoneClick = onMicrophoneClick,
+                    onAudioClick = voiceRoomDetailVM::toggleRoomAudio,
+                    onLeave = voiceRoomDetailVM::leaveRoom
+                )
+            }
         }
     ) { padding ->
         VoiceRoomDetailBody(
-            room = state.room,
-            leaving = state.leaveState == UiRequestState.Loading,
-            onLeave = onLeave,
+            state = state,
+            onRetry = voiceRoomDetailVM::connect,
+            onLeave = voiceRoomDetailVM::leaveRoom,
+            onOpenSettings = if (permissionBlocked) openSettings else null,
             modifier = Modifier.padding(padding)
         )
     }
+}
+
+private fun Context.findActivity(): Activity? {
+    var current = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
 }

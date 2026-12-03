@@ -94,6 +94,9 @@ dependencies {
     implementation(libs.logging.interceptor)
     implementation(libs.androidx.security.crypto)
 
+    // Voice room audio
+    implementation(libs.livekit.android)
+
     //Image
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)

@@ -4,6 +4,9 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
+import com.example.speprove.data.audio.VoiceRoomAudioClient
+import com.example.speprove.data.audio.VoiceRoomAudioStatus
+import com.example.speprove.data.audio.VoiceRoomDisconnectReason
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.useCases.VoiceRoomUseCase
@@ -11,52 +14,197 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.navigation.VoiceRoomNavigationState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 @HiltViewModel
 class VoiceRoomDetailVM @Inject constructor(
     private val voiceRoomUseCase: VoiceRoomUseCase,
-    private val navigationState: VoiceRoomNavigationState
+    private val navigationState: VoiceRoomNavigationState,
+    private val audioClient: VoiceRoomAudioClient
 ) : ViewModel() {
     private var roomId: String? = null
     private var connection: VoiceRoomConnection? = null
+    private var connectJob: Job? = null
+    private var microphoneJob: Job? = null
+    private var screenActive = false
+    private var resumeConnection = false
+    private var roomAudioMuted = false
     private val _uiState = MutableStateFlow(VoiceRoomDetailUiState())
     val uiState = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            audioClient.state.collect { audio ->
+                _uiState.update { state ->
+                    state.copy(audio = audio, room = state.room?.let { room ->
+                        if (audio.status == VoiceRoomAudioStatus.CONNECTED) {
+                            room.copy(currentParticipants = audio.participants.size)
+                        } else room
+                    })
+                }
+            }
+        }
+    }
 
     fun load(roomId: String) {
         if (this.roomId == roomId) return
         this.roomId = roomId
         connection = navigationState.takeConnection(roomId)
-        _uiState.value = VoiceRoomDetailUiState(room = connection?.room)
+        _uiState.update { VoiceRoomDetailUiState(room = connection?.room,
+            microphonePermissionGranted = it.microphonePermissionGranted) }
+        if (screenActive) connect()
+    }
+
+    fun connect() {
+        val credentials = connection ?: return
+        if (!screenActive || isLeaving() || connectJob?.isActive == true ||
+            _uiState.value.audio.status in listOf(VoiceRoomAudioStatus.CONNECTED, VoiceRoomAudioStatus.RECONNECTING)
+        ) return
+        if (_uiState.value.audio.disconnectReason in listOf(VoiceRoomDisconnectReason.ROOM_CLOSED,
+                VoiceRoomDisconnectReason.REMOVED, VoiceRoomDisconnectReason.DUPLICATE_IDENTITY)
+        ) return
+        microphoneJob?.cancel()
+        _uiState.update { it.copy(microphoneState = UiRequestState.Idle, microphoneErrorRes = null) }
+        audioClient.disconnect()
+        connectJob = viewModelScope.launch {
+            try {
+                withTimeout(30_000) {
+                    // Check the backend before reusing credentials so a closed room is not recreated.
+                    val latest = voiceRoomUseCase.getRoom(credentials.room.id)
+                    ensureActive()
+                    _uiState.update { it.copy(room = latest) }
+                    audioClient.connect(credentials.serverUrl, credentials.token, roomAudioMuted)
+                }
+            } catch (error: TimeoutCancellationException) {
+                ensureActive()
+                audioClient.disconnect(VoiceRoomDisconnectReason.CONNECTION_FAILED)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                val reason = if (error == AppException.NotFound || error == AppException.ResourceGone)
+                    VoiceRoomDisconnectReason.ROOM_CLOSED else VoiceRoomDisconnectReason.CONNECTION_FAILED
+                if (_uiState.value.audio.status != VoiceRoomAudioStatus.DISCONNECTED) audioClient.disconnect(reason)
+            }
+        }
+    }
+
+    fun setMicrophonePermission(granted: Boolean) {
+        _uiState.update { it.copy(microphonePermissionGranted = granted,
+            microphoneErrorRes = if (granted) null else R.string.voice_room_microphone_permission) }
+        if (!granted) {
+            microphoneJob?.cancel()
+            audioClient.stopMicrophone()
+            _uiState.update { it.copy(microphoneState = UiRequestState.Idle) }
+        }
+    }
+
+    fun toggleMicrophone() {
+        val state = _uiState.value
+        if (!screenActive || isLeaving() || microphoneJob?.isActive == true ||
+            state.audio.status != VoiceRoomAudioStatus.CONNECTED
+        ) return
+        val enabled = !state.audio.microphoneEnabled
+        if (enabled && !state.microphonePermissionGranted) {
+            setMicrophonePermission(false)
+            return
+        }
+        if (enabled && !state.audio.canPublish) {
+            _uiState.update { it.copy(microphoneErrorRes = R.string.voice_room_microphone_restricted) }
+            return
+        }
+        _uiState.update { it.copy(microphoneState = UiRequestState.Loading, microphoneErrorRes = null) }
+        microphoneJob = viewModelScope.launch {
+            try {
+                val success = withTimeout(15_000) { audioClient.setMicrophoneEnabled(enabled) }
+                ensureActive()
+                if (!screenActive || isLeaving()) {
+                    audioClient.stopMicrophone()
+                    return@launch
+                }
+                _uiState.update { it.copy(microphoneState = if (success) UiRequestState.Success
+                    else UiRequestState.Error(AppException.ExternalService),
+                    microphoneErrorRes = if (success) null else R.string.voice_room_microphone_failed) }
+            } catch (error: TimeoutCancellationException) {
+                ensureActive()
+                audioClient.stopMicrophone()
+                microphoneFailed(R.string.voice_room_microphone_failed)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                audioClient.stopMicrophone()
+                if (error is SecurityException) setMicrophonePermission(false)
+                microphoneFailed(if (error is SecurityException) R.string.voice_room_microphone_permission
+                    else R.string.voice_room_microphone_failed)
+            }
+        }
+    }
+
+    fun toggleRoomAudio() {
+        if (!isLeaving() && _uiState.value.audio.status == VoiceRoomAudioStatus.CONNECTED) {
+            roomAudioMuted = !_uiState.value.audio.roomAudioMuted
+            audioClient.setRoomAudioMuted(roomAudioMuted)
+        }
+    }
+
+    fun onScreenStarted() {
+        screenActive = true
+        if (resumeConnection || _uiState.value.audio.status == VoiceRoomAudioStatus.IDLE) {
+            resumeConnection = false
+            connect()
+        }
+    }
+
+    fun onScreenStopped() {
+        screenActive = false
+        resumeConnection = connection != null && !isLeaving() &&
+            _uiState.value.audio.status in listOf(VoiceRoomAudioStatus.CONNECTED,
+                VoiceRoomAudioStatus.CONNECTING, VoiceRoomAudioStatus.RECONNECTING)
+        val reason = _uiState.value.audio.disconnectReason
+        connectJob?.cancel()
+        microphoneJob?.cancel()
+        audioClient.disconnect(reason)
+        _uiState.update { it.copy(microphoneState = UiRequestState.Idle) }
     }
 
     fun leaveRoom() {
-        if (_uiState.value.leaveState == UiRequestState.Loading ||
-            _uiState.value.leaveState == UiRequestState.Success
-        ) return
+        if (isLeaving()) return
         val id = roomId ?: return
-        if (connection == null) {
+        val alreadyRemoved = _uiState.value.audio.disconnectReason in listOf(
+            VoiceRoomDisconnectReason.ROOM_CLOSED, VoiceRoomDisconnectReason.REMOVED,
+            VoiceRoomDisconnectReason.DUPLICATE_IDENTITY
+        )
+        _uiState.update { it.copy(leaveState = UiRequestState.Loading, microphoneState = UiRequestState.Idle) }
+        connectJob?.cancel()
+        microphoneJob?.cancel()
+        audioClient.disconnect()
+        resumeConnection = false
+        if (connection == null || alreadyRemoved) {
+            // Leaving an old session must not remove the same account on another device.
+            connection = null
             _uiState.update { it.copy(leaveState = UiRequestState.Success) }
             return
         }
-        _uiState.update { it.copy(leaveState = UiRequestState.Loading) }
         viewModelScope.launch {
             val synced = try {
                 withTimeoutOrNull(8_000) { voiceRoomUseCase.leaveRoom(id); true } ?: false
             } catch (error: CancellationException) {
-                _uiState.update { it.copy(leaveState = UiRequestState.Idle) }
                 throw error
             } catch (error: Exception) {
                 ensureActive()
                 val roomUnavailable = error == AppException.NotFound ||
                     error == AppException.ResourceGone || error == AppException.BadRequest
-                if (!roomUnavailable) Log.w("VoiceRoomDetailVM", "Could not notify the server when leaving a room", error)
+                if (!roomUnavailable) Log.w("VoiceRoomDetailVM", "Could not notify the server when leaving a room")
                 roomUnavailable
             }
             ensureActive()
@@ -64,5 +212,19 @@ class VoiceRoomDetailVM @Inject constructor(
             navigationState.setExitMessage(if (synced) null else R.string.voice_room_leave_sync_error)
             _uiState.update { it.copy(room = null, leaveState = UiRequestState.Success) }
         }
+    }
+
+    private fun microphoneFailed(messageRes: Int) {
+        _uiState.update { it.copy(microphoneState = UiRequestState.Error(AppException.ExternalService),
+            microphoneErrorRes = messageRes) }
+    }
+
+    private fun isLeaving(): Boolean = _uiState.value.leaveState == UiRequestState.Loading ||
+        _uiState.value.leaveState == UiRequestState.Success
+
+    override fun onCleared() {
+        audioClient.disconnect()
+        connection = null
+        super.onCleared()
     }
 }
