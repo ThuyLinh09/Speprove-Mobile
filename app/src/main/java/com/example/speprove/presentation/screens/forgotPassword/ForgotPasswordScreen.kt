@@ -55,7 +55,8 @@ fun ForgotPasswordScreen(
                 state = uiState,
                 onEmailChange = forgotPasswordVM:: onEmailChange,
                 validateEmail = forgotPasswordVM:: validateEmail,
-                onSend = forgotPasswordVM:: send
+                onSend = forgotPasswordVM:: send,
+                onNavigateToLogin = onNavigateToLogin
             )
             if(uiState.forgotPasswordState == UiRequestState.Loading){
                 AppLoadingOverlay()

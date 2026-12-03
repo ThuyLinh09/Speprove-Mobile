@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.forgotPassword.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -35,7 +36,8 @@ fun ForgotPasswordBody(
     state: ForgotPasswordUiState,
     onEmailChange: (String) -> Unit,
     validateEmail: () -> Unit,
-    onSend: () -> Unit
+    onSend: () -> Unit,
+    onNavigateToLogin: () -> Unit
 ){
     AuthPage {
         var emailTouched by remember { mutableStateOf(false) }
@@ -93,7 +95,10 @@ fun ForgotPasswordBody(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
+                .clickable{
+                    onNavigateToLogin()
+                },
             textDecoration = TextDecoration.Underline
         )
     }
@@ -107,7 +112,8 @@ fun ForgotPasswordBodyPreview(){
             state = ForgotPasswordUiState(),
             onEmailChange = {},
             validateEmail = {},
-            onSend = {}
+            onSend = {},
+            onNavigateToLogin = {}
         )
     }
 }
