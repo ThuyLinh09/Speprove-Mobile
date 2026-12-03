@@ -111,6 +111,10 @@ fun VoiceRoomBody(
                     modifier = Modifier.weight(1f)
                 )
             }
+            if (state.realtimeState is UiRequestState.Error) {
+                Text(stringResource(R.string.voice_room_sync_offline),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             ListResultHeader(
                 resultText = if (state.roomsState == UiRequestState.Success)
                     stringResource(R.string.voice_room_count, state.total) else null,

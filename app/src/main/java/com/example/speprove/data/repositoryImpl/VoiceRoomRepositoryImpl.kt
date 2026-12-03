@@ -4,11 +4,14 @@ import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.mapper.pagination.PaginationMapper
 import com.example.speprove.data.mapper.voiceRoom.VoiceRoomConnectionMapper
 import com.example.speprove.data.mapper.voiceRoom.VoiceRoomMapper
+import com.example.speprove.data.remote.socket.VoiceRoomSocketClient
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
+import kotlinx.coroutines.flow.Flow
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomPage
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
@@ -16,7 +19,14 @@ import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
 import com.example.speprove.domain.repository.VoiceRoomRepository
 import javax.inject.Inject
 
-class VoiceRoomRepositoryImpl @Inject constructor(private val api: ApiInterface) : VoiceRoomRepository {
+class VoiceRoomRepositoryImpl @Inject constructor(
+    private val api: ApiInterface,
+    private val socketClient: VoiceRoomSocketClient
+) : VoiceRoomRepository {
+    override fun observeLobby(): Flow<VoiceRoomRealtimeEvent> = socketClient.observeLobby()
+
+    override fun observeRoom(id: String): Flow<VoiceRoomRealtimeEvent> = socketClient.observeRoom(id)
+
     override suspend fun getActiveRooms(params: GetVoiceRoomsParams): VoiceRoomPage {
         val query = ListQuery(page = params.page, limit = params.limit, search = params.search)
             .toQueryMap().toMutableMap().apply {

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomStatus
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
@@ -22,6 +23,7 @@ import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +37,12 @@ class VoiceRoomVM @Inject constructor(
     private val accountUseCase: AccountUseCase,
     private val navigationState: VoiceRoomNavigationState
 ) : ViewModel() {
+    private var realtimeJob: Job? = null
+    private var realtimeRefreshJob: Job? = null
+    private var realtimeDirty = false
+    private var screenActive = false
+    private var participantCountVersion = 0L
+    private val participantCounts = mutableMapOf<String, Pair<Long, Int>>()
     private var actionJob: Job? = null
     private var pendingRoomId: String? = null
     private var refreshOnResume = false
@@ -47,6 +55,7 @@ class VoiceRoomVM @Inject constructor(
         itemKey = { it.id },
         pageSize = 12,
         loadPage = { request ->
+            val requestVersion = participantCountVersion
             val result = voiceRoomUseCase.getActiveRooms(
                 GetVoiceRoomsParams(
                     page = request.page,
@@ -56,7 +65,15 @@ class VoiceRoomVM @Inject constructor(
                     level = request.filter.level
                 )
             )
-            PageResult(result.items, result.pagination.page, result.pagination.total, result.pagination.hasNext)
+            val rooms = result.items.map { room ->
+                val update = participantCounts[room.id]
+                if (update != null && update.first > requestVersion) room.copy(currentParticipants = update.second)
+                else {
+                    participantCounts.remove(room.id)
+                    room
+                }
+            }
+            PageResult(rooms, result.pagination.page, result.pagination.total, result.pagination.hasNext)
         }
     )
 
@@ -65,7 +82,9 @@ class VoiceRoomVM @Inject constructor(
             pager.state.collect { page ->
                 _uiState.update {
                     it.copy(
-                        rooms = page.items,
+                        rooms = page.items.map { room ->
+                            participantCounts[room.id]?.let { room.copy(currentParticipants = it.second) } ?: room
+                        },
                         search = page.search,
                         filter = page.filter,
                         total = page.total,
@@ -79,6 +98,10 @@ class VoiceRoomVM @Inject constructor(
                             else -> UiRequestState.Idle
                         }
                     )
+                }
+                if (!page.isLoading && !page.isLoadingMore) {
+                    participantCounts.keys.retainAll(page.items.map { it.id }.toSet())
+                    if (realtimeDirty) scheduleRealtimeRefresh()
                 }
             }
         }
@@ -98,7 +121,11 @@ class VoiceRoomVM @Inject constructor(
         pager.setFilter(VoiceRoomFilter())
     }
 
-    fun refresh() = pager.refresh()
+    fun refresh() {
+        participantCounts.clear()
+        pager.refresh()
+        if (_uiState.value.realtimeState is UiRequestState.Error) startRealtime(restart = true)
+    }
 
     fun loadMore() = pager.loadMore()
 
@@ -288,6 +315,8 @@ class VoiceRoomVM @Inject constructor(
     }
 
     fun onResume() {
+        screenActive = true
+        startRealtime()
         navigationState.takeExitMessage()?.let { message ->
             _uiState.update { it.copy(messageRes = message) }
         }
@@ -297,7 +326,73 @@ class VoiceRoomVM @Inject constructor(
         }
     }
 
+    fun onScreenStopped() {
+        screenActive = false
+        realtimeJob?.cancel()
+        realtimeJob = null
+        realtimeRefreshJob?.cancel()
+        realtimeRefreshJob = null
+        realtimeDirty = false
+        participantCounts.clear()
+        _uiState.update { it.copy(realtimeState = UiRequestState.Idle) }
+    }
+
+    private fun startRealtime(restart: Boolean = false) {
+        if (!screenActive) return
+        if (restart) {
+            realtimeJob?.cancel()
+            realtimeJob = null
+        }
+        if (realtimeJob?.isActive == true) return
+        realtimeJob = viewModelScope.launch {
+            voiceRoomUseCase.observeLobby().collect { event ->
+                when (event) {
+                    VoiceRoomRealtimeEvent.Connecting -> _uiState.update { it.copy(realtimeState = if (it.realtimeState is UiRequestState.Error) it.realtimeState else UiRequestState.Loading) }
+                    VoiceRoomRealtimeEvent.Connected -> {
+                        _uiState.update { it.copy(realtimeState = UiRequestState.Success) }
+                        participantCounts.clear()
+                        realtimeDirty = true
+                        scheduleRealtimeRefresh()
+                    }
+                    is VoiceRoomRealtimeEvent.Disconnected ->
+                        _uiState.update { it.copy(realtimeState = UiRequestState.Error(event.error)) }
+                    is VoiceRoomRealtimeEvent.ParticipantCountChanged -> {
+                        val page = pager.state.value
+                        if (page.isLoading || page.isLoadingMore || page.items.any { it.id == event.roomId }) {
+                            participantCounts[event.roomId] = ++participantCountVersion to event.count
+                            pager.updateItem(event.roomId) { it.copy(currentParticipants = event.count) }
+                        }
+                    }
+                    is VoiceRoomRealtimeEvent.RoomChanged -> {
+                        participantCounts.remove(event.roomId)
+                        realtimeDirty = true
+                        scheduleRealtimeRefresh()
+                    }
+                    is VoiceRoomRealtimeEvent.RoomClosed -> {
+                        participantCounts.remove(event.roomId)
+                        realtimeDirty = true
+                        scheduleRealtimeRefresh()
+                    }
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    private fun scheduleRealtimeRefresh() {
+        if (!screenActive || realtimeRefreshJob?.isActive == true) return
+        realtimeRefreshJob = viewModelScope.launch {
+            delay(350)
+            val page = pager.state.value
+            if (screenActive && realtimeDirty && !page.isLoading && !page.isLoadingMore) {
+                realtimeDirty = false
+                pager.refreshLoadedPages()
+            }
+        }
+    }
+
     override fun onCleared() {
+        onScreenStopped()
         navigationState.clearPendingConnection(pendingRoomId)
         super.onCleared()
     }

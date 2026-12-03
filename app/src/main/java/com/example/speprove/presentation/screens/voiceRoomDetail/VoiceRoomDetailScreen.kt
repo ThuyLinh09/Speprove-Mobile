@@ -120,6 +120,7 @@ fun VoiceRoomDetailScreen(
         VoiceRoomDetailBody(
             state = state,
             onRetry = voiceRoomDetailVM::connect,
+            onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
             onLeave = voiceRoomDetailVM::leaveRoom,
             onOpenSettings = if (permissionBlocked) openSettings else null,
             modifier = Modifier.padding(padding)

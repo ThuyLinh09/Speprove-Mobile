@@ -10,6 +10,7 @@ import com.example.speprove.domain.params.account.UpdateProfileParams
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
+import com.example.speprove.data.remote.dto.auth.SocketTicketResponse
 import com.example.speprove.data.remote.dto.auth.LoginResponse
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
@@ -54,6 +55,9 @@ import retrofit2.http.QueryMap
 interface ApiInterface {
 
     // Auth
+    @POST(SOCKET_TICKET)
+    suspend fun generateSocketTicket(): Response<ApiResponse<SocketTicketResponse>>
+
     @POST(LOGIN)
     suspend fun login(
         @Body params: LoginParams

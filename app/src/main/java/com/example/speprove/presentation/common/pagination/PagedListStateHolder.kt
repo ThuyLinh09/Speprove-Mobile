@@ -63,13 +63,21 @@ class PagedListStateHolder<T, F>(
 
     fun refresh() = fetch(refresh = true)
 
+    fun refreshLoadedPages() = fetch(refresh = true, preservePages = true)
+
+    fun updateItem(key: Any, transform: (T) -> T) {
+        _state.update { state -> state.copy(items = state.items.map { item ->
+            if (itemKey(item) == key) transform(item) else item
+        }) }
+    }
+
     fun loadMore() {
         val current = _state.value
         if (requestJob?.isActive == true || !current.hasLoaded || !current.hasNext || current.error != null) return
         fetch(refresh = false)
     }
 
-    private fun fetch(refresh: Boolean, debounce: Boolean = false) {
+    private fun fetch(refresh: Boolean, debounce: Boolean = false, preservePages: Boolean = false) {
         requestJob?.cancel()
         val current = _state.value
         val request = PageRequest(
@@ -84,7 +92,18 @@ class PagedListStateHolder<T, F>(
         val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 if (debounce) delay(searchDebounceMillis)
-                val result = loadPage(request)
+                var result = loadPage(request)
+                if (preservePages) {
+                    val items = result.items.toMutableList()
+                    val lastPage = current.page.coerceAtLeast(1)
+                    for (page in 2..lastPage) {
+                        if (!result.hasNext) break
+                        ensureActive()
+                        result = loadPage(request.copy(page = page))
+                        items.addAll(result.items)
+                    }
+                    result = result.copy(items = items)
+                }
                 ensureActive()
                 _state.update {
                     it.copy(

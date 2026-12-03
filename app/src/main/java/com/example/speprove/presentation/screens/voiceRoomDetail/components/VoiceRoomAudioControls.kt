@@ -46,7 +46,7 @@ internal fun VoiceRoomAudioControls(
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onMicrophoneClick,
-                    enabled = connected && !microphoneBusy && (state.audio.canPublish || state.audio.microphoneEnabled),
+                    enabled = connected && !microphoneBusy && (state.canUseMicrophone || state.audio.microphoneEnabled),
                     modifier = Modifier.weight(1f)) {
                     if (microphoneBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     else Icon(if (state.audio.microphoneEnabled) Icons.Default.Mic else Icons.Default.MicOff,

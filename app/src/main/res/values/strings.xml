@@ -358,4 +358,8 @@
     <string name="voice_room_speaking">Đang nói</string>
     <string name="voice_room_mic_enabled">Micro đang bật</string>
     <string name="voice_room_mic_disabled">Micro đang tắt</string>
+
+    <!-- Voice room: realtime sync -->
+    <string name="voice_room_sync_offline">Mất kết nối cập nhật phòng. Thông tin sẽ được đồng bộ lại khi kết nối khôi phục.</string>
+    <string name="voice_room_update_failed">Chưa thể cập nhật thông tin phòng. Vui lòng thử lại.</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.example.speprove.di
 
 import com.example.speprove.data.local.TokenStorage
+import com.example.speprove.data.remote.socket.VoiceRoomSocketClient
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.repositoryImpl.AccountRepositoryImpl
 import com.example.speprove.data.repositoryImpl.AttemptRepositoryImpl
@@ -96,6 +97,6 @@ object RepositoryModule {
 
     @Singleton
     @Provides
-    fun voiceRoomRepository(apiInterface: ApiInterface): VoiceRoomRepository =
-        VoiceRoomRepositoryImpl(apiInterface)
+    fun voiceRoomRepository(apiInterface: ApiInterface, socketClient: VoiceRoomSocketClient): VoiceRoomRepository =
+        VoiceRoomRepositoryImpl(apiInterface, socketClient)
 }

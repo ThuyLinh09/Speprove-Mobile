@@ -13,8 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.screens.voiceRoom.components.CreateVoiceRoomDialog
 import com.example.speprove.presentation.screens.voiceRoom.components.JoinVoiceRoomDialog
@@ -26,7 +25,10 @@ fun VoiceRoomScreen(
     onNavigateToRoom: (String) -> Unit
 ) {
     val state by voiceRoomVM.uiState.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { voiceRoomVM.onResume() }
+    LifecycleStartEffect(voiceRoomVM) {
+        voiceRoomVM.onResume()
+        onStopOrDispose { voiceRoomVM.onScreenStopped() }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val message = state.messageRes?.let { stringResource(it) }
     LaunchedEffect(message) {

@@ -36,6 +36,7 @@ import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetail
 internal fun VoiceRoomDetailBody(
     state: VoiceRoomDetailUiState,
     onRetry: () -> Unit,
+    onRetryRoomSync: () -> Unit,
     onLeave: () -> Unit,
     onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier
@@ -52,6 +53,13 @@ internal fun VoiceRoomDetailBody(
             return@Column
         }
         VoiceRoomCard(room)
+        if (state.realtimeState is UiRequestState.Error || state.roomUpdateState is UiRequestState.Error) {
+            ListStateMessage(
+                message = stringResource(if (state.realtimeState is UiRequestState.Error)
+                    R.string.voice_room_sync_offline else R.string.voice_room_update_failed),
+                actionLabel = stringResource(R.string.retry), onAction = onRetryRoomSync
+            )
+        }
         Text(stringResource(when (audio.status) {
             VoiceRoomAudioStatus.IDLE, VoiceRoomAudioStatus.CONNECTING -> R.string.voice_room_connecting
             VoiceRoomAudioStatus.CONNECTED -> R.string.voice_room_connected
@@ -79,7 +87,7 @@ internal fun VoiceRoomDetailBody(
         if (audio.status == VoiceRoomAudioStatus.CONNECTED) {
             Text(stringResource(R.string.voice_room_microphone_hint), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (!audio.canPublish) Text(stringResource(R.string.voice_room_microphone_restricted),
+            if (!state.canUseMicrophone) Text(stringResource(R.string.voice_room_microphone_restricted),
                 color = MaterialTheme.colorScheme.error)
             if (audio.playbackFailed) Text(stringResource(R.string.voice_room_playback_failed),
                 color = MaterialTheme.colorScheme.error)

@@ -20,6 +20,7 @@ data class VoiceRoomUiState(
     val loadingMore: Boolean = false,
     val loadMoreError: AppException? = null,
     val roomsState: UiRequestState = UiRequestState.Idle,
+    val realtimeState: UiRequestState = UiRequestState.Idle,
     val showCreateDialog: Boolean = false,
     val createdRoom: VoiceRoom? = null,
     val pinRoom: VoiceRoom? = null,

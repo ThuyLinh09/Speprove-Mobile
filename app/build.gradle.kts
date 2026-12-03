@@ -97,6 +97,11 @@ dependencies {
     // Voice room audio
     implementation(libs.livekit.android)
 
+    // Realtime
+    implementation(libs.socketio.client) {
+        exclude(group = "org.json", module = "json")
+    }
+
     //Image
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
