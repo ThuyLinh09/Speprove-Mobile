@@ -5,9 +5,12 @@ import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import kotlinx.coroutines.flow.Flow
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomPage
+import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
 import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomChatMessage
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.repository.VoiceRoomRepository
 import javax.inject.Inject
 
@@ -15,6 +18,14 @@ class VoiceRoomUseCase @Inject constructor(private val repository: VoiceRoomRepo
     fun observeLobby(): Flow<VoiceRoomRealtimeEvent> = repository.observeLobby()
 
     fun observeRoom(id: String): Flow<VoiceRoomRealtimeEvent> = repository.observeRoom(id)
+
+    suspend fun sendMessage(id: String, params: SendVoiceRoomMessageParams) {
+        val text = params.text.trim()
+        if (id.isBlank() || params.id.isBlank() || text.isEmpty() || text.length > VoiceRoomChatMessage.MAX_TEXT_LENGTH) {
+            throw AppException.Validation
+        }
+        repository.sendMessage(id, params.copy(text = text))
+    }
 
     suspend fun getActiveRooms(params: GetVoiceRoomsParams = GetVoiceRoomsParams()): VoiceRoomPage =
         repository.getActiveRooms(params)

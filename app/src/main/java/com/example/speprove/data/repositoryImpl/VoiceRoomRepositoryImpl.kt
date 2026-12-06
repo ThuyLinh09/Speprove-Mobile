@@ -13,6 +13,7 @@ import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import kotlinx.coroutines.flow.Flow
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomPage
+import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
 import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
@@ -26,6 +27,9 @@ class VoiceRoomRepositoryImpl @Inject constructor(
     override fun observeLobby(): Flow<VoiceRoomRealtimeEvent> = socketClient.observeLobby()
 
     override fun observeRoom(id: String): Flow<VoiceRoomRealtimeEvent> = socketClient.observeRoom(id)
+
+    override suspend fun sendMessage(id: String, params: SendVoiceRoomMessageParams) =
+        socketClient.sendMessage(id, params)
 
     override suspend fun getActiveRooms(params: GetVoiceRoomsParams): VoiceRoomPage {
         val query = ListQuery(page = params.page, limit = params.limit, search = params.search)

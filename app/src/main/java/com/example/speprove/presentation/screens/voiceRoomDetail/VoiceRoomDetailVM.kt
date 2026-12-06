@@ -7,6 +7,10 @@ import com.example.speprove.R
 import com.example.speprove.data.audio.VoiceRoomAudioClient
 import com.example.speprove.data.audio.VoiceRoomAudioStatus
 import com.example.speprove.data.audio.VoiceRoomDisconnectReason
+import com.example.speprove.domain.models.account.Account
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomChatMessage
+import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
+import com.example.speprove.domain.useCases.AccountUseCase
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
@@ -16,6 +20,8 @@ import com.example.speprove.presentation.common.navigation.VoiceRoomNavigationSt
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -26,13 +32,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
+import java.util.UUID
 
 @HiltViewModel
 class VoiceRoomDetailVM @Inject constructor(
     private val voiceRoomUseCase: VoiceRoomUseCase,
     private val navigationState: VoiceRoomNavigationState,
-    private val audioClient: VoiceRoomAudioClient
+    private val audioClient: VoiceRoomAudioClient,
+    private val accountUseCase: AccountUseCase
 ) : ViewModel() {
+    private var chatSendJob: Job? = null
+    private var chatAccount: Account? = null
     private var realtimeJob: Job? = null
     private var roomRefreshJob: Job? = null
     private var roomDirty = false
@@ -54,7 +64,7 @@ class VoiceRoomDetailVM @Inject constructor(
         viewModelScope.launch {
             audioClient.state.collect { audio ->
                 val previous = _uiState.value
-                val localId = audio.participants.firstOrNull { it.isLocal }?.id ?: previous.localParticipantId
+                val localId = audio.participants.firstOrNull { it.isLocal }?.id?.takeIf { it.isNotBlank() } ?: previous.localParticipantId
                 if (localId != null && previous.audio.status == VoiceRoomAudioStatus.CONNECTED &&
                     audio.status == VoiceRoomAudioStatus.CONNECTED && previous.audio.canPublish != audio.canPublish
                 ) speakingPermissions[localId] = audio.canPublish
@@ -185,6 +195,7 @@ class VoiceRoomDetailVM @Inject constructor(
 
     fun onScreenStarted() {
         screenActive = true
+        if (_uiState.value.selectedTab == VoiceRoomDetailTab.CHAT) _uiState.update { it.copy(unreadChatCount = 0) }
         startRealtime()
         if (resumeConnection || _uiState.value.audio.status == VoiceRoomAudioStatus.IDLE) {
             resumeConnection = false
@@ -243,6 +254,84 @@ class VoiceRoomDetailVM @Inject constructor(
         }
     }
 
+    fun selectTab(tab: VoiceRoomDetailTab) {
+        _uiState.update { it.copy(selectedTab = tab,
+            unreadChatCount = if (tab == VoiceRoomDetailTab.CHAT) 0 else it.unreadChatCount) }
+    }
+
+    fun updateMessageDraft(value: String) {
+        val draft = value.take(VoiceRoomChatMessage.MAX_TEXT_LENGTH).let {
+            if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it
+        }
+        _uiState.update { it.copy(messageDraft = draft, chatErrorRes = null,
+            chatSendState = if (it.chatSendState == UiRequestState.Loading) it.chatSendState else UiRequestState.Idle) }
+    }
+
+    fun sendMessage() {
+        val state = _uiState.value
+        val id = roomId ?: return
+        if (!screenActive || isLeaving() || chatSendJob?.isActive == true || state.messageDraft.isBlank()) return
+        if (state.realtimeState != UiRequestState.Success) {
+            _uiState.update { it.copy(chatErrorRes = R.string.voice_room_chat_offline) }
+            return
+        }
+        val draft = state.messageDraft
+        val text = draft.trim()
+        _uiState.update { it.copy(chatSendState = UiRequestState.Loading, chatErrorRes = null) }
+        chatSendJob = viewModelScope.launch {
+            try {
+                val account = chatAccount ?: withTimeout(15_000) { accountUseCase.getProfile() }.also { chatAccount = it }
+                ensureActive()
+                if (account.id.isBlank()) throw AppException.InvalidServerResponse
+                if (account.id in kickedMembers) {
+                    exitFromServer(R.string.voice_room_removed)
+                    return@launch
+                }
+                if (!screenActive || isLeaving() || _uiState.value.realtimeState != UiRequestState.Success) {
+                    throw AppException.NetworkUnavailable
+                }
+                val message = VoiceRoomChatMessage(
+                    id = UUID.randomUUID().toString(), senderId = account.id,
+                    senderName = account.fullName.ifBlank { account.username }.ifBlank { "User" },
+                    senderAvatar = account.avatarUrl.takeIf { it.isNotBlank() }, text = text,
+                    timestamp = System.currentTimeMillis()
+                )
+                // Keep the local echo and draft clearing together with handing the message to the socket.
+                // The backend broadcasts to other participants and does not acknowledge delivery.
+                withContext(NonCancellable) {
+                    withTimeout(5_000) {
+                        voiceRoomUseCase.sendMessage(id, SendVoiceRoomMessageParams(
+                            message.id, message.text, message.senderName, message.senderAvatar))
+                    }
+                    _uiState.update { it.copy(localParticipantId = it.localParticipantId?.takeIf { id -> id.isNotBlank() } ?: account.id,
+                        messageDraft = if (it.messageDraft == draft) "" else it.messageDraft,
+                        chatSendState = UiRequestState.Success, chatErrorRes = null) }
+                    addChatMessage(message)
+                }
+            } catch (error: TimeoutCancellationException) {
+                _uiState.update { it.copy(chatSendState = UiRequestState.Error(AppException.ServiceTimeout),
+                    chatErrorRes = R.string.voice_room_chat_send_failed) }
+            } catch (error: CancellationException) {
+                _uiState.update { it.copy(chatSendState = UiRequestState.Idle) }
+                throw error
+            } catch (error: Exception) {
+                _uiState.update { it.copy(chatSendState = UiRequestState.Error(error as? AppException ?: AppException.Unknow),
+                    chatErrorRes = if (error == AppException.NetworkUnavailable) R.string.voice_room_chat_offline
+                        else R.string.voice_room_chat_send_failed) }
+            }
+        }
+    }
+
+    private fun addChatMessage(message: VoiceRoomChatMessage) {
+        _uiState.update { state ->
+            if (state.chatMessages.any { it.key == message.key }) state
+            else state.copy(chatMessages = (state.chatMessages + message).takeLast(MAX_CHAT_MESSAGES),
+                unreadChatCount = if (message.senderId == state.localParticipantId ||
+                    (screenActive && state.selectedTab == VoiceRoomDetailTab.CHAT)) state.unreadChatCount
+                    else (state.unreadChatCount + 1).coerceAtMost(999))
+        }
+    }
+
     private fun startRealtime() {
         val id = roomId ?: return
         if (!screenActive || connection == null || isLeaving() || realtimeJob?.isActive == true) return
@@ -254,8 +343,12 @@ class VoiceRoomDetailVM @Inject constructor(
                         _uiState.update { it.copy(realtimeState = UiRequestState.Success) }
                         requestRoomRefresh()
                     }
-                    is VoiceRoomRealtimeEvent.Disconnected ->
-                        _uiState.update { it.copy(realtimeState = UiRequestState.Error(event.error)) }
+                    is VoiceRoomRealtimeEvent.Disconnected -> {
+                        val wasSending = _uiState.value.chatSendState == UiRequestState.Loading
+                        chatSendJob?.cancel()
+                        _uiState.update { it.copy(realtimeState = UiRequestState.Error(event.error),
+                            chatErrorRes = if (wasSending) R.string.voice_room_chat_send_failed else it.chatErrorRes) }
+                    }
                     is VoiceRoomRealtimeEvent.RoomChanged -> if (event.roomId == id) requestRoomRefresh()
                     is VoiceRoomRealtimeEvent.RoomClosed -> if (event.roomId == id) exitFromServer(R.string.voice_room_closed)
                     is VoiceRoomRealtimeEvent.SpeakingPermissionChanged -> {
@@ -265,6 +358,7 @@ class VoiceRoomDetailVM @Inject constructor(
                             enforceSpeakingPermission()
                         }
                     }
+                    is VoiceRoomRealtimeEvent.ChatMessageReceived -> addChatMessage(event.message)
                     is VoiceRoomRealtimeEvent.MemberKicked -> {
                         kickedMembers += event.userId
                         if (event.userId == _uiState.value.localParticipantId) exitFromServer(R.string.voice_room_removed)
@@ -276,6 +370,7 @@ class VoiceRoomDetailVM @Inject constructor(
     }
 
     private fun stopRealtime() {
+        chatSendJob?.cancel()
         realtimeJob?.cancel()
         realtimeJob = null
         roomRefreshJob?.cancel()
@@ -376,6 +471,10 @@ class VoiceRoomDetailVM @Inject constructor(
 
     private fun isLeaving(): Boolean = _uiState.value.leaveState == UiRequestState.Loading ||
         _uiState.value.leaveState == UiRequestState.Success
+
+    private companion object {
+        const val MAX_CHAT_MESSAGES = 500
+    }
 
     override fun onCleared() {
         stopRealtime()

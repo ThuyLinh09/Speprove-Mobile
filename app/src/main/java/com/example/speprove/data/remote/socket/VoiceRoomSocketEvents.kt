@@ -5,6 +5,8 @@ internal object VoiceRoomSocketEvents {
     const val LOBBY_LEAVE = "voice-room:lobby:leave"
     const val ROOM_JOIN = "voice-room:room:join"
     const val ROOM_LEAVE = "voice-room:room:leave"
+    const val CHAT_SEND = "voice-room:chat:send"
+    const val CHAT_MESSAGE = "voice-room:chat:message"
     const val ROOM_CREATED = "voice-room:created"
     const val ROOM_UPDATED = "voice-room:updated"
     const val ROOM_CLOSED = "voice-room:closed"

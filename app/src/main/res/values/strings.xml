@@ -362,4 +362,18 @@
     <!-- Voice room: realtime sync -->
     <string name="voice_room_sync_offline">Mất kết nối cập nhật phòng. Thông tin sẽ được đồng bộ lại khi kết nối khôi phục.</string>
     <string name="voice_room_update_failed">Chưa thể cập nhật thông tin phòng. Vui lòng thử lại.</string>
+
+    <!-- Voice room detail: chat -->
+    <string name="voice_room_room_tab">Phòng</string>
+    <string name="voice_room_chat_tab">Trò chuyện</string>
+    <string name="voice_room_chat_placeholder">Nhập tin nhắn…</string>
+    <string name="voice_room_chat_send">Gửi tin nhắn</string>
+    <string name="voice_room_chat_character_count">%1$d/%2$d</string>
+    <string name="voice_room_chat_empty">Chưa có tin nhắn. Hãy chào hỏi hoặc chia sẻ từ vựng với mọi người!</string>
+    <string name="voice_room_chat_session_hint">Hiển thị các tin nhắn gần nhất trong lần tham gia phòng này.</string>
+    <string name="voice_room_chat_new_messages">Tin nhắn mới</string>
+    <string name="voice_room_chat_system">Hệ thống</string>
+    <string name="voice_room_chat_connecting">Đang kết nối trò chuyện…</string>
+    <string name="voice_room_chat_offline">Mất kết nối trò chuyện. Nội dung đang nhập vẫn được giữ lại.</string>
+    <string name="voice_room_chat_send_failed">Chưa thể gửi tin nhắn. Vui lòng thử lại.</string>
 </resources>

@@ -2,12 +2,17 @@ package com.example.speprove.data.remote.socket
 
 import android.util.Log
 import com.example.speprove.BuildConfig
+import com.example.speprove.data.mapper.voiceRoom.VoiceRoomChatMessageMapper
+import com.example.speprove.data.remote.dto.voiceRoom.VoiceRoomChatMessageResponse
+import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
+import com.google.gson.Gson
 import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import io.socket.client.IO
 import io.socket.client.Socket
+import io.socket.thread.EventThread
 import io.socket.engineio.client.transports.WebSocket
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -21,12 +26,43 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import javax.inject.Inject
 
 class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
+    private class RoomSocket(val socket: Socket, val active: () -> Boolean)
+    private val roomSockets = ConcurrentHashMap<String, RoomSocket>()
+    private val gson = Gson()
+
+    suspend fun sendMessage(roomId: String, params: SendVoiceRoomMessageParams) {
+        val target = roomSockets[roomId] ?: throw AppException.NetworkUnavailable
+        val message = JSONObject().put("id", params.id).put("text", params.text)
+            .put("senderName", params.senderName).put("senderAvatar", params.senderAvatar ?: JSONObject.NULL)
+        val data = JSONObject().put("roomId", roomId).put("message", message)
+        suspendCancellableCoroutine<Unit> { continuation ->
+            // Check and emit on the same event loop to avoid Socket.IO buffering a message while offline.
+            EventThread.exec {
+                if (!continuation.isActive) return@exec
+                if (roomSockets[roomId] !== target || !target.active() || !target.socket.connected()) {
+                    continuation.resumeWithException(AppException.NetworkUnavailable)
+                    return@exec
+                }
+                try {
+                    target.socket.emit(VoiceRoomSocketEvents.CHAT_SEND, data)
+                    continuation.resume(Unit)
+                } catch (error: Exception) {
+                    continuation.resumeWithException(AppException.ExternalService)
+                }
+            }
+        }
+    }
+
     fun observeLobby(): Flow<VoiceRoomRealtimeEvent> = observe(roomId = null)
 
     fun observeRoom(roomId: String): Flow<VoiceRoomRealtimeEvent> = observe(roomId)
@@ -75,12 +111,16 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
             .setAuth(mapOf<String, String>("ticket" to ticket))
             .build()
         val socket = IO.socket(origin, options)
+        val roomSocket = RoomSocket(socket) { this@callbackFlow.isActive }
         fun relevant(id: String) = id.isNotBlank() && (roomId == null || roomId == id)
         fun payload(args: Array<out Any?>): JSONObject? = args.firstOrNull() as? JSONObject
 
         socket.on(Socket.EVENT_CONNECT) {
             socket.emit(VoiceRoomSocketEvents.LOBBY_JOIN)
-            roomId?.let { socket.emit(VoiceRoomSocketEvents.ROOM_JOIN, it) }
+            roomId?.let {
+                socket.emit(VoiceRoomSocketEvents.ROOM_JOIN, it)
+                roomSockets[it] = roomSocket
+            }
             trySend(VoiceRoomRealtimeEvent.Connected)
         }
         socket.on(Socket.EVENT_CONNECT_ERROR) { close() }
@@ -105,6 +145,15 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
             if (relevant(id)) trySend(VoiceRoomRealtimeEvent.RoomClosed(id))
         }
         if (roomId != null) {
+            socket.on(VoiceRoomSocketEvents.CHAT_MESSAGE) { args ->
+                val data = payload(args) ?: return@on
+                try {
+                    val response = gson.fromJson(data.toString(), VoiceRoomChatMessageResponse::class.java)
+                    trySend(VoiceRoomRealtimeEvent.ChatMessageReceived(VoiceRoomChatMessageMapper.toDomain(response)))
+                } catch (error: Exception) {
+                    Log.w("VoiceRoomSocketClient", "Ignored invalid chat message: ${error.javaClass.simpleName}")
+                }
+            }
             listOf(VoiceRoomSocketEvents.DETAILS_UPDATED, VoiceRoomSocketEvents.HOST_TRANSFERRED,
                 VoiceRoomSocketEvents.QUESTION_PINNED, VoiceRoomSocketEvents.QUESTION_UNPINNED).forEach { name ->
                 socket.on(name) { trySend(VoiceRoomRealtimeEvent.RoomChanged(roomId)) }
@@ -122,6 +171,7 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
         }
         socket.connect()
         awaitClose {
+            roomId?.let { roomSockets.remove(it, roomSocket) }
             if (socket.connected()) {
                 roomId?.let { socket.emit(VoiceRoomSocketEvents.ROOM_LEAVE, it) }
                 socket.emit(VoiceRoomSocketEvents.LOBBY_LEAVE)
