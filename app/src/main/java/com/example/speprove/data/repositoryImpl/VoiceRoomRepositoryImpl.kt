@@ -2,12 +2,14 @@ package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.mapper.pagination.PaginationMapper
+import com.example.speprove.data.mapper.voiceRoom.PinnedQuestionMapper
 import com.example.speprove.data.mapper.voiceRoom.VoiceRoomConnectionMapper
 import com.example.speprove.data.mapper.voiceRoom.VoiceRoomMapper
 import com.example.speprove.data.remote.socket.VoiceRoomSocketClient
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
@@ -17,6 +19,7 @@ import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
 import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
+import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 import com.example.speprove.domain.repository.VoiceRoomRepository
 import javax.inject.Inject
 
@@ -56,5 +59,12 @@ class VoiceRoomRepositoryImpl @Inject constructor(
 
     override suspend fun leaveRoom(id: String) {
         ApiRequest.requireSuccess { api.leaveVoiceRoom(id) }
+    }
+
+    override suspend fun pinQuestion(id: String, params: PinVoiceRoomQuestionParams): PinnedQuestion =
+        PinnedQuestionMapper.toDomain(ApiRequest.requireData { api.pinVoiceRoomQuestion(id, params) })
+
+    override suspend fun unpinQuestion(id: String) {
+        ApiRequest.requireSuccess { api.unpinVoiceRoomQuestion(id) }
     }
 }

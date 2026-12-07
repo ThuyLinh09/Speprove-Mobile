@@ -35,14 +35,17 @@ import com.example.speprove.data.remote.dto.voice.VoiceResponse
 
 import com.example.speprove.data.remote.dto.voiceRoom.CreateVoiceRoomResponse
 import com.example.speprove.data.remote.dto.voiceRoom.JoinVoiceRoomResponse
+import com.example.speprove.data.remote.dto.voiceRoom.PinnedQuestionResponse
 import com.example.speprove.data.remote.dto.voiceRoom.VoiceRoomResponse
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
+import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -140,6 +143,11 @@ interface ApiInterface {
         @Query("forecastId") forecastId: String,
         @Query("category") part2Category: String,
         @Query("part") part: String
+    ): Response<ApiResponse<List<QuestionResponse>>>
+
+    @GET(FORECAST_QUESTION)
+    suspend fun getForecastQuestions(
+        @QueryMap query: Map<String, String>
     ): Response<ApiResponse<List<QuestionResponse>>>
 
     @GET(AUDIO_URL)
@@ -274,4 +282,13 @@ interface ApiInterface {
 
     @POST(VOICE_ROOM_LEAVE)
     suspend fun leaveVoiceRoom(@Path("id") id: String): Response<ApiResponse<Unit>>
+
+    @PUT(VOICE_ROOM_PIN_QUESTION)
+    suspend fun pinVoiceRoomQuestion(
+        @Path("id") id: String,
+        @Body params: PinVoiceRoomQuestionParams
+    ): Response<ApiResponse<PinnedQuestionResponse>>
+
+    @DELETE(VOICE_ROOM_PIN_QUESTION)
+    suspend fun unpinVoiceRoomQuestion(@Path("id") id: String): Response<ApiResponse<Unit>>
 }

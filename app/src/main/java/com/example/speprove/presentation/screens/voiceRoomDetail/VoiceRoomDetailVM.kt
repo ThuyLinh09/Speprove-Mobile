@@ -7,21 +7,24 @@ import com.example.speprove.R
 import com.example.speprove.data.audio.VoiceRoomAudioClient
 import com.example.speprove.data.audio.VoiceRoomAudioStatus
 import com.example.speprove.data.audio.VoiceRoomDisconnectReason
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.account.Account
+import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomChatMessage
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
+import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.example.speprove.domain.useCases.AccountUseCase
-import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
-import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.useCases.VoiceRoomUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.navigation.VoiceRoomNavigationState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -29,10 +32,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
-import javax.inject.Inject
-import java.util.UUID
 
 @HiltViewModel
 class VoiceRoomDetailVM @Inject constructor(
@@ -41,8 +43,11 @@ class VoiceRoomDetailVM @Inject constructor(
     private val audioClient: VoiceRoomAudioClient,
     private val accountUseCase: AccountUseCase
 ) : ViewModel() {
+    private var pinJob: Job? = null
+    private var accountJob: Job? = null
+    private var pinRevision = 0L
     private var chatSendJob: Job? = null
-    private var chatAccount: Account? = null
+    private var currentAccount: Account? = null
     private var realtimeJob: Job? = null
     private var roomRefreshJob: Job? = null
     private var roomDirty = false
@@ -196,6 +201,7 @@ class VoiceRoomDetailVM @Inject constructor(
     fun onScreenStarted() {
         screenActive = true
         if (_uiState.value.selectedTab == VoiceRoomDetailTab.CHAT) _uiState.update { it.copy(unreadChatCount = 0) }
+        loadCurrentAccount()
         startRealtime()
         if (resumeConnection || _uiState.value.audio.status == VoiceRoomAudioStatus.IDLE) {
             resumeConnection = false
@@ -254,7 +260,87 @@ class VoiceRoomDetailVM @Inject constructor(
         }
     }
 
+    private fun loadCurrentAccount() {
+        if (currentAccount != null || accountJob?.isActive == true || isLeaving()) return
+        accountJob = viewModelScope.launch {
+            try {
+                val account = withTimeout(15_000) { accountUseCase.getProfile() }
+                ensureActive()
+                currentAccount = account
+                if (!isLeaving()) _uiState.update {
+                    it.copy(localParticipantId = it.localParticipantId ?: account.id)
+                }
+            } catch (error: CancellationException) {
+                if (error !is TimeoutCancellationException) throw error
+            } catch (error: Exception) {
+                // LiveKit also provides the local identity; retry the profile on the next visit.
+            }
+        }
+    }
+
+    fun pinQuestion(questionId: String) = updatePinnedQuestion(questionId)
+
+    fun unpinQuestion() {
+        if (_uiState.value.room?.pinnedQuestion != null) updatePinnedQuestion(null)
+    }
+
+    private fun updatePinnedQuestion(questionId: String?) {
+        val id = roomId ?: return
+        val state = _uiState.value
+        if (!screenActive || isLeaving() || pinJob?.isActive == true || questionId?.isBlank() == true) return
+        if (!state.canPinQuestions) {
+            _uiState.update { it.copy(pinErrorRes = R.string.voice_room_question_host_only) }
+            loadCurrentAccount()
+            return
+        }
+        _uiState.update { it.copy(pinState = UiRequestState.Loading, pinErrorRes = null) }
+        val revision = pinRevision
+        pinJob = viewModelScope.launch {
+            try {
+                val question = withTimeout(20_000) {
+                    if (questionId == null) {
+                        voiceRoomUseCase.unpinQuestion(id)
+                        null
+                    } else voiceRoomUseCase.pinQuestion(id,
+                        PinVoiceRoomQuestionParams(questionId))
+                }
+                ensureActive()
+                if (isLeaving()) return@launch
+                // A newer socket event must win over a delayed HTTP response.
+                if (pinRevision == revision) applyPinnedQuestion(question)
+                _uiState.update { it.copy(pinState = UiRequestState.Success) }
+                requestRoomRefresh()
+            } catch (error: TimeoutCancellationException) {
+                ensureActive()
+                pinFailed(AppException.ServiceTimeout)
+            } catch (error: CancellationException) {
+                _uiState.update { it.copy(pinState = UiRequestState.Idle) }
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                pinFailed(error as? AppException ?: AppException.Unknow)
+            }
+        }
+    }
+
+    private fun pinFailed(error: AppException) {
+        _uiState.update { it.copy(pinState = UiRequestState.Error(error),
+            pinErrorRes = when (error) {
+                AppException.Forbidden, AppException.PermissionDenied -> R.string.voice_room_question_host_only
+                AppException.NotFound -> R.string.voice_room_question_missing
+                else -> R.string.voice_room_question_pin_failed
+            }) }
+        // Also recovers when the server applied a mutation but its response was lost.
+        requestRoomRefresh()
+    }
+
+    private fun applyPinnedQuestion(question: PinnedQuestion?) {
+        pinRevision++
+        _uiState.update { it.copy(room = it.room?.copy(pinnedQuestion = question)) }
+    }
+
     fun selectTab(tab: VoiceRoomDetailTab) {
+        if (tab == VoiceRoomDetailTab.QUESTIONS) loadCurrentAccount()
         _uiState.update { it.copy(selectedTab = tab,
             unreadChatCount = if (tab == VoiceRoomDetailTab.CHAT) 0 else it.unreadChatCount) }
     }
@@ -280,7 +366,7 @@ class VoiceRoomDetailVM @Inject constructor(
         _uiState.update { it.copy(chatSendState = UiRequestState.Loading, chatErrorRes = null) }
         chatSendJob = viewModelScope.launch {
             try {
-                val account = chatAccount ?: withTimeout(15_000) { accountUseCase.getProfile() }.also { chatAccount = it }
+                val account = currentAccount ?: withTimeout(15_000) { accountUseCase.getProfile() }.also { currentAccount = it }
                 ensureActive()
                 if (account.id.isBlank()) throw AppException.InvalidServerResponse
                 if (account.id in kickedMembers) {
@@ -358,6 +444,8 @@ class VoiceRoomDetailVM @Inject constructor(
                             enforceSpeakingPermission()
                         }
                     }
+                    is VoiceRoomRealtimeEvent.QuestionPinned -> if (event.roomId == id) applyPinnedQuestion(event.question)
+                    is VoiceRoomRealtimeEvent.QuestionUnpinned -> if (event.roomId == id) applyPinnedQuestion(null)
                     is VoiceRoomRealtimeEvent.ChatMessageReceived -> addChatMessage(event.message)
                     is VoiceRoomRealtimeEvent.MemberKicked -> {
                         kickedMembers += event.userId
@@ -370,6 +458,7 @@ class VoiceRoomDetailVM @Inject constructor(
     }
 
     private fun stopRealtime() {
+        pinJob?.cancel()
         chatSendJob?.cancel()
         realtimeJob?.cancel()
         realtimeJob = null
@@ -424,6 +513,7 @@ class VoiceRoomDetailVM @Inject constructor(
     private suspend fun fetchRoomDetails() {
         val id = roomId ?: return
         val version = ++roomRequestVersion
+        val questionRevision = pinRevision
         val latest = voiceRoomUseCase.getRoom(id)
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         if (version < appliedRoomVersion || isLeaving()) return
@@ -433,8 +523,10 @@ class VoiceRoomDetailVM @Inject constructor(
             speakingPermissions.clear()
         }
         _uiState.update { state ->
+            val synced = if (questionRevision == pinRevision) latest
+                else latest.copy(pinnedQuestion = state.room?.pinnedQuestion)
             state.copy(room = if (state.audio.status == VoiceRoomAudioStatus.CONNECTED)
-                latest.copy(currentParticipants = state.audio.participants.size) else latest,
+                synced.copy(currentParticipants = state.audio.participants.size) else synced,
                 memberCanPublish = state.localParticipantId?.let { speakingPermissions[it] })
         }
         enforceSpeakingPermission()

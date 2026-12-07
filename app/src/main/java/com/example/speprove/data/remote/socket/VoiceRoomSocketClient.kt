@@ -2,18 +2,25 @@ package com.example.speprove.data.remote.socket
 
 import android.util.Log
 import com.example.speprove.BuildConfig
-import com.example.speprove.data.mapper.voiceRoom.VoiceRoomChatMessageMapper
-import com.example.speprove.data.remote.dto.voiceRoom.VoiceRoomChatMessageResponse
-import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
-import com.google.gson.Gson
 import com.example.speprove.data.error.ApiRequest
+import com.example.speprove.data.mapper.voiceRoom.PinnedQuestionMapper
+import com.example.speprove.data.mapper.voiceRoom.VoiceRoomChatMessageMapper
 import com.example.speprove.data.remote.ApiInterface
+import com.example.speprove.data.remote.dto.voiceRoom.PinnedQuestionResponse
+import com.example.speprove.data.remote.dto.voiceRoom.VoiceRoomChatMessageResponse
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
+import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
+import com.google.gson.Gson
 import io.socket.client.IO
 import io.socket.client.Socket
-import io.socket.thread.EventThread
 import io.socket.engineio.client.transports.WebSocket
+import io.socket.thread.EventThread
+import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.awaitClose
@@ -29,11 +36,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
-import java.net.URI
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import javax.inject.Inject
 
 class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
     private class RoomSocket(val socket: Socket, val active: () -> Boolean)
@@ -154,8 +156,24 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
                     Log.w("VoiceRoomSocketClient", "Ignored invalid chat message: ${error.javaClass.simpleName}")
                 }
             }
-            listOf(VoiceRoomSocketEvents.DETAILS_UPDATED, VoiceRoomSocketEvents.HOST_TRANSFERRED,
-                VoiceRoomSocketEvents.QUESTION_PINNED, VoiceRoomSocketEvents.QUESTION_UNPINNED).forEach { name ->
+            socket.on(VoiceRoomSocketEvents.QUESTION_PINNED) { args ->
+                try {
+                    val data = payload(args) ?: throw AppException.InvalidServerResponse
+                    val response = gson.fromJson(data.toString(),
+                        PinnedQuestionResponse::class.java)
+                    val question = PinnedQuestionMapper.toDomain(response)
+                    if (question.questionId.isBlank() || question.content.isBlank() || question.part !in 1..3)
+                        throw AppException.InvalidServerResponse
+                    trySend(VoiceRoomRealtimeEvent.QuestionPinned(roomId, question))
+                } catch (error: Exception) {
+                    trySend(VoiceRoomRealtimeEvent.RoomChanged(roomId))
+                }
+            }
+            socket.on(VoiceRoomSocketEvents.QUESTION_UNPINNED) { args ->
+                if (payload(args)?.optString("roomId") == roomId)
+                    trySend(VoiceRoomRealtimeEvent.QuestionUnpinned(roomId))
+            }
+            listOf(VoiceRoomSocketEvents.DETAILS_UPDATED, VoiceRoomSocketEvents.HOST_TRANSFERRED).forEach { name ->
                 socket.on(name) { trySend(VoiceRoomRealtimeEvent.RoomChanged(roomId)) }
             }
             socket.on(VoiceRoomSocketEvents.MEMBER_MUTED) { args ->

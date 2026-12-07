@@ -1,5 +1,6 @@
 package com.example.speprove.domain.repository
 
+import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
@@ -9,6 +10,7 @@ import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
 import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
+import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 
 interface VoiceRoomRepository {
     fun observeLobby(): Flow<VoiceRoomRealtimeEvent>
@@ -21,4 +23,6 @@ interface VoiceRoomRepository {
     suspend fun createRoom(params: CreateVoiceRoomParams): VoiceRoom
     suspend fun joinRoom(id: String, params: JoinVoiceRoomParams): VoiceRoomConnection
     suspend fun leaveRoom(id: String)
+    suspend fun pinQuestion(id: String, params: PinVoiceRoomQuestionParams): PinnedQuestion
+    suspend fun unpinQuestion(id: String)
 }

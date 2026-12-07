@@ -1,5 +1,6 @@
 package com.example.speprove.domain.useCases
 
+import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
@@ -9,6 +10,7 @@ import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
 import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
+import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomChatMessage
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.repository.VoiceRoomRepository
@@ -38,4 +40,9 @@ class VoiceRoomUseCase @Inject constructor(private val repository: VoiceRoomRepo
         repository.joinRoom(id, params)
 
     suspend fun leaveRoom(id: String) = repository.leaveRoom(id)
+
+    suspend fun pinQuestion(id: String, params: PinVoiceRoomQuestionParams): PinnedQuestion =
+        repository.pinQuestion(id, params)
+
+    suspend fun unpinQuestion(id: String) = repository.unpinQuestion(id)
 }

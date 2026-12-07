@@ -49,6 +49,8 @@ import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomChatComposer
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomChatPanel
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomAudioControls
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomPinnedQuestion
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomQuestionsPanel
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomDetailBody
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,9 +58,18 @@ import com.example.speprove.presentation.screens.voiceRoomDetail.components.Voic
 fun VoiceRoomDetailScreen(
     roomId: String,
     onBack: () -> Unit,
-    voiceRoomDetailVM: VoiceRoomDetailVM = hiltViewModel()
+    voiceRoomDetailVM: VoiceRoomDetailVM = hiltViewModel(),
+    voiceRoomQuestionsVM: VoiceRoomQuestionsVM = hiltViewModel()
 ) {
     val state by voiceRoomDetailVM.uiState.collectAsStateWithLifecycle()
+    val questionsState by voiceRoomQuestionsVM.uiState.collectAsStateWithLifecycle()
+    val onBackClick: () -> Unit = {
+        if (state.selectedTab != VoiceRoomDetailTab.QUESTIONS || !voiceRoomQuestionsVM.back())
+            voiceRoomDetailVM.leaveRoom()
+    }
+    LaunchedEffect(state.selectedTab) {
+        if (state.selectedTab == VoiceRoomDetailTab.QUESTIONS) voiceRoomQuestionsVM.load()
+    }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -117,11 +128,11 @@ fun VoiceRoomDetailScreen(
     LaunchedEffect(state.leaveState) {
         if (state.leaveState == UiRequestState.Success) onBack()
     }
-    BackHandler(onBack = voiceRoomDetailVM::leaveRoom)
+    BackHandler(onBack = onBackClick)
     Scaffold(
         topBar = {
             ToolBarComponent(showBackButton = true, title = stringResource(R.string.voice_room_title),
-                onBackPress = voiceRoomDetailVM::leaveRoom)
+                onBackPress = onBackClick)
         },
         bottomBar = {
             if (state.room != null) {
@@ -133,7 +144,7 @@ fun VoiceRoomDetailScreen(
                         onMicrophoneClick = onMicrophoneClick,
                         onAudioClick = voiceRoomDetailVM::toggleRoomAudio,
                         onLeave = voiceRoomDetailVM::leaveRoom,
-                        compact = chatting
+                        compact = state.selectedTab != VoiceRoomDetailTab.ROOM
                     )
                     if (chatting) {
                         VoiceRoomChatComposer(state = state, onDraftChange = voiceRoomDetailVM::updateMessageDraft,
@@ -162,9 +173,32 @@ fun VoiceRoomDetailScreen(
                                 }
                             }) { Text(stringResource(R.string.voice_room_chat_tab)) }
                         })
+                    Tab(selected = state.selectedTab == VoiceRoomDetailTab.QUESTIONS,
+                        onClick = {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            voiceRoomDetailVM.selectTab(VoiceRoomDetailTab.QUESTIONS)
+                        }, text = { Text(stringResource(R.string.voice_room_questions_tab)) })
                 }
+                VoiceRoomPinnedQuestion(state, voiceRoomDetailVM::unpinQuestion)
             }
-            if (state.selectedTab == VoiceRoomDetailTab.CHAT && state.room != null) {
+            if (state.selectedTab == VoiceRoomDetailTab.QUESTIONS && state.room != null) {
+                VoiceRoomQuestionsPanel(
+                    state = questionsState, roomState = state,
+                    onSearch = voiceRoomQuestionsVM::search,
+                    onSelectForecast = voiceRoomQuestionsVM::selectForecast,
+                    onSelectPart = voiceRoomQuestionsVM::selectPart,
+                    onSelectTopic = voiceRoomQuestionsVM::selectTopic,
+                    onSelectCategory = voiceRoomQuestionsVM::selectCategory,
+                    onBack = { voiceRoomQuestionsVM.back() },
+                    onRetry = voiceRoomQuestionsVM::refresh,
+                    onLoadMore = voiceRoomQuestionsVM::loadMore,
+                    onPin = voiceRoomDetailVM::pinQuestion,
+                    onUnpin = voiceRoomDetailVM::unpinQuestion,
+                    onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
+                    modifier = Modifier.weight(1f)
+                )
+            } else if (state.selectedTab == VoiceRoomDetailTab.CHAT && state.room != null) {
                 VoiceRoomChatPanel(state = state, onRetry = voiceRoomDetailVM::retryRoomSync,
                     onOpenMicrophoneSettings = if (permissionBlocked) openSettings else null,
                     modifier = Modifier.weight(1f))

@@ -6,11 +6,13 @@ import com.example.speprove.domain.models.voiceRoom.VoiceRoomPolicy
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
 import com.example.speprove.presentation.common.UiRequestState
 
-enum class VoiceRoomDetailTab { ROOM, CHAT }
+enum class VoiceRoomDetailTab { ROOM, CHAT, QUESTIONS }
 
 data class VoiceRoomDetailUiState(
     val room: VoiceRoom? = null,
     val selectedTab: VoiceRoomDetailTab = VoiceRoomDetailTab.ROOM,
+    val pinState: UiRequestState = UiRequestState.Idle,
+    val pinErrorRes: Int? = null,
     val chatMessages: List<VoiceRoomChatMessage> = emptyList(),
     val messageDraft: String = "",
     val chatSendState: UiRequestState = UiRequestState.Idle,
@@ -26,6 +28,10 @@ data class VoiceRoomDetailUiState(
     val microphoneErrorRes: Int? = null,
     val leaveState: UiRequestState = UiRequestState.Idle
 ) {
+    val canPinQuestions: Boolean
+        get() = room != null && (localParticipantId == room.host.id || room.questionPinPolicy == VoiceRoomPolicy.ALL) &&
+            leaveState != UiRequestState.Loading && leaveState != UiRequestState.Success
+
     val canSendMessage: Boolean
         get() = realtimeState == UiRequestState.Success && room != null &&
             leaveState != UiRequestState.Loading && leaveState != UiRequestState.Success &&

@@ -1,5 +1,7 @@
 package com.example.speprove.domain.models.question
 
+import com.example.speprove.domain.models.pagination.Pagination
+
 data class Question(
     val id: String,
     val questionId: String,
@@ -14,6 +16,8 @@ data class Question(
     val parent: Parent?,
 
     )
+data class QuestionPage(val items: List<Question>, val pagination: Pagination)
+
 data class Parent(
     val id: String,
     val questionId: String
