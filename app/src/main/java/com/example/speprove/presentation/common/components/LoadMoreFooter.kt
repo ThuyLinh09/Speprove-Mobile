@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -51,6 +54,26 @@ fun LoadMoreFooter(
             Text(loadMoreLabel ?: stringResource(R.string.load_more))
         }
     }
+}
+
+/** Start loading when the footer enters the lazy list. Errors require an explicit retry. */
+@Composable
+fun AutoLoadMoreFooter(
+    hasNext: Boolean,
+    isLoading: Boolean,
+    errorMessage: String?,
+    onLoadMore: () -> Unit
+) {
+    val loadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(hasNext, isLoading, errorMessage) {
+        if (hasNext && !isLoading && errorMessage == null) loadMore()
+    }
+    LoadMoreFooter(
+        hasNext = hasNext,
+        isLoading = isLoading,
+        errorMessage = errorMessage,
+        onLoadMore = onLoadMore
+    )
 }
 
 @Preview(name = "Pagination states", widthDp = 360, showBackground = true)

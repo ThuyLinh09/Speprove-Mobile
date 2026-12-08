@@ -6,61 +6,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.speprove.presentation.common.ErrorMessageProvider
-import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.AppError
 import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
 
 @Composable
 fun ForecastsScreen(
     forecastsVM: ForecastsVM = hiltViewModel(),
     onForecastClick: (id: String) -> Unit
-){
+) {
     val uiState by forecastsVM.uiState.collectAsStateWithLifecycle()
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize()
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ){
+    Scaffold { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
             ForecastsBody(
                 state = uiState,
-                onForecastClick = onForecastClick
+                onForecastClick = onForecastClick,
+                onSearch = forecastsVM::search,
+                onRetry = forecastsVM::getListForecast,
+                onLoadMore = forecastsVM::loadMore
             )
-            when (val state = uiState.forecastState) {
-
-                is UiRequestState.Loading -> {
-                    // Initial loading is represented by card skeletons in ForecastsBody.
-                }
-
-                is UiRequestState.Error -> {
-                    AppError(
-                        message = stringResource(
-                            ErrorMessageProvider.get(state.exception)
-                        ),
-                        onRetry = {
-                            forecastsVM.getListForecast()
-                        }
-                    )
-                }
-
-                is UiRequestState.Success -> {
-
-                }
-
-                is UiRequestState.Idle -> {
-
-                }
-            }
         }
     }
 }

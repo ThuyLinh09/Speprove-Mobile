@@ -4,6 +4,7 @@ import android.net.Uri
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryScreen
 import com.example.speprove.presentation.screens.payment.PaymentScreen
 import androidx.compose.runtime.Composable
+import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailScreen
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -14,7 +15,6 @@ import com.example.speprove.presentation.screens.mockTestResult.MockTestResultSc
 import com.example.speprove.presentation.screens.mockTest.MockTestScreen
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
-import com.example.speprove.presentation.screens.home.HomeScreen
 import com.example.speprove.presentation.screens.login.LoginScreen
 import com.example.speprove.presentation.screens.main.MainScreen
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryScreen
@@ -260,6 +260,16 @@ fun AppNavController(){
             PaymentScreen(onBack = { navController.popBackStack() })
         }
 
+        composable(
+            route = ScreenName.VOICE_ROOM_SCREEN,
+            arguments = listOf(navArgument("roomId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            VoiceRoomDetailScreen(
+                roomId = backStackEntry.arguments?.getString("roomId").orEmpty(),
+                onBack = { navController.popBackStack() }
+            )
+        }
+
         composable(ScreenName.MAIN_SCREEN){
             MainScreen(navController)
         }
@@ -311,12 +321,6 @@ fun AppNavController(){
                     .orEmpty(),
                 onBack = { navController.popBackStack() }
             )
-        }
-
-        composable(route = ScreenName.HOME_SCREEN){
-            HomeScreen{ id ->
-                navController.navigate(ScreenName.DETAIL_SCREEN + "/$id")
-            }
         }
 
     }

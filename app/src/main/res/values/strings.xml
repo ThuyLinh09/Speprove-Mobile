@@ -1,6 +1,9 @@
 <resources>
+    <!-- App -->
     <string name="app_name">Speprove</string>
     <string name="brand_tagline">Luyện IELTS Speaking mỗi ngày</string>
+
+    <!-- Splash -->
     <string name="splash_loading">Đang khởi động...</string>
     <string name="splash_auth_error">Không thể kiểm tra phiên đăng nhập</string>
 
@@ -141,7 +144,7 @@
     <string name="profile_empty_image">Ảnh đã chọn không có dữ liệu.</string>
     <string name="profile_update_success">Đã cập nhật thông tin cá nhân</string>
 
-    <!-- Forecast -->
+    <!-- Practice recording -->
     <string name="your_recording">Bản ghi của bạn</string>
     <string name="review_recording">Hãy nghe lại bản ghi trước khi nộp.</string>
     <string name="delete">Xóa</string>
@@ -240,7 +243,8 @@
     <string name="payment_packages_empty">Hiện chưa có gói credit nào.</string>
     <string name="payment_transaction_status">Giao dịch %1$s.</string>
 
-<!--    Common-->
+    <!-- Common -->
+    <string name="close">Đóng</string>
     <string name="back">Quay lại</string>
     <string name="retry">Thử lại</string>
     <string name="all">Tất cả</string>
@@ -251,6 +255,7 @@
     <string name="load_more">Xem thêm</string>
 
 
+    <!-- Practice -->
     <string name="practice_audio_playback_error">Không thể phát âm thanh. Vui lòng thử lại.</string>
     <string name="practice_submitting">Đang nộp...</string>
     <string name="practice_retry_submit">Nộp lại</string>
@@ -268,5 +273,156 @@
     <string name="practice_questions_loading">Đang tải danh sách câu hỏi...</string>
     <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
+
+    <!-- Practice history -->
     <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>
+
+    <!-- Forecast -->
+    <string name="forecast_search">Tìm bộ đề…</string>
+    <string name="forecast_topic_search">Tìm chủ đề…</string>
+    <string name="forecast_empty">Chưa có bộ đề nào.</string>
+    <string name="forecast_search_empty">Không tìm thấy bộ đề phù hợp.</string>
+    <string name="forecast_topic_empty">Chưa có chủ đề nào trong bộ đề này.</string>
+    <string name="forecast_topic_search_empty">Không tìm thấy chủ đề phù hợp.</string>
+
+    <!-- Voice room -->
+    <string name="voice_room_title">Phòng nói</string>
+    <string name="voice_room_search">Tìm phòng theo tên…</string>
+    <string name="voice_room_all_topics">Tất cả chủ đề</string>
+    <string name="voice_room_all_levels">Tất cả trình độ</string>
+    <string name="voice_room_topic_free_talk">Free Talk</string>
+    <string name="voice_room_topic_part_1">Part 1</string>
+    <string name="voice_room_topic_part_2">Part 2</string>
+    <string name="voice_room_topic_part_3">Part 3</string>
+    <string name="voice_room_level_all">Mọi trình độ</string>
+    <string name="voice_room_level_beginner">Cơ bản</string>
+    <string name="voice_room_level_intermediate">Trung cấp</string>
+    <string name="voice_room_level_advanced">Nâng cao</string>
+    <string name="voice_room_private">Phòng riêng tư</string>
+    <string name="voice_room_host">Chủ phòng</string>
+    <string name="voice_room_participant_count">%1$d/%2$d người</string>
+    <string name="voice_room_count">%1$d phòng</string>
+    <string name="voice_room_empty">Hiện chưa có phòng nói nào đang mở.</string>
+    <string name="voice_room_empty_filter">Không tìm thấy phòng phù hợp.</string>
+    <string name="voice_room_clear_filters">Xóa tìm kiếm và bộ lọc</string>
+
+    <!-- Voice room: create and join -->
+    <string name="voice_room_create">Tạo phòng</string>
+    <string name="voice_room_name_label">Tên phòng</string>
+    <string name="voice_room_name_hint">Tối đa 100 ký tự</string>
+    <string name="voice_room_topic_label">Chủ đề</string>
+    <string name="voice_room_level_label">Trình độ</string>
+    <string name="voice_room_max_participants">Số người tối đa</string>
+    <string name="voice_room_people_option">%1$d người</string>
+    <string name="voice_room_created_retry">Phòng đã được tạo. Hãy thử vào lại.</string>
+    <string name="voice_room_create_rejected">Không thể tạo phòng. Bạn có thể đã có một phòng đang mở.</string>
+    <string name="voice_room_creating">Đang tạo…</string>
+    <string name="voice_room_joining">Đang vào…</string>
+    <string name="voice_room_join">Vào phòng</string>
+    <string name="voice_room_create_and_join">Tạo và vào phòng</string>
+    <string name="voice_room_pin_title">Nhập mã PIN</string>
+    <string name="voice_room_pin_prompt">Phòng “%1$s” yêu cầu mã PIN để tham gia.</string>
+    <string name="voice_room_pin_label">Mã PIN</string>
+    <string name="voice_room_pin_hint">Mã PIN gồm 6 chữ số.</string>
+    <string name="voice_room_pin_format_error">Vui lòng nhập đủ 6 chữ số của mã PIN.</string>
+    <string name="voice_room_pin_incorrect">Mã PIN không đúng. Vui lòng thử lại.</string>
+    <string name="voice_room_full">Phòng đã đầy. Vui lòng chọn phòng khác.</string>
+    <string name="voice_room_closed">Phòng không còn tồn tại hoặc đã kết thúc.</string>
+
+    <!-- Voice room detail -->
+    <string name="voice_room_session_missing">Thông tin tham gia không còn. Vui lòng quay lại danh sách và vào lại phòng.</string>
+    <string name="voice_room_leave">Rời phòng</string>
+    <string name="voice_room_leaving">Đang rời…</string>
+    <string name="voice_room_leave_sync_error">Đã rời phòng trên thiết bị. Không thể cập nhật trạng thái với máy chủ.</string>
+
+    <!-- Voice room detail: audio -->
+    <string name="voice_room_connecting">Đang kết nối âm thanh…</string>
+    <string name="voice_room_connected">Đã kết nối âm thanh</string>
+    <string name="voice_room_reconnecting">Mất mạng. Đang kết nối lại…</string>
+    <string name="voice_room_disconnected">Đã ngắt kết nối âm thanh</string>
+    <string name="voice_room_connection_failed">Không thể kết nối âm thanh. Hãy thử lại hoặc rời phòng rồi vào lại.</string>
+    <string name="voice_room_removed">Bạn đã được đưa ra khỏi phòng.</string>
+    <string name="voice_room_duplicate_connection">Tài khoản đang tham gia phòng trên thiết bị khác. Vui lòng rời phòng và vào lại khi cần.</string>
+    <string name="voice_room_microphone_permission">Cho phép sử dụng micro để nói chuyện. Bạn vẫn có thể nghe mọi người trong phòng.</string>
+    <string name="voice_room_microphone_restricted">Bạn chưa được cấp quyền phát biểu trong phòng.</string>
+    <string name="voice_room_microphone_failed">Không thể thay đổi trạng thái micro. Vui lòng thử lại.</string>
+    <string name="voice_room_microphone_hint">Micro tắt khi mới vào phòng. Nhấn Bật micro khi bạn muốn nói.</string>
+    <string name="voice_room_playback_failed">Không nhận được một luồng âm thanh trong phòng. Hãy kiểm tra kết nối mạng.</string>
+    <string name="voice_room_mic_on">Bật micro</string>
+    <string name="voice_room_mic_off">Tắt micro</string>
+    <string name="voice_room_audio_on">Bật âm thanh</string>
+    <string name="voice_room_audio_off">Tắt âm thanh</string>
+    <string name="voice_room_open_settings">Mở cài đặt</string>
+    <string name="voice_room_connected_count">Đang tham gia (%1$d)</string>
+    <string name="voice_room_participant">Người tham gia</string>
+    <string name="voice_room_you">%1$s (Bạn)</string>
+    <string name="voice_room_speaking">Đang nói</string>
+    <string name="voice_room_mic_enabled">Micro đang bật</string>
+    <string name="voice_room_mic_disabled">Micro đang tắt</string>
+
+    <!-- Voice room: realtime sync -->
+    <string name="voice_room_sync_offline">Mất kết nối cập nhật phòng. Thông tin sẽ được đồng bộ lại khi kết nối khôi phục.</string>
+    <string name="voice_room_update_failed">Chưa thể cập nhật thông tin phòng. Vui lòng thử lại.</string>
+
+    <!-- Voice room detail: chat -->
+    <string name="voice_room_room_tab">Phòng</string>
+    <string name="voice_room_chat_tab">Trò chuyện</string>
+    <string name="voice_room_chat_placeholder">Nhập tin nhắn…</string>
+    <string name="voice_room_chat_send">Gửi tin nhắn</string>
+    <string name="voice_room_chat_character_count">%1$d/%2$d</string>
+    <string name="voice_room_chat_empty">Chưa có tin nhắn. Hãy chào hỏi hoặc chia sẻ từ vựng với mọi người!</string>
+    <string name="voice_room_chat_session_hint">Hiển thị các tin nhắn gần nhất trong lần tham gia phòng này.</string>
+    <string name="voice_room_chat_new_messages">Tin nhắn mới</string>
+    <string name="voice_room_chat_system">Hệ thống</string>
+    <string name="voice_room_chat_connecting">Đang kết nối trò chuyện…</string>
+    <string name="voice_room_chat_offline">Mất kết nối trò chuyện. Nội dung đang nhập vẫn được giữ lại.</string>
+    <string name="voice_room_chat_send_failed">Chưa thể gửi tin nhắn. Vui lòng thử lại.</string>
+    <!-- Voice room detail: questions and pinning -->
+    <string name="voice_room_questions_tab">Câu hỏi</string>
+    <string name="voice_room_question_select_forecast">Chọn bộ đề để lấy câu hỏi</string>
+    <string name="voice_room_question_change_forecast">Đổi bộ đề</string>
+    <string name="voice_room_question_back_topics">Quay lại chủ đề</string>
+    <string name="voice_room_question_search">Tìm câu hỏi / cue card…</string>
+    <string name="voice_room_question_empty">Không có câu hỏi phù hợp.</string>
+    <string name="voice_room_question_detail">Chi tiết câu hỏi</string>
+    <string name="voice_room_question_pin">Ghim cho cả phòng</string>
+    <string name="voice_room_question_unpin">Bỏ ghim</string>
+    <string name="voice_room_question_pinned">Đang ghim</string>
+    <string name="voice_room_question_pinned_part">Đang ghim · Part %1$d · Xem chi tiết</string>
+    <string name="voice_room_question_updating">Đang cập nhật…</string>
+    <string name="voice_room_question_host_only">Chỉ chủ phòng có quyền ghim và bỏ ghim câu hỏi.</string>
+    <string name="voice_room_question_missing">Câu hỏi hoặc phòng không còn tồn tại. Vui lòng tải lại để kiểm tra.</string>
+    <string name="voice_room_question_pin_failed">Chưa thể cập nhật câu hỏi ghim. Vui lòng thử lại.</string>
+    <!-- Voice room detail: host management -->
+    <string name="voice_room_settings">Cài đặt phòng</string>
+    <string name="voice_room_save_settings">Lưu cài đặt</string>
+    <string name="voice_room_host_updating">Đang xử lý…</string>
+    <string name="voice_room_settings_saved">Đã cập nhật cài đặt phòng.</string>
+    <string name="voice_room_settings_invalid">Kiểm tra tên phòng, số người tối đa, mã PIN 6 chữ số và lời chào tối đa 300 ký tự.</string>
+    <string name="voice_room_settings_capacity">Phòng đang có %1$d người. Số người tối đa không được nhỏ hơn số này.</string>
+    <string name="voice_room_settings_rejected">Chưa thể lưu. Kiểm tra số người hiện tại, mã PIN và trạng thái phòng rồi thử lại.</string>
+    <string name="voice_room_allow_speaking">Cho phép thành viên phát biểu</string>
+    <string name="voice_room_allow_question_pin">Cho phép thành viên ghim câu hỏi</string>
+    <string name="voice_room_speaking_policy_hint">Bạn có thể cấp hoặc thu quyền phát biểu riêng trong menu thành viên. Thành viên tự bật micro sau khi được cấp quyền.</string>
+    <string name="voice_room_welcome_message">Lời chào khi thành viên vào phòng</string>
+    <string name="voice_room_welcome_length">%1$d/300 · Để trống để tắt lời chào</string>
+    <string name="voice_room_manage_member">Quản lý thành viên</string>
+    <string name="voice_room_transfer_host">Chuyển chủ phòng</string>
+    <string name="voice_room_mute_member">Thu quyền phát biểu</string>
+    <string name="voice_room_unmute_member">Cấp quyền phát biểu</string>
+    <string name="voice_room_kick_member">Mời ra khỏi phòng</string>
+    <string name="voice_room_close">Kết thúc phòng</string>
+    <string name="voice_room_close_confirm">Kết thúc phòng cho tất cả mọi người? Mọi người sẽ bị ngắt kết nối khỏi phòng.</string>
+    <string name="voice_room_transfer_confirm">Chuyển quyền chủ phòng cho %1$s? Bạn sẽ trở thành thành viên và mất quyền quản lý phòng.</string>
+    <string name="voice_room_mute_confirm">Thu quyền phát biểu của %1$s? Micro của thành viên sẽ được tắt.</string>
+    <string name="voice_room_unmute_confirm">Cấp quyền phát biểu cho %1$s? Thành viên cần tự bật micro để nói.</string>
+    <string name="voice_room_kick_confirm">Mời %1$s ra khỏi phòng?</string>
+    <string name="voice_room_host_transferred">Đã chuyển quyền chủ phòng.</string>
+    <string name="voice_room_member_muted">Đã thu quyền phát biểu của thành viên.</string>
+    <string name="voice_room_member_unmuted">Đã cấp quyền phát biểu. Thành viên có thể tự bật micro.</string>
+    <string name="voice_room_member_kicked">Đã mời thành viên ra khỏi phòng.</string>
+    <string name="voice_room_closed_by_you">Bạn đã kết thúc phòng.</string>
+    <string name="voice_room_member_unavailable">Thành viên không còn ở trong phòng.</string>
+    <string name="voice_room_member_action_rejected">Không thể thực hiện. Thành viên có thể đã rời phòng hoặc trạng thái phòng đã thay đổi.</string>
+    <string name="voice_room_host_permission_lost">Bạn không còn quyền quản lý phòng. Đang cập nhật lại thông tin.</string>
 </resources>

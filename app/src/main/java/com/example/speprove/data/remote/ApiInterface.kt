@@ -10,6 +10,7 @@ import com.example.speprove.domain.params.account.UpdateProfileParams
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
+import com.example.speprove.data.remote.dto.auth.SocketTicketResponse
 import com.example.speprove.data.remote.dto.auth.LoginResponse
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
@@ -32,10 +33,22 @@ import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
 import com.example.speprove.data.remote.dto.voice.VoiceResponse
 
+import com.example.speprove.data.remote.dto.voiceRoom.CreateVoiceRoomResponse
+import com.example.speprove.data.remote.dto.voiceRoom.JoinVoiceRoomResponse
+import com.example.speprove.data.remote.dto.voiceRoom.PinnedQuestionResponse
+import com.example.speprove.data.remote.dto.voiceRoom.VoiceRoomResponse
+import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
+import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
+import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
+import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
+import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
+
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.PATCH
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -48,6 +61,9 @@ import retrofit2.http.QueryMap
 interface ApiInterface {
 
     // Auth
+    @POST(SOCKET_TICKET)
+    suspend fun generateSocketTicket(): Response<ApiResponse<SocketTicketResponse>>
+
     @POST(LOGIN)
     suspend fun login(
         @Body params: LoginParams
@@ -108,11 +124,14 @@ interface ApiInterface {
 
     // Forecast
     @GET(FORECAST)
-    suspend fun getListForecast(): Response<ApiResponse<List<ForecastResponse>>>
+    suspend fun getListForecast(
+        @QueryMap query: Map<String, String>
+    ): Response<ApiResponse<List<ForecastResponse>>>
 
     @GET(FORECAST_TOPIC)
     suspend fun getListForecastTopic(
-        @Query("forecastId") forecastId: String
+        @Query("forecastId") forecastId: String,
+        @QueryMap query: Map<String, String>
     ): Response<ApiResponse<List<ForecastTopicResponse>>>
 
     @GET(FORECAST_QUESTION)
@@ -127,6 +146,11 @@ interface ApiInterface {
         @Query("forecastId") forecastId: String,
         @Query("category") part2Category: String,
         @Query("part") part: String
+    ): Response<ApiResponse<List<QuestionResponse>>>
+
+    @GET(FORECAST_QUESTION)
+    suspend fun getForecastQuestions(
+        @QueryMap query: Map<String, String>
     ): Response<ApiResponse<List<QuestionResponse>>>
 
     @GET(AUDIO_URL)
@@ -238,4 +262,61 @@ interface ApiInterface {
 
     @GET("$PAYMENT/{id}")
     suspend fun getPayment(@Path("id") id: String): Response<ApiResponse<PaymentResponse>>
+
+    // Voice room
+    @GET(VOICE_ROOM)
+    suspend fun getActiveVoiceRooms(
+        @QueryMap query: Map<String, String>
+    ): Response<ApiResponse<List<VoiceRoomResponse>>>
+
+    @GET(VOICE_ROOM_DETAILS)
+    suspend fun getVoiceRoom(@Path("id") id: String): Response<ApiResponse<VoiceRoomResponse>>
+
+    @POST(VOICE_ROOM)
+    suspend fun createVoiceRoom(
+        @Body params: CreateVoiceRoomParams
+    ): Response<ApiResponse<CreateVoiceRoomResponse>>
+
+    @PATCH(VOICE_ROOM_DETAILS)
+    suspend fun updateVoiceRoom(
+        @Path("id") id: String,
+        @Body params: UpdateVoiceRoomParams
+    ): Response<ApiResponse<VoiceRoomResponse>>
+
+    @POST(VOICE_ROOM_JOIN)
+    suspend fun joinVoiceRoom(
+        @Path("id") id: String,
+        @Body params: JoinVoiceRoomParams
+    ): Response<ApiResponse<JoinVoiceRoomResponse>>
+
+    @POST(VOICE_ROOM_LEAVE)
+    suspend fun leaveVoiceRoom(@Path("id") id: String): Response<ApiResponse<Unit>>
+
+    @DELETE(VOICE_ROOM_DETAILS)
+    suspend fun closeVoiceRoom(@Path("id") id: String): Response<ApiResponse<Unit>>
+
+    @POST(VOICE_ROOM_TRANSFER_HOST)
+    suspend fun transferVoiceRoomHost(@Path("id") id: String,
+        @Body params: VoiceRoomParticipantParams): Response<ApiResponse<VoiceRoomResponse>>
+
+    @POST(VOICE_ROOM_MUTE_PARTICIPANT)
+    suspend fun muteVoiceRoomParticipant(@Path("id") id: String,
+        @Body params: VoiceRoomParticipantParams): Response<ApiResponse<Unit>>
+
+    @POST(VOICE_ROOM_UNMUTE_PARTICIPANT)
+    suspend fun unmuteVoiceRoomParticipant(@Path("id") id: String,
+        @Body params: VoiceRoomParticipantParams): Response<ApiResponse<Unit>>
+
+    @POST(VOICE_ROOM_KICK_PARTICIPANT)
+    suspend fun kickVoiceRoomParticipant(@Path("id") id: String,
+        @Body params: VoiceRoomParticipantParams): Response<ApiResponse<Unit>>
+
+    @PUT(VOICE_ROOM_PIN_QUESTION)
+    suspend fun pinVoiceRoomQuestion(
+        @Path("id") id: String,
+        @Body params: PinVoiceRoomQuestionParams
+    ): Response<ApiResponse<PinnedQuestionResponse>>
+
+    @DELETE(VOICE_ROOM_PIN_QUESTION)
+    suspend fun unpinVoiceRoomQuestion(@Path("id") id: String): Response<ApiResponse<Unit>>
 }

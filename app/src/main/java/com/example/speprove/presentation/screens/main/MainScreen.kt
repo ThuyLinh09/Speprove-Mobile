@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.main
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,8 +39,8 @@ import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.ScreenName
 import com.example.speprove.presentation.screens.account.AccountScreen
 import com.example.speprove.presentation.screens.forecast.ForecastsScreen
-import com.example.speprove.presentation.screens.home.HomeScreen
 import com.example.speprove.presentation.screens.mockTest.MockTestSelectionScreen
+import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomScreen
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -57,12 +58,9 @@ fun MainScreen(rootNavController: NavController){
         ) {
             NavHost(
                 navController = navController,
-                startDestination = AppDestinations.HOME.route,
+                startDestination = AppDestinations.FORECAST.route,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                composable(AppDestinations.HOME.route) {
-                    HomeScreen(onClick = {})
-                }
                 composable(AppDestinations.FORECAST.route) {
                     ForecastsScreen(
                         onForecastClick = { forecastId ->
@@ -74,6 +72,15 @@ fun MainScreen(rootNavController: NavController){
                     MockTestSelectionScreen(
                         onPartClick = { part ->
                             rootNavController.navigate(ScreenName.MOCK_TEST_SCREEN.replace("{part}", part.name))
+                        }
+                    )
+                }
+                composable(AppDestinations.VOICE_ROOM.route) {
+                    VoiceRoomScreen(
+                        onNavigateToRoom = { roomId ->
+                            rootNavController.navigate(ScreenName.VOICE_ROOM_SCREEN.replace("{roomId}", Uri.encode(roomId))) {
+                                launchSingleTop = true
+                            }
                         }
                     )
                 }

@@ -1,6 +1,5 @@
 package com.example.speprove.presentation.screens.forecastTopic
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,12 +13,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.speprove.domain.models.forecast.Part2Category
-import com.example.speprove.presentation.common.ErrorMessageProvider
-import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.AppError
+import com.example.speprove.R
+import com.example.speprove.presentation.common.components.SearchFilterBar
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.forecastTopic.components.Part1TopicsBody
 import com.example.speprove.presentation.screens.forecastTopic.components.Part2CategoriesBody
@@ -32,80 +30,41 @@ fun ForecastTopicsScreen(
     onBackClick: () -> Unit,
     onPart1TopicClick: (id: String) -> Unit,
     onPart2CategoryClick: (category: String) -> Unit
-){
-    LaunchedEffect(forecastId) {
-        forecastTopicsVM.getListForecastTopic(forecastId)
-    }
+) {
+    LaunchedEffect(forecastId) { forecastTopicsVM.getListForecastTopic(forecastId) }
     val uiState by forecastTopicsVM.uiState.collectAsStateWithLifecycle()
-    var selectedPart by rememberSaveable {
-        mutableIntStateOf(1)
-    }
+    var selectedPart by rememberSaveable(forecastId) { mutableIntStateOf(1) }
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
         topBar = {
-            ToolBarComponent(
-                showBackButton = true,
-                title = "Forecast Topic",
-                onBackPress = onBackClick,
-            )
-        },
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ){
-            Column(
-                modifier = Modifier
-                    .fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ){
-                PartTabSelector(
-                    selectedPart = selectedPart,
-                    onPartSelected = { selectedPart = it }
-                )
-                when (selectedPart) {
-                    1 -> {
-                        Part1TopicsBody(
-                            state = uiState,
-                            onTopicClick = onPart1TopicClick
-                        )
-                    }
-
-                    2 -> {
-                        Part2CategoriesBody(
-                            onCategoryClick = onPart2CategoryClick
-                        )
-                    }
-                }
-            }
-            when (val state = uiState.forecastTopicState) {
-
-                is UiRequestState.Loading -> {
-                    // Part 1 renders skeleton topic cards while the request is in flight.
-                }
-
-                is UiRequestState.Error -> {
-                    AppError(
-                        message = stringResource(
-                            ErrorMessageProvider.get(state.exception)
-                        ),
-                        onRetry = {
-                            forecastTopicsVM.getListForecastTopic(forecastId)
-                        }
+            ToolBarComponent(showBackButton = true, title = "Forecast Topic", onBackPress = onBackClick)
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            PartTabSelector(selectedPart = selectedPart, onPartSelected = { selectedPart = it })
+            when (selectedPart) {
+                1 -> {
+                    SearchFilterBar(
+                        query = uiState.search,
+                        onQueryChange = forecastTopicsVM::search,
+                        options = emptyList(),
+                        selectedFilter = Unit,
+                        onFilterChange = {},
+                        placeholder = stringResource(R.string.forecast_topic_search),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                    Part1TopicsBody(
+                        state = uiState,
+                        onTopicClick = onPart1TopicClick,
+                        onClearSearch = { forecastTopicsVM.search("") },
+                        onRetry = forecastTopicsVM::refresh,
+                        onLoadMore = forecastTopicsVM::loadMore
                     )
                 }
-
-                is UiRequestState.Success -> {
-
-                }
-
-                is UiRequestState.Idle -> {
-
-                }
+                2 -> Part2CategoriesBody(onCategoryClick = onPart2CategoryClick)
             }
         }
-
     }
 }
