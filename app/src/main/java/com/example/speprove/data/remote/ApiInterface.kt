@@ -40,12 +40,15 @@ import com.example.speprove.data.remote.dto.voiceRoom.VoiceRoomResponse
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
+import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
+import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
+import retrofit2.http.PATCH
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -274,6 +277,12 @@ interface ApiInterface {
         @Body params: CreateVoiceRoomParams
     ): Response<ApiResponse<CreateVoiceRoomResponse>>
 
+    @PATCH(VOICE_ROOM_DETAILS)
+    suspend fun updateVoiceRoom(
+        @Path("id") id: String,
+        @Body params: UpdateVoiceRoomParams
+    ): Response<ApiResponse<VoiceRoomResponse>>
+
     @POST(VOICE_ROOM_JOIN)
     suspend fun joinVoiceRoom(
         @Path("id") id: String,
@@ -282,6 +291,25 @@ interface ApiInterface {
 
     @POST(VOICE_ROOM_LEAVE)
     suspend fun leaveVoiceRoom(@Path("id") id: String): Response<ApiResponse<Unit>>
+
+    @DELETE(VOICE_ROOM_DETAILS)
+    suspend fun closeVoiceRoom(@Path("id") id: String): Response<ApiResponse<Unit>>
+
+    @POST(VOICE_ROOM_TRANSFER_HOST)
+    suspend fun transferVoiceRoomHost(@Path("id") id: String,
+        @Body params: VoiceRoomParticipantParams): Response<ApiResponse<VoiceRoomResponse>>
+
+    @POST(VOICE_ROOM_MUTE_PARTICIPANT)
+    suspend fun muteVoiceRoomParticipant(@Path("id") id: String,
+        @Body params: VoiceRoomParticipantParams): Response<ApiResponse<Unit>>
+
+    @POST(VOICE_ROOM_UNMUTE_PARTICIPANT)
+    suspend fun unmuteVoiceRoomParticipant(@Path("id") id: String,
+        @Body params: VoiceRoomParticipantParams): Response<ApiResponse<Unit>>
+
+    @POST(VOICE_ROOM_KICK_PARTICIPANT)
+    suspend fun kickVoiceRoomParticipant(@Path("id") id: String,
+        @Body params: VoiceRoomParticipantParams): Response<ApiResponse<Unit>>
 
     @PUT(VOICE_ROOM_PIN_QUESTION)
     suspend fun pinVoiceRoomQuestion(

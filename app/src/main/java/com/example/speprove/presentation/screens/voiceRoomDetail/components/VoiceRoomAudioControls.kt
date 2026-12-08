@@ -41,7 +41,7 @@ internal fun VoiceRoomAudioControls(
     onLeave: () -> Unit,
     compact: Boolean = false
 ) {
-    val leaving = state.leaveState == UiRequestState.Loading
+    val leaving = state.leaveState == UiRequestState.Loading || state.closingRoom
     val connected = state.audio.status == VoiceRoomAudioStatus.CONNECTED && !leaving
     val microphoneBusy = state.microphoneState == UiRequestState.Loading || permissionPending
     Surface(tonalElevation = 3.dp) {

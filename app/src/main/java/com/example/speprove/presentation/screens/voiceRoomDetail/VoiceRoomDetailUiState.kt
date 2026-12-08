@@ -8,9 +8,22 @@ import com.example.speprove.presentation.common.UiRequestState
 
 enum class VoiceRoomDetailTab { ROOM, CHAT, QUESTIONS }
 
+enum class VoiceRoomHostAction { UPDATE, CLOSE, TRANSFER, MUTE, UNMUTE, KICK }
+
+data class VoiceRoomHostConfirmation(
+    val action: VoiceRoomHostAction,
+    val participantId: String? = null,
+    val participantName: String = ""
+)
+
 data class VoiceRoomDetailUiState(
     val room: VoiceRoom? = null,
     val selectedTab: VoiceRoomDetailTab = VoiceRoomDetailTab.ROOM,
+    val showRoomSettings: Boolean = false,
+    val hostConfirmation: VoiceRoomHostConfirmation? = null,
+    val hostAction: VoiceRoomHostAction? = null,
+    val hostActionState: UiRequestState = UiRequestState.Idle,
+    val hostMessageRes: Int? = null,
     val pinState: UiRequestState = UiRequestState.Idle,
     val pinErrorRes: Int? = null,
     val chatMessages: List<VoiceRoomChatMessage> = emptyList(),
@@ -28,12 +41,18 @@ data class VoiceRoomDetailUiState(
     val microphoneErrorRes: Int? = null,
     val leaveState: UiRequestState = UiRequestState.Idle
 ) {
+    val isHost: Boolean get() = room != null && localParticipantId != null && localParticipantId == room.host.id
+    val hostBusy: Boolean get() = hostActionState == UiRequestState.Loading
+    val closingRoom: Boolean get() = hostBusy && hostAction == VoiceRoomHostAction.CLOSE
+    val canManageRoom: Boolean get() = isHost && !hostBusy &&
+        leaveState != UiRequestState.Loading && leaveState != UiRequestState.Success
+
     val canPinQuestions: Boolean
-        get() = room != null && (localParticipantId == room.host.id || room.questionPinPolicy == VoiceRoomPolicy.ALL) &&
+        get() = !closingRoom && room != null && (localParticipantId == room.host.id || room.questionPinPolicy == VoiceRoomPolicy.ALL) &&
             leaveState != UiRequestState.Loading && leaveState != UiRequestState.Success
 
     val canSendMessage: Boolean
-        get() = realtimeState == UiRequestState.Success && room != null &&
+        get() = !closingRoom && realtimeState == UiRequestState.Success && room != null &&
             leaveState != UiRequestState.Loading && leaveState != UiRequestState.Success &&
             chatSendState != UiRequestState.Loading && messageDraft.isNotBlank()
 

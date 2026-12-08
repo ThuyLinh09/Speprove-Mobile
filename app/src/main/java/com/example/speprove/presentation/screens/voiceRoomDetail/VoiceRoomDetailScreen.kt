@@ -51,6 +51,8 @@ import com.example.speprove.presentation.screens.voiceRoomDetail.components.Voic
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomAudioControls
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomPinnedQuestion
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomQuestionsPanel
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomSettingsDialog
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomHostConfirmationDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomDetailBody
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -209,11 +211,17 @@ fun VoiceRoomDetailScreen(
                     onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
                     onLeave = voiceRoomDetailVM::leaveRoom,
                     onOpenSettings = if (permissionBlocked) openSettings else null,
+                    onRoomSettings = voiceRoomDetailVM::showRoomSettings,
+                    onHostAction = voiceRoomDetailVM::requestHostAction,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
     }
+    if (state.isHost && state.showRoomSettings) VoiceRoomSettingsDialog(state,
+        voiceRoomDetailVM::dismissRoomSettings, voiceRoomDetailVM::saveRoomSettings)
+    if (state.isHost && state.hostConfirmation != null) VoiceRoomHostConfirmationDialog(state,
+        voiceRoomDetailVM::confirmHostAction, voiceRoomDetailVM::dismissHostConfirmation)
 }
 
 private fun Context.findActivity(): Activity? {

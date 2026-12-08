@@ -9,6 +9,7 @@ import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.dto.voiceRoom.PinnedQuestionResponse
 import com.example.speprove.data.remote.dto.voiceRoom.VoiceRoomChatMessageResponse
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomHost
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.google.gson.Gson
@@ -173,8 +174,14 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
                 if (payload(args)?.optString("roomId") == roomId)
                     trySend(VoiceRoomRealtimeEvent.QuestionUnpinned(roomId))
             }
-            listOf(VoiceRoomSocketEvents.DETAILS_UPDATED, VoiceRoomSocketEvents.HOST_TRANSFERRED).forEach { name ->
-                socket.on(name) { trySend(VoiceRoomRealtimeEvent.RoomChanged(roomId)) }
+            socket.on(VoiceRoomSocketEvents.DETAILS_UPDATED) { trySend(VoiceRoomRealtimeEvent.RoomChanged(roomId)) }
+            socket.on(VoiceRoomSocketEvents.HOST_TRANSFERRED) { args ->
+                val host = payload(args)?.optJSONObject("host")
+                val id = host?.optString("id").orEmpty()
+                if (id.isBlank()) trySend(VoiceRoomRealtimeEvent.RoomChanged(roomId))
+                else trySend(VoiceRoomRealtimeEvent.HostTransferred(roomId,
+                    VoiceRoomHost(id, host?.optString("name").orEmpty(),
+                        host?.opt("avatar") as? String)))
             }
             socket.on(VoiceRoomSocketEvents.MEMBER_MUTED) { args ->
                 val data = payload(args) ?: return@on

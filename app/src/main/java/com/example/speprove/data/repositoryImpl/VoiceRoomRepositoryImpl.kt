@@ -20,6 +20,8 @@ import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
 import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
+import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
+import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 import com.example.speprove.domain.repository.VoiceRoomRepository
 import javax.inject.Inject
 
@@ -54,11 +56,33 @@ class VoiceRoomRepositoryImpl @Inject constructor(
         return VoiceRoomMapper.toDomain(data.room)
     }
 
+    override suspend fun updateRoom(id: String, params: UpdateVoiceRoomParams): VoiceRoom =
+        VoiceRoomMapper.toDomain(ApiRequest.requireData { api.updateVoiceRoom(id, params) })
+
     override suspend fun joinRoom(id: String, params: JoinVoiceRoomParams): VoiceRoomConnection =
         VoiceRoomConnectionMapper.toDomain(ApiRequest.requireData { api.joinVoiceRoom(id, params) })
 
     override suspend fun leaveRoom(id: String) {
         ApiRequest.requireSuccess { api.leaveVoiceRoom(id) }
+    }
+
+    override suspend fun closeRoom(id: String) {
+        ApiRequest.requireSuccess { api.closeVoiceRoom(id) }
+    }
+
+    override suspend fun transferHost(id: String, params: VoiceRoomParticipantParams): VoiceRoom =
+        VoiceRoomMapper.toDomain(ApiRequest.requireData { api.transferVoiceRoomHost(id, params) })
+
+    override suspend fun muteParticipant(id: String, params: VoiceRoomParticipantParams) {
+        ApiRequest.requireSuccess { api.muteVoiceRoomParticipant(id, params) }
+    }
+
+    override suspend fun unmuteParticipant(id: String, params: VoiceRoomParticipantParams) {
+        ApiRequest.requireSuccess { api.unmuteVoiceRoomParticipant(id, params) }
+    }
+
+    override suspend fun kickParticipant(id: String, params: VoiceRoomParticipantParams) {
+        ApiRequest.requireSuccess { api.kickVoiceRoomParticipant(id, params) }
     }
 
     override suspend fun pinQuestion(id: String, params: PinVoiceRoomQuestionParams): PinnedQuestion =

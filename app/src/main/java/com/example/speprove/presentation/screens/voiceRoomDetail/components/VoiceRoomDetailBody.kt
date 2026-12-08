@@ -31,6 +31,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.voiceRoom.VoiceRoomCard
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
+import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomHostAction
 
 @Composable
 internal fun VoiceRoomDetailBody(
@@ -39,6 +40,8 @@ internal fun VoiceRoomDetailBody(
     onRetryRoomSync: () -> Unit,
     onLeave: () -> Unit,
     onOpenSettings: (() -> Unit)?,
+    onRoomSettings: () -> Unit,
+    onHostAction: (VoiceRoomHostAction, String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -53,6 +56,26 @@ internal fun VoiceRoomDetailBody(
             return@Column
         }
         VoiceRoomCard(room)
+        if (state.isHost) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onRoomSettings, enabled = state.canManageRoom, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.voice_room_settings))
+                }
+                TextButton(onClick = { onHostAction(VoiceRoomHostAction.CLOSE, null) },
+                    enabled = state.canManageRoom, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.voice_room_close), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+        if (state.hostBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.hostMessageRes?.let {
+            Text(stringResource(it), style = MaterialTheme.typography.bodySmall,
+                color = if (state.hostActionState is UiRequestState.Error) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.primary)
+        }
+        room.welcomeMessage?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium)
+        }
         if (state.realtimeState is UiRequestState.Error || state.roomUpdateState is UiRequestState.Error) {
             ListStateMessage(
                 message = stringResource(if (state.realtimeState is UiRequestState.Error)
@@ -117,6 +140,9 @@ internal fun VoiceRoomDetailBody(
                         modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     if (participant.id == room.host.id) Text(stringResource(R.string.voice_room_host),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    if (state.isHost && !participant.isLocal && participant.id != room.host.id && participant.id.isNotBlank()) {
+                        VoiceRoomParticipantMenu(enabled = state.canManageRoom) { action -> onHostAction(action, participant.id) }
+                    }
                 }
             }
         }

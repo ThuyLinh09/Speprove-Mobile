@@ -13,10 +13,14 @@ import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomChatMessage
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomHost
+import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
+import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
 import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.example.speprove.domain.useCases.AccountUseCase
 import com.example.speprove.domain.useCases.VoiceRoomUseCase
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.navigation.VoiceRoomNavigationState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -43,6 +47,8 @@ class VoiceRoomDetailVM @Inject constructor(
     private val audioClient: VoiceRoomAudioClient,
     private val accountUseCase: AccountUseCase
 ) : ViewModel() {
+    private var hostJob: Job? = null
+    private var hostRevision = 0L
     private var pinJob: Job? = null
     private var accountJob: Job? = null
     private var pinRevision = 0L
@@ -223,7 +229,7 @@ class VoiceRoomDetailVM @Inject constructor(
     }
 
     fun leaveRoom() {
-        if (isLeaving()) return
+        if (isLeaving() || _uiState.value.closingRoom) return
         val id = roomId ?: return
         val alreadyRemoved = _uiState.value.audio.disconnectReason in listOf(
             VoiceRoomDisconnectReason.ROOM_CLOSED, VoiceRoomDisconnectReason.REMOVED,
@@ -278,6 +284,137 @@ class VoiceRoomDetailVM @Inject constructor(
         }
     }
 
+    fun showRoomSettings() {
+        if (_uiState.value.canManageRoom) _uiState.update {
+            it.copy(showRoomSettings = true, hostActionState = UiRequestState.Idle, hostMessageRes = null)
+        }
+    }
+
+    fun dismissRoomSettings() {
+        if (!_uiState.value.hostBusy) _uiState.update { it.copy(showRoomSettings = false) }
+    }
+
+    fun requestHostAction(action: VoiceRoomHostAction, participantId: String? = null) {
+        val state = _uiState.value
+        if (!state.canManageRoom || action == VoiceRoomHostAction.UPDATE) return
+        val participant = state.audio.participants.firstOrNull { it.id == participantId && !it.isLocal }
+        if (action != VoiceRoomHostAction.CLOSE && (participant == null || participant.id == state.room?.host?.id)) return
+        _uiState.update { it.copy(hostConfirmation = VoiceRoomHostConfirmation(action, participantId,
+            participant?.name.orEmpty()), hostActionState = UiRequestState.Idle, hostMessageRes = null) }
+    }
+
+    fun dismissHostConfirmation() {
+        if (!_uiState.value.hostBusy) _uiState.update { it.copy(hostConfirmation = null) }
+    }
+
+    fun saveRoomSettings(params: UpdateVoiceRoomParams) {
+        val state = _uiState.value
+        if (!state.canManageRoom || !state.showRoomSettings) return
+        val title = params.title?.trim().orEmpty()
+        val max = params.maxParticipants ?: 0
+        val pin = params.pinCode.orEmpty()
+        val welcome = params.welcomeMessage?.trim().orEmpty()
+        if (title.isBlank() || title.length > 100 || max !in 2..10 ||
+            max < (state.room?.currentParticipants ?: 0) ||
+            (params.isPrivate == true && !pin.matches(Regex("[0-9]{6}"))) || welcome.length > 300) {
+            _uiState.update { it.copy(hostActionState = UiRequestState.Error(AppException.Validation),
+                hostMessageRes = R.string.voice_room_settings_invalid) }
+            return
+        }
+        runHostAction(VoiceRoomHostAction.UPDATE) { id ->
+            voiceRoomUseCase.updateRoom(id, params.copy(title = title, welcomeMessage = welcome,
+                pinCode = pin.takeIf { params.isPrivate == true }))
+            _uiState.update { it.copy(showRoomSettings = false) }
+        }
+    }
+
+    fun confirmHostAction() {
+        val state = _uiState.value
+        val confirmation = state.hostConfirmation ?: return
+        if (!state.canManageRoom) return
+        val target = confirmation.participantId
+        if (confirmation.action != VoiceRoomHostAction.CLOSE &&
+            (target == null || target == state.localParticipantId || target == state.room?.host?.id ||
+                state.audio.participants.none { it.id == target && !it.isLocal })) {
+            _uiState.update { it.copy(hostActionState = UiRequestState.Error(AppException.BadRequest),
+                hostMessageRes = R.string.voice_room_member_unavailable) }
+            return
+        }
+        val revision = hostRevision
+        runHostAction(confirmation.action) { id ->
+            val params = target?.let { VoiceRoomParticipantParams(it) }
+            when (confirmation.action) {
+                VoiceRoomHostAction.CLOSE -> {
+                    voiceRoomUseCase.closeRoom(id)
+                    exitFromServer(R.string.voice_room_closed_by_you)
+                }
+                VoiceRoomHostAction.TRANSFER -> {
+                    val room = voiceRoomUseCase.transferHost(id, requireNotNull(params))
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    if (!isLeaving() && hostRevision == revision) applyHostTransfer(room.host)
+                }
+                VoiceRoomHostAction.MUTE -> voiceRoomUseCase.muteParticipant(id, requireNotNull(params))
+                VoiceRoomHostAction.UNMUTE -> voiceRoomUseCase.unmuteParticipant(id, requireNotNull(params))
+                VoiceRoomHostAction.KICK -> voiceRoomUseCase.kickParticipant(id, requireNotNull(params))
+                VoiceRoomHostAction.UPDATE -> Unit
+            }
+        }
+    }
+
+    private fun runHostAction(action: VoiceRoomHostAction, operation: suspend (String) -> Unit) {
+        val id = roomId ?: return
+        if (!screenActive || !_uiState.value.canManageRoom || hostJob?.isActive == true) return
+        _uiState.update { it.copy(hostAction = action, hostActionState = UiRequestState.Loading, hostMessageRes = null) }
+        hostJob = viewModelScope.launch {
+            try {
+                withTimeout(20_000) { operation(id) }
+                ensureActive()
+                if (isLeaving()) return@launch
+                appliedRoomVersion = ++roomRequestVersion
+                _uiState.update { it.copy(hostConfirmation = null, hostActionState = UiRequestState.Success,
+                    hostMessageRes = when (action) {
+                        VoiceRoomHostAction.UPDATE -> R.string.voice_room_settings_saved
+                        VoiceRoomHostAction.TRANSFER -> R.string.voice_room_host_transferred
+                        VoiceRoomHostAction.MUTE -> R.string.voice_room_member_muted
+                        VoiceRoomHostAction.UNMUTE -> R.string.voice_room_member_unmuted
+                        VoiceRoomHostAction.KICK -> R.string.voice_room_member_kicked
+                        VoiceRoomHostAction.CLOSE -> R.string.voice_room_closed_by_you
+                    }) }
+                requestRoomRefresh()
+            } catch (error: TimeoutCancellationException) {
+                ensureActive()
+                hostActionFailed(AppException.ServiceTimeout, action)
+            } catch (error: CancellationException) {
+                _uiState.update { it.copy(hostActionState = UiRequestState.Idle) }
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                hostActionFailed(error as? AppException ?: AppException.Unknow, action)
+            }
+        }
+    }
+
+    private fun hostActionFailed(error: AppException, action: VoiceRoomHostAction) {
+        if (isLeaving()) return
+        _uiState.update { it.copy(hostActionState = UiRequestState.Error(error), hostMessageRes = when (error) {
+            AppException.Forbidden, AppException.PermissionDenied -> R.string.voice_room_host_permission_lost
+            AppException.BadRequest -> if (action == VoiceRoomHostAction.UPDATE) R.string.voice_room_settings_rejected
+                else R.string.voice_room_member_action_rejected
+            else -> ErrorMessageProvider.get(error)
+        }) }
+        requestRoomRefresh()
+    }
+
+    private fun applyHostTransfer(host: VoiceRoomHost) {
+        hostRevision++
+        appliedRoomVersion = ++roomRequestVersion
+        _uiState.update { state -> state.copy(room = state.room?.let { room ->
+            room.copy(host = host, pinCode = if (state.localParticipantId == host.id) room.pinCode else null)
+        }, showRoomSettings = false, hostConfirmation = null) }
+        enforceSpeakingPermission()
+        requestRoomRefresh()
+    }
+
     fun pinQuestion(questionId: String) = updatePinnedQuestion(questionId)
 
     fun unpinQuestion() {
@@ -287,7 +424,7 @@ class VoiceRoomDetailVM @Inject constructor(
     private fun updatePinnedQuestion(questionId: String?) {
         val id = roomId ?: return
         val state = _uiState.value
-        if (!screenActive || isLeaving() || pinJob?.isActive == true || questionId?.isBlank() == true) return
+        if (!screenActive || isLeaving() || _uiState.value.closingRoom || pinJob?.isActive == true || questionId?.isBlank() == true) return
         if (!state.canPinQuestions) {
             _uiState.update { it.copy(pinErrorRes = R.string.voice_room_question_host_only) }
             loadCurrentAccount()
@@ -435,7 +572,11 @@ class VoiceRoomDetailVM @Inject constructor(
                         _uiState.update { it.copy(realtimeState = UiRequestState.Error(event.error),
                             chatErrorRes = if (wasSending) R.string.voice_room_chat_send_failed else it.chatErrorRes) }
                     }
-                    is VoiceRoomRealtimeEvent.RoomChanged -> if (event.roomId == id) requestRoomRefresh()
+                    is VoiceRoomRealtimeEvent.RoomChanged -> if (event.roomId == id) {
+                        appliedRoomVersion = ++roomRequestVersion
+                        requestRoomRefresh()
+                    }
+                    is VoiceRoomRealtimeEvent.HostTransferred -> if (event.roomId == id) applyHostTransfer(event.host)
                     is VoiceRoomRealtimeEvent.RoomClosed -> if (event.roomId == id) exitFromServer(R.string.voice_room_closed)
                     is VoiceRoomRealtimeEvent.SpeakingPermissionChanged -> {
                         speakingPermissions[event.userId] = event.canPublish
@@ -450,6 +591,7 @@ class VoiceRoomDetailVM @Inject constructor(
                     is VoiceRoomRealtimeEvent.MemberKicked -> {
                         kickedMembers += event.userId
                         if (event.userId == _uiState.value.localParticipantId) exitFromServer(R.string.voice_room_removed)
+                        else requestRoomRefresh()
                     }
                     else -> Unit
                 }
@@ -458,6 +600,7 @@ class VoiceRoomDetailVM @Inject constructor(
     }
 
     private fun stopRealtime() {
+        hostJob?.cancel()
         pinJob?.cancel()
         chatSendJob?.cancel()
         realtimeJob?.cancel()
@@ -519,6 +662,7 @@ class VoiceRoomDetailVM @Inject constructor(
         if (version < appliedRoomVersion || isLeaving()) return
         appliedRoomVersion = version
         val previous = _uiState.value.room
+        if (previous?.host?.id != latest.host.id) hostRevision++
         if (previous == null || previous.speakingPolicy != latest.speakingPolicy || previous.host.id != latest.host.id) {
             speakingPermissions.clear()
         }
@@ -527,7 +671,9 @@ class VoiceRoomDetailVM @Inject constructor(
                 else latest.copy(pinnedQuestion = state.room?.pinnedQuestion)
             state.copy(room = if (state.audio.status == VoiceRoomAudioStatus.CONNECTED)
                 synced.copy(currentParticipants = state.audio.participants.size) else synced,
-                memberCanPublish = state.localParticipantId?.let { speakingPermissions[it] })
+                memberCanPublish = state.localParticipantId?.let { speakingPermissions[it] },
+                showRoomSettings = state.showRoomSettings && state.localParticipantId == synced.host.id,
+                hostConfirmation = state.hostConfirmation.takeIf { state.localParticipantId == synced.host.id })
         }
         enforceSpeakingPermission()
     }
