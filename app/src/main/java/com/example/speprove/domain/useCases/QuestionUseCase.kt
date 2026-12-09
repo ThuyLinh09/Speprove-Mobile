@@ -19,6 +19,9 @@ class QuestionUseCase @Inject constructor(
         page: Int, limit: Int, search: String
     ): QuestionPage = repository.getQuestionPage(forecastId, part, topicId, category, page, limit, search)
 
+    suspend fun getPracticeGroup(forecastId: String, forecastQuestionId: String): List<Question> =
+        repository.getPracticeGroup(forecastId, forecastQuestionId)
+
     suspend fun getAudioQuestion(questionId: String, voiceId: String): String {
         return repository.getAudioUrl(questionId, voiceId)
     }

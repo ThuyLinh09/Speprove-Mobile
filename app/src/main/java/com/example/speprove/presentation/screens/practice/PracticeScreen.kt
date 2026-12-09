@@ -61,7 +61,8 @@ fun PracticeScreen(
     forecastId: String,
     part1TopicId: String? = null,
     part2Category: String? = null,
-    part: String? = "1"
+    part: String? = "1",
+    targetId: String? = null
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
@@ -142,12 +143,13 @@ fun PracticeScreen(
     }
 
 
-    LaunchedEffect(practiceVM, forecastId, part1TopicId, part2Category, part) {
+    LaunchedEffect(practiceVM, forecastId, part1TopicId, part2Category, part, targetId) {
         practiceVM.loadQuestions(
             forecastId = forecastId,
             part = part?.toIntOrNull(),
             forecastTopicId = part1TopicId,
-            category = part2Category
+            category = part2Category,
+            targetId = targetId
         )
     }
     LaunchedEffect(uiState.submitAudioState) {

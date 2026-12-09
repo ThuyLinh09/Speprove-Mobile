@@ -7,6 +7,8 @@ import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
+import com.example.speprove.data.local.PracticeBookmark
+import com.example.speprove.data.local.PracticeProgressStore
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.question.Question
@@ -42,7 +44,8 @@ class PracticeVM @Inject constructor(
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
     private val attemptUseCase: AttemptUseCase,
-    private val vocabularySuggestionsUseCase: VocabularySuggestionsUseCase
+    private val vocabularySuggestionsUseCase: VocabularySuggestionsUseCase,
+    private val progress: PracticeProgressStore
 ): ViewModel() {
     private val _uiState = MutableStateFlow(PracticeUiState())
     val uiState: StateFlow<PracticeUiState> = _uiState.asStateFlow()
@@ -125,25 +128,36 @@ class PracticeVM @Inject constructor(
             pauseAudio()
         }
     }
-    fun selectQuestion(question: Question) {
+    fun selectQuestion(question: Question) = openQuestion(question, null)
+
+    private fun openQuestion(question: Question, childId: String?) {
         if (!checkRecording()) return
         resetQuestionState()
+        val childIndex = question.childPart3.orEmpty().indexOfFirst { it.id == childId }
         _uiState.update {
             it.copy(
                 selectedQuestion = question,
-                part = question.part,
-                selectedPart3Index = 0
+                part = if (childIndex >= 0) 3 else question.part,
+                selectedPart3Index = childIndex.coerceAtLeast(0)
             )
         }
+        onQuestionChanged()
+    }
+    private fun onQuestionChanged() {
+        val question = currentQuestion() ?: return
+        val forecastId = questionListRequest?.forecastId ?: return
+        progress.save(PracticeBookmark(forecastId, question.id, question.part, question.content))
         loadQuestionAudio()
     }
-    fun loadQuestions(forecastId: String, part: Int?, forecastTopicId: String?, category: String?) {
+
+    fun loadQuestions(forecastId: String, part: Int?, forecastTopicId: String?, category: String?, targetId: String?) {
         loadQuestionList(
             QuestionListRequest(
                 forecastId = forecastId,
                 part = part,
                 forecastTopicId = if (part == 1) forecastTopicId else null,
-                category = if (part == 2) category else null
+                category = if (part == 2) category else null,
+                targetId = targetId
             )
         )
     }
@@ -175,17 +189,24 @@ class PracticeVM @Inject constructor(
         }
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
-                val questions = when (request.part) {
-                    1 -> questionUseCase.getListPart1Question(request.forecastId, request.forecastTopicId.orEmpty())
+                val questions = when {
+                    request.targetId != null -> questionUseCase.getPracticeGroup(request.forecastId, request.targetId)
+                    request.part == 1 -> questionUseCase.getListPart1Question(request.forecastId, request.forecastTopicId.orEmpty())
                     else -> questionUseCase.getListPart2Question(request.forecastId, request.category.orEmpty())
                 }
                 ensureActive()
                 _uiState.update { it.copy(practiceState = UiRequestState.Success, questions = questions) }
+                request.targetId?.let { target ->
+                    val selected = questions.firstOrNull { it.containsForecastQuestion(target) }
+                        ?: throw AppException.NotFound
+                    openQuestion(selected, target)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 ensureActive()
                 val error = e as? AppException ?: AppException.Unknow
+                if (error == AppException.NotFound && request.targetId != null) progress.forgetIfMissing(request.targetId)
                 if (e !is AppException) Log.e("PracticeVM", "Failed to load practice questions", e)
                 _uiState.update { it.copy(practiceState = UiRequestState.Error(error)) }
             }
@@ -214,14 +235,15 @@ class PracticeVM @Inject constructor(
         val forecastId: String,
         val part: Int?,
         val forecastTopicId: String?,
-        val category: String?
+        val category: String?,
+        val targetId: String?
     ) {
         val isValid: Boolean
-            get() = forecastId.isNotBlank() && when (part) {
+            get() = forecastId.isNotBlank() && (!targetId.isNullOrBlank() || when (part) {
                 1 -> !forecastTopicId.isNullOrBlank()
                 2 -> !category.isNullOrBlank()
                 else -> false
-            }
+            })
     }
 
     private fun loadQuestionAudio() {
@@ -772,7 +794,7 @@ class PracticeVM @Inject constructor(
                 part = part
             )
         }
-        loadQuestionAudio()
+        onQuestionChanged()
     }
     fun switchPart3Index(index: Int){
         if (_uiState.value.selectedPart3Index == index || !checkRecording()) return
@@ -783,6 +805,6 @@ class PracticeVM @Inject constructor(
                 selectedPart3Index = index
             )
         }
-        loadQuestionAudio()
+        onQuestionChanged()
     }
 }

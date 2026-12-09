@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.forecast
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.speprove.data.local.PracticeProgressStore
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.presentation.common.UiRequestState
@@ -16,10 +17,12 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ForecastsVM @Inject constructor(
-    private val forecastUseCase: ForecastUseCase
+    private val forecastUseCase: ForecastUseCase,
+    private val progress: PracticeProgressStore
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ForecastsUiState())
     val uiState = _uiState.asStateFlow()
+    fun lastPractice() = progress.read()
     private val pager = PagedListStateHolder<Forecast, Unit>(
         scope = viewModelScope,
         initialFilter = Unit,

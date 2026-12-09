@@ -28,6 +28,7 @@ import com.example.speprove.data.remote.dto.forecast.ForecastTopicResponse
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.data.remote.dto.question.QuestionResponse
+import com.example.speprove.data.remote.dto.question.PracticeQuestionContextResponse
 import com.example.speprove.data.remote.dto.question.VocabularySuggestionResponse
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
@@ -152,6 +153,11 @@ interface ApiInterface {
     suspend fun getForecastQuestions(
         @QueryMap query: Map<String, String>
     ): Response<ApiResponse<List<QuestionResponse>>>
+
+    @GET("$FORECAST_QUESTION/{id}")
+    suspend fun getPracticeQuestionContext(
+        @Path("id") id: String
+    ): Response<ApiResponse<PracticeQuestionContextResponse>>
 
     @GET(AUDIO_URL)
     suspend fun getUrlAudio(

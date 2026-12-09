@@ -2,17 +2,22 @@ package com.example.speprove.presentation.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
 val Typography = Typography(
     // Màn hình chào, logo
     headlineLarge = TextStyle(
         fontWeight = FontWeight.Bold,
         fontSize = 40.sp,
         lineHeight = 48.sp,
+        letterSpacing = 0.sp
+    ),
+
+    headlineMedium = TextStyle(
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 34.sp,
+        lineHeight = 42.sp,
         letterSpacing = 0.sp
     ),
 
@@ -55,25 +60,25 @@ val Typography = Typography(
         letterSpacing = 0.15.sp
     ),
 
-    // Nội dung phụ
+    // Nội dung thường đọc, gồm cả câu hỏi trong thẻ Luyện tiếp
     bodyMedium = TextStyle(
         fontWeight = FontWeight.Normal,
         fontSize = 18.sp,
-        lineHeight = 24.sp,
+        lineHeight = 26.sp,
         letterSpacing = 0.15.sp
     ),
 
     bodySmall = TextStyle(
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
-        lineHeight = 18.sp,
+        lineHeight = 22.sp,
         letterSpacing = 0.15.sp
     ),
 
     // Chữ trên Button
     labelLarge = TextStyle(
         fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
+        fontSize = 18.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.1.sp
     ),
@@ -81,16 +86,16 @@ val Typography = Typography(
     // Label / TextField / OTP
     labelMedium = TextStyle(
         fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.5.sp
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        letterSpacing = 0.15.sp
     ),
 
     // Caption
     labelSmall = TextStyle(
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
-        lineHeight = 16.sp,
+        lineHeight = 20.sp,
         letterSpacing = 0.4.sp
     )
 )

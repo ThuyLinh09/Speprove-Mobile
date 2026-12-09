@@ -52,6 +52,22 @@ class QuestionRepositoryImpl @Inject constructor(
         )
     }
 
+    override suspend fun getPracticeGroup(forecastId: String, forecastQuestionId: String): List<Question> {
+        val context = ApiRequest.requireData { apiInterface.getPracticeQuestionContext(forecastQuestionId) }
+        val groupPart = if (context.part == 1) 1 else 2
+        val category = if (context.part == 3) context.parent?.category else context.category
+        var page = 1
+        do {
+            val result = getQuestionPage(forecastId, groupPart, context.forecastTopic?.id, category,
+                page, 50, "")
+            if (result.items.any { it.containsForecastQuestion(forecastQuestionId) }) {
+                return result.items
+            }
+            page++
+        } while (result.pagination.hasNext)
+        throw AppException.NotFound
+    }
+
     override suspend fun getAudioUrl(questionId: String, voiceId: String): String {
         val data = ApiRequest.requireData { apiInterface.getUrlAudio(questionId, voiceId) }
         return data.audioUrl

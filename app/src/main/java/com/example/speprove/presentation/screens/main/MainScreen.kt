@@ -1,8 +1,6 @@
 package com.example.speprove.presentation.screens.main
 
 import android.net.Uri
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,28 +10,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.speprove.presentation.screens.account.AccountVM
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.speprove.R
+import com.example.speprove.presentation.common.components.AppBrand
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.ScreenName
@@ -49,7 +50,11 @@ fun MainScreen(rootNavController: NavController){
 
     Scaffold(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        topBar = { MainTopBar() },
+        topBar = {
+            val route = navController.currentBackStackEntryAsState().value?.destination?.route
+                ?: AppDestinations.FORECAST.route
+            MainTopBar(brandWeight = if (route == AppDestinations.FORECAST.route) FontWeight.Medium else FontWeight.SemiBold)
+        },
     ) { contentPadding ->
         Box(
             modifier = Modifier
@@ -63,6 +68,10 @@ fun MainScreen(rootNavController: NavController){
             ) {
                 composable(AppDestinations.FORECAST.route) {
                     ForecastsScreen(
+                        onResumePractice = { bookmark ->
+                            rootNavController.navigate(ScreenName.practice(bookmark.forecastId,
+                                part = bookmark.part, questionId = bookmark.forecastQuestionId))
+                        },
                         onForecastClick = { forecastId ->
                             rootNavController.navigate(ScreenName.FORECAST_TOPIC_SCREEN.replace("{forecastId}", forecastId))
                         }
@@ -109,64 +118,29 @@ fun MainScreen(rootNavController: NavController){
 
 @Composable
 fun MainTopBar(
+    brandWeight: FontWeight = FontWeight.SemiBold,
     hasUnreadNotifications: Boolean = false,
     onNotificationClick: () -> Unit = {},
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.surfaceBright) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(11.dp),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.GraphicEq,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(23.dp),
-                )
-            }
-
-            Text(
-                text = "Speprove",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clickable(onClick = onNotificationClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            BadgedBox(
-                badge = {
-                    if (hasUnreadNotifications) {
-                        Badge()
-                    }
+            AppBrand(modifier = Modifier.weight(1f), compact = true, logoSize = 32.dp, compactNameWeight = brandWeight)
+            IconButton(onClick = onNotificationClick, modifier = Modifier.size(48.dp)) {
+                BadgedBox(badge = { if (hasUnreadNotifications) Badge() }) {
+                    Icon(
+                        imageVector = Icons.Default.NotificationsNone,
+                        contentDescription = stringResource(
+                            if (hasUnreadNotifications) R.string.notifications_unread else R.string.notifications
+                        ),
+                        modifier = Modifier.size(24.dp),
+                        tint = colors.onSurface
+                    )
                 }
-            ) {
-                Icon(
-                    imageVector = Icons.Default.NotificationsNone,
-                    contentDescription = "Thông báo",
-                    modifier = Modifier.size(25.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

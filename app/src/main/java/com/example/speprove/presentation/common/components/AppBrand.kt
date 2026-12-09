@@ -23,7 +23,8 @@ fun AppBrand(
     modifier: Modifier = Modifier,
     logoSize: Dp = 96.dp,
     compact: Boolean = false,
-    showTagline: Boolean = false
+    showTagline: Boolean = false,
+    compactNameWeight: FontWeight = FontWeight.SemiBold
 ) {
     if (compact) {
         Row(
@@ -34,9 +35,9 @@ fun AppBrand(
             Image(painterResource(R.drawable.logo), contentDescription = null, modifier = Modifier.size(logoSize))
             Text(
                 stringResource(R.string.app_name),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = compactNameWeight,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     } else {

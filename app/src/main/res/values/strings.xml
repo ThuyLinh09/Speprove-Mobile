@@ -1,6 +1,8 @@
 <resources>
     <!-- App -->
     <string name="app_name">Speprove</string>
+    <string name="notifications">Thông báo</string>
+    <string name="notifications_unread">Thông báo, có thông báo chưa đọc</string>
     <string name="brand_tagline">Luyện IELTS Speaking mỗi ngày</string>
 
     <!-- Splash -->
@@ -278,6 +280,11 @@
     <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>
 
     <!-- Forecast -->
+    <string name="practice_resume">Luyện tiếp</string>
+    <string name="forecast_resume_part">Đang luyện · Part %1$d</string>
+    <string name="forecast_collection">Luyện tập</string>
+    <string name="forecast_library">Bộ đề Forecast</string>
+    <string name="forecast_library_short">Bộ đề:</string>
     <string name="forecast_search">Tìm bộ đề…</string>
     <string name="forecast_topic_search">Tìm chủ đề…</string>
     <string name="forecast_empty">Chưa có bộ đề nào.</string>

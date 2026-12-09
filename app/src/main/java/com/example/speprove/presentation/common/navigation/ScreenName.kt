@@ -1,5 +1,7 @@
 package com.example.speprove.presentation.common.navigation
 
+import android.net.Uri
+
 object ScreenName {
     const val ACCOUNT_MOCK_TEST_HISTORY = "account/mock-test-history"
     const val ACCOUNT_BALANCE_HISTORY = "account/balance-history"
@@ -17,7 +19,18 @@ object ScreenName {
     const val VOICE_ROOM_SCREEN = "voice-room/{roomId}"
     const val MAIN_SCREEN = "main_screen"
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}"
-    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}"
+    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}"
+
+    fun practice(
+        forecastId: String,
+        topicId: String = "-",
+        part: Int = 1,
+        category: String = "-",
+        questionId: String? = null
+    ): String {
+        val path = "practice_screen/${Uri.encode(forecastId)}/${Uri.encode(topicId)}/$part/${Uri.encode(category)}"
+        return if (questionId == null) path else "$path?question=${Uri.encode(questionId)}"
+    }
     const val ATTEMPT_SCREEN = "attempt_screen/{forecastQuestionId}"
     const val MOCK_TEST_SCREEN = "mock-test/{part}"
     const val MOCK_TEST_RESUME_SCREEN = "mock-test/resume/{sessionId}/{part}"
