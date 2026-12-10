@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.common.navigation
 
 import android.net.Uri
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 
 object ScreenName {
     const val ACCOUNT_MOCK_TEST_HISTORY = "account/mock-test-history"
@@ -35,5 +36,8 @@ object ScreenName {
     const val MOCK_TEST_SCREEN = "mock-test/{part}"
     const val MOCK_TEST_RESUME_SCREEN = "mock-test/resume/{sessionId}/{part}"
     const val MOCK_TEST_RESULT_SCREEN = "mock-test/{speakingSessionId}/result"
+
+    fun resumeMockTest(id: String, mode: SpeakingSessionType) = "mock-test/resume/${Uri.encode(id)}/${mode.name}"
+    fun mockTestResult(id: String) = "mock-test/${Uri.encode(id)}/result"
 
 }

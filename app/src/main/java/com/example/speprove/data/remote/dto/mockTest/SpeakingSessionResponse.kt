@@ -3,9 +3,10 @@ package com.example.speprove.data.remote.dto.mockTest
 import com.example.speprove.data.remote.dto.PaginationMeta
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
+import com.google.gson.annotations.SerializedName
 
 data class SpeakingSessionResponse(
-    val id: String,
+    @SerializedName(value = "id", alternate = ["_id"]) val id: String,
     val userId: String,
     val forecastId: String,
     val voiceId: String?,

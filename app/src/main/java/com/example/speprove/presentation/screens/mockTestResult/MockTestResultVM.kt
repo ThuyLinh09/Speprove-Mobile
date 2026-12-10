@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioPlayer
+import com.example.speprove.data.local.ViewedMockTestResults
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.domain.useCases.MockTestUseCase
@@ -24,6 +25,7 @@ import javax.inject.Inject
 class MockTestResultVM @Inject constructor(
     private val mockTestUseCase: MockTestUseCase,
     private val attemptUseCase: AttemptUseCase,
+    private val viewedResults: ViewedMockTestResults,
     private val mainAudioPlayer: AudioPlayer,
     private val wordAudioPlayer: AudioPlayer
 
@@ -62,6 +64,7 @@ class MockTestResultVM @Inject constructor(
             try {
                 val session = mockTestUseCase.getSpeakingSession(sessionId)
                 ensureActive()
+                if (session.status == 3) viewedResults.markViewed(session.id)
                 _uiState.update {
                     it.copy(
                         resultState = UiRequestState.Success,

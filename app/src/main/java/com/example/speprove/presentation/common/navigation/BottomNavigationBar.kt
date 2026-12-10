@@ -34,7 +34,19 @@ fun BottomNavigationBar(
     navHostController: NavHostController
 ){
     val currentRoute = navHostController.currentBackStackEntryAsState().value?.destination?.route
+    BottomNavigationBar(currentRoute = currentRoute) { destination ->
+        navHostController.navigate(destination.route) {
+            popUpTo(navHostController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+}
 
+@Composable
+internal fun BottomNavigationBar(currentRoute: String?, onSelect: (AppDestinations) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -62,15 +74,7 @@ fun BottomNavigationBar(
                 NavigationBarItem(
                     selected = selected,
                     onClick = {
-                        if( !selected){
-                            navHostController.navigate(destinations.route){
-                                popUpTo(navHostController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
+                        if (!selected) onSelect(destinations)
                     },
 
                     icon = {

@@ -31,7 +31,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.speprove.R
 import com.example.speprove.presentation.common.components.AppBrand
@@ -51,9 +50,7 @@ fun MainScreen(rootNavController: NavController){
     Scaffold(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
         topBar = {
-            val route = navController.currentBackStackEntryAsState().value?.destination?.route
-                ?: AppDestinations.FORECAST.route
-            MainTopBar(brandWeight = if (route == AppDestinations.FORECAST.route) FontWeight.Medium else FontWeight.SemiBold)
+            MainTopBar(brandWeight = FontWeight.Medium)
         },
     ) { contentPadding ->
         Box(
@@ -79,6 +76,11 @@ fun MainScreen(rootNavController: NavController){
                 }
                 composable(AppDestinations.MOCK_TEST.route) {
                     MockTestSelectionScreen(
+                        onHistory = { rootNavController.navigate(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
+                        onResume = { sessionId, mode ->
+                            rootNavController.navigate(ScreenName.resumeMockTest(sessionId, mode))
+                        },
+                        onResult = { rootNavController.navigate(ScreenName.mockTestResult(it)) },
                         onPartClick = { part ->
                             rootNavController.navigate(ScreenName.MOCK_TEST_SCREEN.replace("{part}", part.name))
                         }

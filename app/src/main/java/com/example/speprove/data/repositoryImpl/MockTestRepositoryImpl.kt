@@ -17,6 +17,9 @@ import javax.inject.Inject
 class MockTestRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface
 ) : MockTestRepository {
+    override suspend fun getActiveSpeakingSession(): SpeakingSession? =
+        ApiRequest.requireBody { apiInterface.getActiveSpeakingSession() }.data?.let(SpeakingSessionMapper::toDomain)
+
     override suspend fun createNewSession(params: CreateNewSessionParams): SpeakingSession {
         val data = ApiRequest.requireData { apiInterface.createNewSession(params) }
         return SpeakingSessionMapper.toDomain(data)
@@ -27,9 +30,15 @@ class MockTestRepositoryImpl @Inject constructor(
         return SpeakingSessionQuestionMapper.toDomain(data)
     }
 
-    override suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage {
+    override suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage =
+        getSpeakingSessions(ListQuery(page = page, limit = limit))
+
+    override suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): SpeakingSessionHistoryPage =
+        getSpeakingSessions(ListQuery(page = page, limit = limit, sortBy = "finishedAt"))
+
+    private suspend fun getSpeakingSessions(query: ListQuery): SpeakingSessionHistoryPage {
         val body = ApiRequest.requireBody {
-            apiInterface.getSpeakingSessions(ListQuery(page = page, limit = limit).toQueryMap())
+            apiInterface.getSpeakingSessions(query.toQueryMap())
         }
         val data = body.data ?: throw AppException.InvalidServerResponse
         val pagination = body.meta ?: throw AppException.InvalidServerResponse

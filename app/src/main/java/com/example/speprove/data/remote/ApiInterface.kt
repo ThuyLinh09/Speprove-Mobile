@@ -233,6 +233,9 @@ interface ApiInterface {
         @Body params: CreateNewSessionParams
     ): Response<ApiResponse<SpeakingSessionResponse>>
 
+    @GET(SPEAKING_SESSION_ACTIVE)
+    suspend fun getActiveSpeakingSession(): Response<ApiResponse<SpeakingSessionResponse>>
+
     @GET(SPEAKING_SESSION_QUESTION)
     suspend fun getCurrentQuestion(
         @Path("id") id: String

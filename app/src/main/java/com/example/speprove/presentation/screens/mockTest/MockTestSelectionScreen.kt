@@ -1,490 +1,312 @@
 package com.example.speprove.presentation.screens.mockTest
 
-import androidx.compose.foundation.Canvas
+import android.content.res.Configuration
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.speprove.R
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
+import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.config.mockTestModeConfigs
 import com.example.speprove.presentation.common.models.MockTestModeInfo
+import com.example.speprove.presentation.common.navigation.AppDestinations
+import com.example.speprove.presentation.common.navigation.BottomNavigationBar
+import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun MockTestSelectionScreen(
-    onPartClick: (SpeakingSessionType) -> Unit
-){
-    Scaffold(
-        modifier = Modifier.fillMaxSize()
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ){
-            Column(
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(10.dp)
-                    .background(MaterialTheme.colorScheme.background)
+    onPartClick: (SpeakingSessionType) -> Unit,
+    onHistory: () -> Unit,
+    onResume: (String, SpeakingSessionType) -> Unit,
+    onResult: (String) -> Unit,
+    viewModel: MockTestSelectionVM = hiltViewModel()
+) {
+    val recent by viewModel.recentSession.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
+    MockTestSelectionBody(recent, onPartClick, onHistory) { session ->
+        when (session.action) {
+            SessionAction.Resume -> onResume(session.id, session.mode)
+            SessionAction.Result -> onResult(session.id)
+            SessionAction.Processing -> Unit
+        }
+    }
+}
 
-            ) {
+@Composable
+private fun MockTestSelectionBody(
+    recent: RecentMockTest?,
+    onPartClick: (SpeakingSessionType) -> Unit,
+    onHistory: () -> Unit,
+    onRecentClick: (RecentMockTest) -> Unit
+) {
+    val typography = MaterialTheme.typography
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 90.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.mock_selection_title),
+                    style = typography.headlineSmall,
+                    modifier = Modifier.weight(1f).semantics { heading() }
+                )
+                TextButton(onClick = onHistory) {
+                    Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.mock_selection_history), modifier = Modifier.padding(start = 6.dp))
+                }
+            }
+        }
+        if (recent != null) {
+            item { RecentSessionRow(recent, onRecentClick) }
+            item {
+                Text(
+                    stringResource(R.string.mock_selection_choose),
+                    style = typography.titleMedium,
+                    modifier = Modifier.padding(top = 8.dp).semantics { heading() }
+                )
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 mockTestModeConfigs.forEach { info ->
-                    when (info.type) {
-                        SpeakingSessionType.MOCK_PART_1 -> PartTestCard(
-                            info = info,
-                            leadingIcon = Icons.Default.GraphicEq,
-                            accentColor = Color(0xFF1687E8),
-                            backgroundColor = MaterialTheme.extendedColors.mockPart1Background,
-                            onClick = {
-                                onPartClick(info.type)            }
-                        )
-
-                        SpeakingSessionType.MOCK_PART_2 -> PartTestCard(
-                            info = info,
-                            leadingIcon = Icons.Default.Notes,
-                            accentColor = Color(0xFF00A98F),
-                            backgroundColor = MaterialTheme.extendedColors.mockPart2Background,
-                            onClick = {
-                                onPartClick(info.type)            }
-                        )
-
-                        SpeakingSessionType.MOCK_PART_3 -> PartTestCard(
-                            info = info,
-                            leadingIcon = Icons.Default.ChatBubbleOutline,
-                            accentColor = Color(0xFF8050F5),
-                            backgroundColor = MaterialTheme.extendedColors.mockPart3Background,
-                            onClick = {
-                                onPartClick(info.type)            }
-                        )
-
-                        SpeakingSessionType.FULL_TEST -> FullTestCard(
-                            info = info,
-                            onClick = {
-                                onPartClick(info.type)            }
-                        )
-
-                    }
+                    MockTestCard(info) { onPartClick(info.type) }
                 }
             }
         }
     }
-
 }
 
 @Composable
-private fun PartTestCard(
-    info: MockTestModeInfo,
-    accentColor: Color,
-    backgroundColor: Color,
-    onClick: () -> Unit,
-    leadingIcon: ImageVector = Icons.Default.GraphicEq,
-) {
-    val cardShape = RoundedCornerShape(20.dp)
-    val iconShape = RoundedCornerShape(16.dp)
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(backgroundColor)
-            .border(
-                width = 3.dp,
-                color = accentColor,
-                shape = cardShape
-            )
-            .clickable(onClick = onClick)
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(62.dp)
-                .clip(iconShape)
-                .background(accentColor.copy(alpha = 0.10f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = leadingIcon,
-                contentDescription = null,
-                tint = accentColor,
-                modifier = Modifier.size(34.dp)
-            )
-        }
-
-        Column() {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ){
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        accentColor,
-                                        accentColor.copy(alpha = 0.82f)
-                                    )
-                                )
-                            )
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = info.partLabel.uppercase(),
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Text(
-                        text = info.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Text(
-                        text = info.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        minLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                    contentDescription = "Open ${info.partLabel}",
-                    tint = accentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Row(
-                modifier = Modifier.padding(top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row{
-                    Icon(
-                        imageVector = Icons.Default.Schedule,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp).padding(end = 1.dp)
-                    )
-
-                    Text(
-                        text = info.duration,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-
-                VerticalDivider(
-                    Modifier.padding(horizontal = 3.dp)
-                        .height(10.dp),
-                )
-
-                Row {
-                    Icon(
-                        imageVector = Icons.Default.Description,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp).padding(end = 1.dp)
-                    )
-
-                    Text(
-                        text = info.questionInfo,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-
-
-                Spacer(Modifier.weight(1f))
-                Row{
-                    Icon(
-                        imageVector = Icons.Default.ConfirmationNumber,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp).padding(end = 1.dp)
-                    )
-
-                    Text(
-                        text = info.credits,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-
-
-            }
-        }
-
-
+private fun RecentSessionRow(session: RecentMockTest, onClick: (RecentMockTest) -> Unit) {
+    val info = getMockTestModeInfo(session.mode)
+    val mode = info.partLabel
+    val status = when (session.action) {
+        SessionAction.Resume -> stringResource(R.string.mock_selection_unfinished)
+        SessionAction.Processing -> stringResource(R.string.mock_test_history_processing)
+        SessionAction.Result -> session.band?.let { stringResource(R.string.mock_selection_band, it.toString()) }
+            ?: stringResource(R.string.mock_test_history_completed)
     }
-}
-
-@Composable
-private fun FullTestCard(
-    onClick: () -> Unit,
-    info: MockTestModeInfo
-) {
-    val shape = RoundedCornerShape(22.dp)
-
-    val rainbowColors = listOf(
-        Color(0xFF00D9FF),
-        Color(0xFF4776FF),
-        Color(0xFF9B45FF),
-        Color(0xFFFF3DAD),
-        Color(0xFFFF9F43),
-        Color(0xFFFFE14A),
-        Color(0xFF00D9A6),
-        Color(0xFF00D9FF)
-    )
-
-    Box(
-        modifier = Modifier.fillMaxWidth()
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = lerp(colors.surfaceBright, colors.primary, 0.12f),
+        contentColor = colors.onSurface
     ) {
-        // Rainbow border
-        Canvas(Modifier.matchParentSize()) {
-            val stroke = 3.dp.toPx()
-            val inset = stroke / 2
-
-            drawRoundRect(
-                brush = Brush.sweepGradient(
-                    colors = rainbowColors,
-                    center = Offset(
-                        size.width / 2f,
-                        size.height / 2f
-                    )
-                ),
-                topLeft = Offset(inset, inset),
-                size = Size(
-                    size.width - stroke,
-                    size.height - stroke
-                ),
-                cornerRadius = CornerRadius(22.dp.toPx()),
-                style = Stroke(width = stroke)
-            )
-        }
-
         Row(
-            modifier = Modifier
-                .padding(3.dp)
-                .clip(shape)
-                .background(MaterialTheme.extendedColors.mockFullTestBackground)
-                .clickable(onClick = onClick)
-                .padding(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Leading icon
-            Box(
-                modifier = Modifier
-                    .size(62.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                Color(0xFF4776FF).copy(0.1f),
-                                Color(0xFF9B45FF).copy(0.1f),
-                                Color(0xFFFF3DAD).copy(0.1f)
-                            )
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.AllInclusive,
-                    contentDescription = null,
-                    tint = Color(0xFFFF3DAD),
-                    modifier = Modifier.size(34.dp)
+            if (session.action == SessionAction.Resume) {
+                Column(
+                    modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(status, style = MaterialTheme.typography.labelSmall, color = colors.primary)
+                    Text(
+                        stringResource(R.string.mock_selection_part_name, info.partLabel, info.title),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                }
+            } else {
+                Text(
+                    stringResource(R.string.mock_selection_session_status, mode, status),
+                    modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
-
-            Column() {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
+            if (session.action != SessionAction.Processing) {
+                Button(
+                    onClick = { onClick(session) },
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-
-
-                        ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            Color(0xFF4776FF),
-                                            Color(0xFF9B45FF),
-                                            Color(0xFFFF3DAD)
-                                        )
-                                    )
-                                )
-                                .padding(horizontal = 12.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = info.partLabel.uppercase(),
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-
-                        Text(
-                            text = info.title,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Text(
-                            text = info.description,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-
-
-                    }
-
-                    Icon(
-                        imageVector =
-                            Icons.AutoMirrored.Filled.ArrowForwardIos,
-                        contentDescription = "Open Full Test",
-                        tint = Color(0xFF7442DD),
-                        modifier = Modifier.size(18.dp),
-
-                        )
-                }
-
-
-                Row(
-                    modifier = Modifier.padding(top = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row{
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp).padding(end = 1.dp)
-                        )
-
-                        Text(
-                            text = info.duration,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-
-                    VerticalDivider(
-                        Modifier.padding(horizontal = 3.dp)
-                            .height(10.dp),
-                    )
-
-                    Row {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp).padding(end = 1.dp)
-                        )
-
-                        Text(
-                            text = info.questionInfo,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                    VerticalDivider(
-                        Modifier.padding(horizontal = 3.dp)
-                            .height(10.dp),
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Row{
-                        Icon(
-                            imageVector = Icons.Default.ConfirmationNumber,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp).padding(end = 1.dp)
-                        )
-
-                        Text(
-                            text = info.credits,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-
-
+                    Text(stringResource(if (session.action == SessionAction.Resume) R.string.mock_selection_continue
+                        else R.string.mock_selection_result))
                 }
             }
-
         }
     }
 }
 
 @Composable
-@Preview(showBackground = true, showSystemUi = true)
-private fun MockTestSelectionScreenPreview(){
-    SpeproveTheme(
-        darkTheme = true
+private fun MockTestCard(
+    info: MockTestModeInfo,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.extendedColors
+    val typography = MaterialTheme.typography
+    val accent = when (info.type) {
+        SpeakingSessionType.FULL_TEST -> palette.mockFullTestAccent
+        SpeakingSessionType.MOCK_PART_1 -> palette.mockPart1Accent
+        SpeakingSessionType.MOCK_PART_2 -> palette.mockPart2Accent
+        SpeakingSessionType.MOCK_PART_3 -> palette.mockPart3Accent
+    }
+    val strip = if (info.type == SpeakingSessionType.FULL_TEST) Brush.verticalGradient(
+        listOf(palette.mockFullTestStripStart, accent, palette.mockFullTestStripEnd)
+    ) else SolidColor(accent)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = colors.surfaceBright,
+        contentColor = colors.onSurface
     ) {
-        MockTestSelectionScreen(
-            {}
-        )
+        Row(
+            modifier = Modifier.drawBehind {
+                val stripWidth = 5.dp.toPx()
+                val left = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - stripWidth
+                drawRect(strip, topLeft = Offset(left, 0f), size = Size(stripWidth, size.height))
+            }.padding(start = 17.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    info.partLabel.uppercase(),
+                    style = typography.labelSmall,
+                    color = lerp(accent, colors.onSurface, 0.45f),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(info.title, style = typography.titleSmall)
+                Text(stringResource(info.descriptionRes), style = typography.bodySmall, color = colors.onSurfaceVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FlowRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        MockTestDetail(Icons.Default.Schedule, stringResource(R.string.mock_selection_duration, info.durationMinutes))
+                        MockTestDetail(Icons.Default.Description, stringResource(R.string.mock_selection_questions, info.questionCount))
+                    }
+                    Box(modifier = Modifier.widthIn(min = 56.dp)) {
+                        MockTestCredit(info.credits)
+                    }
+                }
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForwardIos,
+                contentDescription = null,
+                tint = lerp(accent, colors.onSurface, 0.25f),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MockTestCredit(credits: Int) {
+    val cost = pluralStringResource(R.plurals.mock_selection_credit_cost, credits, credits)
+    Row(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = cost },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Image(painterResource(R.drawable.credit), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(credits.toString(), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun MockTestDetail(icon: ImageVector, text: String) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelSmall, color = color)
+    }
+}
+
+@Preview(name = "Full screen · Light", group = "Mock tests", widthDp = 393, heightDp = 1080, showSystemUi = true)
+@Composable
+private fun MockTestSelectionScreenPreview() {
+    MockTestPreviewLayout(RecentMockTest("preview", SpeakingSessionType.MOCK_PART_2, SessionAction.Resume))
+}
+
+@Preview(name = "Full screen · Dark", group = "Mock tests", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MockTestSelectionDarkPreview() {
+    MockTestPreviewLayout(null)
+}
+
+@Preview(name = "Full screen · Narrow", group = "Mock tests", widthDp = 320, heightDp = 1000, showSystemUi = true, fontScale = 1.2f)
+@Composable
+private fun MockTestSelectionNarrowPreview() {
+    MockTestPreviewLayout(RecentMockTest("preview", SpeakingSessionType.FULL_TEST, SessionAction.Result, 6.5))
+}
+
+@Composable
+private fun MockTestPreviewLayout(recent: RecentMockTest?) {
+    SpeproveTheme {
+        Scaffold(
+            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            topBar = { MainTopBar() }
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                MockTestSelectionBody(
+                    recent = recent,
+                    onPartClick = {}, onHistory = {}, onRecentClick = {}
+                )
+                BottomNavigationBar(currentRoute = AppDestinations.MOCK_TEST.route, onSelect = {})
+            }
+        }
     }
 }

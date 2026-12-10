@@ -249,7 +249,7 @@ private fun SelectedModeCard(
             }
 
             Text(
-                text = modeInfo.description,
+                text = stringResource(modeInfo.descriptionRes),
                 color = contentColor,
                 style = MaterialTheme.typography.bodyMedium
             )

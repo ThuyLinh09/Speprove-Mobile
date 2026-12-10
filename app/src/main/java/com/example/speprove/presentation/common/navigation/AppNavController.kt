@@ -237,17 +237,11 @@ fun AppNavController(){
                 onBack = { navController.popBackStack() },
                 onResume = { session ->
                     SpeakingSessionType.entries.firstOrNull { it.value == session.type }?.let { part ->
-                        navController.navigate(
-                            ScreenName.MOCK_TEST_RESUME_SCREEN
-                                .replace("{sessionId}", session.id)
-                                .replace("{part}", part.name)
-                        )
+                        navController.navigate(ScreenName.resumeMockTest(session.id, part))
                     }
                 },
                 onViewResult = { session ->
-                    navController.navigate(
-                        ScreenName.MOCK_TEST_RESULT_SCREEN.replace("{speakingSessionId}", session.id)
-                    )
+                    navController.navigate(ScreenName.mockTestResult(session.id))
                 }
             )
         }

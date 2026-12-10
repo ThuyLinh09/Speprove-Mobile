@@ -31,11 +31,13 @@ data class ExtendedColors(
     val failedBackground: Color,
     val failedText: Color,
 
-    // Mock Test cards
-    val mockPart1Background: Color,
-    val mockPart2Background: Color,
-    val mockPart3Background: Color,
-    val mockFullTestBackground: Color,
+    // Mock test cards
+    val mockPart1Accent: Color,
+    val mockPart2Accent: Color,
+    val mockPart3Accent: Color,
+    val mockFullTestAccent: Color,
+    val mockFullTestStripStart: Color,
+    val mockFullTestStripEnd: Color,
 )
 
 val LightExtendedColors = ExtendedColors(
@@ -65,10 +67,12 @@ val LightExtendedColors = ExtendedColors(
     failedBackground = Color(0xFFFFE2E0),
     failedText = Color(0xFFB91C1C),
 
-    mockPart1Background = Color(0xFFF2F8FF),
-    mockPart2Background = Color(0xFFF0FBF8),
-    mockPart3Background = Color(0xFFF7F3FF),
-    mockFullTestBackground = Color(0xFFF5F3FF),
+    mockPart1Accent = Color(0xFF196BB5),
+    mockPart2Accent = Color(0xFF495DB8),
+    mockPart3Accent = Color(0xFF7146BE),
+    mockFullTestAccent = Color(0xFF6746BB),
+    mockFullTestStripStart = Color(0xFF2F63C7),
+    mockFullTestStripEnd = Color(0xFFB43C8B),
 )
 
 val DarkExtendedColors = ExtendedColors(
@@ -98,10 +102,12 @@ val DarkExtendedColors = ExtendedColors(
     failedBackground = Color(0xFF452125),
     failedText = Color(0xFFFCA5A5),
 
-    mockPart1Background = Color(0xFF172638),
-    mockPart2Background = Color(0xFF142A27),
-    mockPart3Background = Color(0xFF251D35),
-    mockFullTestBackground = Color(0xFF211B32),
+    mockPart1Accent = Color(0xFF72B7F5),
+    mockPart2Accent = Color(0xFF98A6F5),
+    mockPart3Accent = Color(0xFFBE9BF4),
+    mockFullTestAccent = Color(0xFFB39AF3),
+    mockFullTestStripStart = Color(0xFF7DABFF),
+    mockFullTestStripEnd = Color(0xFFEC9BCF),
 )
 
 val LocalExtendedColors = staticCompositionLocalOf {
