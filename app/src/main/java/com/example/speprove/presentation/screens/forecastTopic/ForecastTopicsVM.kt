@@ -10,7 +10,6 @@ import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -20,6 +19,8 @@ class ForecastTopicsVM @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ForecastTopicsUiState())
     val uiState = _uiState.asStateFlow()
+    private val _overviewState = MutableStateFlow(ForecastTopicsUiState())
+    val overviewState = _overviewState.asStateFlow()
     private val pager = PagedListStateHolder<ForecastTopic, String>(
         scope = viewModelScope,
         initialFilter = "",
@@ -36,21 +37,25 @@ class ForecastTopicsVM @Inject constructor(
     init {
         viewModelScope.launch {
             pager.state.collect { page ->
-                _uiState.update {
-                    it.copy(
-                        forecastId = page.filter,
-                        forecastTopics = page.items,
-                        search = page.search,
-                        hasNext = page.hasNext,
-                        loadingMore = page.isLoadingMore,
-                        loadMoreError = page.loadMoreError,
-                        forecastTopicState = when {
-                            page.isLoading -> UiRequestState.Loading
-                            page.error != null -> UiRequestState.Error(page.error)
-                            page.hasLoaded -> UiRequestState.Success
-                            else -> UiRequestState.Idle
-                        }
-                    )
+                val state = ForecastTopicsUiState(
+                    forecastTopics = page.items,
+                    search = page.search,
+                    hasNext = page.hasNext,
+                    loadingMore = page.isLoadingMore,
+                    loadMoreError = page.loadMoreError,
+                    forecastTopicState = when {
+                        page.isLoading -> UiRequestState.Loading
+                        page.error != null -> UiRequestState.Error(page.error)
+                        page.hasLoaded -> UiRequestState.Success
+                        else -> UiRequestState.Idle
+                    }
+                )
+                _uiState.value = state
+                if (page.search.isEmpty() &&
+                    (_overviewState.value.forecastTopicState != UiRequestState.Success ||
+                        state.forecastTopicState == UiRequestState.Success)
+                ) {
+                    _overviewState.value = state.copy(forecastTopics = page.items.take(5))
                 }
             }
         }
@@ -58,6 +63,8 @@ class ForecastTopicsVM @Inject constructor(
 
     fun getListForecastTopic(forecastId: String) {
         if (forecastId.isNotBlank() && pager.state.value.filter != forecastId) {
+            _overviewState.value = ForecastTopicsUiState()
+            pager.search("")
             pager.setFilter(forecastId)
         }
     }

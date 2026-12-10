@@ -75,7 +75,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @Composable
 fun ForecastsBody(
     state: ForecastsUiState,
-    onForecastClick: (id: String) -> Unit,
+    onForecastClick: (Forecast) -> Unit,
     bookmark: PracticeBookmark? = null,
     onResumePractice: (PracticeBookmark) -> Unit = {},
     onSearch: (String) -> Unit = {},
@@ -192,7 +192,7 @@ fun ForecastsBody(
                         .clip(RoundedCornerShape(topRadius, topRadius, bottomRadius, bottomRadius))
                         .background(colors.surfaceBright)
                 ) {
-                    ForecastItem(forecast, onClick = { onForecastClick(forecast.id) })
+                    ForecastItem(forecast, onClick = { onForecastClick(forecast) })
                 }
             }
             if (state.forecastState == UiRequestState.Success &&

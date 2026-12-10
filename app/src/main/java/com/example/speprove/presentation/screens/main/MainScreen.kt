@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,6 +47,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @Composable
 fun MainScreen(rootNavController: NavController){
     val navController = rememberNavController()
+    val context = LocalContext.current
 
     Scaffold(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
@@ -69,8 +71,13 @@ fun MainScreen(rootNavController: NavController){
                             rootNavController.navigate(ScreenName.practice(bookmark.forecastId,
                                 part = bookmark.part, questionId = bookmark.forecastQuestionId))
                         },
-                        onForecastClick = { forecastId ->
-                            rootNavController.navigate(ScreenName.FORECAST_TOPIC_SCREEN.replace("{forecastId}", forecastId))
+                        onForecastClick = { forecast ->
+                            val title = if (forecast.quarter != null && forecast.year != null) {
+                                context.getString(R.string.forecast_short_name, forecast.quarter, forecast.year)
+                            } else {
+                                forecast.name
+                            }
+                            rootNavController.navigate(ScreenName.forecastTopics(forecast.id, title))
                         }
                     )
                 }

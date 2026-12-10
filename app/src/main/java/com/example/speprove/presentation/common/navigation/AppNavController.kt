@@ -159,12 +159,18 @@ fun AppNavController(){
             arguments = listOf(
                 navArgument("forecastId") {
                     type = NavType.StringType
+                },
+                navArgument("name") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
             )
         ) { backStackEntry ->
             val forecastId = backStackEntry.arguments?.getString("forecastId") ?: ""
             ForecastTopicsScreen(
                 forecastId = forecastId,
+                forecastName = backStackEntry.arguments?.getString("name"),
                 onBackClick = { navController.popBackStack() },
                 onPart1TopicClick = { part1TopicId ->
                     navController.navigate(ScreenName.practice(forecastId, topicId = part1TopicId))

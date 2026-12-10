@@ -19,7 +19,9 @@ object ScreenName {
     const val RESET_PASSWORD_SCREEN = "reset_password_screen/{resetToken}"
     const val VOICE_ROOM_SCREEN = "voice-room/{roomId}"
     const val MAIN_SCREEN = "main_screen"
-    const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}"
+    const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}?name={name}"
+    fun forecastTopics(forecastId: String, name: String): String =
+        "forecast_topics_screen/${Uri.encode(forecastId)}?name=${Uri.encode(name)}"
     const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}"
 
     fun practice(

@@ -15,7 +15,7 @@ import com.example.speprove.presentation.screens.forecast.components.ForecastsBo
 fun ForecastsScreen(
     forecastsVM: ForecastsVM = hiltViewModel(),
     onResumePractice: (PracticeBookmark) -> Unit,
-    onForecastClick: (id: String) -> Unit
+    onForecastClick: (com.example.speprove.domain.models.forecast.Forecast) -> Unit
 ) {
     val uiState by forecastsVM.uiState.collectAsStateWithLifecycle()
     var bookmark by remember(forecastsVM) { mutableStateOf(forecastsVM.lastPractice()) }

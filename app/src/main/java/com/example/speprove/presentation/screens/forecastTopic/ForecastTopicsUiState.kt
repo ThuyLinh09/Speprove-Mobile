@@ -5,8 +5,7 @@ import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.presentation.common.UiRequestState
 
 data class ForecastTopicsUiState(
-    val forecastTopics: List<ForecastTopic> ?= null,
-    val forecastId: String?= null,
+    val forecastTopics: List<ForecastTopic> = emptyList(),
     val forecastTopicState: UiRequestState = UiRequestState.Idle,
     val search: String = "",
     val hasNext: Boolean = false,

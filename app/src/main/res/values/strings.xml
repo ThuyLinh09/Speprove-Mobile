@@ -306,6 +306,11 @@
     <string name="forecast_library_short">Bộ đề:</string>
     <string name="forecast_search">Tìm bộ đề…</string>
     <string name="forecast_topic_search">Tìm chủ đề…</string>
+    <string name="forecast_topics_title">Chủ đề</string>
+    <string name="forecast_short_name">Forecast Q%1$d %2$d</string>
+    <string name="forecast_topics_part1">Part 1</string>
+    <string name="forecast_topics_view_all">Xem tất cả</string>
+    <string name="forecast_topics_part23">Part 2 &amp; 3</string>
     <string name="forecast_empty">Chưa có bộ đề nào.</string>
     <string name="forecast_search_empty">Không tìm thấy bộ đề phù hợp.</string>
     <string name="forecast_topic_empty">Chưa có chủ đề nào trong bộ đề này.</string>
