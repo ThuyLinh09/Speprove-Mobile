@@ -36,7 +36,7 @@ internal fun ForecastTopicsBody(
     overviewState: ForecastTopicsUiState,
     allPart1State: ForecastTopicsUiState,
     onBackClick: () -> Unit,
-    onPart1TopicClick: (String) -> Unit,
+    onPart1TopicClick: (ForecastTopic) -> Unit,
     onPart2CategoryClick: (String) -> Unit,
     onSearch: (String) -> Unit,
     onRetry: () -> Unit,
@@ -76,7 +76,7 @@ private fun ForecastTopicsOverview(
     state: ForecastTopicsUiState,
     forecastName: String?,
     onBackClick: () -> Unit,
-    onPart1TopicClick: (String) -> Unit,
+    onPart1TopicClick: (ForecastTopic) -> Unit,
     onPart2CategoryClick: (String) -> Unit,
     onViewAll: () -> Unit,
     onRetry: () -> Unit

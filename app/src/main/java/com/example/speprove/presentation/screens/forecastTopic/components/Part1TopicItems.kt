@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ListStateMessage
@@ -15,7 +16,7 @@ import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiS
 
 fun LazyListScope.part1TopicItems(
     state: ForecastTopicsUiState,
-    onTopicClick: (String) -> Unit,
+    onTopicClick: (ForecastTopic) -> Unit,
     onRetry: () -> Unit,
     onClearSearch: (() -> Unit)? = null
 ) {
@@ -49,7 +50,7 @@ fun LazyListScope.part1TopicItems(
     items(state.forecastTopics, key = { "topic-${it.id}" }) { topic ->
         TopicChoiceCard(
             text = topic.topic.name,
-            onClick = { onTopicClick(topic.id) },
+            onClick = { onTopicClick(topic) },
             modifier = Modifier.fillMaxWidth(),
             maxLines = 2
         )

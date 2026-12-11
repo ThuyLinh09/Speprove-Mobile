@@ -22,17 +22,22 @@ object ScreenName {
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}?name={name}"
     fun forecastTopics(forecastId: String, name: String): String =
         "forecast_topics_screen/${Uri.encode(forecastId)}?name=${Uri.encode(name)}"
-    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}"
+    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}"
 
     fun practice(
         forecastId: String,
         topicId: String = "-",
         part: Int = 1,
         category: String = "-",
-        questionId: String? = null
+        questionId: String? = null,
+        topicName: String? = null
     ): String {
         val path = "practice_screen/${Uri.encode(forecastId)}/${Uri.encode(topicId)}/$part/${Uri.encode(category)}"
-        return if (questionId == null) path else "$path?question=${Uri.encode(questionId)}"
+        val query = listOfNotNull(
+            questionId?.let { "question=${Uri.encode(it)}" },
+            topicName?.let { "topicName=${Uri.encode(it)}" }
+        )
+        return if (query.isEmpty()) path else "$path?${query.joinToString("&")}"
     }
     const val ATTEMPT_SCREEN = "attempt_screen/{forecastQuestionId}"
     const val MOCK_TEST_SCREEN = "mock-test/{part}"

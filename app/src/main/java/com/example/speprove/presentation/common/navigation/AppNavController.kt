@@ -172,8 +172,10 @@ fun AppNavController(){
                 forecastId = forecastId,
                 forecastName = backStackEntry.arguments?.getString("name"),
                 onBackClick = { navController.popBackStack() },
-                onPart1TopicClick = { part1TopicId ->
-                    navController.navigate(ScreenName.practice(forecastId, topicId = part1TopicId))
+                onPart1TopicClick = { topic ->
+                    navController.navigate(
+                        ScreenName.practice(forecastId, topicId = topic.id, topicName = topic.topic.name)
+                    )
                 },
                 onPart2CategoryClick = {category ->
                     navController.navigate(ScreenName.practice(forecastId, part = 2, category = category))
@@ -197,6 +199,11 @@ fun AppNavController(){
                     nullable = true
                     defaultValue = null
                 },
+                navArgument("topicName") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
                 navArgument("part"){
                     type = NavType.StringType
                 }
@@ -215,6 +222,7 @@ fun AppNavController(){
                 part2Category = part2Category ,
                 part = part,
                 targetId = backStackEntry.arguments?.getString("question"),
+                topicName = backStackEntry.arguments?.getString("topicName"),
                 onHistoryClick = { forecastQuestionId ->
                     navController.navigate(ScreenName.ATTEMPT_SCREEN
                         .replace("{forecastQuestionId}", forecastQuestionId))

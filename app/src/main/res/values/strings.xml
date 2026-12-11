@@ -292,6 +292,19 @@
     <string name="practice_recording_playback_error">Không thể phát bản ghi. Bạn có thể thử nghe lại hoặc nộp bản ghi hiện có.</string>
     <string name="practice_retry_recording_playback">Nghe lại</string>
     <string name="practice_questions_loading">Đang tải danh sách câu hỏi...</string>
+    <string name="practice_screen_title">Luyện tập</string>
+    <string name="practice_part1_list_title">Câu hỏi</string>
+    <string name="practice_part2_list_title">Đề Part 2</string>
+    <string name="practice_question_list">Danh sách câu</string>
+    <string name="practice_close_question_list">Đóng</string>
+    <string name="practice_question_part">Part %1$d</string>
+    <string name="practice_question_position">%1$d / %2$d</string>
+    <string name="practice_previous_question">Câu trước</string>
+    <string name="practice_next_question">Câu sau</string>
+    <string name="practice_part3_action">Luyện Part 3</string>
+    <string name="practice_part2_action">Quay lại Part 2</string>
+    <string name="practice_question_hints">Gợi ý</string>
+    <string name="practice_question_history">Lịch sử</string>
     <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
@@ -25,7 +26,7 @@ import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiS
 internal fun AllPart1TopicsBody(
     state: ForecastTopicsUiState,
     onBackClick: () -> Unit,
-    onTopicClick: (String) -> Unit,
+    onTopicClick: (ForecastTopic) -> Unit,
     onSearch: (String) -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit

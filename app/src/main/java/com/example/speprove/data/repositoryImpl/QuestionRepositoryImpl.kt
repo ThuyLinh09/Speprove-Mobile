@@ -8,7 +8,7 @@ import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.data.remote.query.SortOrder
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.models.question.PracticeQuestionGroup
 import com.example.speprove.domain.models.question.QuestionPage
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.repository.QuestionRepository
@@ -17,20 +17,6 @@ import javax.inject.Inject
 class QuestionRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface
 ): QuestionRepository {
-    override suspend fun getListPart1Question(forecastId: String, topicId: String): List<Question> {
-        val data = ApiRequest.requireData {
-            apiInterface.getListPart1Question(forecastId, topicId, 1)
-        }
-        return QuestionsMapper.mapList(data)
-    }
-
-    override suspend fun getListPart2Question(forecastId: String, category: String): List<Question> {
-        val data = ApiRequest.requireData {
-            apiInterface.getListPart2Question(forecastId, category, "2,3")
-        }
-        return QuestionsMapper.mapList(data)
-    }
-
     override suspend fun getQuestionPage(
         forecastId: String, part: Int, topicId: String?, category: String?,
         page: Int, limit: Int, search: String
@@ -52,20 +38,13 @@ class QuestionRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun getPracticeGroup(forecastId: String, forecastQuestionId: String): List<Question> {
+    override suspend fun getPracticeQuestionGroup(forecastQuestionId: String): PracticeQuestionGroup {
         val context = ApiRequest.requireData { apiInterface.getPracticeQuestionContext(forecastQuestionId) }
-        val groupPart = if (context.part == 1) 1 else 2
-        val category = if (context.part == 3) context.parent?.category else context.category
-        var page = 1
-        do {
-            val result = getQuestionPage(forecastId, groupPart, context.forecastTopic?.id, category,
-                page, 50, "")
-            if (result.items.any { it.containsForecastQuestion(forecastQuestionId) }) {
-                return result.items
-            }
-            page++
-        } while (result.pagination.hasNext)
-        throw AppException.NotFound
+        return PracticeQuestionGroup(
+            part = if (context.part == 1) 1 else 2,
+            topicId = context.forecastTopic?.id,
+            category = if (context.part == 3) context.parent?.category else context.category
+        )
     }
 
     override suspend fun getAudioUrl(questionId: String, voiceId: String): String {

@@ -21,6 +21,8 @@ data class Question(
 }
 data class QuestionPage(val items: List<Question>, val pagination: Pagination)
 
+data class PracticeQuestionGroup(val part: Int, val topicId: String?, val category: String?)
+
 data class Parent(
     val id: String,
     val questionId: String

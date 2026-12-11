@@ -8,22 +8,19 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,12 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.forecast.Part2Category
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
@@ -47,10 +42,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
 import com.example.speprove.presentation.screens.practice.components.PracticeBody
+import com.example.speprove.presentation.screens.practice.questionList.QuestionBody
 
 @Composable
 fun PracticeScreen(
@@ -62,7 +57,8 @@ fun PracticeScreen(
     part1TopicId: String? = null,
     part2Category: String? = null,
     part: String? = "1",
-    targetId: String? = null
+    targetId: String? = null,
+    topicName: String? = null
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
@@ -71,6 +67,17 @@ fun PracticeScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var pendingRecordingQuestionId by remember { mutableStateOf<String?>(null) }
     var microphonePermissionBlocked by rememberSaveable { mutableStateOf(false) }
+    val questionListState = rememberLazyListState()
+    val closePractice: () -> Unit = {
+        when {
+            uiState.selectedQuestion == null -> onBackClick()
+            pendingRecordingQuestionId != null -> Unit
+            targetId == null -> practiceVM.closeQuestion()
+            practiceVM.canChangeQuestion() -> onBackClick()
+            else -> Unit
+        }
+    }
+    BackHandler(enabled = uiState.selectedQuestion != null, onBack = closePractice)
     val recordingQuestionId = if (uiState.part == 3) {
         uiState.selectedQuestion?.childPart3?.getOrNull(uiState.selectedPart3Index)?.id
     } else uiState.selectedQuestion?.id
@@ -177,15 +184,13 @@ fun PracticeScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+            val categoryName = Part2Category.entries.firstOrNull { it.value == part2Category }?.label
             ToolBarComponent(
                 showBackButton = true,
-                title = if (part == "1") {
-                    "Luyện tập · Part 1"
-                } else {
-                    "Luyện tập"
-                },
-                onBackPress = onBackClick,
+                title = topicName?.takeIf { it.isNotBlank() } ?: categoryName ?: stringResource(R.string.practice_screen_title),
+                onBackPress = closePractice,
             )
         },
         snackbarHost = {
@@ -201,48 +206,48 @@ fun PracticeScreen(
                 .padding(paddingValues)
         ) {
 
-            when (val request = uiState.practiceState) {
-                UiRequestState.Idle, UiRequestState.Loading -> QuestionListStatus(
-                    message = stringResource(R.string.practice_questions_loading)
-                )
-                is UiRequestState.Error -> QuestionListStatus(
-                    message = stringResource(ErrorMessageProvider.get(request.exception)),
+            if (uiState.practiceState != UiRequestState.Success || uiState.selectedQuestion == null) {
+                QuestionBody(
+                    requestState = uiState.practiceState,
+                    questions = uiState.questions,
+                    listState = questionListState,
+                    heading = stringResource(
+                        if (part == "2") R.string.practice_part2_list_title else R.string.practice_part1_list_title
+                    ),
+                    onQuestionSelected = practiceVM::selectQuestion,
                     onRetry = practiceVM::retryQuestionList,
-                    isError = true
+                    pagination = uiState.questionPagination,
+                    loadMoreState = uiState.loadMoreQuestionsState,
+                    onLoadMore = practiceVM::loadMoreQuestions
                 )
-                UiRequestState.Success -> {
-                    if (uiState.questions.isEmpty()) {
-                        QuestionListStatus(
-                            message = stringResource(R.string.practice_questions_empty),
-                            onRetry = practiceVM::retryQuestionList
-                        )
-                    } else PracticeBody(
-                        state = uiState,
-                        audioPlayerState = audioPlayerState,
-                        onQuestionSelected = practiceVM::selectQuestion,
-                        onAudioClick = practiceVM::playQuestion,
-                        onToggleQuestionVisibility = practiceVM::toggleQuestionVisibility,
-                        onRecordClick = requestRecording,
-                        recordingEnabled = pendingRecordingQuestionId == null &&
-                                (uiState.audioState == AudioState.RECORDING || practiceVM.canStartRecording()),
-                        onRecordingErrorAction = if (microphonePermissionBlocked) openMicrophoneSettings else requestRecording,
-                        recordingErrorActionLabel = if (microphonePermissionBlocked) R.string.practice_microphone_settings else R.string.retry,
-                        onMyAudioClick = practiceVM::toggleRecordedAudio,
-                        onSeekTo = practiceVM::seekRecordedAudio,
-                        checkRecording = practiceVM::checkRecording,
-                        onDeleteRecording = practiceVM::deleteRecording,
-                        onSubmitAudioClick = practiceVM::submitAudio,
-                        onSubmissionHandled = practiceVM::onSubmissionHandled,
-                        onSuggestionClick = practiceVM::getListSuggestion,
-                        onPlaySuggestionAudioClick = practiceVM::playSuggestionAudio,
-                        onGetNextSuggestionAudio = practiceVM::getSuggestionAudio,
-                        onHistoryClick = onHistoryClick,
-                        onSwitchPart = practiceVM::switchPart,
-                        onSwitchPart3Index = practiceVM::switchPart3Index
-                    )
-                }
+            } else {
+                PracticeBody(
+                    state = uiState,
+                    audioPlayerState = audioPlayerState,
+                    onQuestionSelected = practiceVM::selectQuestion,
+                    onAudioClick = practiceVM::playQuestion,
+                    onToggleQuestionVisibility = practiceVM::toggleQuestionVisibility,
+                    onRecordClick = requestRecording,
+                    recordingEnabled = pendingRecordingQuestionId == null &&
+                            (uiState.audioState == AudioState.RECORDING || practiceVM.canStartRecording()),
+                    onRecordingErrorAction = if (microphonePermissionBlocked) openMicrophoneSettings else requestRecording,
+                    recordingErrorActionLabel = if (microphonePermissionBlocked) R.string.practice_microphone_settings else R.string.retry,
+                    onMyAudioClick = practiceVM::toggleRecordedAudio,
+                    onSeekTo = practiceVM::seekRecordedAudio,
+                    checkRecording = practiceVM::checkRecording,
+                    canChangeQuestion = practiceVM::canChangeQuestion,
+                    onDeleteRecording = practiceVM::deleteRecording,
+                    onSubmitAudioClick = practiceVM::submitAudio,
+                    onSubmissionHandled = practiceVM::onSubmissionHandled,
+                    onSuggestionClick = practiceVM::getListSuggestion,
+                    onPlaySuggestionAudioClick = practiceVM::playSuggestionAudio,
+                    onGetNextSuggestionAudio = practiceVM::getSuggestionAudio,
+                    onHistoryClick = onHistoryClick,
+                    onSwitchPart = practiceVM::switchPart,
+                    onSwitchPart3Index = practiceVM::switchPart3Index,
+                    onLoadMoreQuestions = practiceVM::loadMoreQuestions
+                )
             }
-
         }
     }
     if (showInsufficientBalance) {
@@ -264,23 +269,4 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
-}
-
-@Composable
-private fun QuestionListStatus(message: String, onRetry: (() -> Unit)? = null, isError: Boolean = false) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
-    ) {
-        if (onRetry == null) CircularProgressIndicator()
-        Text(
-            text = message,
-            textAlign = TextAlign.Center,
-            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (onRetry != null) {
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-        }
-    }
 }
