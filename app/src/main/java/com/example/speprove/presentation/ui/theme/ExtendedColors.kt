@@ -40,32 +40,37 @@ data class ExtendedColors(
     val mockFullTestStripEnd: Color,
 )
 
+private val SuccessBackgroundLight = Color(0xFFDDF7EC)
+private val SuccessTextLight = Color(0xFF047252)
+private val SuccessBackgroundDark = Color(0xFF16382B)
+private val SuccessTextDark = Color(0xFF6EE7B7)
+
 val LightExtendedColors = ExtendedColors(
     issueMajorBackground = IssueMajorBackgroundLight,
     issueMajorText = IssueMajorTextLight,
     issueMinorBackground = IssueMinorBackgroundLight,
     issueMinorText = IssueMinorTextLight,
 
-    bandHighBackground = Color(0xFFDDF7EC),
-    bandHighText = Color(0xFF047857),
+    bandHighBackground = SuccessBackgroundLight,
+    bandHighText = SuccessTextLight,
 
-    bandMediumBackground = Color(0xFFFFF0C7),
-    bandMediumText = Color(0xFFB45309),
+    bandMediumBackground = IssueMinorBackgroundLight,
+    bandMediumText = IssueMinorTextLight,
 
-    bandLowBackground = Color(0xFFFFE2E0),
-    bandLowText = Color(0xFFB91C1C),
+    bandLowBackground = ErrorContainerLight,
+    bandLowText = OnErrorContainerLight,
 
-    preparingBackground = Color(0xFFFFF1D6),
-    preparingText = Color(0xFFA16207),
+    preparingBackground = IssueMinorBackgroundLight,
+    preparingText = IssueMinorTextLight,
 
-    processingBackground = Color(0xFFE1F0FF),
-    processingText = Color(0xFF1769AA),
+    processingBackground = PrimaryContainerLight,
+    processingText = OnPrimaryContainerLight,
 
-    completedBackground = Color(0xFFDDF7EC),
-    completedText = Color(0xFF047857),
+    completedBackground = SuccessBackgroundLight,
+    completedText = SuccessTextLight,
 
-    failedBackground = Color(0xFFFFE2E0),
-    failedText = Color(0xFFB91C1C),
+    failedBackground = ErrorContainerLight,
+    failedText = OnErrorContainerLight,
 
     mockPart1Accent = Color(0xFF196BB5),
     mockPart2Accent = Color(0xFF495DB8),
@@ -81,26 +86,26 @@ val DarkExtendedColors = ExtendedColors(
     issueMinorBackground = IssueMinorBackgroundDark,
     issueMinorText = IssueMinorTextDark,
 
-    bandHighBackground = Color(0xFF16382B),
-    bandHighText = Color(0xFF6EE7B7),
+    bandHighBackground = SuccessBackgroundDark,
+    bandHighText = SuccessTextDark,
 
-    bandMediumBackground = Color(0xFF3D3217),
-    bandMediumText = Color(0xFFFCD34D),
+    bandMediumBackground = IssueMinorBackgroundDark,
+    bandMediumText = IssueMinorTextDark,
 
-    bandLowBackground = Color(0xFF452125),
-    bandLowText = Color(0xFFFCA5A5),
+    bandLowBackground = ErrorContainerDark,
+    bandLowText = OnErrorContainerDark,
 
-    preparingBackground = Color(0xFF3D3217),
-    preparingText = Color(0xFFFCD34D),
+    preparingBackground = IssueMinorBackgroundDark,
+    preparingText = IssueMinorTextDark,
 
-    processingBackground = Color(0xFF17334A),
-    processingText = Color(0xFF93C5FD),
+    processingBackground = PrimaryContainerDark,
+    processingText = OnPrimaryContainerDark,
 
-    completedBackground = Color(0xFF16382B),
-    completedText = Color(0xFF6EE7B7),
+    completedBackground = SuccessBackgroundDark,
+    completedText = SuccessTextDark,
 
-    failedBackground = Color(0xFF452125),
-    failedText = Color(0xFFFCA5A5),
+    failedBackground = ErrorContainerDark,
+    failedText = OnErrorContainerDark,
 
     mockPart1Accent = Color(0xFF72B7F5),
     mockPart2Accent = Color(0xFF98A6F5),

@@ -11,25 +11,11 @@ class AttemptUseCase @Inject constructor(
     private val fileRepository: FileRepository,
     private val attemptRepository: AttemptRepository
 ) {
-    suspend fun submitAudio(
-        audioFile: File,
-        purpose: String,
-        forecastQuestionId: String,
-        mode: String
-    ): String {
-        val fileId = fileRepository.uploadAudio(
-            audioFile = audioFile,
-            purpose = purpose
-        )
+    suspend fun uploadAudio(audioFile: File, purpose: String): String =
+        fileRepository.uploadAudio(audioFile = audioFile, purpose = purpose)
 
-        return attemptRepository.createAttempt(
-            CreateAttemptParams(
-                forecastQuestionId = forecastQuestionId,
-                audioFileId = fileId,
-                mode = mode
-            )
-        )
-    }
+    suspend fun createAttempt(params: CreateAttemptParams): String =
+        attemptRepository.createAttempt(params)
 
     suspend fun getListAttempt(
         forecastQuestionId: String

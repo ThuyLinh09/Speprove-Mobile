@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.R
@@ -37,16 +38,17 @@ import com.example.speprove.R
 fun RecordingAudioButton(
     isRecording: Boolean = false,
     enabled: Boolean = true,
+    size: Dp = 64.dp,
     onClick: () -> Unit
 ) {
     val label = stringResource(if (isRecording) R.string.practice_stop_recording else R.string.practice_start_recording)
     Box(
         modifier = Modifier
-            .size(64.dp)
+            .size(size)
             .alpha(if (enabled) 1f else 0.5f)
             .clip(CircleShape)
             .background(
-                MaterialTheme.colorScheme.primaryContainer
+                MaterialTheme.colorScheme.primary
             )
             .semantics { contentDescription = label }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
@@ -58,8 +60,8 @@ fun RecordingAudioButton(
             Icon(
                 imageVector = Icons.Default.Mic,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(30.dp)
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(size * (30f / 64f))
             )
 
         } else {
@@ -138,7 +140,7 @@ private fun RecordingBar(
             )
             .clip(CircleShape)
             .background(
-                MaterialTheme.colorScheme.onPrimaryContainer
+                MaterialTheme.colorScheme.onPrimary
             )
     )
 }

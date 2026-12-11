@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
@@ -65,8 +66,11 @@ fun PracticeScreen(
     var showInsufficientBalance by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var pendingRecordingQuestionId by remember { mutableStateOf<String?>(null) }
+    var pendingRecordingQuestionId by rememberSaveable { mutableStateOf<String?>(null) }
+    var microphonePermissionResult by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var microphonePermissionBlocked by rememberSaveable { mutableStateOf(false) }
+    val showMicrophoneSettingsAction = microphonePermissionBlocked &&
+            uiState.recordingError == R.string.practice_microphone_permission_required
     val questionListState = rememberLazyListState()
     val closePractice: () -> Unit = {
         when {
@@ -78,17 +82,21 @@ fun PracticeScreen(
         }
     }
     BackHandler(enabled = uiState.selectedQuestion != null, onBack = closePractice)
-    val recordingQuestionId = if (uiState.part == 3) {
-        uiState.selectedQuestion?.childPart3?.getOrNull(uiState.selectedPart3Index)?.id
-    } else uiState.selectedQuestion?.id
+    val recordingQuestionId = uiState.recordingQuestionId
     val microphonePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        val questionId = pendingRecordingQuestionId
-        pendingRecordingQuestionId = null
-        if (questionId != null && questionId == recordingQuestionId &&
-            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && practiceVM.canStartRecording()
-        ) {
+        if (pendingRecordingQuestionId != null) microphonePermissionResult = granted
+    }
+    LaunchedEffect(lifecycleOwner, practiceVM, pendingRecordingQuestionId, microphonePermissionResult) {
+        val questionId = pendingRecordingQuestionId ?: return@LaunchedEffect
+        val granted = microphonePermissionResult ?: return@LaunchedEffect
+        lifecycleOwner.lifecycle.withResumed {
+            pendingRecordingQuestionId = null
+            microphonePermissionResult = null
+            if (questionId != practiceVM.uiState.value.recordingQuestionId || !practiceVM.canStartRecording()) {
+                return@withResumed
+            }
             if (granted) {
                 microphonePermissionBlocked = false
                 practiceVM.onMicrophonePermissionGranted()
@@ -230,8 +238,8 @@ fun PracticeScreen(
                     onRecordClick = requestRecording,
                     recordingEnabled = pendingRecordingQuestionId == null &&
                             (uiState.audioState == AudioState.RECORDING || practiceVM.canStartRecording()),
-                    onRecordingErrorAction = if (microphonePermissionBlocked) openMicrophoneSettings else requestRecording,
-                    recordingErrorActionLabel = if (microphonePermissionBlocked) R.string.practice_microphone_settings else R.string.retry,
+                    onRecordingErrorAction = if (showMicrophoneSettingsAction) openMicrophoneSettings else requestRecording,
+                    recordingErrorActionLabel = if (showMicrophoneSettingsAction) R.string.practice_microphone_settings else R.string.retry,
                     onMyAudioClick = practiceVM::toggleRecordedAudio,
                     onSeekTo = practiceVM::seekRecordedAudio,
                     checkRecording = practiceVM::checkRecording,
@@ -264,6 +272,11 @@ fun PracticeScreen(
         )
     }
 }
+
+private val PracticeUiState.recordingQuestionId: String?
+    get() = if (part == 3) {
+        selectedQuestion?.childPart3?.getOrNull(selectedPart3Index)?.id
+    } else selectedQuestion?.id
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this

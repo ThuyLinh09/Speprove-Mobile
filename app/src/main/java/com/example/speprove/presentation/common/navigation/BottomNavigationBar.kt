@@ -87,7 +87,7 @@ internal fun BottomNavigationBar(currentRoute: String?, onSelect: (AppDestinatio
                                 .clip(RoundedCornerShape(23.dp))
                                 .background(
                                     if (selected) {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(0.6f)
+                                        MaterialTheme.colorScheme.primaryContainer
                                     } else {
                                         Color.Transparent
                                     }
@@ -108,8 +108,8 @@ internal fun BottomNavigationBar(currentRoute: String?, onSelect: (AppDestinatio
                                 contentDescription = destinations.label,
 
                                 tint =
-                                    if(selected) MaterialTheme.colorScheme.inverseOnSurface
-                                    else MaterialTheme.colorScheme.inverseOnSurface.copy(0.2f),
+                                    if(selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.65f),
                                 modifier = Modifier
                                     .size(36.dp)
                             )

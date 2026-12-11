@@ -21,8 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.speprove.R
 
 @Composable
 fun QuestionContent(
@@ -48,16 +51,17 @@ fun QuestionContent(
         Column() {
             Text(
                 text = content,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Start,
 
                 color = if (isVisible) {
-                    MaterialTheme.colorScheme.onBackground
+                    MaterialTheme.colorScheme.onSurface
                 } else {
                     Color.Transparent
                 },
 
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
+                    .then(if (isVisible) Modifier else Modifier.clearAndSetSemantics {}),
 
                 onTextLayout = { result ->
                     lineCount = result.lineCount
@@ -70,9 +74,9 @@ fun QuestionContent(
                     modifier = Modifier.padding(vertical = 10.dp)
                 )
                 Text(
-                    text = "You should say",
+                    text = stringResource(R.string.practice_cue_card_instructions),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Column(
@@ -107,7 +111,7 @@ fun QuestionContent(
                             )
                             .background(
                                 MaterialTheme.colorScheme
-                                    .onBackground
+                                    .onSurface
                                     .copy(alpha = 0.5f)
                             )
                     )

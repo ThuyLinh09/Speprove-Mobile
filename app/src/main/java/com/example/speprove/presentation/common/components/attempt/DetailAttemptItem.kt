@@ -134,7 +134,7 @@ private fun EvaluationTabs(
                         text = stringResource(tab.titleRes()),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (selectedTab == tab) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            MaterialTheme.colorScheme.onPrimary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         }
