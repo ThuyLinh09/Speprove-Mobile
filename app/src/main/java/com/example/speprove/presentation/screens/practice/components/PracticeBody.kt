@@ -62,10 +62,6 @@ import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
-import com.example.speprove.presentation.screens.practice.questionList.QUESTION_PREFETCH_DISTANCE
-import com.example.speprove.presentation.screens.practice.questionList.QuestionListSheetContent
-import com.example.speprove.presentation.screens.practice.recording.RecordedAudioDialog
-import com.example.speprove.presentation.screens.practice.suggestion.SuggestionDialog
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable

@@ -46,7 +46,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
 import com.example.speprove.presentation.screens.practice.components.PracticeBody
-import com.example.speprove.presentation.screens.practice.questionList.QuestionBody
+import com.example.speprove.presentation.screens.practice.components.QuestionBody
 
 @Composable
 fun PracticeScreen(
