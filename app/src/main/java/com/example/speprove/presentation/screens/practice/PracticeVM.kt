@@ -106,6 +106,7 @@ class PracticeVM @Inject constructor(
                 submitValidationError = null,
                 submittedQuestionId = null,
                 isQuestionVisible = false,
+                showSuggestionDialog = false,
                 vocabularySuggestionState = UiRequestState.Idle,
                 vocabularySuggestions = emptyList(),
                 suggestionAudioStates = emptyMap()
@@ -492,6 +493,7 @@ class PracticeVM @Inject constructor(
             _uiState.update {
                 it.copy(
                     audioState = AudioState.RECORDING,
+                    showSuggestionDialog = false,
                     recordingError = null,
                     recordedPlaybackError = null,
                     submitAudioState = UiRequestState.Idle,
@@ -681,7 +683,7 @@ class PracticeVM @Inject constructor(
         job.start()
     }
 
-    fun cancelSubmission() {
+    private fun cancelSubmission() {
         submitJob?.cancel()
         submitJob = null
         _uiState.update {
@@ -692,7 +694,11 @@ class PracticeVM @Inject constructor(
     fun onSubmissionHandled() {
         _uiState.update {
             if (it.submitAudioState == UiRequestState.Success) {
-                it.copy(submitAudioState = UiRequestState.Idle, submittedQuestionId = null)
+                it.copy(
+                    submitAudioState = UiRequestState.Idle,
+                    submittedQuestionId = null,
+                    showSuggestionDialog = false
+                )
             } else it
         }
     }
@@ -715,17 +721,16 @@ class PracticeVM @Inject constructor(
         _uiState.value.submitAudioState == UiRequestState.Loading ||
         _uiState.value.submitAudioState == UiRequestState.Success
 
-    fun getListSuggestion(){
-        val questionId = currentQuestion()?.id ?: return
+    fun openSuggestions() {
+        if (!screenActive || recordingActive) return
+        val questionId = currentQuestion()?.questionId ?: return
+        if (_uiState.value.vocabularySuggestionState == UiRequestState.Success) {
+            _uiState.update { it.copy(showSuggestionDialog = true) }
+            return
+        }
         if (suggestionListJob?.isActive == true) return
-        suggestionAudioJobs.values.forEach { it.cancel() }
-        suggestionAudioJobs.clear()
         _uiState.update {
-            it.copy(
-                vocabularySuggestionState = UiRequestState.Loading,
-                vocabularySuggestions = emptyList(),
-                suggestionAudioStates = emptyMap()
-            )
+            it.copy(vocabularySuggestionState = UiRequestState.Loading)
         }
         suggestionListJob = viewModelScope.launch {
             try {
@@ -733,12 +738,11 @@ class PracticeVM @Inject constructor(
                 ensureActive()
                 _uiState.update {
                     it.copy(
+                        showSuggestionDialog = !recordingActive && !isSubmissionBusy(),
                         vocabularySuggestionState = UiRequestState.Success,
                         vocabularySuggestions = vocabularySuggestions
                     )
                 }
-                getSuggestionAudio(0)
-
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AppException) {
@@ -758,8 +762,19 @@ class PracticeVM @Inject constructor(
         }
     }
 
+    fun dismissSuggestions() {
+        stopSuggestionAudio()
+        _uiState.update { it.copy(showSuggestionDialog = false) }
+    }
+
+    fun stopSuggestionAudio() {
+        if (_uiState.value.audioState != AudioState.PLAYING_SUGGESTION) return
+        audioPlayer.release()
+        _uiState.update { it.copy(audioState = AudioState.IDLE) }
+    }
+
     fun playSuggestionAudio(suggestion: VocabularySuggestion){
-        if (!screenActive || !checkRecording()) return
+        if (!screenActive || !_uiState.value.showSuggestionDialog || !checkRecording()) return
         val currentIndex = _uiState.value.vocabularySuggestions.indexOfFirst { it.id == suggestion.id }
         val currentSuggestion = _uiState.value.vocabularySuggestions.getOrNull(currentIndex) ?: return
         val audioUrl = currentSuggestion.audioUrl
@@ -771,7 +786,7 @@ class PracticeVM @Inject constructor(
             audioPlayer.play(path = audioUrl)
             _uiState.update {
                 it.copy(
-                    audioState = AudioState.IDLE,
+                    audioState = AudioState.PLAYING_SUGGESTION,
                     suggestionAudioStates = it.suggestionAudioStates + (suggestion.id to UiRequestState.Success)
                 )
             }

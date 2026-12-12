@@ -18,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
@@ -34,8 +37,18 @@ fun PracticeHistoryScreen(
 ) {
     val uiState by practiceHistoryVM.uiState.collectAsStateWithLifecycle()
     val wordAudioPlayerState by practiceHistoryVM.wordAudioPlayerState.collectAsStateWithLifecycle()
-    DisposableEffect(Unit) {
-        onDispose { practiceHistoryVM.stopAllAudio() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, practiceHistoryVM) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                practiceHistoryVM.stopAllAudio(clearWordSelection = false)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            practiceHistoryVM.stopAllAudio()
+        }
     }
     LaunchedEffect(forecastQuestionId) {
         practiceHistoryVM.getListAttempt(forecastQuestionId)

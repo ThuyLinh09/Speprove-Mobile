@@ -268,9 +268,9 @@ class PracticeHistoryVM @Inject constructor(
         }
     }
 
-    fun stopAllAudio() {
+    fun stopAllAudio(clearWordSelection: Boolean = true) {
         mainAudioPlayer.release()
-        stopWordAudio()
+        if (clearWordSelection) stopWordAudio() else wordAudioPlayer.release()
         _uiState.update { it.copy(audioState = AudioState.IDLE) }
     }
 

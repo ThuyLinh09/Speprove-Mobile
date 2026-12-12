@@ -3,6 +3,7 @@ package com.example.speprove.presentation.screens.practice.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,9 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,10 +29,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -46,38 +47,41 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun SuggestionCard(
     suggestion: VocabularySuggestion,
-    onPlayAudio: () -> Unit,
+    onPlayAudio: (() -> Unit)?,
     modifier: Modifier = Modifier,
     audioRequestState: UiRequestState = UiRequestState.Idle,
     audioPlayerState: AudioPlayerState = AudioPlayerState(),
     onRetryAudio: () -> Unit = {}
 ) {
+    val scrollState = key(suggestion.id) { rememberScrollState() }
     val isCurrentAudio = !suggestion.audioUrl.isNullOrBlank() && suggestion.audioUrl == audioPlayerState.url
     val isAudioLoading = audioRequestState == UiRequestState.Loading || (isCurrentAudio && audioPlayerState.isLoading)
     val requestError = audioRequestState as? UiRequestState.Error
     val playbackFailed = isCurrentAudio && audioPlayerState.error
     val hasAudioError = requestError != null || playbackFailed
+    val cardShape = RoundedCornerShape(24.dp)
     val levelColor = when (suggestion.level) {
-        VocabularySuggestionLevel.BASIC -> Color(0xFF3B82B6)
-        VocabularySuggestionLevel.INTERMEDIATE -> Color(0xFF3F9D8A)
-        VocabularySuggestionLevel.ADVANCED -> Color(0xFF8066B3)
+        VocabularySuggestionLevel.BASIC -> MaterialTheme.extendedColors.suggestionBasic
+        VocabularySuggestionLevel.INTERMEDIATE -> MaterialTheme.extendedColors.suggestionIntermediate
+        VocabularySuggestionLevel.ADVANCED -> MaterialTheme.extendedColors.suggestionAdvanced
     }
 
     Card(
         modifier = modifier
             .dropShadow(
-                shape = RoundedCornerShape(24.dp),
+                shape = cardShape,
                 shadow = Shadow(
                     radius = 18.dp,
                     spread = 4.dp,
                     color = levelColor.copy(alpha = 0.25f),
                 )
             ),
-        shape = RoundedCornerShape(24.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
@@ -92,7 +96,7 @@ fun SuggestionCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(24.dp),
         ) {
 
@@ -108,7 +112,15 @@ fun SuggestionCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                if (isAudioLoading) {
+                if (onPlayAudio == null) {
+                    Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                } else if (isAudioLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
                         strokeWidth = 2.dp
@@ -119,8 +131,8 @@ fun SuggestionCard(
                         enabled = hasAudioError || (!suggestion.audioUrl.isNullOrBlank() && !(isCurrentAudio && audioPlayerState.isPlaying))
                     ) {
                         Icon(
-                            imageVector = if (hasAudioError) Icons.Rounded.Refresh else Icons.Rounded.VolumeUp,
-                            contentDescription = if (hasAudioError) stringResource(R.string.retry) else "Phát âm",
+                            imageVector = if (hasAudioError) Icons.Rounded.Refresh else Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = stringResource(if (hasAudioError) R.string.retry else R.string.pronunciation),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -204,7 +216,8 @@ fun RestartCard(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         )
     ) {
         Column(
@@ -214,13 +227,13 @@ fun RestartCard(
         ) {
             Icon(
                 imageVector = Icons.Default.RestartAlt,
-                contentDescription = "Xem lại"
+                contentDescription = null
             )
 
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = "Xem lại",
+                text = stringResource(R.string.practice_suggestion_restart),
                 style = MaterialTheme.typography.titleMedium
             )
         }

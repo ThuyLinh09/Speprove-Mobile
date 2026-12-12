@@ -310,6 +310,8 @@
     <string name="practice_question_history">Lịch sử</string>
     <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
+    <string name="practice_suggestion_swipe">Vuốt ngang</string>
+    <string name="practice_suggestion_restart">Xem lại</string>
 
     <!-- Practice history -->
     <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>

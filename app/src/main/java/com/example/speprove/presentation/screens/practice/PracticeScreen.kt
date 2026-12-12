@@ -152,7 +152,6 @@ fun PracticeScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             practiceVM.onScreenStopped()
-            practiceVM.cancelSubmission()
             practiceVM.cancelQuestionLoading()
         }
     }
@@ -247,8 +246,10 @@ fun PracticeScreen(
                     onDeleteRecording = practiceVM::deleteRecording,
                     onSubmitAudioClick = practiceVM::submitAudio,
                     onSubmissionHandled = practiceVM::onSubmissionHandled,
-                    onSuggestionClick = practiceVM::getListSuggestion,
+                    onSuggestionClick = practiceVM::openSuggestions,
+                    onSuggestionDismiss = practiceVM::dismissSuggestions,
                     onPlaySuggestionAudioClick = practiceVM::playSuggestionAudio,
+                    onStopSuggestionAudio = practiceVM::stopSuggestionAudio,
                     onGetNextSuggestionAudio = practiceVM::getSuggestionAudio,
                     onHistoryClick = onHistoryClick,
                     onSwitchPart = practiceVM::switchPart,

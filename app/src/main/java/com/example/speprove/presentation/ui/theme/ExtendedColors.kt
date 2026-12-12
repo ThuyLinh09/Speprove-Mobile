@@ -31,6 +31,12 @@ data class ExtendedColors(
     val failedBackground: Color,
     val failedText: Color,
 
+    // Vocabulary suggestion levels
+    val suggestionBasic: Color,
+    val suggestionIntermediate: Color,
+    val suggestionAdvanced: Color,
+    val suggestionOnScrim: Color,
+
     // Mock test cards
     val mockPart1Accent: Color,
     val mockPart2Accent: Color,
@@ -72,6 +78,11 @@ val LightExtendedColors = ExtendedColors(
     failedBackground = ErrorContainerLight,
     failedText = OnErrorContainerLight,
 
+    suggestionBasic = Color(0xFF196BB5),
+    suggestionIntermediate = Color(0xFF495DB8),
+    suggestionAdvanced = Color(0xFF7146BE),
+    suggestionOnScrim = Color.White,
+
     mockPart1Accent = Color(0xFF196BB5),
     mockPart2Accent = Color(0xFF495DB8),
     mockPart3Accent = Color(0xFF7146BE),
@@ -106,6 +117,11 @@ val DarkExtendedColors = ExtendedColors(
 
     failedBackground = ErrorContainerDark,
     failedText = OnErrorContainerDark,
+
+    suggestionBasic = Color(0xFF72B7F5),
+    suggestionIntermediate = Color(0xFF98A6F5),
+    suggestionAdvanced = Color(0xFFBE9BF4),
+    suggestionOnScrim = Color.White,
 
     mockPart1Accent = Color(0xFF72B7F5),
     mockPart2Accent = Color(0xFF98A6F5),

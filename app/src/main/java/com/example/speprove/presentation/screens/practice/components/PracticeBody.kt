@@ -55,6 +55,8 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.components.LoadMoreFooter
@@ -84,7 +86,9 @@ fun PracticeBody(
     onSubmitAudioClick: () -> Unit,
 
     onSuggestionClick: () -> Unit,
+    onSuggestionDismiss: () -> Unit,
     onPlaySuggestionAudioClick: (VocabularySuggestion) -> Unit,
+    onStopSuggestionAudio: () -> Unit,
     onGetNextSuggestionAudio: (Int) -> Unit,
 
     onSubmissionHandled: () -> Unit = {},
@@ -129,23 +133,9 @@ fun PracticeBody(
     var showQuestionList by remember {
         mutableStateOf(initiallyShowQuestionList)
     }
-    var showSuggestionDialog by remember {
-        mutableStateOf(false)
-    }
-
-    LaunchedEffect(currentQuestion.id) {
-        showSuggestionDialog = false
-    }
-    LaunchedEffect(state.vocabularySuggestionState) {
-        if (state.vocabularySuggestionState is UiRequestState.Success) {
-            showSuggestionDialog = true
-        }
-    }
-
     LaunchedEffect(state.submitAudioState, state.submittedQuestionId) {
         if (state.submitAudioState is UiRequestState.Success) {
             val questionId = state.submittedQuestionId ?: return@LaunchedEffect
-            showSuggestionDialog = false
             onSubmissionHandled()
             onHistoryClick(questionId)
         }
@@ -195,10 +185,7 @@ fun PracticeBody(
                             CircularProgressIndicator(Modifier.padding(10.dp).size(24.dp), strokeWidth = 2.dp)
                         } else {
                             IconButton(
-                                onClick = {
-                                    if (state.vocabularySuggestionState == UiRequestState.Success) showSuggestionDialog = true
-                                    else onSuggestionClick()
-                                },
+                                onClick = onSuggestionClick,
                                 enabled = !isRecording
                             ) {
                                 Image(painterResource(R.drawable.ic_hint), contentDescription = stringResource(R.string.practice_question_hints),
@@ -332,7 +319,8 @@ fun PracticeBody(
                     UiRequestState.Loading -> Unit
                     is UiRequestState.Error -> PracticeRequestError(
                         message = stringResource(ErrorMessageProvider.get(suggestionState.exception)),
-                        onRetry = onSuggestionClick
+                        onRetry = onSuggestionClick,
+                        actionEnabled = !isRecording
                     )
                     else -> Unit
                 }
@@ -445,15 +433,12 @@ fun PracticeBody(
             )
         }
 
-        if (showSuggestionDialog) {
+        if (state.showSuggestionDialog) {
             SuggestionDialog(
                 suggestions = state.vocabularySuggestions,
-                onDismiss = {
-                    showSuggestionDialog = false
-                },
-                onPlayAudio = { suggestion ->
-                    onPlaySuggestionAudioClick(suggestion)
-                },
+                onDismiss = onSuggestionDismiss,
+                onPlayAudio = onPlaySuggestionAudioClick,
+                onStopAudio = onStopSuggestionAudio,
                 onGetNextAudio = onGetNextSuggestionAudio,
                 audioStates = state.suggestionAudioStates,
                 audioPlayerState = audioPlayerState
@@ -534,7 +519,11 @@ private fun Part1QuestionListPreview() {
 }
 
 @Composable
-private fun Part1PracticePreviewContent(showQuestionList: Boolean) {
+private fun Part1PracticePreviewContent(
+    showQuestionList: Boolean,
+    suggestions: List<VocabularySuggestion> = emptyList()
+) {
+    var showSuggestions by remember { mutableStateOf(suggestions.isNotEmpty()) }
     val questions = listOf(
         "What do you enjoy most about your hometown?",
         "Has your hometown changed much in recent years?",
@@ -566,7 +555,9 @@ private fun Part1PracticePreviewContent(showQuestionList: Boolean) {
                         questions = questions,
                         selectedQuestion = questions.first(),
                         isQuestionVisible = true,
-                        questionAudioState = UiRequestState.Success
+                        questionAudioState = UiRequestState.Success,
+                        showSuggestionDialog = showSuggestions,
+                        vocabularySuggestions = suggestions
                     ),
                     audioPlayerState = AudioPlayerState(),
                     onAudioClick = {},
@@ -581,8 +572,10 @@ private fun Part1PracticePreviewContent(showQuestionList: Boolean) {
                     canChangeQuestion = { true },
                     onDeleteRecording = {},
                     onSubmitAudioClick = {},
-                    onSuggestionClick = {},
+                    onSuggestionClick = { showSuggestions = suggestions.isNotEmpty() },
+                    onSuggestionDismiss = { showSuggestions = false },
                     onPlaySuggestionAudioClick = {},
+                    onStopSuggestionAudio = {},
                     onGetNextSuggestionAudio = {},
                     onHistoryClick = {},
                     onLoadMoreQuestions = {},
@@ -591,6 +584,35 @@ private fun Part1PracticePreviewContent(showQuestionList: Boolean) {
             }
         }
     }
+}
+
+@Preview(name = "Practice suggestions - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Practice suggestions - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun PracticeSuggestionsPreview() {
+    Part1PracticePreviewContent(
+        showQuestionList = false,
+        suggestions = listOf(
+            VocabularySuggestion(
+                id = "hometown-1",
+                questionId = "preview-question-1",
+                text = "Close-knit community",
+                type = VocabularySuggestionKind.PHRASE,
+                meaning = "Cộng đồng gắn bó",
+                example = "What I enjoy most is the close-knit community in my hometown.",
+                level = VocabularySuggestionLevel.BASIC
+            ),
+            VocabularySuggestion(
+                id = "hometown-2",
+                questionId = "preview-question-1",
+                text = "A slower pace of life",
+                type = VocabularySuggestionKind.PHRASE,
+                meaning = "Nhịp sống chậm rãi hơn",
+                example = "I appreciate the slower pace of life and the quiet evenings.",
+                level = VocabularySuggestionLevel.INTERMEDIATE
+            )
+        )
+    )
 }
 
 @Preview(name = "Part 2 practice - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
@@ -642,7 +664,8 @@ private fun Part23PracticePreview(part: Int) {
                     onSwitchPart = {}, onSwitchPart3Index = {}, onRecordClick = {},
                     onMyAudioClick = {}, onSeekTo = {}, checkRecording = { true },
                     canChangeQuestion = { true }, onDeleteRecording = {}, onSubmitAudioClick = {},
-                    onSuggestionClick = {}, onPlaySuggestionAudioClick = {}, onGetNextSuggestionAudio = {},
+                    onSuggestionClick = {}, onSuggestionDismiss = {},
+                    onPlaySuggestionAudioClick = {}, onStopSuggestionAudio = {}, onGetNextSuggestionAudio = {},
                     onHistoryClick = {}, onLoadMoreQuestions = {}
                 )
             }

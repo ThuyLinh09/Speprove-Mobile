@@ -26,6 +26,7 @@ data class PracticeUiState(
     val recordedPlaybackError: Int? = null,
 
     // Suggestion
+    val showSuggestionDialog: Boolean = false,
     val vocabularySuggestions: List<VocabularySuggestion> = emptyList(),
     val suggestionAudioStates: Map<String, UiRequestState> = emptyMap(),
 
