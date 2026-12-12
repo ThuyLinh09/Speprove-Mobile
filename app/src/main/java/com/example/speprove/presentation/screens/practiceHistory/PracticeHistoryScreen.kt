@@ -221,30 +221,53 @@ private fun PracticeHistoryScreenPreview() {
         fluencyMetrics = null,
         wordAssessments = null
     )
-    val attempts = listOf(
-        completed.copy(
-            id = "attempt-3",
-            status = 1,
-            scores = null,
-            createdAt = "2026-12-12T09:20:00Z",
-            updatedAt = "2026-12-12T09:20:00Z",
-            transcriptPreview = null,
-            transcript = null,
-            evaluation = null
-        ),
-        completed,
-        completed.copy(id = "attempt-1", createdAt = "2026-12-12T09:00:00Z")
+    val processing = completed.copy(
+        id = "attempt-3",
+        status = 1,
+        scores = null,
+        createdAt = "2026-12-12T09:20:00Z",
+        updatedAt = "2026-12-12T09:20:00Z",
+        transcriptPreview = null,
+        transcript = null,
+        evaluation = null
     )
+    val attempts = listOf(
+        processing,
+        completed,
+        processing.copy(id = "attempt-1", status = 0, createdAt = "2026-12-12T09:00:00Z"),
+        processing.copy(id = "attempt-0", status = 3, createdAt = "2026-12-12T08:55:00Z")
+    )
+    PracticeHistoryPreviewContent(
+        attempts = attempts,
+        state = PracticeHistoryUiState(
+            selectedAttempt = completed,
+            expandedId = completed.id,
+            attemptDetailState = UiRequestState.Success,
+            audioPlayerState = AudioPlayerState(url = recordingUrl, error = true)
+        )
+    )
+}
+
+@Preview(name = "Empty practice history - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(
+    name = "Empty practice history - Dark",
+    widthDp = 393,
+    heightDp = 780,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun EmptyPracticeHistoryScreenPreview() {
+    PracticeHistoryPreviewContent(attempts = emptyList(), state = PracticeHistoryUiState())
+}
+
+@Composable
+private fun PracticeHistoryPreviewContent(attempts: List<Attempt>, state: PracticeHistoryUiState) {
     SpeproveTheme {
         PracticeHistoryScaffold(onBackClick = {}) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 PracticeHistoryBody(
-                    state = PracticeHistoryUiState(
-                        selectedAttempt = completed,
-                        expandedId = completed.id,
-                        attemptDetailState = UiRequestState.Success,
-                        audioPlayerState = AudioPlayerState(url = recordingUrl, error = true)
-                    ),
+                    state = state,
                     history = PagedListState(
                         items = attempts,
                         filter = "preview-question",

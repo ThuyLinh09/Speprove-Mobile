@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.common.components.attempt
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -185,8 +186,7 @@ private fun PronunciationPanelHeader(
         Text(
             modifier = Modifier.weight(1f),
             text = assessment.word,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
 
         val accuracyColor = when {
@@ -273,11 +273,17 @@ private fun PronunciationIpaRow(
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true)
+@Preview(name = "Pronunciation details - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(
+    name = "Pronunciation details - Dark",
+    widthDp = 393,
+    heightDp = 780,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun PronunciationDetailPanelPreview() {
-    SpeproveTheme(
-    ) {
+    SpeproveTheme {
         PronunciationDetailPanel(
             assessment = AttemptWordAssessment(
                 wordIndex = 3,

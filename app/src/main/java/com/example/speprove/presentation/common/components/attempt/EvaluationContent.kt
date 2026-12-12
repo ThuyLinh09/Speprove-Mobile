@@ -178,7 +178,7 @@ private fun FeedbackSection(
         if (!strengths.isNullOrEmpty()) {
             Text(
                 text = stringResource(R.string.evaluation_strengths),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.extendedColors.bandHighText
             )
             Column(
@@ -198,7 +198,7 @@ private fun FeedbackSection(
         if (!limitations.isNullOrEmpty()) {
             Text(
                 text = stringResource(R.string.evaluation_limitations),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.extendedColors.bandMediumText
             )
 

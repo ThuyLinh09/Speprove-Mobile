@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.example.speprove.R
@@ -42,17 +45,21 @@ fun AttemptCard(
     detailState: UiRequestState = UiRequestState.Idle,
     onRetryDetail: () -> Unit = {},
     recordingPlayback: (@Composable (Attempt) -> Unit)? = null,
+    useCompactEvaluationTabs: Boolean = false,
+    shape: Shape = RoundedCornerShape(5.dp),
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    showProcessingStatusInBandSlot: Boolean = false,
+    detailHorizontalPadding: Dp = 10.dp,
+    headerHorizontalPadding: Dp = 20.dp,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(5.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = containerColor
         ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
+        border = border
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -61,7 +68,9 @@ fun AttemptCard(
             HeaderAttemptItem(
                 attempt = attempt,
                 isExpanded = isExpanded,
-                onClick = onClick
+                onClick = onClick,
+                showProcessingStatusInBandSlot = showProcessingStatusInBandSlot,
+                horizontalPadding = headerHorizontalPadding
             )
 
             AnimatedVisibility(visible = isExpanded) {
@@ -72,7 +81,9 @@ fun AttemptCard(
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                     }
-                    detailState is UiRequestState.Error -> Column(modifier = Modifier.padding(12.dp)) {
+                    detailState is UiRequestState.Error -> Column(
+                        modifier = Modifier.padding(horizontal = maxOf(12.dp, detailHorizontalPadding), vertical = 12.dp)
+                    ) {
                         Text(
                             text = stringResource(ErrorMessageProvider.get(detailState.exception)),
                             color = MaterialTheme.colorScheme.error,
@@ -88,7 +99,9 @@ fun AttemptCard(
                             audioPlayerState = audioPlayerState,
                             onAudioClick = onAudioClick,
                             onSeekTo = onSeekTo,
-                            recordingPlayback = recordingPlayback
+                            recordingPlayback = recordingPlayback,
+                            useCompactEvaluationTabs = useCompactEvaluationTabs,
+                            horizontalPadding = detailHorizontalPadding
                         )
                     }
                     else -> Unit

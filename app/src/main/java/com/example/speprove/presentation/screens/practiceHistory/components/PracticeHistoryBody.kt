@@ -4,6 +4,9 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,14 +19,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
@@ -33,11 +39,13 @@ import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryUiState
 import com.example.speprove.presentation.common.pagination.PagedListState
+import com.example.speprove.presentation.common.components.EmptyHistoryCard
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.audio.AudioPlayback
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +61,7 @@ fun PracticeHistoryBody(
     onLoadMore: () -> Unit,
     onRetryAttempt: (String) -> Unit,
 ) {
+    val horizontalPadding = 12.dp
     val listState = rememberLazyListState()
     val loadMore by rememberUpdatedState(onLoadMore)
     val canLoadMore = history.hasNext && !history.isLoading && !history.isLoadingMore &&
@@ -76,7 +85,7 @@ fun PracticeHistoryBody(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!history.hasLoaded && history.error == null) {
@@ -96,7 +105,9 @@ fun PracticeHistoryBody(
                 }
             }
             if (history.items.isEmpty() && history.hasLoaded && history.error == null) {
-                item { Text(stringResource(R.string.practice_history_empty)) }
+                item("history-empty") {
+                    EmptyHistoryCard(message = stringResource(R.string.practice_history_empty))
+                }
             }
             items(items = history.items, key = { it.id }) { result ->
                 AttemptCard(
@@ -111,6 +122,13 @@ fun PracticeHistoryBody(
                     onSeekTo = onSeekTo,
                     detailState = state.attemptDetailState,
                     onRetryDetail = { onRetryAttempt(result.id) },
+                    useCompactEvaluationTabs = true,
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = MaterialTheme.colorScheme.surfaceBright,
+                    border = null,
+                    showProcessingStatusInBandSlot = true,
+                    detailHorizontalPadding = horizontalPadding,
+                    headerHorizontalPadding = horizontalPadding,
                     recordingPlayback = { attempt ->
                         HistoryRecordingPlayback(
                             audioUrl = attempt.audioUrl,
@@ -156,18 +174,39 @@ private fun HistoryRecordingPlayback(
             enabled = audioUrl != null,
             modifier = Modifier.fillMaxWidth()
         )
-        if (audioUrl == null || hasError) {
-            Text(
-                text = stringResource(
-                    if (audioUrl == null) R.string.practice_history_recording_unavailable
-                    else R.string.practice_audio_playback_error
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
         if (hasError) {
-            TextButton(onClick = onAudioClick) { Text(stringResource(R.string.retry)) }
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.extendedColors.issueMajorBackground,
+                contentColor = MaterialTheme.extendedColors.issueMajorText
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.practice_history_recording_error),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = onAudioClick,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.extendedColors.issueMajorText
+                        )
+                    ) { Text(stringResource(R.string.retry)) }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        } else if (audioUrl == null) {
+            Text(
+                text = stringResource(R.string.practice_history_recording_unavailable),
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
