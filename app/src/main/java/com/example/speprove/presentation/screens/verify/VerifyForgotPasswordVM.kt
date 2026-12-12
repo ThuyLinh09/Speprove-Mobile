@@ -24,6 +24,18 @@ class VerifyForgotPasswordVM @Inject constructor(
     private val _uiState = MutableStateFlow(VerifyUiState())
     val uiState: StateFlow<VerifyUiState> = _uiState.asStateFlow()
 
+    var resetToken: String? = null
+        private set
+
+    fun clearResetToken() {
+        resetToken = null
+    }
+
+    override fun onCleared() {
+        clearResetToken()
+        super.onCleared()
+    }
+
     fun onOtpChange(otp: String){
         _uiState.update {
             it.copy(otpText = otp)
@@ -31,21 +43,22 @@ class VerifyForgotPasswordVM @Inject constructor(
     }
 
     fun verify(){
-        if (_uiState.value.verifyState == UiRequestState.Loading) return
+        val state = uiState.value
+        if (!state.canVerify) return
         _uiState.update { it.copy(verifyState = UiRequestState.Loading) }
         viewModelScope.launch {
 
             try {
-                val resetToken = authUseCase.verifyForgotPassword(
+                resetToken = authUseCase.verifyForgotPassword(
                     VerifyParams(
-                        email = uiState.value.email,
-                        otp = uiState.value.otpText
+                        email = state.email,
+                        otp = state.otpText
                     )
                 )
 
                 _uiState.update {
                     it.copy(
-                        resetToken = resetToken,
+                        otpText = "",
                         verifyState = UiRequestState.Success
                     )
                 }

@@ -49,7 +49,7 @@ class MockTestSelectionVM @Inject constructor(
         when (error) {
             AppException.NetworkUnavailable, AppException.ServiceTimeout,
             AppException.InternalServer, AppException.MaintenanceMode,
-            AppException.TooManyRequests, AppException.ExternalService -> {
+            is AppException.TooManyRequests, AppException.ExternalService -> {
                 delay(30_000)
                 true
             }

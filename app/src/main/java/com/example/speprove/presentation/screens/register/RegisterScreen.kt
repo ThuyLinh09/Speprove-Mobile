@@ -22,7 +22,7 @@ import com.example.speprove.presentation.screens.register.components.RegisterBod
 @Composable
 fun RegisterScreen(
     registerVM: RegisterVM = hiltViewModel(),
-    onRegisterSuccess: (String) -> Unit,
+    onRegisterSuccess: (String, Long) -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
 
@@ -32,7 +32,7 @@ fun RegisterScreen(
 
     LaunchedEffect(uiState.registerState) {
         if (uiState.registerState == UiRequestState.Success) {
-            onRegisterSuccess(uiState.email)
+            onRegisterSuccess(uiState.email, uiState.otpResendAvailableAt)
         }
     }
 
@@ -55,9 +55,11 @@ fun RegisterScreen(
         ){
 
             RegisterBody(
+                onFullNameChange = registerVM::onFullNameChange,
                 onEmailChange = registerVM::onEmailChange,
                 onPasswordChange = registerVM::onPasswordChange,
                 onConfirmPasswordChange = registerVM::onConfirmPasswordChange,
+                validateFullName = registerVM::validateFullName,
                 validateEmail = registerVM::validateEmail,
                 validatePassword = registerVM::validatePassword,
                 validateConfirmPassword = registerVM::validateConfirmPassword,

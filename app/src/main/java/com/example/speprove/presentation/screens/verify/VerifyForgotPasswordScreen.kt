@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.verify.components.VerifyRegisterBody
@@ -24,8 +23,8 @@ import com.example.speprove.presentation.screens.verify.components.VerifyRegiste
 @Composable
 fun VerifyForgotPasswordScreen(
     email: String,
-    verifyForgotPasswordVM: VerifyForgotPasswordVM = hiltViewModel(),
-    onVerifySuccess: (String) -> Unit
+    verifyForgotPasswordVM: VerifyForgotPasswordVM,
+    onVerifySuccess: () -> Unit
 ){
     LaunchedEffect(email) {
         verifyForgotPasswordVM.setEmail(email)
@@ -41,7 +40,7 @@ fun VerifyForgotPasswordScreen(
     }
     LaunchedEffect(uiState.verifyState) {
         if (uiState.verifyState == UiRequestState.Success) {
-            onVerifySuccess(uiState.resetToken)
+            onVerifySuccess()
         }
     }
 

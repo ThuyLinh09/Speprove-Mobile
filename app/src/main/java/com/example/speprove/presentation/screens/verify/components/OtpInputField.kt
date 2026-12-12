@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.presentation.screens.verify.VerifyUiState
+import com.example.speprove.presentation.screens.verify.OTP_LENGTH
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import kotlinx.coroutines.delay
 
@@ -35,23 +36,18 @@ import kotlinx.coroutines.delay
 fun OtpInputField(
     modifier: Modifier = Modifier,
     state: VerifyUiState,
-    otpLength: Int = 6,
+    otpLength: Int = OTP_LENGTH,
     shouldShowCursor: Boolean = false,
     shouldCursorBlink: Boolean = false,
-    onOtpModified: (String, Boolean) -> Unit
+    onOtpModified: (String) -> Unit
 
 ){
-    LaunchedEffect(Unit) {
-        if(state.otpText.length == otpLength){
-            throw IllegalArgumentException("otp should be $otpLength digits")
-        }
-    }
     BasicTextField(
         modifier = modifier,
         value = TextFieldValue(state.otpText, selection = TextRange(state.otpText.length)),
         onValueChange = {
-            if(it.text.length <= otpLength){
-                onOtpModified.invoke(it.text, it.text.length == otpLength)
+            if (it.text.length <= otpLength && it.text.all { character -> character in '0'..'9' }) {
+                onOtpModified(it.text)
             }
         },
         keyboardOptions = KeyboardOptions(
@@ -142,7 +138,7 @@ private fun OtpInputFieldPreview() {
     SpeproveTheme() {
         OtpInputField(
             state = VerifyUiState(),
-            onOtpModified = { _, _ -> }
+            onOtpModified = {}
         )
     }
 

@@ -9,7 +9,7 @@ object ErrorMessageProvider {
             // SYSTEM
             AppException.InternalServer -> R.string.error_internal_server
             AppException.MaintenanceMode -> R.string.error_maintenance_mode
-            AppException.TooManyRequests -> R.string.error_too_many_requests
+            is AppException.TooManyRequests -> R.string.error_too_many_requests
 
             // REQUEST
             AppException.Validation -> R.string.error_validation

@@ -18,25 +18,29 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.resetPassword.components.ResetPasswordBody
+import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordVM
 
 @Composable
 fun ResetPasswordScreen(
-    resetToken: String,
+    recoveryVM: VerifyForgotPasswordVM,
     resetPasswordVM: ResetPasswordVM = hiltViewModel(),
+    onRestartRecovery: () -> Unit,
     onResetPasswordSuccess: () -> Unit
 ){
     val uiState by resetPasswordVM.uiState.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
-    LaunchedEffect(resetToken) {
-        resetPasswordVM.setResetToken(resetToken)
-    }
-
     LaunchedEffect(uiState.resetPasswordState) {
         if (uiState.resetPasswordState == UiRequestState.Success) {
+            recoveryVM.clearResetToken()
             onResetPasswordSuccess()
         }
+    }
+
+    if (recoveryVM.resetToken == null) {
+        LaunchedEffect(Unit) { onRestartRecovery() }
+        return
     }
 
     Scaffold(
@@ -62,7 +66,9 @@ fun ResetPasswordScreen(
                 onConfirmPasswordChange = resetPasswordVM::onConfirmPasswordChange,
                 validateNewPassword = resetPasswordVM::validateNewPassword,
                 validateConfirmPassword = resetPasswordVM::validateConfirmPassword,
-                onResetPassword = resetPasswordVM::resetPassword,
+                onResetPassword = {
+                    recoveryVM.resetToken?.let(resetPasswordVM::resetPassword)
+                },
                 state = uiState
             )
             if(uiState.resetPasswordState == UiRequestState.Loading){

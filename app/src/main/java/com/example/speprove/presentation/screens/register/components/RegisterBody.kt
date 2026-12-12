@@ -1,6 +1,8 @@
 package com.example.speprove.presentation.screens.register.components
 
+import android.content.res.Configuration
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,9 +49,11 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @Composable
 fun RegisterBody(
     state: RegisterUiState,
+    onFullNameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onConfirmPasswordChange: (String) -> Unit,
+    validateFullName: () -> Unit,
     validateEmail: () -> Unit,
     validatePassword: () -> Unit,
     validateConfirmPassword: () -> Unit,
@@ -57,6 +62,7 @@ fun RegisterBody(
 ){
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisibility by remember { mutableStateOf(false) }
+    var fullNameTouched by remember { mutableStateOf(false) }
     var emailTouched by remember { mutableStateOf(false) }
     var passwordTouched by remember { mutableStateOf(false) }
     var confirmPasswordTouched by remember { mutableStateOf(false) }
@@ -69,7 +75,25 @@ fun RegisterBody(
         )
         Spacer(modifier = Modifier.height(24.dp))
 
+        val fullNameError = state.fullNameError?.let { stringResource(it) }
         AppTextField(
+            compact = true,
+            label = stringResource(R.string.register_full_name),
+            placeholder = stringResource(R.string.register_full_name_placeholder),
+            value = state.fullName,
+            onValueChange = onFullNameChange,
+            onFocusChanged = { focused ->
+                if (focused) {
+                    fullNameTouched = true
+                } else if (fullNameTouched) {
+                    validateFullName()
+                }
+            },
+            isError = fullNameError != null,
+            errorMessage = fullNameError
+        )
+        AppTextField(
+            compact = true,
             label = stringResource(R.string.email),
             placeholder = stringResource(R.string.ex_email),
             onValueChange = onEmailChange,
@@ -87,6 +111,7 @@ fun RegisterBody(
             errorMessage = state.emailError
         )
         AppTextField(
+            compact = true,
             label = stringResource(R.string.password),
             placeholder = stringResource(R.string.enter_password),
             onValueChange = onPasswordChange,
@@ -120,6 +145,7 @@ fun RegisterBody(
             errorMessage = state.passwordError
         )
         AppTextField(
+            compact = true,
             label = stringResource(R.string.confirm_password),
             placeholder = stringResource(R.string.enter_password),
             onValueChange = onConfirmPasswordChange,
@@ -172,7 +198,8 @@ fun RegisterBody(
         AppButton(
             title = stringResource(R.string.register),
             onRegister,
-            onEnabled = state.isRegisterEnable
+            onEnabled = state.isRegisterEnable,
+            compactShadow = !isSystemInDarkTheme()
         )
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -233,23 +260,35 @@ fun RegisterBody(
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true)
+@Preview(name = "Register - Light", widthDp = 393, heightDp = 900)
+@Preview(
+    name = "Register - Dark",
+    widthDp = 393,
+    heightDp = 900,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
-fun RegisterBodyReview(){
-    SpeproveTheme(
-        darkTheme = true
-    ) {
-        RegisterBody(
-            state = RegisterUiState(),
-            onEmailChange = {},
-            onPasswordChange = {},
-            onConfirmPasswordChange = {},
-            validateEmail = {},
-            validatePassword = {},
-            validateConfirmPassword = {},
-            onRegister = {},
-            onNavigateToLogin = {}
-        )
+private fun RegisterBodyPreview() {
+    SpeproveTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            RegisterBody(
+                state = RegisterUiState(
+                    fullName = "Nguyễn Thùy Linh",
+                    email = "linh@example.com",
+                    password = "Speprove123",
+                    confirmPassword = "Speprove123"
+                ),
+                onFullNameChange = {},
+                onEmailChange = {},
+                onPasswordChange = {},
+                onConfirmPasswordChange = {},
+                validateFullName = {},
+                validateEmail = {},
+                validatePassword = {},
+                validateConfirmPassword = {},
+                onRegister = {},
+                onNavigateToLogin = {}
+            )
+        }
     }
-
 }

@@ -20,7 +20,8 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun AppButton(
     title: String,
     onClick: () -> Unit,
-    onEnabled: Boolean = false
+    onEnabled: Boolean = false,
+    compactShadow: Boolean = false
 ){
     Button(
         onClick = onClick,
@@ -29,12 +30,12 @@ fun AppButton(
                 .dropShadow(
                     shape = RoundedCornerShape(20.dp),
                     shadow = Shadow(
-                        radius = 14.dp,
-                        spread = 2.dp,
+                        radius = if (compactShadow) 6.dp else 14.dp,
+                        spread = if (compactShadow) 0.dp else 2.dp,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
                         offset = DpOffset(
                             x = 0.dp,
-                            y = 6.dp
+                            y = if (compactShadow) 3.dp else 6.dp
                         )
                     )
                 )
