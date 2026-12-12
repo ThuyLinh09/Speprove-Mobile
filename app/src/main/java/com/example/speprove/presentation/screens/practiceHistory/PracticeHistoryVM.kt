@@ -10,7 +10,6 @@ import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
-import com.example.speprove.presentation.screens.practice.AudioState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -55,12 +54,7 @@ class PracticeHistoryVM @Inject constructor(
                     it.copy(
                         audioPlayerState = audioPlayerState,
                         recordedPlaybackErrorUrl = audioPlayerState.url.takeIf { audioPlayerState.error }
-                            ?: it.recordedPlaybackErrorUrl,
-                        audioState = when {
-                            audioPlayerState.error -> AudioState.IDLE
-                            audioPlayerState.isPlaying -> AudioState.PLAYING_RECORD
-                            else -> it.audioState
-                        }
+                            ?: it.recordedPlaybackErrorUrl
                     )
                 }
             }
@@ -207,14 +201,8 @@ class PracticeHistoryVM @Inject constructor(
                 !isCurrent || playerState.error || _uiState.value.recordedPlaybackErrorUrl == audioUrl -> {
                     playRecording(audioUrl)
                 }
-                playerState.isPlaying -> {
-                    mainAudioPlayer.pause()
-                    _uiState.update { it.copy(audioState = AudioState.PAUSED_RECORD) }
-                }
-                playerState.currentPosition < playerState.duration -> {
-                    mainAudioPlayer.resume()
-                    _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD) }
-                }
+                playerState.isPlaying -> mainAudioPlayer.pause()
+                playerState.currentPosition < playerState.duration -> mainAudioPlayer.resume()
                 else -> playRecording(audioUrl)
             }
         }
@@ -224,7 +212,6 @@ class PracticeHistoryVM @Inject constructor(
         _uiState.update { it.copy(recordedPlaybackErrorUrl = null) }
         wordAudioPlayer.release()
         mainAudioPlayer.play(path = audioUrl)
-        _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD) }
     }
 
     fun seekRecordedAudio(position: Int) {
@@ -247,7 +234,7 @@ class PracticeHistoryVM @Inject constructor(
             Log.e("PracticeHistoryVM", "Recording playback failed", e)
             mainAudioPlayer.release()
             _uiState.update {
-                it.copy(audioState = AudioState.IDLE, recordedPlaybackErrorUrl = audioUrl)
+                it.copy(recordedPlaybackErrorUrl = audioUrl)
             }
         }
     }
@@ -345,12 +332,11 @@ class PracticeHistoryVM @Inject constructor(
 
     fun stopAllAudio(clearWordSelection: Boolean = true) {
         mainAudioPlayer.release()
-        if (clearWordSelection) stopWordAudio() else wordAudioPlayer.release()
-        _uiState.update {
-            it.copy(
-                audioState = AudioState.IDLE,
-                recordedPlaybackErrorUrl = if (clearWordSelection) null else it.recordedPlaybackErrorUrl
-            )
+        if (clearWordSelection) {
+            stopWordAudio()
+            _uiState.update { it.copy(recordedPlaybackErrorUrl = null) }
+        } else {
+            wordAudioPlayer.release()
         }
     }
 
@@ -358,7 +344,6 @@ class PracticeHistoryVM @Inject constructor(
         val state = mainAudioPlayer.state.value
         if (state.isLoading || state.error) mainAudioPlayer.release()
         else if (state.isPlaying) mainAudioPlayer.pause()
-        _uiState.update { it.copy(audioState = AudioState.PAUSED_RECORD) }
     }
 }
 
