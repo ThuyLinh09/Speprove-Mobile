@@ -721,8 +721,11 @@ class PracticeVM @Inject constructor(
         _uiState.value.submitAudioState == UiRequestState.Loading ||
         _uiState.value.submitAudioState == UiRequestState.Success
 
+    private fun canShowSuggestionDialog(state: PracticeUiState): Boolean =
+        screenActive && !recordingActive && state.recordedAudio == null && !isSubmissionBusy()
+
     fun openSuggestions() {
-        if (!screenActive || recordingActive) return
+        if (!canShowSuggestionDialog(_uiState.value)) return
         val questionId = currentQuestion()?.questionId ?: return
         if (_uiState.value.vocabularySuggestionState == UiRequestState.Success) {
             _uiState.update { it.copy(showSuggestionDialog = true) }
@@ -738,7 +741,7 @@ class PracticeVM @Inject constructor(
                 ensureActive()
                 _uiState.update {
                     it.copy(
-                        showSuggestionDialog = !recordingActive && !isSubmissionBusy(),
+                        showSuggestionDialog = canShowSuggestionDialog(it),
                         vocabularySuggestionState = UiRequestState.Success,
                         vocabularySuggestions = vocabularySuggestions
                     )
