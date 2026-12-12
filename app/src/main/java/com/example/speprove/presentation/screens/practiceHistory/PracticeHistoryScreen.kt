@@ -1,11 +1,13 @@
 package com.example.speprove.presentation.screens.practiceHistory
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -17,17 +19,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
+import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.domain.models.attempt.AttemptScores
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.domain.models.attempt.Evaluation
+import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.attempt.IssueDetailPanel
 import com.example.speprove.presentation.screens.practiceHistory.components.PracticeHistoryBody
 import com.example.speprove.presentation.common.components.attempt.PronunciationDetailPanel
+import com.example.speprove.presentation.common.pagination.PagedListState
+import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun PracticeHistoryScreen(
@@ -36,6 +48,7 @@ fun PracticeHistoryScreen(
     practiceHistoryVM: PracticeHistoryVM = hiltViewModel()
 ) {
     val uiState by practiceHistoryVM.uiState.collectAsStateWithLifecycle()
+    val history by practiceHistoryVM.history.collectAsStateWithLifecycle()
     val wordAudioPlayerState by practiceHistoryVM.wordAudioPlayerState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, practiceHistoryVM) {
@@ -50,8 +63,11 @@ fun PracticeHistoryScreen(
             practiceHistoryVM.stopAllAudio()
         }
     }
-    LaunchedEffect(forecastQuestionId) {
-        practiceHistoryVM.getListAttempt(forecastQuestionId)
+    LaunchedEffect(forecastQuestionId, lifecycleOwner, practiceHistoryVM) {
+        practiceHistoryVM.loadHistory(forecastQuestionId)
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            practiceHistoryVM.pollPendingAttempts()
+        }
     }
 
     var selectedPronunciation by remember {
@@ -65,16 +81,7 @@ fun PracticeHistoryScreen(
         selectedPronunciation = null
         selectedIssue = null
     }
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            ToolBarComponent(
-                showBackButton = true,
-                title = "Lịch Sử Luyện Tập",
-                onBackPress = onBackClick,
-            )
-        }
-    ) { paddingValues ->
+    PracticeHistoryScaffold(onBackClick = onBackClick) { paddingValues ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -83,6 +90,7 @@ fun PracticeHistoryScreen(
 
             PracticeHistoryBody(
                 state = uiState,
+                history = history,
                 onAttemptItemClick = practiceHistoryVM :: expandItem,
                 onWordClick = { assessment ->
                     val attemptId = uiState.selectedAttempt?.id ?: return@PracticeHistoryBody
@@ -97,7 +105,8 @@ fun PracticeHistoryScreen(
                 },
                 onAudioClick = practiceHistoryVM :: toggleRecordedAudio,
                 onSeekTo = practiceHistoryVM :: seekRecordedAudio,
-                onRetry = { practiceHistoryVM.getListAttempt(forecastQuestionId) },
+                onRefresh = practiceHistoryVM::refreshHistory,
+                onLoadMore = practiceHistoryVM::loadMoreHistory,
                 onRetryAttempt = practiceHistoryVM::getAttemptDetail,
             )
 
@@ -146,6 +155,112 @@ fun PracticeHistoryScreen(
                         }
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PracticeHistoryScaffold(
+    onBackClick: () -> Unit,
+    content: @Composable (PaddingValues) -> Unit
+) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            ToolBarComponent(
+                showBackButton = true,
+                title = "Lịch Sử Luyện Tập",
+                onBackPress = onBackClick
+            )
+        },
+        content = content
+    )
+}
+
+@Preview(name = "Practice history - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(
+    name = "Practice history - Dark",
+    widthDp = 393,
+    heightDp = 780,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun PracticeHistoryScreenPreview() {
+    val recordingUrl = "https://example.com/recording.mp3"
+    val transcript = "I enjoy the quiet mornings in my hometown. I usually go for a walk by the river."
+    val completed = Attempt(
+        id = "attempt-2",
+        part = 1,
+        order = 1,
+        audioUrl = recordingUrl,
+        isPublic = false,
+        status = 2,
+        analysisProfile = null,
+        transcriptPreview = transcript,
+        scores = AttemptScores(overall = 6.5, fluency = 6.5, pronunciation = 6.5, lexical = 6.0, grammar = 6.5),
+        analysisMeta = null,
+        createdAt = "2026-12-12T09:15:00Z",
+        updatedAt = "2026-12-12T09:16:00Z",
+        transcript = transcript,
+        evaluation = Evaluation(
+            fluency = SimpleCriterionEvaluation(
+                band = 6.5,
+                strengths = listOf("Trình bày ý theo trình tự rõ ràng."),
+                limitations = listOf("Còn ngập ngừng ở một số đoạn."),
+                confidence = null
+            ),
+            pronunciation = null,
+            lexical = null,
+            grammar = null,
+            overall = 6.5,
+            confidence = null,
+            alignmentConfidence = null
+        ),
+        fluencyMetrics = null,
+        wordAssessments = null
+    )
+    val attempts = listOf(
+        completed.copy(
+            id = "attempt-3",
+            status = 1,
+            scores = null,
+            createdAt = "2026-12-12T09:20:00Z",
+            updatedAt = "2026-12-12T09:20:00Z",
+            transcriptPreview = null,
+            transcript = null,
+            evaluation = null
+        ),
+        completed,
+        completed.copy(id = "attempt-1", createdAt = "2026-12-12T09:00:00Z")
+    )
+    SpeproveTheme {
+        PracticeHistoryScaffold(onBackClick = {}) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                PracticeHistoryBody(
+                    state = PracticeHistoryUiState(
+                        selectedAttempt = completed,
+                        expandedId = completed.id,
+                        attemptDetailState = UiRequestState.Success,
+                        audioPlayerState = AudioPlayerState(url = recordingUrl, error = true)
+                    ),
+                    history = PagedListState(
+                        items = attempts,
+                        filter = "preview-question",
+                        page = 1,
+                        total = attempts.size,
+                        hasLoaded = true
+                    ),
+                    onAttemptItemClick = {},
+                    onWordClick = {},
+                    onIssueClick = {},
+                    onAudioClick = {},
+                    onSeekTo = {},
+                    onRefresh = {},
+                    onLoadMore = {},
+                    onRetryAttempt = {}
+                )
             }
         }
     }

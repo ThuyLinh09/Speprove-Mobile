@@ -43,6 +43,7 @@ fun DetailAttemptItem(
     audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
+    recordingPlayback: (@Composable (Attempt) -> Unit)? = null,
 ) {
     var selectedTab by rememberSaveable(
         attempt.id
@@ -60,15 +61,19 @@ fun DetailAttemptItem(
             color = MaterialTheme.colorScheme.outlineVariant
         )
 
-        AudioPlayback(
-            currentPosition = audioPlayerState.currentPosition,
-            duration = audioPlayerState.duration,
-            isPlaying = audioPlayerState.isPlaying,
-            isLoading = audioPlayerState.isLoading,
-            onAudioClick = onAudioClick,
-            onSeekTo = onSeekTo,
-            modifier = Modifier.fillMaxWidth()
-        )
+        if (recordingPlayback != null) {
+            recordingPlayback(attempt)
+        } else {
+            AudioPlayback(
+                currentPosition = audioPlayerState.currentPosition,
+                duration = audioPlayerState.duration,
+                isPlaying = audioPlayerState.isPlaying,
+                isLoading = audioPlayerState.isLoading,
+                onAudioClick = onAudioClick,
+                onSeekTo = onSeekTo,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         EvaluationTabs(
             selectedTab = selectedTab,

@@ -12,7 +12,7 @@ data class AttemptResponse(
     val speakingSessionId: String?,
     val mode: String,
     val forecastQuestionId: String,
-    val audioUrl: String,
+    val audioUrl: String?,
     val duration: Int?,
     val part: Int,
     val order: Int,

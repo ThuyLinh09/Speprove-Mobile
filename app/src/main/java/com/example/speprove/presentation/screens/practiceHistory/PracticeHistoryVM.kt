@@ -5,12 +5,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.pagination.PageResult
+import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import com.example.speprove.presentation.screens.practice.AudioState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +33,18 @@ class PracticeHistoryVM @Inject constructor(
     private val _uiState = MutableStateFlow(PracticeHistoryUiState())
     val uiState: StateFlow<PracticeHistoryUiState> = _uiState.asStateFlow()
     val wordAudioPlayerState = wordAudioPlayer.state
-    private var historyJob: Job? = null
+    private val historyPager = PagedListStateHolder<Attempt, String>(
+        scope = viewModelScope,
+        initialFilter = "",
+        itemKey = Attempt::id,
+        pageSize = 12,
+        loadPage = { request ->
+            val result = attemptUseCase.getListAttempt(request.filter, request.page, request.limit)
+            val pagination = result.pagination
+            PageResult(result.items, pagination.page, pagination.total, pagination.hasNext)
+        }
+    )
+    val history = historyPager.state
     private var detailJob: Job? = null
     private var wordAudioJob: Job? = null
     private var selectedWord: Pair<String, Int>? = null
@@ -38,47 +54,84 @@ class PracticeHistoryVM @Inject constructor(
                 _uiState.update {
                     it.copy(
                         audioPlayerState = audioPlayerState,
-                        audioState = if (audioPlayerState.isPlaying) AudioState.PLAYING_RECORD else it.audioState
+                        recordedPlaybackErrorUrl = audioPlayerState.url.takeIf { audioPlayerState.error }
+                            ?: it.recordedPlaybackErrorUrl,
+                        audioState = when {
+                            audioPlayerState.error -> AudioState.IDLE
+                            audioPlayerState.isPlaying -> AudioState.PLAYING_RECORD
+                            else -> it.audioState
+                        }
                     )
+                }
+            }
+        }
+        viewModelScope.launch {
+            history.collect { page ->
+                if (page.isLoading || page.error != null) return@collect
+                val state = _uiState.value
+                val detail = state.selectedAttempt?.takeIf { it.id == state.expandedId } ?: return@collect
+                val summary = page.items.firstOrNull { it.id == detail.id } ?: return@collect
+                if (detail.isAwaitingGrade && !summary.isAwaitingGrade && detailJob?.isActive != true) {
+                    loadAttemptDetail(detail.id, quietly = true)
                 }
             }
         }
     }
-    fun getListAttempt(forecastQuestionId: String){
-        historyJob?.cancel()
+
+    fun loadHistory(forecastQuestionId: String) {
+        if (forecastQuestionId == history.value.filter) return
         detailJob?.cancel()
         stopAllAudio()
-        historyJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    practiceHistoryState = UiRequestState.Loading,
-                    attempts = emptyList(),
-                    selectedAttempt = null,
-                    expandedId = null,
-                    attemptDetailState = UiRequestState.Idle
-                )
-            }
+        _uiState.update {
+            it.copy(selectedAttempt = null, expandedId = null, attemptDetailState = UiRequestState.Idle)
+        }
+        historyPager.setFilter(forecastQuestionId)
+    }
 
-            try {
-                val attempts = attemptUseCase.getListAttempt(forecastQuestionId)
-                ensureActive()
-                _uiState.update {
-                    it.copy(
-                        attempts = attempts,
-                        practiceHistoryState = UiRequestState.Success
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ensureActive()
-                _uiState.update {
-                    it.copy(
-                        practiceHistoryState = UiRequestState.Error(e as? AppException ?: AppException.Unknow)
-                    )
+    fun refreshHistory() {
+        val page = history.value
+        if (page.filter.isNotBlank() && !page.isLoading) historyPager.refreshLoadedPages()
+    }
+
+    fun loadMoreHistory() = historyPager.loadMore()
+
+    suspend fun pollPendingAttempts() {
+        while (true) {
+            delay(5_000)
+            val page = history.value
+            if (page.isLoading || page.isLoadingMore) continue
+            val openPendingId = expandedPendingAttemptId()
+            for (pending in page.items.filter { it.isAwaitingGrade || it.id == openPendingId }) {
+                if (!canPollAttempt(page.filter, pending.id)) continue
+                try {
+                    val attempt = attemptUseCase.getAttemptDetail(pending.id)
+                    currentCoroutineContext().ensureActive()
+                    val gradeChanged = !attempt.isAwaitingGrade ||
+                        (pending.isAwaitingGrade && attempt.status != pending.status)
+                    if (gradeChanged && canPollAttempt(page.filter, pending.id)) {
+                        applyAttemptDetail(attempt)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    Log.d("PracticeHistoryVM", "Pending attempt refresh failed", e)
                 }
             }
         }
+    }
+
+    private fun canPollAttempt(forecastQuestionId: String, id: String): Boolean {
+        val page = history.value
+        val openPendingId = expandedPendingAttemptId()
+        return page.filter == forecastQuestionId && !page.isLoading && !page.isLoadingMore &&
+            page.items.any { it.id == id && (it.isAwaitingGrade || it.id == openPendingId) } &&
+            !(_uiState.value.expandedId == id && detailJob?.isActive == true)
+    }
+
+    private fun expandedPendingAttemptId(): String? {
+        val state = _uiState.value
+        return state.selectedAttempt?.takeIf { it.id == state.expandedId && it.isAwaitingGrade }?.id
     }
 
     fun expandItem(resultId: String) {
@@ -94,87 +147,109 @@ class PracticeHistoryVM @Inject constructor(
         if (!isCollapsing) getAttemptDetail(resultId)
     }
 
-    fun getAttemptDetail(id: String){
+    fun getAttemptDetail(id: String) = loadAttemptDetail(id, quietly = false)
+
+    private fun loadAttemptDetail(id: String, quietly: Boolean) {
         if (_uiState.value.expandedId != id) return
-        if (_uiState.value.selectedAttempt?.id == id) {
+        val cached = _uiState.value.selectedAttempt
+        if (!quietly && cached?.id == id && !cached.isAwaitingGrade) {
             _uiState.update { it.copy(attemptDetailState = UiRequestState.Success) }
             return
         }
         detailJob?.cancel()
-        stopAllAudio()
+        if (!quietly) stopAllAudio()
         detailJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    selectedAttempt = null,
-                    attemptDetailState = UiRequestState.Loading
-                )
+            if (!quietly) {
+                _uiState.update { it.copy(selectedAttempt = null, attemptDetailState = UiRequestState.Loading) }
             }
 
             try {
                 val attempt = attemptUseCase.getAttemptDetail(id)
                 ensureActive()
-                _uiState.update {
-                    it.copy(
-                        selectedAttempt = attempt,
-                        attemptDetailState = UiRequestState.Success
-                    )
-                }
+                applyAttemptDetail(attempt)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 ensureActive()
-                _uiState.update {
-                    it.copy(
-                        attemptDetailState = UiRequestState.Error(e as? AppException ?: AppException.Unknow)
-                    )
+                if (!quietly) {
+                    _uiState.update {
+                        it.copy(attemptDetailState = UiRequestState.Error(e as? AppException ?: AppException.Unknow))
+                    }
                 }
             }
         }
     }
 
-    fun toggleRecordedAudio() {
-        val playerState = mainAudioPlayer.state.value
-        when {
-
-            playerState.isPlaying -> {
-                mainAudioPlayer.pause()
-
-                _uiState.update {
-                    it.copy(
-                        audioState = AudioState.PAUSED_RECORD
-                    )
-                }
-            }
-
-            !playerState.error && playerState.url == _uiState.value.selectedAttempt?.audioUrl && playerState.duration > 0 -> {
-                mainAudioPlayer.resume()
-
-                _uiState.update {
-                    it.copy(
-                        audioState = AudioState.PLAYING_RECORD
-                    )
-                }
-            }
-
-            else -> {
-                playAudio()
-            }
+    private fun applyAttemptDetail(attempt: Attempt) {
+        _uiState.update { state ->
+            if (state.expandedId == attempt.id) {
+                state.copy(selectedAttempt = attempt, attemptDetailState = UiRequestState.Success)
+            } else state
         }
-    }
-
-    fun playAudio(){
-        val audioUrl = _uiState.value.selectedAttempt?.audioUrl ?: return
-        wordAudioPlayer.release()
-        mainAudioPlayer.play(path = audioUrl)
-        _uiState.update {
-            it.copy(
-                audioState = AudioState.PLAYING_RECORD
+        historyPager.updateItem(attempt.id) { summary ->
+            if (summary.updatedAt > attempt.updatedAt) summary else summary.copy(
+                status = attempt.status,
+                scores = attempt.scores,
+                transcriptPreview = attempt.transcriptPreview,
+                updatedAt = attempt.updatedAt
             )
         }
     }
 
+    fun toggleRecordedAudio() {
+        val audioUrl = selectedRecordingUrl() ?: return
+        val playerState = mainAudioPlayer.state.value
+        val isCurrent = playerState.url == audioUrl
+        if (isCurrent && playerState.isLoading) return
+
+        runRecordedAudioAction(audioUrl) {
+            when {
+                !isCurrent || playerState.error || _uiState.value.recordedPlaybackErrorUrl == audioUrl -> {
+                    playRecording(audioUrl)
+                }
+                playerState.isPlaying -> {
+                    mainAudioPlayer.pause()
+                    _uiState.update { it.copy(audioState = AudioState.PAUSED_RECORD) }
+                }
+                playerState.currentPosition < playerState.duration -> {
+                    mainAudioPlayer.resume()
+                    _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD) }
+                }
+                else -> playRecording(audioUrl)
+            }
+        }
+    }
+
+    private fun playRecording(audioUrl: String) {
+        _uiState.update { it.copy(recordedPlaybackErrorUrl = null) }
+        wordAudioPlayer.release()
+        mainAudioPlayer.play(path = audioUrl)
+        _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD) }
+    }
+
     fun seekRecordedAudio(position: Int) {
-        mainAudioPlayer.seekTo(position)
+        val audioUrl = selectedRecordingUrl() ?: return
+        if (mainAudioPlayer.state.value.url != audioUrl) return
+        runRecordedAudioAction(audioUrl) { mainAudioPlayer.seekTo(position) }
+    }
+
+    private fun selectedRecordingUrl(): String? {
+        val state = _uiState.value
+        return state.selectedAttempt?.takeIf { it.id == state.expandedId }?.audioUrl?.takeIf { it.isNotBlank() }
+    }
+
+    private inline fun runRecordedAudioAction(audioUrl: String, action: () -> Unit) {
+        try {
+            action()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("PracticeHistoryVM", "Recording playback failed", e)
+            mainAudioPlayer.release()
+            _uiState.update {
+                it.copy(audioState = AudioState.IDLE, recordedPlaybackErrorUrl = audioUrl)
+            }
+        }
     }
 
     override fun onCleared() {
@@ -271,7 +346,12 @@ class PracticeHistoryVM @Inject constructor(
     fun stopAllAudio(clearWordSelection: Boolean = true) {
         mainAudioPlayer.release()
         if (clearWordSelection) stopWordAudio() else wordAudioPlayer.release()
-        _uiState.update { it.copy(audioState = AudioState.IDLE) }
+        _uiState.update {
+            it.copy(
+                audioState = AudioState.IDLE,
+                recordedPlaybackErrorUrl = if (clearWordSelection) null else it.recordedPlaybackErrorUrl
+            )
+        }
     }
 
     private fun pauseMainAudio() {
@@ -281,3 +361,5 @@ class PracticeHistoryVM @Inject constructor(
         _uiState.update { it.copy(audioState = AudioState.PAUSED_RECORD) }
     }
 }
+
+private val Attempt.isAwaitingGrade: Boolean get() = status == 0 || status == 1

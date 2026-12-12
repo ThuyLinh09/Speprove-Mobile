@@ -41,6 +41,7 @@ fun AttemptCard(
     onSeekTo: (Int) -> Unit,
     detailState: UiRequestState = UiRequestState.Idle,
     onRetryDetail: () -> Unit = {},
+    recordingPlayback: (@Composable (Attempt) -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -86,7 +87,8 @@ fun AttemptCard(
                             onIssueClick = onIssueClick,
                             audioPlayerState = audioPlayerState,
                             onAudioClick = onAudioClick,
-                            onSeekTo = onSeekTo
+                            onSeekTo = onSeekTo,
+                            recordingPlayback = recordingPlayback
                         )
                     }
                     else -> Unit

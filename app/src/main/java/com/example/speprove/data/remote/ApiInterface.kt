@@ -166,6 +166,8 @@ interface ApiInterface {
     @GET(ATTEMPT)
     suspend fun getListAttempt(
         @Query("forecastQuestionId") forecastQuestionId: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
     ): Response<ApiResponse<List<AttemptResponse>>>
 
     @GET("$ATTEMPT/{id}")

@@ -323,6 +323,7 @@
 
     <!-- Practice history -->
     <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>
+    <string name="practice_history_recording_unavailable">Không có bản ghi để phát.</string>
 
     <!-- Forecast -->
     <string name="practice_resume">Luyện tiếp</string>
