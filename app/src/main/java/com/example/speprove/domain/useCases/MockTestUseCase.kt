@@ -41,20 +41,22 @@ class MockTestUseCase @Inject constructor(
     suspend fun retrySpeakingSession(id: String): SpeakingSession =
         mockTestRepository.retrySpeakingSession(id)
 
-    suspend fun submitAnswer(
-        speakingSessionId: String,
-        forecastQuestionId: String,
-        audioFile: File
-    ): String {
-        val fileId = fileRepository.uploadAudio(
+    suspend fun uploadAnswerAudio(audioFile: File): String =
+        fileRepository.uploadAudio(
             audioFile = audioFile,
             purpose = AudioPurpose.MOCK_TEST.value
         )
+
+    suspend fun submitAnswer(
+        speakingSessionId: String,
+        forecastQuestionId: String,
+        audioFileId: String
+    ): String {
         return attemptRepository.createAttempt(
             CreateAttemptParams(
                 speakingSessionId = speakingSessionId,
                 forecastQuestionId = forecastQuestionId,
-                audioFileId = fileId,
+                audioFileId = audioFileId,
                 mode = SpeakingSessionMode.MOCK_TEST.value
             )
         )

@@ -33,6 +33,7 @@ data class MockTestUiState(
     val isRecording: Boolean = false,
     val answerExpired: Boolean = false,
     val pendingAudio: File? = null,
+    val uploadedAudioFileId: String? = null,
     val errorMessage: String? = null,
     val submitError: String? = null,
     val insufficientBalance: Boolean = false,

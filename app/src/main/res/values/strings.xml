@@ -224,6 +224,10 @@
     <string name="mock_test_answer_audio_unavailable">Không có bản ghi để nộp.</string>
     <string name="mock_test_answer_minimum_time">Thời gian tối thiểu: %1$d giây</string>
     <string name="mock_test_answer_submit">Nộp câu trả lời</string>
+    <string name="mock_test_answer_recording_unavailable">Không tìm thấy bản ghi. Vui lòng ghi âm lại.</string>
+    <string name="mock_test_answer_session_unavailable">Không tìm thấy phiên thi.</string>
+    <string name="mock_test_answer_question_unavailable">Không tìm thấy câu hỏi hiện tại.</string>
+    <string name="mock_test_answer_submit_failed">Nộp câu trả lời thất bại. Hãy thử lại.</string>
 
     <!-- Balance history -->
     <string name="balance_history_title">Biến động số dư</string>
