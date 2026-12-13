@@ -554,12 +554,19 @@ class MockTestVM @Inject constructor(
                 )
             }
 
-            playAudioAndWait(instruction)
+            try {
+                playAudioAndWait(instruction)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                audioPlayer.release()
+                Log.w("MockTestVM", "Could not play the closing instruction", error)
+            }
         }
 
         _uiState.update {
             it.copy(
-//                response = response,
                 phase = MockTestPhase.DONE,
                 errorMessage = null,
                 isRecording = false
@@ -977,8 +984,7 @@ class MockTestVM @Inject constructor(
     fun stopWork(isChangingConfigurations: Boolean = false) {
         val state = _uiState.value
         if (isChangingConfigurations &&
-            (state.createSessionState == UiRequestState.Loading ||
-                (state.sessionId != null && state.phase != MockTestPhase.SUBMITTING))
+            (state.createSessionState == UiRequestState.Loading || state.sessionId != null)
         ) return
         voiceJob?.cancel()
         createSessionJob?.cancel()

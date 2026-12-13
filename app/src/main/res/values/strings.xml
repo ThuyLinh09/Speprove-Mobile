@@ -216,6 +216,9 @@
     <string name="mock_test_loading_voices">Đang tải giọng đọc…</string>
     <string name="mock_test_voice_selected">Đang chọn</string>
     <string name="mock_test_microphone">Micro</string>
+    <string name="mock_test_microphone_permission_required">Cần cấp quyền micro để ghi âm câu trả lời.</string>
+    <string name="mock_test_microphone_grant_permission">Cấp quyền micro</string>
+    <string name="mock_test_microphone_open_settings">Mở cài đặt</string>
     <string name="mock_test_check_microphone">Thử micro</string>
     <string name="mock_test_microphone_recording">Đang thu thử trong %1$d giây. Hãy nói vài từ.</string>
     <string name="mock_test_microphone_recording_label">Bản ghi thử</string>
