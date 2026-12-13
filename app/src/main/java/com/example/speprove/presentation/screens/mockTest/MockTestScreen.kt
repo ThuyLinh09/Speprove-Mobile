@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.mockTest
 
 import android.Manifest
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
@@ -11,25 +12,32 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -45,12 +53,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -61,14 +74,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
 import com.example.speprove.R
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
-import com.example.speprove.presentation.common.config.getMockTestModeInfo
+import com.example.speprove.domain.models.speakingSession.MockTestQuestion
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
 import com.example.speprove.presentation.common.components.audio.AudioRipple
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
+import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
 import com.example.speprove.presentation.screens.mockTest.components.MockTestLobby
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun MockTestScreen(
@@ -133,6 +149,17 @@ fun MockTestScreen(
     val screenPhase = if (enteringExistingSession) MockTestPhase.FETCHING else uiState.phase
     val isCreatingSession = uiState.createSessionState == UiRequestState.Loading
     val sessionCreationRecovery = uiState.sessionCreationRecovery
+    val canRecordAgain = !uiState.answerExpired && uiState.question != null
+    val canSubmitRecording = uiState.recordingStatus.canSubmit
+    val recordingStatusMessage = stringResource(
+        when (uiState.recordingStatus) {
+            MockTestRecordingStatus.UNAVAILABLE -> R.string.mock_test_answer_audio_unavailable
+            MockTestRecordingStatus.TEMPORARY -> R.string.mock_test_answer_recording_temporary
+            MockTestRecordingStatus.SAVED -> R.string.mock_test_answer_recording_saved
+            MockTestRecordingStatus.UPLOADED_AND_SAVED -> R.string.mock_test_answer_upload_saved
+            MockTestRecordingStatus.UPLOADED -> R.string.mock_test_answer_recording_uploaded
+        }
+    )
     val goBack = {
         if (mockTestVM.uiState.value.createSessionState != UiRequestState.Loading) onBackClick()
     }
@@ -175,13 +202,15 @@ fun MockTestScreen(
                         (screenPhase == MockTestPhase.LOBBY && !isCreatingSession) ||
                         uiState.phase == MockTestPhase.DONE ||
                         (uiState.phase == MockTestPhase.USER_SPEAKING &&
-                                uiState.answerExpired && uiState.pendingAudio == null) ||
+                                uiState.answerExpired && !canSubmitRecording) ||
+                        (uiState.phase == MockTestPhase.SUBMITTING &&
+                                uiState.submitState != UiRequestState.Loading && !canSubmitRecording && !canRecordAgain) ||
                         (uiState.phase == MockTestPhase.FETCHING &&
                                 (uiState.questionState is UiRequestState.Error || uiState.questionState == UiRequestState.Idle)),
                 title = when (screenPhase) {
                     MockTestPhase.LOBBY -> stringResource(R.string.mock_test_lobby_title)
                     MockTestPhase.DONE -> "Hoàn thành bài thi"
-                    else -> "${getMockTestModeInfo(part).partLabel} · Đang thi"
+                    else -> stringResource(R.string.mock_selection_title)
                 },
                 onBackPress = goBack,
             )
@@ -219,12 +248,18 @@ fun MockTestScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         if (waitingForMicrophone) {
-                            Text(stringResource(R.string.mock_test_microphone_permission_required))
+                            Text(
+                                stringResource(R.string.mock_test_microphone_permission_required),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                             TextButton(onClick = requestMicrophone, enabled = !microphonePermissionRequested) {
                                 Text(microphoneActionLabel)
                             }
                         } else {
-                            Text(uiState.errorMessage ?: "Phiên thi đang tạm dừng. Bạn có thể tiếp tục tải câu hỏi.")
+                            Text(
+                                uiState.errorMessage ?: "Phiên thi đang tạm dừng. Bạn có thể tiếp tục tải câu hỏi.",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                             TextButton(onClick = mockTestVM::fetchCurrentQuestion) {
                                 Text(if (uiState.questionState is UiRequestState.Error) "Thử lại" else "Tiếp tục")
                             }
@@ -234,11 +269,11 @@ fun MockTestScreen(
             }
 
             MockTestPhase.EXAMINER_SPEAKING_INSTRUCTION -> {
-                AudioStatusContent(
-                    title = "Listen to the instructions",
-                    description = "Listen carefully to the examiner.",
-                    icon = Icons.Default.Description,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                ExaminerContent(
+                    state = uiState,
+                    title = stringResource(R.string.mock_test_listening_instruction),
+                    description = stringResource(R.string.mock_test_listen_carefully),
+                    modifier = Modifier.fillMaxSize().padding(padding),
                     animation = {
                         AudioRipple(
                             icon = Icons.Default.Description,
@@ -249,119 +284,30 @@ fun MockTestScreen(
             }
 
             MockTestPhase.EXAMINER_SPEAKING_QUESTION -> {
-                AudioStatusContent(
-                    title = "Listen to the question",
-                    description = "Pay attention to the question.",
-                    icon = Icons.Default.VolumeUp,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                ExaminerContent(
+                    state = uiState,
+                    title = stringResource(R.string.mock_test_examiner_speaking),
+                    description = stringResource(R.string.mock_test_listen_carefully),
+                    modifier = Modifier.fillMaxSize().padding(padding),
                     animation = {
                         AudioRipple(
                             icon = Icons.Default.VolumeUp,
-                            isAnimating = true
+                            isAnimating = true,
+                            iconSize = 48.dp
                         )
                     }
                 )
             }
 
-            MockTestPhase.PREP -> Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text("Thời gian chuẩn bị", style = MaterialTheme.typography.titleLarge)
-                Countdown(uiState.remainingSeconds)
-                QuestionCard(
-                    question = uiState.question?.content.orEmpty(),
-                    bullets = uiState.question?.bulletPoints.orEmpty()
-                )
-                NotePanel(
-                    value = uiState.notes,
-                    onValueChange = mockTestVM::setNotes,
-                    enabled = true
-                )
-            }
-
-            MockTestPhase.TRANSITION -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "Chuẩn bị trả lời",
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-
-                    Countdown(uiState.remainingSeconds)
-                }
-            }
-
-            MockTestPhase.USER_SPEAKING ->{
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = if (uiState.answerExpired) stringResource(R.string.mock_test_answer_time_expired)
-                        else "Đang ghi âm câu trả lời",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
-                    Countdown(uiState.remainingSeconds)
-
-                    QuestionCard(
-                        question = uiState.question?.content.orEmpty(),
-                        bullets = uiState.question?.bulletPoints.orEmpty()
-                    )
-                    NotePanel(
-                        value = uiState.notes,
-                        onValueChange = mockTestVM::setNotes,
-                        enabled = !uiState.answerExpired
-                    )
-
-                    if (uiState.isRecording) RecordingBars()
-                    else if (!uiState.answerExpired) {
-                        TextButton(onClick = requestMicrophone, enabled = !microphonePermissionRequested) {
-                            Text(if (microphoneGranted) "Ghi âm lại" else microphoneActionLabel)
-                        }
-                    }
-
-                    if (!uiState.answerExpired || uiState.pendingAudio == null) {
-                        Text(
-                            text = if (uiState.answerExpired) stringResource(R.string.mock_test_answer_audio_unavailable)
-                            else stringResource(R.string.mock_test_answer_minimum_time, MIN_MOCK_TEST_RECORDING_SECONDS),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Button(
-                        onClick = mockTestVM::stopAndSubmit,
-                        enabled = if (uiState.answerExpired) {
-                            uiState.pendingAudio != null
-                        } else {
-                            uiState.isRecording && uiState.elapsedSeconds >= MIN_MOCK_TEST_RECORDING_SECONDS
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (uiState.answerExpired) stringResource(R.string.mock_test_answer_submit)
-                            else "Dừng và nộp câu trả lời"
-                        )
-                    }
-                }
-            }
+            MockTestPhase.PREP, MockTestPhase.TRANSITION, MockTestPhase.USER_SPEAKING -> MockTestAnswerBody(
+                state = uiState,
+                contentPadding = padding,
+                onNotesChange = mockTestVM::setNotes,
+                onRetryRecording = requestMicrophone,
+                retryEnabled = !microphonePermissionRequested,
+                retryLabel = if (microphoneGranted) "Ghi âm lại" else microphoneActionLabel,
+                onSubmit = mockTestVM::stopAndSubmit
+            )
 
             MockTestPhase.SUBMITTING -> {
                 if (uiState.submitState == UiRequestState.Loading) {
@@ -372,9 +318,16 @@ fun MockTestScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Bản ghi âm đang được giữ để gửi lại.")
-                        TextButton(onClick = mockTestVM::resubmit) { Text("Thử nộp lại") }
-                        if (!uiState.answerExpired) {
+                        Text(
+                            recordingStatusMessage,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (canSubmitRecording) {
+                            TextButton(onClick = mockTestVM::resubmit) {
+                                Text(stringResource(R.string.retry))
+                            }
+                        }
+                        if (canRecordAgain) {
                             TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
                         }
                     }
@@ -402,7 +355,8 @@ fun MockTestScreen(
                 )
                 Text(
                     "Câu trả lời của bạn đã được gửi.",
-                    modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
+                    modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
+                    style = MaterialTheme.typography.bodyMedium
                 )
 //                Button(onClick = onShowResult, modifier = Modifier.fillMaxWidth()) {
 //                    Text("Xem kết quả")
@@ -461,28 +415,37 @@ fun MockTestScreen(
 
     uiState.errorMessage?.takeIf { uiState.phase != MockTestPhase.FETCHING }?.let { message ->
         val recordingError = uiState.phase == MockTestPhase.USER_SPEAKING
+        val recordingTimeEnded = recordingError && uiState.answerExpired
         AlertDialog(
             onDismissRequest = mockTestVM::dismissError,
             title = { Text("Không thể tiếp tục") },
             text = {
                 Text(
-                    if (recordingError && !microphoneGranted) {
+                    if (recordingError && !recordingTimeEnded && !microphoneGranted) {
                         stringResource(R.string.mock_test_microphone_permission_required)
                     } else message
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = if (recordingError) requestMicrophone else mockTestVM::retryCurrentAction,
-                    enabled = !recordingError || !microphonePermissionRequested
-                ) {
-                    Text(
-                        when {
-                            !recordingError -> "Thử lại"
-                            microphoneGranted -> "Ghi âm lại"
-                            else -> microphoneActionLabel
+                if (recordingTimeEnded) {
+                    if (canSubmitRecording) {
+                        TextButton(onClick = mockTestVM::stopAndSubmit) {
+                            Text(stringResource(R.string.mock_test_submit_previous_recording))
                         }
-                    )
+                    }
+                } else {
+                    TextButton(
+                        onClick = if (recordingError) requestMicrophone else mockTestVM::retryCurrentAction,
+                        enabled = !recordingError || !microphonePermissionRequested
+                    ) {
+                        Text(
+                            when {
+                                !recordingError -> "Thử lại"
+                                microphoneGranted -> "Ghi âm lại"
+                                else -> microphoneActionLabel
+                            }
+                        )
+                    }
                 }
             },
             dismissButton = {
@@ -491,19 +454,24 @@ fun MockTestScreen(
         )
     }
     uiState.submitError?.let { message ->
+        val title = stringResource(R.string.mock_test_answer_submit_failed)
+        val unknownError = stringResource(R.string.error_unknown)
+        val detail = message.takeUnless { it == title || it == unknownError }
         AlertDialog(
-            onDismissRequest = { if (uiState.answerExpired) mockTestVM.dismissSubmitError() },
-            title = { Text("Nộp câu trả lời thất bại") },
-            text = { Text("$message\n\nBản ghi âm vẫn được giữ trên thiết bị.") },
+            onDismissRequest = { if (!canRecordAgain) mockTestVM.dismissSubmitError() },
+            title = { Text(title) },
+            text = {
+                Text(if (canSubmitRecording && detail != null) "$detail\n\n$recordingStatusMessage" else recordingStatusMessage)
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    mockTestVM.resubmit()
-                }) {
-                    Text("Thử nộp lại")
+                if (canSubmitRecording) {
+                    TextButton(onClick = mockTestVM::resubmit) {
+                        Text(stringResource(R.string.retry))
+                    }
                 }
             },
             dismissButton = {
-                if (uiState.answerExpired) {
+                if (!canRecordAgain) {
                     TextButton(onClick = mockTestVM::dismissSubmitError) { Text("Đóng") }
                 } else {
                     TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
@@ -514,14 +482,172 @@ fun MockTestScreen(
 }
 
 @Composable
-private fun Countdown(seconds: Int) {
+private fun MockTestAnswerBody(
+    state: MockTestUiState,
+    contentPadding: PaddingValues,
+    onNotesChange: (String) -> Unit,
+    onRetryRecording: () -> Unit,
+    retryEnabled: Boolean,
+    retryLabel: String,
+    onSubmit: () -> Unit
+) {
+    val isAnswering = state.phase == MockTestPhase.USER_SPEAKING
+    val isPart2 = state.question?.part == 2
+    Column(
+        modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 12.dp)
+    ) {
+        ExamProgress(state)
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            val density = LocalDensity.current
+            val viewportHeight = maxHeight
+            val sectionSpacing = if (isPart2) 8.dp else 16.dp
+            var contentHeight by remember { mutableStateOf(0.dp) }
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                verticalArrangement = if (isPart2) Arrangement.spacedBy(sectionSpacing)
+                else Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Column(
+                    modifier = Modifier.onSizeChanged { contentHeight = with(density) { it.height.toDp() } },
+                    verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(vertical = if (isPart2) 4.dp else 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = when {
+                                state.phase == MockTestPhase.PREP -> stringResource(R.string.mock_test_preparation_time)
+                                state.phase == MockTestPhase.TRANSITION -> stringResource(R.string.mock_test_ready_to_answer)
+                                state.answerExpired -> stringResource(R.string.mock_test_answer_time_expired)
+                                state.isRecording -> stringResource(R.string.mock_test_recording_answer)
+                                else -> stringResource(R.string.mock_test_recording_paused)
+                            },
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Countdown(state.remainingSeconds, compact = isPart2)
+                        if (isAnswering && state.isRecording) {
+                            RecordingBars()
+                        }
+                        if (isAnswering && !state.isRecording && !state.answerExpired) {
+                            TextButton(onClick = onRetryRecording, enabled = retryEnabled) { Text(retryLabel) }
+                        }
+                    }
+
+                    if (isPart2) {
+                        QuestionCard(question = state.question.content, bullets = state.question.bulletPoints)
+                    }
+                }
+                if (isPart2) {
+                    NotePanel(
+                        value = state.notes,
+                        onValueChange = onNotesChange,
+                        readOnly = state.answerExpired,
+                        modifier = Modifier.heightIn(min = (viewportHeight - contentHeight - sectionSpacing).coerceAtLeast(0.dp))
+                    )
+                }
+            }
+        }
+
+        if (isAnswering) {
+            val canSubmitPrevious = !state.answerExpired && !state.isRecording && state.recordingStatus.canSubmit
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)) {
+                if (state.answerExpired && !state.recordingStatus.canSubmit) {
+                    Text(
+                        text = stringResource(R.string.mock_test_answer_audio_unavailable),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    if (!state.answerExpired && state.isRecording &&
+                        state.elapsedSeconds < MIN_MOCK_TEST_RECORDING_SECONDS
+                    ) {
+                        Text(
+                            text = stringResource(R.string.mock_test_answer_minimum_time, MIN_MOCK_TEST_RECORDING_SECONDS),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    AppButton(
+                        title = when {
+                            state.answerExpired -> stringResource(R.string.mock_test_answer_submit)
+                            canSubmitPrevious -> stringResource(R.string.mock_test_submit_previous_recording)
+                            else -> stringResource(R.string.mock_test_stop_and_submit)
+                        },
+                        onClick = onSubmit,
+                        onEnabled = state.answerExpired || canSubmitPrevious ||
+                            (state.isRecording && state.elapsedSeconds >= MIN_MOCK_TEST_RECORDING_SECONDS)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExamProgress(state: MockTestUiState) {
+    val response = state.response ?: return
+    val index = response.questionIndex ?: return
+    val total = response.totalQuestions ?: return
+    if (index !in 0 until total) return
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            response.question?.part?.let { part ->
+                Text(
+                    text = stringResource(R.string.practice_question_part, part),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text(
+                text = stringResource(R.string.mock_test_question_progress, index + 1, total),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        LinearProgressIndicator(
+            progress = { (index + 1).toFloat() / total },
+            modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+        )
+    }
+}
+
+@Composable
+private fun ExaminerContent(
+    state: MockTestUiState,
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    animation: @Composable () -> Unit
+) {
+    Column(modifier = modifier.padding(horizontal = 12.dp)) {
+        ExamProgress(state)
+        AudioStatusContent(
+            title = title,
+            description = description,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            animation = animation
+        )
+    }
+}
+
+@Composable
+private fun Countdown(seconds: Int, compact: Boolean = false) {
     Text(
         text = "%02d:%02d".format(seconds / 60, seconds % 60),
         modifier = Modifier
-            .padding(vertical = 8.dp)
+            .padding(vertical = if (compact) 4.dp else 8.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = 28.dp, vertical = 16.dp),
+            .padding(horizontal = 28.dp, vertical = if (compact) 8.dp else 16.dp),
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onPrimaryContainer,
         fontWeight = FontWeight.Bold
@@ -530,14 +656,43 @@ private fun Countdown(seconds: Int) {
 
 @Composable
 private fun QuestionCard(question: String, bullets: List<String>) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text("CUE CARD", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(question, style = MaterialTheme.typography.titleMedium)
-            bullets.forEach { point -> Text("• $point", style = MaterialTheme.typography.bodyMedium) }
+    val scrollState = rememberScrollState()
+    val scrollbarColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Card(
+        modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        )
+    ) {
+        Box(modifier = Modifier.drawWithContent {
+            drawContent()
+            if (scrollState.maxValue > 0 && scrollState.viewportSize > 0) {
+                val inset = 6.dp.toPx()
+                val width = 3.dp.toPx()
+                val trackHeight = (size.height - 2 * inset).coerceAtLeast(0f)
+                val totalHeight = scrollState.viewportSize.toFloat() + scrollState.maxValue
+                val thumbHeight = (trackHeight * scrollState.viewportSize / totalHeight)
+                    .coerceIn(minOf(24.dp.toPx(), trackHeight), trackHeight)
+                val thumbOffset = (trackHeight - thumbHeight) * scrollState.value / scrollState.maxValue
+                drawRoundRect(
+                    color = scrollbarColor.copy(alpha = 0.6f),
+                    topLeft = Offset(size.width - inset - width, inset + thumbOffset),
+                    size = Size(width, thumbHeight),
+                    cornerRadius = CornerRadius(width / 2)
+                )
+            }
+        }) {
+            Column(
+                modifier = Modifier.verticalScroll(scrollState)
+                    .padding(start = 12.dp, top = 12.dp, end = 20.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Cue card", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(question, style = MaterialTheme.typography.titleMedium)
+                bullets.forEach { point -> Text("• $point", style = MaterialTheme.typography.bodyMedium) }
+            }
         }
     }
 }
@@ -546,50 +701,37 @@ private fun QuestionCard(question: String, bullets: List<String>) {
 private fun NotePanel(
     value: String,
     onValueChange: (String) -> Unit,
-    enabled: Boolean
+    readOnly: Boolean,
+    modifier: Modifier = Modifier
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
+        readOnly = readOnly,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
         label = { Text("Ghi chú") },
         placeholder = { Text("Ghi từ khóa và ý tưởng tại đây...") },
-        minLines = 4
+        minLines = 3
     )
 }
 
 
 @Composable
-fun AudioStatusContent(
+private fun AudioStatusContent(
     title: String,
     description: String,
-    icon: ImageVector,
-    iconTint: Color,
     modifier: Modifier = Modifier,
-    animation: (@Composable () -> Unit)? = null
+    animation: @Composable () -> Unit
 ) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        if (animation != null) {
-            animation()
-        } else {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.height(64.dp)
-            )
-        }
-
-        Spacer(Modifier.height(24.dp))
-
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
 
@@ -601,5 +743,101 @@ fun AudioStatusContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+
+        Spacer(Modifier.height(24.dp))
+
+        animation()
+    }
+}
+
+@Preview(name = "Part 1 speaking · Light", group = "Mock test", showSystemUi = true)
+@Preview(name = "Part 1 speaking · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MockTestPart1Preview() {
+    MockTestAnswerPreview(part = 1, preparing = false)
+}
+
+@Preview(name = "Part 2 preparation · Light", group = "Mock test", showSystemUi = true)
+@Preview(name = "Part 2 preparation · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MockTestPart2Preview() {
+    MockTestAnswerPreview(part = 2, preparing = true)
+}
+
+@Preview(name = "Part 2 long cue card · Light", group = "Mock test", showSystemUi = true)
+@Preview(name = "Part 2 long cue card · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MockTestPart2LongCueCardPreview() {
+    MockTestAnswerPreview(part = 2, preparing = true, longCueCard = true)
+}
+
+@Preview(name = "Part 2 speaking · Light", group = "Mock test", showSystemUi = true)
+@Preview(name = "Part 2 speaking · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MockTestPart2SpeakingPreview() {
+    MockTestAnswerPreview(part = 2, preparing = false)
+}
+
+@Preview(name = "Part 3 speaking · Light", group = "Mock test", showSystemUi = true)
+@Preview(name = "Part 3 speaking · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MockTestPart3Preview() {
+    MockTestAnswerPreview(part = 3, preparing = false)
+}
+
+@Preview(name = "Listening · Light", group = "Mock test", showSystemUi = true)
+@Preview(name = "Listening · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MockTestListeningPreview() {
+    val dark = (androidx.compose.ui.platform.LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    SpeproveTheme(darkTheme = dark) {
+        Scaffold(topBar = { ToolBarComponent(showBackButton = false, title = stringResource(R.string.mock_selection_title), onBackPress = {}) }) { padding ->
+            ExaminerContent(
+                state = MockTestUiState(response = SpeakingSessionQuestion(false, null, null, 1, 12,
+                    MockTestQuestion("preview", "preview", 1, "", emptyList(), null))),
+                title = stringResource(R.string.mock_test_examiner_speaking),
+                description = stringResource(R.string.mock_test_listen_carefully),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                animation = { AudioRipple(icon = Icons.Default.VolumeUp, isAnimating = true, iconSize = 48.dp) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MockTestAnswerPreview(part: Int, preparing: Boolean, longCueCard: Boolean = false) {
+    val dark = (androidx.compose.ui.platform.LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val question = MockTestQuestion(
+        id = "preview",
+        questionId = "preview",
+        part = part,
+        content = if (part == 2) "Describe a place you enjoy visiting." else "What do you enjoy most about your hometown?",
+        bulletPoints = if (part != 2) emptyList() else if (longCueCard) listOf(
+            "Where this place is and how you first discovered it",
+            "How often you visit and who you usually go with",
+            "What you like to do when you spend time there",
+            "Why this place is especially meaningful to you"
+        ) else listOf("Where it is", "How often you go there", "Why you enjoy visiting it"),
+        audioUrl = null
+    )
+    SpeproveTheme(darkTheme = dark) {
+        Scaffold(topBar = { ToolBarComponent(showBackButton = false, title = stringResource(R.string.mock_selection_title), onBackPress = {}) }) { padding ->
+            MockTestAnswerBody(
+                state = MockTestUiState(
+                    phase = if (preparing) MockTestPhase.PREP else MockTestPhase.USER_SPEAKING,
+                    question = question,
+                    response = SpeakingSessionQuestion(false, null, null, 1, 12, question),
+                    remainingSeconds = if (preparing) 48 else 24,
+                    elapsedSeconds = 12,
+                    isRecording = !preparing
+                ),
+                contentPadding = padding,
+                onNotesChange = {},
+                onRetryRecording = {},
+                retryEnabled = true,
+                retryLabel = "Ghi âm lại",
+                onSubmit = {}
+            )
+        }
     }
 }

@@ -25,7 +25,8 @@ object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
             evaluation = response.evaluation,
             fluencyMetrics = response.fluencyMetrics,
 //            pronunciationScores = response.pronunciationScores,
-            wordAssessments = response.wordAssessments
+            wordAssessments = response.wordAssessments,
+            forecastQuestionId = response.forecastQuestionId
         )
     }
 }

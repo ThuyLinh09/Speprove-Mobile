@@ -11,6 +11,7 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
+import com.example.speprove.presentation.screens.mockTest.MockTestAnswerCleanup
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -27,6 +28,7 @@ import javax.inject.Inject
 @HiltViewModel
 class MockTestHistoryVM @Inject constructor(
     private val mockTestUseCase: MockTestUseCase,
+    private val answerCleanup: MockTestAnswerCleanup,
     @ApplicationContext private val context: Context,
 ): ViewModel() {
     private val _uiState = MutableStateFlow(MockTestHistoryUiState())
@@ -69,6 +71,10 @@ class MockTestHistoryVM @Inject constructor(
 
     fun loadMockTestHistory() {
         mockTestHistoryPager.refresh()
+    }
+
+    fun cleanUpSubmittedRecordings() = viewModelScope.launch {
+        answerCleanup.discardConfirmedAnswers()
     }
 
     fun loadMoreMockTestHistory() = mockTestHistoryPager.loadMore()
