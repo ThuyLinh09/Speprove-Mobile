@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.screens.mockTest
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,16 +30,25 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 
 private const val PREP_SECONDS = 60
 private const val TRANSITION_SECONDS = 3
-private const val MIN_RECORDING_SECONDS = 10
+internal const val MIN_MOCK_TEST_RECORDING_SECONDS = 10
 internal const val MOCK_TEST_MIC_TEST_SECONDS = 5
+
+private data class AnswerTiming(
+    val preparationEndsAt: Long,
+    val speakingStartsAt: Long,
+    val speakingEndsAt: Long,
+)
 
 @HiltViewModel
 class MockTestVM @Inject constructor(
@@ -73,10 +83,11 @@ class MockTestVM @Inject constructor(
     private var submitJob: Job? = null
     private var lastSessionType: SpeakingSessionType? = null
     private var timerJob: Job? = null
-    private var recordingActive = false
+    private var answerTiming: AnswerTiming? = null
+    private var recordingStartedAt: Long? = null
+    private var recordedMillis = 0L
     private var recordingPaused = false
-    private var screenResumed = false
-    private var startingFirstQuestion = false
+    private val screenResumed = MutableStateFlow(false)
 
     init {
         getVoices()
@@ -310,7 +321,6 @@ class MockTestVM @Inject constructor(
                 if (session.id.isNullOrBlank()) throw AppException.InvalidServerResponse
                 pendingCreations.clear(part)
                 discardMicTestRecording()
-                startingFirstQuestion = true
                 _uiState.update {
                     it.copy(
                         sessionId = session.id,
@@ -395,51 +405,47 @@ class MockTestVM @Inject constructor(
         if (uiState.value.sessionId == sessionId && uiState.value.phase != MockTestPhase.LOBBY &&
             !(uiState.value.phase == MockTestPhase.FETCHING && uiState.value.questionState == UiRequestState.Idle)
         ) return
-        startingFirstQuestion = false
         pendingResumedPart = part.takeIf(pendingCreations::contains)
         createSessionJob?.cancel()
         questionJob?.cancel()
         timerJob?.cancel()
         stopLobbyAudio()
         discardMicTestRecording()
-        if (recordingActive || recordingPaused) audioRecorder.cancelRecording()
-        recordingActive = false
-        recordingPaused = false
+        cancelAnswerRecording()
+        answerTiming = null
         _uiState.value = MockTestUiState(sessionId = sessionId, phase = MockTestPhase.FETCHING)
         fetchCurrentQuestion()
     }
 
     fun onScreenResumed() {
-        screenResumed = true
-        val state = _uiState.value
-        if (startingFirstQuestion && state.phase == MockTestPhase.FETCHING &&
-            state.questionState == UiRequestState.Loading
-        ) {
-            fetchCurrentQuestion()
+        screenResumed.value = true
+        if (isExaminerSpeaking()) {
+            val audio = audioPlayer.state.value
+            if (!audio.isPlaying && !audio.error && !audio.isComplete) {
+                audioPlayer.resume()
+            }
         }
+        if (updateAnswerProgress(confirmIfExpired = true)) startAnswerTimer()
     }
 
     fun onScreenPaused() {
-        screenResumed = false
-        if (!startingFirstQuestion) return
-
-        val state = _uiState.value
-        if (state.questionState is UiRequestState.Error || state.phase == MockTestPhase.USER_SPEAKING) return
-
-        questionJob?.cancel()
-        questionJob = null
+        screenResumed.value = false
         timerJob?.cancel()
-        audioPlayer.release()
-        _uiState.update {
-            it.copy(phase = MockTestPhase.FETCHING, questionState = UiRequestState.Loading)
-        }
+        if (isExaminerSpeaking()) audioPlayer.pause()
+        pauseAnswerRecording()
     }
 
+    private fun isExaminerSpeaking(): Boolean =
+        _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_INSTRUCTION ||
+            _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_QUESTION
+
     fun fetchCurrentQuestion() {
-        if (startingFirstQuestion && !screenResumed) return
         val sessionId = _uiState.value.sessionId ?: return
-        if (questionJob?.isActive == true || recordingActive || recordingPaused || _uiState.value.failedAudio != null) return
+        if (questionJob?.isActive == true || recordingStartedAt != null ||
+            recordingPaused || _uiState.value.pendingAudio != null
+        ) return
         timerJob?.cancel()
+        answerTiming = null
         audioPlayer.release()
         questionJob = viewModelScope.launch {
             _uiState.update {
@@ -451,10 +457,12 @@ class MockTestVM @Inject constructor(
                     question = null,
                     response = null,
                     isRecording = false,
+                    answerExpired = false,
                 )
             }
 
             try {
+                screenResumed.first { it }
                 val response =
                     mockTestUseCase.getCurrentQuestion(sessionId)
                 ensureActive()
@@ -468,7 +476,6 @@ class MockTestVM @Inject constructor(
 
                 if (response.isFinished) {
                     finishSession(response.instruction)
-                    startingFirstQuestion = false
                     return@launch
                 }
 
@@ -511,7 +518,8 @@ class MockTestVM @Inject constructor(
                     playAudioAndWait(questionAudioUrl)
                 }
 
-                movePastExaminer(question.part)
+                screenResumed.first { it }
+                startAnswerTiming(question.part, includePreparationAndTransition = true)
 
             } catch (exception: CancellationException) {
                 throw exception
@@ -555,234 +563,223 @@ class MockTestVM @Inject constructor(
         }
     }
 
-    private fun movePastExaminer(part: Int) {
-        if (part == 2) {
-            startPreparation()
-        } else {
-            startTransition()
+    private fun startAnswerTiming(part: Int, includePreparationAndTransition: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        val preparationSeconds = if (includePreparationAndTransition && part == 2) PREP_SECONDS else 0
+        val transitionSeconds = if (includePreparationAndTransition) TRANSITION_SECONDS else 0
+        val preparationEndsAt = now + preparationSeconds * 1_000L
+        val speakingStartsAt = preparationEndsAt + transitionSeconds * 1_000L
+        val speakingSeconds = when (part) {
+            1 -> 30
+            2 -> 120
+            else -> 45
         }
+        answerTiming = AnswerTiming(preparationEndsAt, speakingStartsAt, speakingStartsAt + speakingSeconds * 1_000L)
+        startAnswerTimer()
     }
 
-    private fun startPreparation() {
+    private fun startAnswerTimer() {
         timerJob?.cancel()
-        _uiState.update {
-            it.copy(phase = MockTestPhase.PREP, remainingSeconds = PREP_SECONDS)
-        }
         timerJob = viewModelScope.launch {
-            for (seconds in PREP_SECONDS - 1 downTo 0) {
-                delay(1_000)
-                _uiState.update { it.copy(remainingSeconds = seconds) }
-            }
-            startTransition()
+            while (updateAnswerProgress()) delay(250)
         }
     }
 
-    private fun startTransition() {
-        timerJob?.cancel()
+    private fun updateAnswerProgress(confirmIfExpired: Boolean = false): Boolean {
+        val timing = answerTiming ?: return false
+        if (!screenResumed.value) return false
+
+        // These deadlines stay fixed even when the UI and microphone are paused.
+        val now = SystemClock.elapsedRealtime()
+        if (now >= timing.speakingEndsAt) {
+            finishAnswer(timeExpired = true, confirmSubmission = confirmIfExpired)
+            return false
+        }
+
+        val (phase, deadline) = when {
+            now < timing.preparationEndsAt -> MockTestPhase.PREP to timing.preparationEndsAt
+            now < timing.speakingStartsAt -> MockTestPhase.TRANSITION to timing.speakingStartsAt
+            else -> MockTestPhase.USER_SPEAKING to timing.speakingEndsAt
+        }
+        val previousPhase = _uiState.value.phase
         _uiState.update {
             it.copy(
-                phase = MockTestPhase.TRANSITION,
-                remainingSeconds = TRANSITION_SECONDS,
+                phase = phase,
+                remainingSeconds = ((deadline - now + 999) / 1_000).toInt(),
+                elapsedSeconds = recordedSeconds(now)
             )
         }
-        timerJob = viewModelScope.launch {
-            for (seconds in TRANSITION_SECONDS - 1 downTo 0) {
-                delay(1_000)
-                _uiState.update { it.copy(remainingSeconds = seconds) }
-            }
-            startSpeaking()
+        if (phase == MockTestPhase.USER_SPEAKING &&
+            (previousPhase != phase || recordingPaused)
+        ) {
+            startOrResumeRecording()
         }
+        return true
     }
 
     private suspend fun playAudioAndWait(url: String) {
+        screenResumed.first { it }
+        audioPlayer.play(url)
         try {
-            withTimeout(120_000L) {
-                audioPlayer.play(url)
-                val finalState = audioPlayer.state.first {
-                    it.url == url && !it.isLoading && !it.isPlaying
+            while (true) {
+                screenResumed.first { it }
+                val completed = withTimeout(120_000L) {
+                    combine(audioPlayer.state, screenResumed) { audio, resumed ->
+                        when {
+                            !resumed -> false
+                            audio.url != url || audio.isLoading -> null
+                            audio.error -> throw IllegalStateException("Question audio playback failed")
+                            audio.isComplete -> true
+                            else -> null
+                        }
+                    }.filterNotNull().first()
                 }
-                if (finalState.error) throw IllegalStateException("Question audio playback failed")
+                if (completed) return
             }
         } catch (e: TimeoutCancellationException) {
             throw AppException.ServiceTimeout
         }
     }
+
     fun setNotes(value: String) {
         _uiState.update {
             it.copy(notes = value)
         }
     }
-    private fun startSpeaking() {
-        if (recordingActive || _uiState.value.failedAudio != null || submitJob?.isActive == true) return
-        val part = _uiState.value.question?.part ?: return
-        val maxSeconds = when (part) {
-            1 -> 30
-            2 -> 120
-            else -> 45
-        }
-        timerJob?.cancel()
+
+    private fun startOrResumeRecording() {
+        val timing = answerTiming ?: return
+        if (!screenResumed.value || recordingStartedAt != null ||
+            SystemClock.elapsedRealtime() >= timing.speakingEndsAt
+        ) return
         audioPlayer.release()
         try {
-            audioRecorder.startRecording()
-            startingFirstQuestion = false
-            recordingActive = true
+            if (recordingPaused) audioRecorder.resumeRecording() else audioRecorder.startRecording()
+            recordingStartedAt = SystemClock.elapsedRealtime()
             recordingPaused = false
+            _uiState.update { it.copy(isRecording = true, errorMessage = null) }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            cancelAnswerRecording()
             _uiState.update {
                 it.copy(
-                    phase = MockTestPhase.USER_SPEAKING,
-                    remainingSeconds = maxSeconds,
-                    elapsedSeconds = 0,
-                    isRecording = true,
-                    errorMessage = null
-                )
-            }
-            timerJob?.cancel()
-            startRecordingTimer(maxSeconds)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            audioRecorder.cancelRecording()
-            recordingActive = false
-            recordingPaused = false
-            _uiState.update {
-                it.copy(
-                    phase = MockTestPhase.USER_SPEAKING,
                     isRecording = false,
-                    errorMessage = errorMessage(exception, "Không thể bắt đầu ghi âm. Hãy kiểm tra quyền microphone.")
+                    errorMessage = errorMessage(error, "Không thể bắt đầu ghi âm. Hãy kiểm tra quyền microphone.")
                 )
             }
         }
     }
 
     fun retryRecording() {
-        if (_uiState.value.phase == MockTestPhase.USER_SPEAKING && !recordingActive) {
-            startSpeaking()
-        }
+        if (_uiState.value.phase == MockTestPhase.USER_SPEAKING) startOrResumeRecording()
     }
 
-    fun resumeRecordingIfNeeded() {
-        if (_uiState.value.phase != MockTestPhase.USER_SPEAKING) return
-        if (recordingPaused) {
-            try {
-                audioRecorder.resumeRecording()
-                recordingPaused = false
-                recordingActive = true
-                val remainingSeconds = _uiState.value.remainingSeconds
-                _uiState.update { it.copy(isRecording = true, errorMessage = null) }
-                startRecordingTimer(remainingSeconds)
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                timerJob?.cancel()
-                audioRecorder.cancelRecording()
-                recordingActive = false
-                recordingPaused = false
-                _uiState.update {
-                    it.copy(
-                        isRecording = false,
-                        errorMessage = errorMessage(exception, "Không thể khôi phục microphone. Vui lòng ghi âm lại.")
-                    )
-                }
-            }
-        } else if (!recordingActive) {
-            startSpeaking()
-        }
-    }
-
-    fun pauseRecordingForBackground() {
-        if (_uiState.value.phase != MockTestPhase.USER_SPEAKING || !recordingActive) return
-        timerJob?.cancel()
+    private fun pauseAnswerRecording() {
+        val startedAt = recordingStartedAt ?: return
         try {
             audioRecorder.pauseRecording()
-            timerJob?.cancel()
-            recordingActive = false
+            recordedMillis += SystemClock.elapsedRealtime() - startedAt
+            recordingStartedAt = null
             recordingPaused = true
             _uiState.update { it.copy(isRecording = false) }
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            audioRecorder.cancelRecording()
-            recordingActive = false
-            recordingPaused = false
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            cancelAnswerRecording()
             _uiState.update {
                 it.copy(
                     isRecording = false,
-                    errorMessage = errorMessage(exception, "Không thể tạm dừng ghi âm. Vui lòng ghi âm lại.")
+                    errorMessage = errorMessage(error, "Không thể tạm dừng ghi âm. Vui lòng ghi âm lại.")
                 )
             }
         }
     }
 
-    private fun startRecordingTimer(secondsRemaining: Int) {
-        timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            repeat(secondsRemaining.coerceAtLeast(0)) {
-                delay(1_000)
-                val nextElapsed = _uiState.value.elapsedSeconds + 1
-                _uiState.update {
-                    it.copy(
-                        elapsedSeconds = nextElapsed,
-                        remainingSeconds = (it.remainingSeconds - 1).coerceAtLeast(0)
-                    )
-                }
-            }
-            stopAndSubmit(autoStop = true)
-        }
+    private fun cancelAnswerRecording() {
+        if (recordingStartedAt != null || recordingPaused) audioRecorder.cancelRecording()
+        recordingStartedAt = null
+        recordedMillis = 0L
+        recordingPaused = false
     }
 
-    fun stopAndSubmit(autoStop: Boolean = false) {
+    private fun recordedSeconds(now: Long): Int {
+        val currentRecordingMillis = recordingStartedAt?.let { now - it } ?: 0L
+        return ((recordedMillis + currentRecordingMillis) / 1_000).toInt()
+    }
+
+    fun stopAndSubmit() {
         val current = _uiState.value
-        if (current.phase != MockTestPhase.USER_SPEAKING ||
-            (!recordingActive && !recordingPaused)
-        ) return
-        if (!autoStop && current.elapsedSeconds < MIN_RECORDING_SECONDS) return
-        timerJob?.cancel()
-        val audioFile = try {
-            if (recordingPaused) audioRecorder.resumeRecording()
-            audioRecorder.stopRecording()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            audioRecorder.cancelRecording()
+        if (!screenResumed.value || current.phase != MockTestPhase.USER_SPEAKING) return
+        if (current.answerExpired) {
+            current.pendingAudio?.let(::submitAudio)
+        } else if (recordingStartedAt != null &&
+            recordedSeconds(SystemClock.elapsedRealtime()) >= MIN_MOCK_TEST_RECORDING_SECONDS
+        ) {
+            finishAnswer(timeExpired = false, confirmSubmission = false)
+        }
+    }
+
+    private fun finishAnswer(timeExpired: Boolean, confirmSubmission: Boolean) {
+        val audioFile = stopAnswerRecording()
+        if (!timeExpired && audioFile == null) {
             _uiState.update {
-                it.copy(isRecording = false, errorMessage = errorMessage(e, "Không lưu được câu trả lời. Vui lòng ghi âm lại."))
+                it.copy(isRecording = false, errorMessage = context.getString(R.string.practice_recording_save_error))
             }
             return
-        } finally {
-            recordingActive = false
-            recordingPaused = false
         }
-        if (audioFile == null || !audioFile.exists() || audioFile.length() == 0L) {
-            audioFile?.delete()
+
+        timerJob?.cancel()
+        answerTiming = null
+        if (confirmSubmission || audioFile == null) {
             _uiState.update {
                 it.copy(
+                    phase = MockTestPhase.USER_SPEAKING,
+                    remainingSeconds = 0,
                     isRecording = false,
-                    errorMessage = "Không lưu được câu trả lời. Vui lòng ghi âm lại."
+                    answerExpired = true,
+                    pendingAudio = audioFile,
+                    errorMessage = null
                 )
             }
-            return
+        } else {
+            submitAudio(audioFile)
         }
-        _uiState.update {
-            it.copy(
-                phase = MockTestPhase.SUBMITTING,
-                isRecording = false,
-                failedAudio = audioFile,
-                submitError = null
-            )
+    }
+
+    private fun stopAnswerRecording(): File? {
+        if (recordingStartedAt == null && !recordingPaused) return null
+        val file = try {
+            audioRecorder.stopRecording()
+        } catch (error: Exception) {
+            Log.w("MockTestVM", "Could not save the answer recording", error)
+            audioRecorder.cancelRecording()
+            null
+        } finally {
+            recordingStartedAt = null
+            recordedMillis = 0L
+            recordingPaused = false
         }
-        submitAudio(audioFile)
+        if (file == null || !file.isFile || file.length() == 0L) {
+            file?.delete()
+            return null
+        }
+        return file
     }
 
     fun resubmit() {
-        val audioFile = _uiState.value.failedAudio ?: return
+        val audioFile = _uiState.value.pendingAudio ?: return
         submitAudio(audioFile)
     }
 
-    private fun submitAudio(
-        audioFile: java.io.File,
-    ) {
+    private fun submitAudio(audioFile: File) {
         if (submitJob?.isActive == true || _uiState.value.submitState == UiRequestState.Loading) return
-        if (!audioFile.exists() || audioFile.length() == 0L) {
+        if (!audioFile.isFile || audioFile.length() == 0L) {
+            val state = _uiState.value
+            if (state.answerExpired && state.phase == MockTestPhase.USER_SPEAKING) {
+                _uiState.update { it.copy(pendingAudio = null) }
+                return
+            }
             _uiState.update {
                 it.copy(submitState = UiRequestState.Error(AppException.InvalidServerResponse),
                     submitError = "Không tìm thấy bản ghi. Vui lòng ghi âm lại.")
@@ -810,6 +807,8 @@ class MockTestVM @Inject constructor(
         _uiState.update {
             it.copy(
                 phase = MockTestPhase.SUBMITTING,
+                isRecording = false,
+                pendingAudio = audioFile,
                 submitError = null,
                 errorMessage = null,
                 submitState = UiRequestState.Loading
@@ -827,7 +826,7 @@ class MockTestVM @Inject constructor(
                 audioFile.delete()
 
                 _uiState.update {
-                    it.copy(failedAudio = null, submitState = UiRequestState.Success)
+                    it.copy(pendingAudio = null, submitState = UiRequestState.Success)
                 }
 
                 fetchCurrentQuestion()
@@ -839,7 +838,6 @@ class MockTestVM @Inject constructor(
                 _uiState.update {
                     it.copy(
                         phase = MockTestPhase.SUBMITTING,
-                        failedAudio = audioFile,
                         submitError = errorMessage(exception, "Nộp câu trả lời thất bại. Hãy thử lại."),
                         submitState = UiRequestState.Error(exception as? AppException ?: AppException.Unknow)
                     )
@@ -849,14 +847,22 @@ class MockTestVM @Inject constructor(
     }
 
     fun recordAgain() {
-        if (submitJob?.isActive == true || _uiState.value.submitState == UiRequestState.Loading) return
-        _uiState.value.failedAudio?.delete()
-        _uiState.update { it.copy(failedAudio = null, submitError = null, submitState = UiRequestState.Idle) }
-        startSpeaking()
+        val state = _uiState.value
+        val part = state.question?.part ?: return
+        if (!screenResumed.value || state.phase != MockTestPhase.SUBMITTING || state.answerExpired ||
+            submitJob?.isActive == true || state.submitState == UiRequestState.Loading
+        ) return
+        state.pendingAudio?.delete()
+        _uiState.update { it.copy(pendingAudio = null, submitError = null, submitState = UiRequestState.Idle) }
+        startAnswerTiming(part, includePreparationAndTransition = false)
     }
 
     fun dismissError() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    fun dismissSubmitError() {
+        _uiState.update { it.copy(submitError = null) }
     }
 
     fun dismissInsufficientBalance() {
@@ -907,10 +913,9 @@ class MockTestVM @Inject constructor(
     fun stopWork(isChangingConfigurations: Boolean = false) {
         val state = _uiState.value
         if (isChangingConfigurations &&
-            (startingFirstQuestion || state.createSessionState == UiRequestState.Loading ||
-                (state.createSessionState == UiRequestState.Success && state.phase == MockTestPhase.FETCHING))
+            (state.createSessionState == UiRequestState.Loading ||
+                (state.sessionId != null && state.phase != MockTestPhase.SUBMITTING))
         ) return
-        startingFirstQuestion = false
         voiceJob?.cancel()
         createSessionJob?.cancel()
         questionJob?.cancel()
@@ -918,9 +923,8 @@ class MockTestVM @Inject constructor(
         timerJob?.cancel()
         stopLobbyAudio()
         if (!isChangingConfigurations) discardMicTestRecording()
-        if (recordingActive || recordingPaused) audioRecorder.cancelRecording()
-        recordingActive = false
-        recordingPaused = false
+        answerTiming = null
+        cancelAnswerRecording()
         _lobbyState.update { it.copy(isLoadingVoices = false) }
         _uiState.update {
             it.copy(

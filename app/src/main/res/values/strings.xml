@@ -220,6 +220,10 @@
     <string name="mock_test_microphone_recording">Đang thu thử trong %1$d giây. Hãy nói vài từ.</string>
     <string name="mock_test_microphone_recording_label">Bản ghi thử</string>
     <string name="mock_test_microphone_recording_unavailable">Bản ghi thử không còn phát được. Vui lòng thử micro lại.</string>
+    <string name="mock_test_answer_time_expired">Đã hết giờ</string>
+    <string name="mock_test_answer_audio_unavailable">Không có bản ghi để nộp.</string>
+    <string name="mock_test_answer_minimum_time">Thời gian tối thiểu: %1$d giây</string>
+    <string name="mock_test_answer_submit">Nộp câu trả lời</string>
 
     <!-- Balance history -->
     <string name="balance_history_title">Biến động số dư</string>

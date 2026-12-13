@@ -99,6 +99,8 @@ fun MockTestScreen(
             ToolBarComponent(
                 showBackButton = (uiState.phase == MockTestPhase.LOBBY && !isCreatingSession) ||
                         uiState.phase == MockTestPhase.DONE ||
+                        (uiState.phase == MockTestPhase.USER_SPEAKING &&
+                                uiState.answerExpired && uiState.pendingAudio == null) ||
                         (uiState.phase == MockTestPhase.FETCHING &&
                                 (uiState.questionState is UiRequestState.Error || uiState.questionState == UiRequestState.Idle)),
                 title = when (uiState.phase) {
@@ -227,7 +229,8 @@ fun MockTestScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
-                        text = "Đang ghi âm câu trả lời",
+                        text = if (uiState.answerExpired) stringResource(R.string.mock_test_answer_time_expired)
+                        else "Đang ghi âm câu trả lời",
                         style = MaterialTheme.typography.titleLarge
                     )
 
@@ -240,27 +243,36 @@ fun MockTestScreen(
                     NotePanel(
                         value = uiState.notes,
                         onValueChange = mockTestVM::setNotes,
-                        enabled = true
+                        enabled = !uiState.answerExpired
                     )
 
                     if (uiState.isRecording) RecordingBars()
-                    else TextButton(onClick = mockTestVM::retryRecording) { Text("Ghi âm lại") }
+                    else if (!uiState.answerExpired) {
+                        TextButton(onClick = mockTestVM::retryRecording) { Text("Ghi âm lại") }
+                    }
 
-                    Text(
-                        text = "Thời gian tối thiểu: 10 giây",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (!uiState.answerExpired || uiState.pendingAudio == null) {
+                        Text(
+                            text = if (uiState.answerExpired) stringResource(R.string.mock_test_answer_audio_unavailable)
+                            else stringResource(R.string.mock_test_answer_minimum_time, MIN_MOCK_TEST_RECORDING_SECONDS),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
                     Button(
-                        onClick = {
-                            mockTestVM.stopAndSubmit()
+                        onClick = mockTestVM::stopAndSubmit,
+                        enabled = if (uiState.answerExpired) {
+                            uiState.pendingAudio != null
+                        } else {
+                            uiState.isRecording && uiState.elapsedSeconds >= MIN_MOCK_TEST_RECORDING_SECONDS
                         },
-                        enabled = uiState.isRecording &&
-                                uiState.elapsedSeconds >= 10,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Dừng và nộp câu trả lời")
+                        Text(
+                            if (uiState.answerExpired) stringResource(R.string.mock_test_answer_submit)
+                            else "Dừng và nộp câu trả lời"
+                        )
                     }
                 }
             }
@@ -276,7 +288,9 @@ fun MockTestScreen(
                     ) {
                         Text("Bản ghi âm đang được giữ để gửi lại.")
                         TextButton(onClick = mockTestVM::resubmit) { Text("Thử nộp lại") }
-                        TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                        if (!uiState.answerExpired) {
+                            TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                        }
                     }
                 }
             }
@@ -381,7 +395,7 @@ fun MockTestScreen(
     }
     uiState.submitError?.let { message ->
         AlertDialog(
-            onDismissRequest = {},
+            onDismissRequest = { if (uiState.answerExpired) mockTestVM.dismissSubmitError() },
             title = { Text("Nộp câu trả lời thất bại") },
             text = { Text("$message\n\nBản ghi âm vẫn được giữ trên thiết bị.") },
             confirmButton = {
@@ -392,7 +406,11 @@ fun MockTestScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                if (uiState.answerExpired) {
+                    TextButton(onClick = mockTestVM::dismissSubmitError) { Text("Đóng") }
+                } else {
+                    TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                }
             }
         )
     }

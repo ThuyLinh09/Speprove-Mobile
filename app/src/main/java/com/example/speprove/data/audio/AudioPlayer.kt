@@ -17,6 +17,7 @@ import javax.inject.Inject
 class AudioPlayer @Inject constructor() {
     private var mediaPlayer: MediaPlayer? = null
     private var progressJob: Job? = null
+    private var playWhenPrepared = true
     private val _state = MutableStateFlow(AudioPlayerState())
     val state: StateFlow<AudioPlayerState> = _state.asStateFlow()
 
@@ -37,11 +38,11 @@ class AudioPlayer @Inject constructor() {
                     if (mediaPlayer !== preparedPlayer) return@setOnPreparedListener
                     try {
                         val preparedDuration = preparedPlayer.duration
-                        preparedPlayer.start()
+                        if (playWhenPrepared) preparedPlayer.start()
                         _state.update {
-                            it.copy(isPlaying = true, isLoading = false, duration = preparedDuration)
+                            it.copy(isPlaying = playWhenPrepared, isLoading = false, duration = preparedDuration)
                         }
-                        startProgressUpdate()
+                        if (playWhenPrepared) startProgressUpdate()
                     } catch (e: Exception) {
                         playbackFailed(preparedPlayer, e)
                     }
@@ -51,7 +52,7 @@ class AudioPlayer @Inject constructor() {
                     if (mediaPlayer !== completedPlayer) return@setOnCompletionListener
                     progressJob?.cancel()
                     _state.update {
-                        it.copy(isPlaying = false, currentPosition = it.duration)
+                        it.copy(isPlaying = false, currentPosition = it.duration, isComplete = true)
                     }
                 }
 
@@ -71,22 +72,28 @@ class AudioPlayer @Inject constructor() {
     }
     fun pause() {
         val player = mediaPlayer ?: return
-        if (_state.value.isLoading || _state.value.error || _state.value.duration <= 0) return
-        player.pause()
-        progressJob?.cancel()
-        _state.update {
-            it.copy(isPlaying = false)
+        playWhenPrepared = false
+        if (!_state.value.isPlaying) return
+        try {
+            player.pause()
+            progressJob?.cancel()
+            _state.update { it.copy(isPlaying = false) }
+        } catch (error: IllegalStateException) {
+            playbackFailed(player, error)
         }
     }
 
     fun resume() {
         val player = mediaPlayer ?: return
-        if (_state.value.isLoading || _state.value.error || _state.value.duration <= 0) return
-        player.start()
-        _state.update {
-            it.copy(isPlaying = true)
+        playWhenPrepared = true
+        if (_state.value.isLoading || _state.value.error) return
+        try {
+            player.start()
+            _state.update { it.copy(isPlaying = true, isComplete = false) }
+            startProgressUpdate()
+        } catch (error: IllegalStateException) {
+            playbackFailed(player, error)
         }
-        startProgressUpdate()
     }
 
     fun seekTo(position: Int) {
@@ -106,6 +113,7 @@ class AudioPlayer @Inject constructor() {
     }
 
     fun release() {
+        playWhenPrepared = true
         progressJob?.cancel()
         progressJob = null
         val player = mediaPlayer
