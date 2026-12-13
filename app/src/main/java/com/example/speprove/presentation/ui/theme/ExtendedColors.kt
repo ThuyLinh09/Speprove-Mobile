@@ -31,12 +31,25 @@ data class ExtendedColors(
     val failedBackground: Color,
     val failedText: Color,
 
-    // Mock Test cards
-    val mockPart1Background: Color,
-    val mockPart2Background: Color,
-    val mockPart3Background: Color,
-    val mockFullTestBackground: Color,
+    // Vocabulary suggestion levels
+    val suggestionBasic: Color,
+    val suggestionIntermediate: Color,
+    val suggestionAdvanced: Color,
+    val suggestionOnScrim: Color,
+
+    // Mock test cards
+    val mockPart1Accent: Color,
+    val mockPart2Accent: Color,
+    val mockPart3Accent: Color,
+    val mockFullTestAccent: Color,
+    val mockFullTestStripStart: Color,
+    val mockFullTestStripEnd: Color,
 )
+
+private val SuccessBackgroundLight = Color(0xFFDDF7EC)
+private val SuccessTextLight = Color(0xFF047252)
+private val SuccessBackgroundDark = Color(0xFF16382B)
+private val SuccessTextDark = Color(0xFF6EE7B7)
 
 val LightExtendedColors = ExtendedColors(
     issueMajorBackground = IssueMajorBackgroundLight,
@@ -44,31 +57,38 @@ val LightExtendedColors = ExtendedColors(
     issueMinorBackground = IssueMinorBackgroundLight,
     issueMinorText = IssueMinorTextLight,
 
-    bandHighBackground = Color(0xFFDDF7EC),
-    bandHighText = Color(0xFF047857),
+    bandHighBackground = SuccessBackgroundLight,
+    bandHighText = SuccessTextLight,
 
-    bandMediumBackground = Color(0xFFFFF0C7),
-    bandMediumText = Color(0xFFB45309),
+    bandMediumBackground = IssueMinorBackgroundLight,
+    bandMediumText = IssueMinorTextLight,
 
-    bandLowBackground = Color(0xFFFFE2E0),
-    bandLowText = Color(0xFFB91C1C),
+    bandLowBackground = ErrorContainerLight,
+    bandLowText = OnErrorContainerLight,
 
-    preparingBackground = Color(0xFFFFF1D6),
-    preparingText = Color(0xFFA16207),
+    preparingBackground = IssueMinorBackgroundLight,
+    preparingText = IssueMinorTextLight,
 
-    processingBackground = Color(0xFFE1F0FF),
-    processingText = Color(0xFF1769AA),
+    processingBackground = PrimaryContainerLight,
+    processingText = OnPrimaryContainerLight,
 
-    completedBackground = Color(0xFFDDF7EC),
-    completedText = Color(0xFF047857),
+    completedBackground = SuccessBackgroundLight,
+    completedText = SuccessTextLight,
 
-    failedBackground = Color(0xFFFFE2E0),
-    failedText = Color(0xFFB91C1C),
+    failedBackground = ErrorContainerLight,
+    failedText = OnErrorContainerLight,
 
-    mockPart1Background = Color(0xFFF2F8FF),
-    mockPart2Background = Color(0xFFF0FBF8),
-    mockPart3Background = Color(0xFFF7F3FF),
-    mockFullTestBackground = Color(0xFFF5F3FF),
+    suggestionBasic = Color(0xFF196BB5),
+    suggestionIntermediate = Color(0xFF495DB8),
+    suggestionAdvanced = Color(0xFF7146BE),
+    suggestionOnScrim = Color.White,
+
+    mockPart1Accent = Color(0xFF196BB5),
+    mockPart2Accent = Color(0xFF495DB8),
+    mockPart3Accent = Color(0xFF7146BE),
+    mockFullTestAccent = Color(0xFF6746BB),
+    mockFullTestStripStart = Color(0xFF2F63C7),
+    mockFullTestStripEnd = Color(0xFFB43C8B),
 )
 
 val DarkExtendedColors = ExtendedColors(
@@ -77,31 +97,38 @@ val DarkExtendedColors = ExtendedColors(
     issueMinorBackground = IssueMinorBackgroundDark,
     issueMinorText = IssueMinorTextDark,
 
-    bandHighBackground = Color(0xFF16382B),
-    bandHighText = Color(0xFF6EE7B7),
+    bandHighBackground = SuccessBackgroundDark,
+    bandHighText = SuccessTextDark,
 
-    bandMediumBackground = Color(0xFF3D3217),
-    bandMediumText = Color(0xFFFCD34D),
+    bandMediumBackground = IssueMinorBackgroundDark,
+    bandMediumText = IssueMinorTextDark,
 
-    bandLowBackground = Color(0xFF452125),
-    bandLowText = Color(0xFFFCA5A5),
+    bandLowBackground = ErrorContainerDark,
+    bandLowText = OnErrorContainerDark,
 
-    preparingBackground = Color(0xFF3D3217),
-    preparingText = Color(0xFFFCD34D),
+    preparingBackground = IssueMinorBackgroundDark,
+    preparingText = IssueMinorTextDark,
 
-    processingBackground = Color(0xFF17334A),
-    processingText = Color(0xFF93C5FD),
+    processingBackground = PrimaryContainerDark,
+    processingText = OnPrimaryContainerDark,
 
-    completedBackground = Color(0xFF16382B),
-    completedText = Color(0xFF6EE7B7),
+    completedBackground = SuccessBackgroundDark,
+    completedText = SuccessTextDark,
 
-    failedBackground = Color(0xFF452125),
-    failedText = Color(0xFFFCA5A5),
+    failedBackground = ErrorContainerDark,
+    failedText = OnErrorContainerDark,
 
-    mockPart1Background = Color(0xFF172638),
-    mockPart2Background = Color(0xFF142A27),
-    mockPart3Background = Color(0xFF251D35),
-    mockFullTestBackground = Color(0xFF211B32),
+    suggestionBasic = Color(0xFF72B7F5),
+    suggestionIntermediate = Color(0xFF98A6F5),
+    suggestionAdvanced = Color(0xFFBE9BF4),
+    suggestionOnScrim = Color.White,
+
+    mockPart1Accent = Color(0xFF72B7F5),
+    mockPart2Accent = Color(0xFF98A6F5),
+    mockPart3Accent = Color(0xFFBE9BF4),
+    mockFullTestAccent = Color(0xFFB39AF3),
+    mockFullTestStripStart = Color(0xFF7DABFF),
+    mockFullTestStripEnd = Color(0xFFEC9BCF),
 )
 
 val LocalExtendedColors = staticCompositionLocalOf {

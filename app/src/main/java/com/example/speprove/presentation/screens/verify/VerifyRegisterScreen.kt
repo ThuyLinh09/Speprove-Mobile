@@ -22,11 +22,13 @@ import com.example.speprove.presentation.screens.verify.components.VerifyRegiste
 @Composable
 fun VerifyRegisterScreen(
     email: String,
+    resendAvailableAt: Long,
     verifyRegisterVM: VerifyRegisterVM = hiltViewModel(),
-    onVerifyRegisterSuccess: () -> Unit
+    onVerifyRegisterSuccess: () -> Unit,
+    onRestartRegistration: () -> Unit
 ){
-    LaunchedEffect(email) {
-        verifyRegisterVM.setEmail(email)
+    LaunchedEffect(email, resendAvailableAt) {
+        verifyRegisterVM.setEmail(email, resendAvailableAt)
     }
 
     val focusRequester = remember { FocusRequester() }
@@ -56,9 +58,11 @@ fun VerifyRegisterScreen(
                 focusRequester = focusRequester,
                 state = uiState,
                 onOtpChange = verifyRegisterVM::onOtpChange,
-                onVerify = verifyRegisterVM::verify
+                onVerify = verifyRegisterVM::verify,
+                onResend = verifyRegisterVM::resendOtp,
+                onRestartRegistration = onRestartRegistration
             )
-            if(uiState.verifyState == UiRequestState.Loading){
+            if (uiState.verifyState == UiRequestState.Loading || uiState.resendState == UiRequestState.Loading) {
                 AppLoadingOverlay()
             }
         }

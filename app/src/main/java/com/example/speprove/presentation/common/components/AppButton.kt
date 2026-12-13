@@ -1,6 +1,5 @@
 package com.example.speprove.presentation.common.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,10 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
@@ -24,42 +20,32 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun AppButton(
     title: String,
     onClick: () -> Unit,
-    onEnabled: Boolean = false
+    onEnabled: Boolean = false,
+    compactShadow: Boolean = false
 ){
     Button(
         onClick = onClick,
         modifier = if(onEnabled){
              Modifier.fillMaxWidth()
                 .dropShadow(
-                    shape = RoundedCornerShape(40.dp),
+                    shape = RoundedCornerShape(20.dp),
                     shadow = Shadow(
-                        radius = 14.dp,
-                        spread = 2.dp,
-                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f),
+                        radius = if (compactShadow) 6.dp else 14.dp,
+                        spread = if (compactShadow) 0.dp else 2.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
                         offset = DpOffset(
                             x = 0.dp,
-                            y = 6.dp
-                        )
-                    )
-                )
-                .clip(RoundedCornerShape(20.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.secondaryContainer,
-                            MaterialTheme.colorScheme.primary.copy(0.7f),
-                            MaterialTheme.colorScheme.primary
+                            y = if (compactShadow) 3.dp else 6.dp
                         )
                     )
                 )
         }else{
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         },
+        shape = RoundedCornerShape(20.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
-            disabledContainerColor = Color.Transparent,
+            containerColor = MaterialTheme.colorScheme.primary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),

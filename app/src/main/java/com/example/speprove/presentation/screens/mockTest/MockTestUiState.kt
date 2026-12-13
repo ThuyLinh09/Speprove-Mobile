@@ -17,6 +17,12 @@ enum class MockTestPhase {
     DONE
 }
 
+sealed interface SessionCreationRecovery {
+    data object CheckAgain : SessionCreationRecovery
+    data object NoMatchingSession : SessionCreationRecovery
+    data class Resume(val sessionId: String) : SessionCreationRecovery
+}
+
 data class MockTestUiState(
     val phase: MockTestPhase = MockTestPhase.LOBBY,
     val response: SpeakingSessionQuestion? = null,
@@ -25,12 +31,15 @@ data class MockTestUiState(
     val elapsedSeconds: Int = 0,
     val notes: String = "",
     val isRecording: Boolean = false,
-    val failedAudio: File? = null,
+    val answerExpired: Boolean = false,
+    val pendingAudio: File? = null,
+    val uploadedAudioFileId: String? = null,
     val errorMessage: String? = null,
     val submitError: String? = null,
     val insufficientBalance: Boolean = false,
     val sessionId: String? = null,
     val createSessionState: UiRequestState = UiRequestState.Idle,
+    val sessionCreationRecovery: SessionCreationRecovery? = null,
     val questionState: UiRequestState = UiRequestState.Idle,
     val submitState: UiRequestState = UiRequestState.Idle,
 ) {

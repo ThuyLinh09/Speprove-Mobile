@@ -1,6 +1,7 @@
 package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.domain.models.attempt.AttemptPage
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
@@ -11,33 +12,17 @@ class AttemptUseCase @Inject constructor(
     private val fileRepository: FileRepository,
     private val attemptRepository: AttemptRepository
 ) {
-    suspend fun submitAudio(
-        audioFile: File,
-        purpose: String,
-        forecastQuestionId: String,
-        mode: String
-    ): String {
-        val fileId = fileRepository.uploadAudio(
-            audioFile = audioFile,
-            purpose = purpose
-        )
+    suspend fun uploadAudio(audioFile: File, purpose: String): String =
+        fileRepository.uploadAudio(audioFile = audioFile, purpose = purpose)
 
-        return attemptRepository.createAttempt(
-            CreateAttemptParams(
-                forecastQuestionId = forecastQuestionId,
-                audioFileId = fileId,
-                mode = mode
-            )
-        )
-    }
+    suspend fun createAttempt(params: CreateAttemptParams): String =
+        attemptRepository.createAttempt(params)
 
     suspend fun getListAttempt(
-        forecastQuestionId: String
-    ): List<Attempt> {
-        return attemptRepository.getListAttempt(
-            forecastQuestionId
-        )
-    }
+        forecastQuestionId: String,
+        page: Int,
+        limit: Int
+    ): AttemptPage = attemptRepository.getListAttempt(forecastQuestionId, page, limit)
 
     suspend fun getAttemptDetail(id: String): Attempt {
         return attemptRepository.getAttemptDetail(id)

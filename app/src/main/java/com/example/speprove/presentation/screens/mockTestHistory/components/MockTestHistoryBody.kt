@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +39,7 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.EmptyHistoryCard
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryUiState
 import com.example.speprove.presentation.common.components.SkeletonCard
@@ -137,7 +137,7 @@ fun MockTestHistoryBody(
 
                     if (state.mockTestHistory.isEmpty()) {
                         item("empty") {
-                            EmptyMockTestHistory()
+                            EmptyHistoryCard(message = stringResource(R.string.mock_test_history_empty))
                         }
                     }
 
@@ -165,26 +165,6 @@ fun MockTestHistoryBody(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun EmptyMockTestHistory() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(32.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.mock_test_history_empty), textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

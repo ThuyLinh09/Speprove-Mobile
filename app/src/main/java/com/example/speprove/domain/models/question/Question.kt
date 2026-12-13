@@ -15,8 +15,13 @@ data class Question(
     val childPart3: List<Question>?,
     val parent: Parent?,
 
-    )
+    ) {
+    fun containsForecastQuestion(id: String): Boolean =
+        this.id == id || childPart3.orEmpty().any { it.id == id }
+}
 data class QuestionPage(val items: List<Question>, val pagination: Pagination)
+
+data class PracticeQuestionGroup(val part: Int, val topicId: String?, val category: String?)
 
 data class Parent(
     val id: String,

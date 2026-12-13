@@ -4,7 +4,7 @@ sealed class AppException: Exception(){
     // System
     object InternalServer: AppException()
     object MaintenanceMode: AppException()
-    object TooManyRequests: AppException()
+    class TooManyRequests(val retryAfterSeconds: Int? = null) : AppException()
 
     // Requests
     object Validation: AppException()

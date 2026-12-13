@@ -34,7 +34,19 @@ fun BottomNavigationBar(
     navHostController: NavHostController
 ){
     val currentRoute = navHostController.currentBackStackEntryAsState().value?.destination?.route
+    BottomNavigationBar(currentRoute = currentRoute) { destination ->
+        navHostController.navigate(destination.route) {
+            popUpTo(navHostController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+}
 
+@Composable
+internal fun BottomNavigationBar(currentRoute: String?, onSelect: (AppDestinations) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -62,15 +74,7 @@ fun BottomNavigationBar(
                 NavigationBarItem(
                     selected = selected,
                     onClick = {
-                        if( !selected){
-                            navHostController.navigate(destinations.route){
-                                popUpTo(navHostController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
+                        if (!selected) onSelect(destinations)
                     },
 
                     icon = {
@@ -83,7 +87,7 @@ fun BottomNavigationBar(
                                 .clip(RoundedCornerShape(23.dp))
                                 .background(
                                     if (selected) {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(0.6f)
+                                        MaterialTheme.colorScheme.primaryContainer
                                     } else {
                                         Color.Transparent
                                     }
@@ -104,8 +108,8 @@ fun BottomNavigationBar(
                                 contentDescription = destinations.label,
 
                                 tint =
-                                    if(selected) MaterialTheme.colorScheme.inverseOnSurface
-                                    else MaterialTheme.colorScheme.inverseOnSurface.copy(0.2f),
+                                    if(selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.65f),
                                 modifier = Modifier
                                     .size(36.dp)
                             )

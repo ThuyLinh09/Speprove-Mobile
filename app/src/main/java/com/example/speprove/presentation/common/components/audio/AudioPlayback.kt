@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -33,6 +34,7 @@ fun AudioPlayback(
     isLoading: Boolean = false,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
+    enabled: Boolean = true,
 ) {
 
     Column(
@@ -52,12 +54,13 @@ fun AudioPlayback(
             } else {
                 IconButton(
                     onClick = onAudioClick,
-                    modifier = Modifier.size(26.dp)
+                    enabled = enabled,
+                    modifier = Modifier.size(26.dp),
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = if (isPlaying) "Pause recording" else "Play recording",
-                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -65,7 +68,7 @@ fun AudioPlayback(
 
             Slider(
                 value = currentPosition.coerceIn(0, duration.coerceAtLeast(0)).toFloat(),
-                enabled = !isLoading && duration > 0,
+                enabled = enabled && !isLoading && duration > 0,
                 onValueChange = {
                     onSeekTo(it.toInt())
                 },

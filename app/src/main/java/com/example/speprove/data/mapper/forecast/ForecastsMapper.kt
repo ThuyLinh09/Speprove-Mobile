@@ -9,7 +9,9 @@ object ForecastsMapper: BaseMapper<ForecastResponse, Forecast> {
         return Forecast(
             id = response.id,
             name = response.name,
-            thumbnail = response.thumbnail
+            thumbnail = response.thumbnail,
+            quarter = response.quarter,
+            year = response.year
         )
     }
 }

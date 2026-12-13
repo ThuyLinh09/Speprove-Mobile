@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.screens.practice
 
 import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.models.pagination.Pagination
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
 import java.io.File
@@ -9,6 +10,8 @@ data class PracticeUiState(
     // Question
     val part: Int? = null,
     val questions: List<Question> = emptyList(),
+    val questionPagination: Pagination? = null,
+    val loadMoreQuestionsState: UiRequestState = UiRequestState.Idle,
     val selectedQuestion: Question? = null,
     val selectedPart3Index: Int = 0,
 
@@ -23,6 +26,7 @@ data class PracticeUiState(
     val recordedPlaybackError: Int? = null,
 
     // Suggestion
+    val showSuggestionDialog: Boolean = false,
     val vocabularySuggestions: List<VocabularySuggestion> = emptyList(),
     val suggestionAudioStates: Map<String, UiRequestState> = emptyMap(),
 

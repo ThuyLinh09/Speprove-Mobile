@@ -14,6 +14,8 @@ import com.example.speprove.data.remote.dto.auth.SocketTicketResponse
 import com.example.speprove.data.remote.dto.auth.LoginResponse
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
+import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
+import com.example.speprove.data.remote.dto.auth.OtpDeliveryResponse
 import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.params.auth.VerifyParams
@@ -28,6 +30,7 @@ import com.example.speprove.data.remote.dto.forecast.ForecastTopicResponse
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.data.remote.dto.question.QuestionResponse
+import com.example.speprove.data.remote.dto.question.PracticeQuestionContextResponse
 import com.example.speprove.data.remote.dto.question.VocabularySuggestionResponse
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
@@ -81,7 +84,12 @@ interface ApiInterface {
     @POST(REGISTER)
     suspend fun register(
         @Body params: RegisterParams
-    ): Response<ApiResponse<Unit>>
+    ): Response<ApiResponse<OtpDeliveryResponse>>
+
+    @POST(RESEND_OTP)
+    suspend fun resendRegisterOtp(
+        @Body params: ResendRegisterOtpParams
+    ): Response<ApiResponse<OtpDeliveryResponse>>
 
     @POST(VERIFY_REGISTER)
     suspend fun verifyRegister(
@@ -135,23 +143,14 @@ interface ApiInterface {
     ): Response<ApiResponse<List<ForecastTopicResponse>>>
 
     @GET(FORECAST_QUESTION)
-    suspend fun getListPart1Question(
-        @Query("forecastId") forecastId: String,
-        @Query("forecastTopicId") part1TopicId: String,
-        @Query("part") part: Int
-    ): Response<ApiResponse<List<QuestionResponse>>>
-
-    @GET(FORECAST_QUESTION)
-    suspend fun getListPart2Question(
-        @Query("forecastId") forecastId: String,
-        @Query("category") part2Category: String,
-        @Query("part") part: String
-    ): Response<ApiResponse<List<QuestionResponse>>>
-
-    @GET(FORECAST_QUESTION)
     suspend fun getForecastQuestions(
         @QueryMap query: Map<String, String>
     ): Response<ApiResponse<List<QuestionResponse>>>
+
+    @GET("$FORECAST_QUESTION/{id}")
+    suspend fun getPracticeQuestionContext(
+        @Path("id") id: String
+    ): Response<ApiResponse<PracticeQuestionContextResponse>>
 
     @GET(AUDIO_URL)
     suspend fun getUrlAudio(
@@ -167,6 +166,8 @@ interface ApiInterface {
     @GET(ATTEMPT)
     suspend fun getListAttempt(
         @Query("forecastQuestionId") forecastQuestionId: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
     ): Response<ApiResponse<List<AttemptResponse>>>
 
     @GET("$ATTEMPT/{id}")
@@ -226,6 +227,9 @@ interface ApiInterface {
     suspend fun createNewSession(
         @Body params: CreateNewSessionParams
     ): Response<ApiResponse<SpeakingSessionResponse>>
+
+    @GET(SPEAKING_SESSION_ACTIVE)
+    suspend fun getActiveSpeakingSession(): Response<ApiResponse<SpeakingSessionResponse>>
 
     @GET(SPEAKING_SESSION_QUESTION)
     suspend fun getCurrentQuestion(

@@ -8,7 +8,7 @@ import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.data.remote.query.SortOrder
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.models.question.PracticeQuestionGroup
 import com.example.speprove.domain.models.question.QuestionPage
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.repository.QuestionRepository
@@ -17,20 +17,6 @@ import javax.inject.Inject
 class QuestionRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface
 ): QuestionRepository {
-    override suspend fun getListPart1Question(forecastId: String, topicId: String): List<Question> {
-        val data = ApiRequest.requireData {
-            apiInterface.getListPart1Question(forecastId, topicId, 1)
-        }
-        return QuestionsMapper.mapList(data)
-    }
-
-    override suspend fun getListPart2Question(forecastId: String, category: String): List<Question> {
-        val data = ApiRequest.requireData {
-            apiInterface.getListPart2Question(forecastId, category, "2,3")
-        }
-        return QuestionsMapper.mapList(data)
-    }
-
     override suspend fun getQuestionPage(
         forecastId: String, part: Int, topicId: String?, category: String?,
         page: Int, limit: Int, search: String
@@ -49,6 +35,15 @@ class QuestionRepositoryImpl @Inject constructor(
         val meta = body.meta ?: throw AppException.InvalidServerResponse
         return QuestionPage(
             QuestionsMapper.mapList(data), PaginationMapper.toDomain(meta)
+        )
+    }
+
+    override suspend fun getPracticeQuestionGroup(forecastQuestionId: String): PracticeQuestionGroup {
+        val context = ApiRequest.requireData { apiInterface.getPracticeQuestionContext(forecastQuestionId) }
+        return PracticeQuestionGroup(
+            part = if (context.part == 1) 1 else 2,
+            topicId = context.forecastTopic?.id,
+            category = if (context.part == 3) context.parent?.category else context.category
         )
     }
 

@@ -6,5 +6,6 @@ data class AudioPlayerState(
     val isLoading: Boolean = false,
     val currentPosition: Int = 0,
     val duration: Int = 0,
-    val error: Boolean = false
+    val error: Boolean = false,
+    val isComplete: Boolean = false
 )

@@ -6,9 +6,11 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestio
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 
 interface MockTestRepository {
+    suspend fun getActiveSpeakingSession(): SpeakingSession?
     suspend fun createNewSession(params: CreateNewSessionParams): SpeakingSession
     suspend fun getCurrentQuestion(id: String): SpeakingSessionQuestion
     suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage
+    suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): SpeakingSessionHistoryPage
     suspend fun getSpeakingSession(id: String): SpeakingSession
     suspend fun retrySpeakingSession(id: String): SpeakingSession
 }

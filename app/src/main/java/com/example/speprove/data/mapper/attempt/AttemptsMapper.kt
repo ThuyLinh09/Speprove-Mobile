@@ -11,7 +11,7 @@ object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
             id = response.id,
             part = response.part,
             order = response.order,
-            audioUrl = response.audioUrl,
+            audioUrl = response.audioUrl?.takeIf { it.isNotBlank() },
             isPublic = response.isPublic,
             status = response.status,
             analysisProfile = response.analysisProfile,

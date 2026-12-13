@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.verify.components
 
 import androidx.compose.foundation.clickable
 import com.example.speprove.R
+import com.example.speprove.domain.exception.AppException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,12 +36,11 @@ fun VerifyRegisterBody(
     state: VerifyUiState,
     focusRequester: FocusRequester,
     onOtpChange: (String) -> Unit,
-    onVerify: () -> Unit
+    onVerify: () -> Unit,
+    onResend: (() -> Unit)? = null,
+    onRestartRegistration: (() -> Unit)? = null
 ){
     AuthPage {
-
-        var otpValue by remember { mutableStateOf("") }
-        var isOtpFilled by remember { mutableStateOf(false) }
 
         Text(
             text = stringResource(id = R.string.verify_otp),
@@ -63,38 +60,43 @@ fun VerifyRegisterBody(
             modifier = Modifier
                 .focusRequester(focusRequester),
             shouldCursorBlink = false,
-            onOtpModified = { value, otpFilled ->
-                otpValue = value
-                isOtpFilled = otpFilled
-                onOtpChange(value)
-            }
+            onOtpModified = onOtpChange
         )
 
         Spacer(Modifier.height(72.dp))
-        val errorMessage = when (val requestState = state.verifyState) {
-            is UiRequestState.Error -> {
-                stringResource(ErrorMessageProvider.get(requestState.exception))
-            }
-
+        val error = state.verifyState as? UiRequestState.Error
+            ?: state.resendState as? UiRequestState.Error
+        val registrationExpired = onRestartRegistration != null && error?.exception == AppException.NotFound
+        val message = when {
+            registrationExpired -> stringResource(R.string.register_session_expired)
+            error != null -> stringResource(ErrorMessageProvider.get(error.exception))
+            state.resendState == UiRequestState.Success -> stringResource(R.string.register_otp_resent)
             else -> ""
         }
         Text(
-            text = errorMessage,
-            color = MaterialTheme.colorScheme.error,
+            text = message,
+            color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp),
             textAlign = TextAlign.Center
         )
-        AppButton(
-            title = stringResource(id = R.string.verify),
-            onClick = onVerify,
-            onEnabled = true
-        )
+        if (registrationExpired && onRestartRegistration != null) {
+            AppButton(
+                title = stringResource(R.string.register_again),
+                onClick = onRestartRegistration,
+                onEnabled = true
+            )
+        } else {
+            AppButton(
+                title = stringResource(id = R.string.verify),
+                onClick = onVerify,
+                onEnabled = state.canVerify
+            )
+        }
         Spacer(Modifier.height(24.dp))
-        Row(
-        ){
+        if (onResend != null && !registrationExpired) Row {
             Text(
                 text = stringResource(R.string.didnt_receive_code) + " ",
                 style = MaterialTheme.typography.labelMedium,
@@ -102,13 +104,13 @@ fun VerifyRegisterBody(
             )
 
             Text(
-                text = stringResource(R.string.resend),
+                text = if (state.resendSeconds > 0) {
+                    stringResource(R.string.register_otp_resend_countdown, state.resendSeconds)
+                } else stringResource(R.string.resend),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = if (state.canResend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 textDecoration = TextDecoration.Underline,
-                modifier = Modifier.clickable{
-
-                }
+                modifier = Modifier.clickable(enabled = state.canResend, onClick = onResend)
             )
         }
     }
@@ -120,10 +122,11 @@ fun OtpBodyReview(){
     val focusRequester = remember { FocusRequester() }
     SpeproveTheme {
         VerifyRegisterBody(
-            state = VerifyUiState(otpText = ""),
+            state = VerifyUiState(email = "linh@example.com", otpText = "123456"),
             focusRequester = focusRequester,
             onOtpChange = {},
-            onVerify = {}
+            onVerify = {},
+            onResend = {}
         )
     }
 }

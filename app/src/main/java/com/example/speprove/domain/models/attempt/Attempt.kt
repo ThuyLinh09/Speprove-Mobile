@@ -1,10 +1,12 @@
 package com.example.speprove.domain.models.attempt
 
+import com.example.speprove.domain.models.pagination.Pagination
+
 data class Attempt(
     val id: String,
     val part: Int,
     val order: Int,
-    val audioUrl: String,
+    val audioUrl: String?,
     val isPublic : Boolean,
     val status: Int,
     val analysisProfile: AnalysisProfile?,
@@ -20,3 +22,5 @@ data class Attempt(
 //    val pronunciationScores: String?,
     val wordAssessments: List<AttemptWordAssessment> ?
 )
+
+data class AttemptPage(val items: List<Attempt>, val pagination: Pagination)

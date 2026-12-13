@@ -8,7 +8,7 @@ object NetworkExceptionMapper {
             // SYSTEM
             ErrorCodes.INTERNAL_SERVER_ERROR -> AppException.InternalServer
             ErrorCodes.MAINTENANCE_MODE -> AppException.MaintenanceMode
-            ErrorCodes.TOO_MANY_REQUESTS -> AppException.TooManyRequests
+            ErrorCodes.TOO_MANY_REQUESTS -> AppException.TooManyRequests()
 
             // REQUEST
             ErrorCodes.VALIDATION_ERROR -> AppException.Validation

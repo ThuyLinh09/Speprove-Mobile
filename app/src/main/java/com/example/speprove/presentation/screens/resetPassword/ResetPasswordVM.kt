@@ -42,30 +42,22 @@ class ResetPasswordVM @Inject constructor(
             validateConfirmPassword()
         }
     }
-    fun setResetToken(resetToken: String){
-        _uiState.update {
-            it.copy(resetToken = resetToken)
-        }
-    }
-    fun resetPassword(){
-        if (_uiState.value.resetPasswordState == UiRequestState.Loading) return
+    fun resetPassword(resetToken: String) {
+        val state = uiState.value
+        if (state.resetPasswordState == UiRequestState.Loading || state.resetPasswordState == UiRequestState.Success) return
         _uiState.update { it.copy(resetPasswordState = UiRequestState.Loading) }
         viewModelScope.launch {
 
             try {
                 authUseCase.resetPassword(
                     ResetPasswordParams(
-                        newPassword = uiState.value.newPassword,
-                        confirmPassword = uiState.value.confirmPassword,
-                        resetToken = uiState.value.resetToken
+                        newPassword = state.newPassword,
+                        confirmPassword = state.confirmPassword,
+                        resetToken = resetToken
                     )
                 )
 
-                _uiState.update {
-                    it.copy(
-                        resetPasswordState = UiRequestState.Success
-                    )
-                }
+                _uiState.value = ResetPasswordUiState(resetPasswordState = UiRequestState.Success)
             } catch (e: CancellationException) {
                 _uiState.update { it.copy(resetPasswordState = UiRequestState.Idle) }
                 throw e

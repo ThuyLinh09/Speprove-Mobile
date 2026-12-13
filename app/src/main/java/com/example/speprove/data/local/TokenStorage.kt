@@ -1,7 +1,8 @@
 package com.example.speprove.data.local
 
 import android.content.SharedPreferences
-import android.util.Log
+import android.util.Base64
+import org.json.JSONObject
 import javax.inject.Inject
 
 class TokenStorage @Inject constructor(
@@ -21,6 +22,14 @@ class TokenStorage @Inject constructor(
 
     fun getAccessToken(): String? {
         return prefs.getString("access_token", null)
+    }
+
+    fun getAccountId(): String? {
+        val payload = getAccessToken()?.split('.')?.getOrNull(1) ?: return null
+        return runCatching {
+            val json = String(Base64.decode(payload, Base64.URL_SAFE), Charsets.UTF_8)
+            JSONObject(json).getString("_id").takeIf { it.isNotBlank() }
+        }.getOrNull()
     }
 
     fun getRefreshToken(): String? {

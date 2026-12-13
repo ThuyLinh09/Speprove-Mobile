@@ -19,9 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.Attempt
@@ -32,14 +31,17 @@ import com.example.speprove.presentation.ui.theme.extendedColors
 fun HeaderAttemptItem(
     attempt: Attempt,
     isExpanded: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    showProcessingStatusInBandSlot: Boolean = false,
+    horizontalPadding: Dp = 20.dp,
 ) {
+    val showProcessingBadge = showProcessingStatusInBandSlot && attempt.status == 1
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(
-                horizontal = 20.dp,
+                horizontal = horizontalPadding,
                 vertical = 18.dp
             ),
         verticalAlignment = Alignment.CenterVertically
@@ -53,7 +55,7 @@ fun HeaderAttemptItem(
             Row(
                 modifier = Modifier.fillMaxWidth()
             ){
-                if (attempt.status == 2) {
+                if (attempt.status == 2 || showProcessingBadge) {
                     Text(
                         text = attempt.createdAt.toDisplayDateTime(),
                         style = MaterialTheme.typography.bodySmall,
@@ -98,7 +100,7 @@ fun HeaderAttemptItem(
                     ) {
                         Text(
                             text = statusLabel,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = statusTextColor,
                             modifier = Modifier.padding(
                                 horizontal = 10.dp,
@@ -108,17 +110,29 @@ fun HeaderAttemptItem(
                     }
                 }
 
-                OverallBand(attempt.scores?.overall)
+                if (showProcessingBadge) {
+                    val colors = MaterialTheme.extendedColors
+                    AttemptBadge(
+                        text = stringResource(R.string.attempt_status_processing),
+                        backgroundColor = colors.processingBackground,
+                        textColor = colors.processingText
+                    )
+                } else {
+                    OverallBand(attempt.scores?.overall)
+                }
             }
 
 
             if(!isExpanded){
+                val transcript = attempt.transcriptPreview.orEmpty()
                 Row(
                     modifier = Modifier.fillMaxWidth()
                 ){
                     Text(
                         modifier = Modifier.weight(1f),
-                        text = attempt.transcriptPreview?: "",
+                        text = if (showProcessingBadge && transcript.isBlank()) {
+                            stringResource(R.string.practice_history_recording_submitted)
+                        } else transcript,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -166,46 +180,27 @@ private fun OverallBand(
         }
     }
 
+    AttemptBadge(
+        text = band?.let { "Band %.1f".format(it) } ?: "—",
+        backgroundColor = backgroundColor,
+        textColor = textColor
+    )
+}
+
+@Composable
+private fun AttemptBadge(text: String, backgroundColor: Color, textColor: Color) {
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = backgroundColor
     ) {
         Text(
-            text = band?.let { "Band %.1f".format(it) } ?: "—",
+            text = text,
             modifier = Modifier.padding(
                 horizontal = 10.dp,
                 vertical = 5.dp
             ),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
             color = textColor
         )
     }
-}
-
-@Composable
-@Preview(showBackground = true, showSystemUi = true)
-private fun HeaderAttemptItemPreview(){
-//    val result = Attempt(
-//        id = "attempt-001",
-//        audioUrl = "https://example.com/audio/attempt-001.mp3",
-//        isPublic = false,
-//        analysisProfile = null,
-//        transcriptPreview = """
-//            I think learning English is important because it gives
-//            people more opportunities to communicate with others.
-//        """.trimIndent(),
-//        scores = null,
-//        analysisMeta = null,
-//        createdAt = "2026-09-25T08:30:00Z",
-//        updatedAt = "2026-09-25T08:35:00Z"
-//    )
-//    SpeproveTheme() {
-//        HeaderAttemptItem(
-//            attempt = result,
-//            isExpanded = false,
-//            onClick = {}
-//        )
-//    }
-
 }

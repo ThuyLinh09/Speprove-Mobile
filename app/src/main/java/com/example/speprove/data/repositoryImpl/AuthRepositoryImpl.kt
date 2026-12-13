@@ -9,6 +9,7 @@ import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.LoginResponse
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
+import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
 import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.domain.params.auth.VerifyParams
@@ -51,10 +52,14 @@ class AuthRepositoryImpl @Inject constructor(
         tokenStorage.clear()
     }
 
-    override suspend fun register(params: RegisterParams) {
-        ApiRequest.requireSuccess {
+    override suspend fun register(params: RegisterParams): Int {
+        return ApiRequest.requireBody {
             apiInterface.register(params)
-        }
+        }.data?.cooldownSeconds ?: 0
+    }
+
+    override suspend fun resendRegisterOtp(params: ResendRegisterOtpParams): Int {
+        return ApiRequest.requireData { apiInterface.resendRegisterOtp(params) }.cooldownSeconds
     }
 
     override suspend fun verifyRegister(params: VerifyParams) {

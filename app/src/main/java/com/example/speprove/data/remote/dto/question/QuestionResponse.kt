@@ -1,5 +1,15 @@
 package com.example.speprove.data.remote.dto.question
 
+data class PracticeQuestionContextResponse(
+    val part: Int,
+    val forecastTopic: TopicRef?,
+    val category: String?,
+    val parent: ParentRef?
+) {
+    data class TopicRef(val id: String)
+    data class ParentRef(val category: String?)
+}
+
 data class QuestionResponse(
     val id: String,
     val questionId: String,

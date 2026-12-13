@@ -7,11 +7,15 @@ import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
+import com.example.speprove.data.local.PracticeBookmark
+import com.example.speprove.data.local.PracticeProgressStore
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.AudioPurpose
+import com.example.speprove.domain.models.question.PracticeQuestionGroup
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
+import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
@@ -35,6 +39,7 @@ import javax.inject.Inject
 import java.io.File
 
 private const val PRACTICE_VOICE_ID = "6a39327951e4e740bc28e90f"
+private const val QUESTION_PAGE_SIZE = 20
 
 @HiltViewModel
 class PracticeVM @Inject constructor(
@@ -42,7 +47,8 @@ class PracticeVM @Inject constructor(
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
     private val attemptUseCase: AttemptUseCase,
-    private val vocabularySuggestionsUseCase: VocabularySuggestionsUseCase
+    private val vocabularySuggestionsUseCase: VocabularySuggestionsUseCase,
+    private val progress: PracticeProgressStore
 ): ViewModel() {
     private val _uiState = MutableStateFlow(PracticeUiState())
     val uiState: StateFlow<PracticeUiState> = _uiState.asStateFlow()
@@ -62,9 +68,13 @@ class PracticeVM @Inject constructor(
     private var screenActive = false
     private var questionListJob: Job? = null
     private var questionListRequest: QuestionListRequest? = null
+    private var questionGroup: PracticeQuestionGroup? = null
     private var submitJob: Job? = null
+    private var uploadedRecording: UploadedRecording? = null
     private var suggestionListJob: Job? = null
     private val suggestionAudioJobs = mutableMapOf<String, Job>()
+
+    private data class UploadedRecording(val file: File, val audioFileId: String)
 
     private fun currentQuestion(): Question? {
         val state = _uiState.value
@@ -78,6 +88,7 @@ class PracticeVM @Inject constructor(
     private fun resetQuestionState() {
         cancelActiveRecording()
         cancelSubmission()
+        uploadedRecording = null
         questionAudioJob?.cancel()
         suggestionListJob?.cancel()
         suggestionAudioJobs.values.forEach { it.cancel() }
@@ -95,6 +106,7 @@ class PracticeVM @Inject constructor(
                 submitValidationError = null,
                 submittedQuestionId = null,
                 isQuestionVisible = false,
+                showSuggestionDialog = false,
                 vocabularySuggestionState = UiRequestState.Idle,
                 vocabularySuggestions = emptyList(),
                 suggestionAudioStates = emptyMap()
@@ -118,38 +130,80 @@ class PracticeVM @Inject constructor(
 
         return true
     }
-    fun checkPlayingAudio(){
-        if ((uiState.value.audioState == AudioState.PLAYING_RECORD ||
-                uiState.value.audioState == AudioState.PLAYING_QUESTION) && audioPlayer.state.value.isPlaying
-        ) {
-            pauseAudio()
-        }
-    }
-    fun selectQuestion(question: Question) {
-        if (!checkRecording()) return
+    fun selectQuestion(question: Question) = openQuestion(question, null)
+
+    fun canChangeQuestion(): Boolean = checkRecording() && _uiState.value.recordedAudio == null
+
+    fun closeQuestion() {
+        if (!canChangeQuestion()) return
         resetQuestionState()
         _uiState.update {
             it.copy(
-                selectedQuestion = question,
-                part = question.part,
-                selectedPart3Index = 0
+                selectedQuestion = null,
+                selectedPart3Index = 0,
+                part = questionListRequest?.part
             )
         }
+    }
+
+    private fun openQuestion(question: Question, childId: String?) {
+        if (!canChangeQuestion()) return
+        val state = _uiState.value
+        if (childId == null && state.selectedQuestion?.id == question.id && state.part == question.part) return
+        resetQuestionState()
+        val childIndex = question.childPart3.orEmpty().indexOfFirst { it.id == childId }
+        _uiState.update {
+            it.copy(
+                selectedQuestion = question,
+                part = if (childIndex >= 0) 3 else question.part,
+                selectedPart3Index = childIndex.coerceAtLeast(0)
+            )
+        }
+        onQuestionChanged()
+    }
+    private fun onQuestionChanged() {
+        val question = currentQuestion() ?: return
+        val forecastId = questionListRequest?.forecastId ?: return
+        progress.save(PracticeBookmark(forecastId, question.id, question.part, question.content))
         loadQuestionAudio()
     }
-    fun loadQuestions(forecastId: String, part: Int?, forecastTopicId: String?, category: String?) {
+
+    fun loadQuestions(forecastId: String, part: Int?, forecastTopicId: String?, category: String?, targetId: String?) {
         loadQuestionList(
             QuestionListRequest(
                 forecastId = forecastId,
                 part = part,
                 forecastTopicId = if (part == 1) forecastTopicId else null,
-                category = if (part == 2) category else null
+                category = if (part == 2) category else null,
+                targetId = targetId
             )
         )
     }
 
     fun retryQuestionList() {
-        questionListRequest?.let { loadQuestionList(it, force = true) }
+        val request = questionListRequest ?: return
+        val state = _uiState.value
+        if (questionListJob?.isActive == true || state.practiceState == UiRequestState.Loading) return
+
+        val error = state.practiceState as? UiRequestState.Error
+        if (request.targetId != null && questionGroup != null &&
+            error != null && error.exception != AppException.NotFound
+        ) {
+            val nextPage = (state.questionPagination?.page ?: 0) + 1
+            fetchQuestionPages(request, startPage = nextPage)
+        } else {
+            loadQuestionList(request, force = true)
+        }
+    }
+
+    fun loadMoreQuestions() {
+        val request = questionListRequest ?: return
+        val state = _uiState.value
+        val pagination = state.questionPagination ?: return
+        if (state.practiceState != UiRequestState.Success || !pagination.hasNext ||
+            questionListJob?.isActive == true
+        ) return
+        fetchQuestionPages(request, startPage = pagination.page + 1, appending = true)
     }
 
     private fun loadQuestionList(request: QuestionListRequest, force: Boolean = false) {
@@ -159,11 +213,14 @@ class PracticeVM @Inject constructor(
         }
         cancelQuestionLoading()
         questionListRequest = request
+        questionGroup = null
         resetQuestionState()
         _uiState.update {
             it.copy(
                 practiceState = UiRequestState.Loading,
                 questions = emptyList(),
+                questionPagination = null,
+                loadMoreQuestionsState = UiRequestState.Idle,
                 selectedQuestion = null,
                 selectedPart3Index = 0,
                 part = request.part
@@ -173,40 +230,98 @@ class PracticeVM @Inject constructor(
             _uiState.update { it.copy(practiceState = UiRequestState.Error(AppException.BadRequest)) }
             return
         }
+        fetchQuestionPages(request, startPage = 1)
+    }
+
+    private fun fetchQuestionPages(request: QuestionListRequest, startPage: Int, appending: Boolean = false) {
+        _uiState.update {
+            if (appending) it.copy(loadMoreQuestionsState = UiRequestState.Loading)
+            else it.copy(practiceState = UiRequestState.Loading)
+        }
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            var page = startPage
             try {
-                val questions = when (request.part) {
-                    1 -> questionUseCase.getListPart1Question(request.forecastId, request.forecastTopicId.orEmpty())
-                    else -> questionUseCase.getListPart2Question(request.forecastId, request.category.orEmpty())
+                val group = questionGroup ?: if (request.targetId != null) {
+                    questionUseCase.getPracticeQuestionGroup(request.targetId)
+                } else {
+                    PracticeQuestionGroup(
+                        part = request.part ?: throw AppException.BadRequest,
+                        topicId = request.forecastTopicId,
+                        category = request.category
+                    )
                 }
                 ensureActive()
-                _uiState.update { it.copy(practiceState = UiRequestState.Success, questions = questions) }
+                questionGroup = group
+                val targetId = request.targetId.takeUnless { appending }
+                var loadNextPage: Boolean
+                do {
+                    val result = questionUseCase.getQuestionPage(
+                        forecastId = request.forecastId,
+                        part = group.part,
+                        topicId = group.topicId,
+                        category = group.category,
+                        page = page,
+                        limit = QUESTION_PAGE_SIZE,
+                        search = ""
+                    )
+                    ensureActive()
+                    val targetQuestion = targetId?.let { id ->
+                        result.items.firstOrNull { it.containsForecastQuestion(id) }
+                    }
+                    val needsMoreQuestions = if (targetId == null) result.items.isEmpty() else targetQuestion == null
+                    loadNextPage = result.pagination.hasNext && needsMoreQuestions
+                    if (!loadNextPage && targetId != null) {
+                        openQuestion(targetQuestion ?: throw AppException.NotFound, targetId)
+                    }
+                    _uiState.update {
+                        it.copy(
+                            practiceState = if (loadNextPage && !appending) UiRequestState.Loading else UiRequestState.Success,
+                            questions = (it.questions + result.items).distinctBy { question -> question.id },
+                            questionPagination = result.pagination,
+                            loadMoreQuestionsState = if (loadNextPage && appending) UiRequestState.Loading else UiRequestState.Idle
+                        )
+                    }
+                    page++
+                } while (loadNextPage)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 ensureActive()
                 val error = e as? AppException ?: AppException.Unknow
-                if (e !is AppException) Log.e("PracticeVM", "Failed to load practice questions", e)
-                _uiState.update { it.copy(practiceState = UiRequestState.Error(error)) }
+                if (!appending && error == AppException.NotFound && request.targetId != null) {
+                    progress.forgetIfMissing(request.targetId)
+                }
+                if (e !is AppException) Log.e("PracticeVM", "Failed to load practice questions at page $page", e)
+                _uiState.update {
+                    if (appending) it.copy(loadMoreQuestionsState = UiRequestState.Error(error))
+                    else it.copy(practiceState = UiRequestState.Error(error))
+                }
             }
         }
         questionListJob = job
         job.invokeOnCompletion {
             if (questionListJob === job) {
                 questionListJob = null
-                _uiState.update {
-                    if (it.practiceState == UiRequestState.Loading) it.copy(practiceState = UiRequestState.Idle) else it
-                }
+                clearQuestionLoadingState()
             }
         }
         job.start()
     }
 
     fun cancelQuestionLoading() {
-        questionListJob?.cancel()
+        val job = questionListJob
         questionListJob = null
+        job?.cancel()
+        clearQuestionLoadingState()
+    }
+
+    private fun clearQuestionLoadingState() {
         _uiState.update {
-            if (it.practiceState == UiRequestState.Loading) it.copy(practiceState = UiRequestState.Idle) else it
+            when {
+                it.practiceState == UiRequestState.Loading -> it.copy(practiceState = UiRequestState.Idle)
+                it.loadMoreQuestionsState == UiRequestState.Loading -> it.copy(loadMoreQuestionsState = UiRequestState.Idle)
+                else -> it
+            }
         }
     }
 
@@ -214,14 +329,15 @@ class PracticeVM @Inject constructor(
         val forecastId: String,
         val part: Int?,
         val forecastTopicId: String?,
-        val category: String?
+        val category: String?,
+        val targetId: String?
     ) {
         val isValid: Boolean
-            get() = forecastId.isNotBlank() && when (part) {
+            get() = forecastId.isNotBlank() && (!targetId.isNullOrBlank() || when (part) {
                 1 -> !forecastTopicId.isNullOrBlank()
                 2 -> !category.isNullOrBlank()
                 else -> false
-            }
+            })
     }
 
     private fun loadQuestionAudio() {
@@ -264,10 +380,11 @@ class PracticeVM @Inject constructor(
         }
     }
     fun playQuestion(){
-        if (!screenActive || recordingActive) {
+        val state = _uiState.value
+        if (!screenActive || recordingActive || state.recordedAudio != null || isSubmissionBusy()) {
             return
         }
-        val audioUrl = _uiState.value.audioUrl
+        val audioUrl = state.audioUrl
         if (audioUrl == null) {
             loadQuestionAudio()
             return
@@ -301,7 +418,10 @@ class PracticeVM @Inject constructor(
         if (player.url == file.absolutePath && player.isLoading) return
         try {
             when {
-                player.url == file.absolutePath && player.isPlaying -> pauseAudio()
+                player.url == file.absolutePath && player.isPlaying -> {
+                    audioPlayer.pause()
+                    _uiState.update { it.copy(audioState = AudioState.PAUSED_RECORD) }
+                }
                 player.url == file.absolutePath && !player.error && player.duration > 0 &&
                     player.currentPosition < player.duration -> {
                     audioPlayer.resume()
@@ -309,22 +429,11 @@ class PracticeVM @Inject constructor(
                         it.copy(audioState = AudioState.PLAYING_RECORD, recordedPlaybackError = null)
                     }
                 }
-                else -> playMyRecord()
+                else -> {
+                    audioPlayer.play(path = file.absolutePath)
+                    _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD, recordedPlaybackError = null) }
+                }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            recordedPlaybackFailed(e)
-        }
-    }
-
-    fun playMyRecord() {
-        if (!screenActive || recordingActive || isSubmissionBusy()) return
-        val file = playableRecording() ?: return
-        _uiState.update { it.copy(recordedPlaybackError = null) }
-        try {
-            audioPlayer.play(path = file.absolutePath)
-            _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -343,29 +452,6 @@ class PracticeVM @Inject constructor(
             throw e
         } catch (e: Exception) {
             recordedPlaybackFailed(e)
-        }
-    }
-
-    fun pauseAudio() {
-        val player = audioPlayer.state.value
-        if (!player.isPlaying) return
-        val isRecordingPlayback = player.url == _uiState.value.recordedAudio?.absolutePath
-        try {
-            audioPlayer.pause()
-            _uiState.update {
-                it.copy(audioState = if (isRecordingPlayback) AudioState.PAUSED_RECORD else AudioState.IDLE)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (isRecordingPlayback) recordedPlaybackFailed(e)
-            else {
-                Log.e("PracticeVM", "Failed to pause question audio", e)
-                audioPlayer.release()
-                _uiState.update {
-                    it.copy(audioState = AudioState.IDLE, questionAudioState = UiRequestState.Error(AppException.Unknow))
-                }
-            }
         }
     }
 
@@ -394,17 +480,9 @@ class PracticeVM @Inject constructor(
         cancelQuestionLoading()
         cancelSubmission()
         Log.d("PracticeVM", "CLEARED ${hashCode()}")
-        audioPlayer.release()
         super.onCleared()
     }
 
-    fun toggleRecording() {
-        if (!recordingActive) {
-            startRecording()
-        } else {
-            stopRecording()
-        }
-    }
     fun startRecording(expectedQuestionId: String? = null) {
         if (expectedQuestionId != null && currentQuestion()?.id != expectedQuestionId) return
         if (!screenActive || !canStartRecording()) return
@@ -415,6 +493,7 @@ class PracticeVM @Inject constructor(
             _uiState.update {
                 it.copy(
                     audioState = AudioState.RECORDING,
+                    showSuggestionDialog = false,
                     recordingError = null,
                     recordedPlaybackError = null,
                     submitAudioState = UiRequestState.Idle,
@@ -513,6 +592,7 @@ class PracticeVM @Inject constructor(
     fun deleteRecording() {
         if (isSubmissionBusy()) return
         val audio = _uiState.value.recordedAudio
+        uploadedRecording = null
 
         audio?.delete()
 
@@ -554,15 +634,22 @@ class PracticeVM @Inject constructor(
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 audioPlayer.release()
-                attemptUseCase.submitAudio(
-                    forecastQuestionId = questionId,
-                    audioFile = audioFile,
-                    purpose = AudioPurpose.PRACTICE.value,
-                    mode = SpeakingSessionMode.PRACTICE.value
+                val audioFileId = uploadedRecording?.takeIf { it.file == audioFile }?.audioFileId
+                    ?: attemptUseCase.uploadAudio(audioFile, AudioPurpose.PRACTICE.value).also { fileId ->
+                        ensureActive()
+                        uploadedRecording = UploadedRecording(audioFile, fileId)
+                    }
+                attemptUseCase.createAttempt(
+                    CreateAttemptParams(
+                        forecastQuestionId = questionId,
+                        audioFileId = audioFileId,
+                        mode = SpeakingSessionMode.PRACTICE.value
+                    )
                 )
 
                 ensureActive()
                 if (currentQuestion()?.id != questionId || _uiState.value.recordedAudio != audioFile) return@launch
+                uploadedRecording = null
                 runCatching { audioFile.delete() }.onFailure {
                     Log.w("PracticeVM", "Failed to delete submitted recording", it)
                 }
@@ -596,7 +683,7 @@ class PracticeVM @Inject constructor(
         job.start()
     }
 
-    fun cancelSubmission() {
+    private fun cancelSubmission() {
         submitJob?.cancel()
         submitJob = null
         _uiState.update {
@@ -607,7 +694,11 @@ class PracticeVM @Inject constructor(
     fun onSubmissionHandled() {
         _uiState.update {
             if (it.submitAudioState == UiRequestState.Success) {
-                it.copy(submitAudioState = UiRequestState.Idle, submittedQuestionId = null)
+                it.copy(
+                    submitAudioState = UiRequestState.Idle,
+                    submittedQuestionId = null,
+                    showSuggestionDialog = false
+                )
             } else it
         }
     }
@@ -630,17 +721,19 @@ class PracticeVM @Inject constructor(
         _uiState.value.submitAudioState == UiRequestState.Loading ||
         _uiState.value.submitAudioState == UiRequestState.Success
 
-    fun getListSuggestion(){
-        val questionId = currentQuestion()?.id ?: return
+    private fun canShowSuggestionDialog(state: PracticeUiState): Boolean =
+        screenActive && !recordingActive && state.recordedAudio == null && !isSubmissionBusy()
+
+    fun openSuggestions() {
+        if (!canShowSuggestionDialog(_uiState.value)) return
+        val questionId = currentQuestion()?.questionId ?: return
+        if (_uiState.value.vocabularySuggestionState == UiRequestState.Success) {
+            _uiState.update { it.copy(showSuggestionDialog = true) }
+            return
+        }
         if (suggestionListJob?.isActive == true) return
-        suggestionAudioJobs.values.forEach { it.cancel() }
-        suggestionAudioJobs.clear()
         _uiState.update {
-            it.copy(
-                vocabularySuggestionState = UiRequestState.Loading,
-                vocabularySuggestions = emptyList(),
-                suggestionAudioStates = emptyMap()
-            )
+            it.copy(vocabularySuggestionState = UiRequestState.Loading)
         }
         suggestionListJob = viewModelScope.launch {
             try {
@@ -648,12 +741,11 @@ class PracticeVM @Inject constructor(
                 ensureActive()
                 _uiState.update {
                     it.copy(
+                        showSuggestionDialog = canShowSuggestionDialog(it),
                         vocabularySuggestionState = UiRequestState.Success,
                         vocabularySuggestions = vocabularySuggestions
                     )
                 }
-                getSuggestionAudio(0)
-
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AppException) {
@@ -673,8 +765,19 @@ class PracticeVM @Inject constructor(
         }
     }
 
+    fun dismissSuggestions() {
+        stopSuggestionAudio()
+        _uiState.update { it.copy(showSuggestionDialog = false) }
+    }
+
+    fun stopSuggestionAudio() {
+        if (_uiState.value.audioState != AudioState.PLAYING_SUGGESTION) return
+        audioPlayer.release()
+        _uiState.update { it.copy(audioState = AudioState.IDLE) }
+    }
+
     fun playSuggestionAudio(suggestion: VocabularySuggestion){
-        if (!screenActive || !checkRecording()) return
+        if (!screenActive || !_uiState.value.showSuggestionDialog || !checkRecording()) return
         val currentIndex = _uiState.value.vocabularySuggestions.indexOfFirst { it.id == suggestion.id }
         val currentSuggestion = _uiState.value.vocabularySuggestions.getOrNull(currentIndex) ?: return
         val audioUrl = currentSuggestion.audioUrl
@@ -686,7 +789,7 @@ class PracticeVM @Inject constructor(
             audioPlayer.play(path = audioUrl)
             _uiState.update {
                 it.copy(
-                    audioState = AudioState.IDLE,
+                    audioState = AudioState.PLAYING_SUGGESTION,
                     suggestionAudioStates = it.suggestionAudioStates + (suggestion.id to UiRequestState.Success)
                 )
             }
@@ -765,17 +868,19 @@ class PracticeVM @Inject constructor(
     }
 
     fun switchPart(part: Int){
-        if (_uiState.value.part == part || !checkRecording()) return
+        val state = _uiState.value
+        if (state.part == part || !canChangeQuestion()) return
+        if (part == 3 && state.selectedQuestion?.childPart3.isNullOrEmpty()) return
         resetQuestionState()
         _uiState.update {
             it.copy(
                 part = part
             )
         }
-        loadQuestionAudio()
+        onQuestionChanged()
     }
     fun switchPart3Index(index: Int){
-        if (_uiState.value.selectedPart3Index == index || !checkRecording()) return
+        if (_uiState.value.selectedPart3Index == index || !canChangeQuestion()) return
         if (_uiState.value.selectedQuestion?.childPart3?.getOrNull(index) == null) return
         resetQuestionState()
         _uiState.update {
@@ -783,6 +888,6 @@ class PracticeVM @Inject constructor(
                 selectedPart3Index = index
             )
         }
-        loadQuestionAudio()
+        onQuestionChanged()
     }
 }

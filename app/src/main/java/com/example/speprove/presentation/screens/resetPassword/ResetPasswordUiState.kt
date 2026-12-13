@@ -10,8 +10,7 @@ data class ResetPasswordUiState(
     val newPasswordError: String? = null,
     val confirmPasswordError: String? = null,
 
-    val resetPasswordState: UiRequestState = UiRequestState.Idle,
-    val resetToken: String = ""
+    val resetPasswordState: UiRequestState = UiRequestState.Idle
 ) {
     val isResetEnable: Boolean
         get() =

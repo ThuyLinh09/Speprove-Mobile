@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.common.components.attempt
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -156,13 +156,19 @@ private fun IssueComparison(
     Text(
         text = annotatedText,
         inlineContent = inlineContent,
-        style = MaterialTheme.typography.bodyLarge,
-        fontWeight = FontWeight.Medium,
+        style = MaterialTheme.typography.titleMedium,
         lineHeight = 24.sp
     )
 }
 
-@Preview(showBackground = true, showSystemUi = true )
+@Preview(name = "Issue details - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(
+    name = "Issue details - Dark",
+    widthDp = 393,
+    heightDp = 780,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun IssueDetailPanelPreview() {
     SpeproveTheme {

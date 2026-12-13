@@ -4,11 +4,15 @@ import android.net.Uri
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryScreen
 import com.example.speprove.presentation.screens.payment.PaymentScreen
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.activity.compose.BackHandler
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailScreen
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultScreen
@@ -24,6 +28,7 @@ import com.example.speprove.presentation.screens.register.RegisterScreen
 import com.example.speprove.presentation.screens.resetPassword.ResetPasswordScreen
 import com.example.speprove.presentation.screens.splash.SplashScreen
 import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordScreen
+import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordVM
 import com.example.speprove.presentation.screens.verify.VerifyRegisterScreen
 
 @Composable
@@ -61,15 +66,15 @@ fun AppNavController(){
                     navController.navigate(ScreenName.REGISTER_SCREEN)
                 },
                 onNavigateToForgotPassword = {
-                    navController.navigate(ScreenName.FORGOT_PASSWORD_SCREEN)
+                    navController.navigate(ScreenName.PASSWORD_RECOVERY_GRAPH)
                 }
             )
         }
 
         composable(route = ScreenName.REGISTER_SCREEN) {
             RegisterScreen(
-                onRegisterSuccess = { email ->
-                    navController.navigate("verify_register_screen/${Uri.encode(email)}") {
+                onRegisterSuccess = { email, resendAvailableAt ->
+                    navController.navigate("verify_register_screen/${Uri.encode(email)}?resendAvailableAt=$resendAvailableAt") {
                         popUpTo(ScreenName.REGISTER_SCREEN) {
                             inclusive = true
                         }
@@ -85,100 +90,108 @@ fun AppNavController(){
             arguments = listOf(
                 navArgument("email") {
                     type = NavType.StringType
+                },
+                navArgument("resendAvailableAt") {
+                    type = NavType.LongType
+                    defaultValue = 0L
                 }
             )
         ) { backStackEntry ->
             val email = backStackEntry.arguments?.getString("email") ?: ""
             VerifyRegisterScreen(
                 email = email,
+                resendAvailableAt = backStackEntry.arguments?.getLong("resendAvailableAt") ?: 0L,
                 onVerifyRegisterSuccess = {
-                    navController.navigate(ScreenName.LOGIN_SCREEN) {
-                        popUpTo(ScreenName.VERIFY_REGISTER_SCREEN) {
-                            inclusive = true
+                    if (!navController.popBackStack(ScreenName.LOGIN_SCREEN, inclusive = false)) {
+                        navController.navigate(ScreenName.LOGIN_SCREEN) {
+                            popUpTo(ScreenName.VERIFY_REGISTER_SCREEN) { inclusive = true }
+                            launchSingleTop = true
                         }
-                    }
-                }
-            )
-        }
-
-        composable(route = ScreenName.FORGOT_PASSWORD_SCREEN) {
-            ForgotPasswordScreen(
-                onSendSuccess = { email ->
-                    navController.navigate("verify_forgot_password_screen/${Uri.encode(email)}"){
-                        popUpTo(ScreenName.FORGOT_PASSWORD_SCREEN)
                     }
                 },
-                onNavigateToLogin = {
-                    navController.popBackStack()
-                }
-            )
-        }
-
-        composable(route = ScreenName.VERIFY_FORGOT_PASSWORD_SCREEN,
-            arguments = listOf(
-                navArgument("email") {
-                    type = NavType.StringType
-                }
-            )
-        ) { backStackEntry ->
-            val email = backStackEntry.arguments?.getString("email") ?: ""
-            VerifyForgotPasswordScreen(
-                email = email,
-                onVerifySuccess = { resetToken ->
-                    navController.navigate("reset_password_screen/${Uri.encode(resetToken)}") {
-                        popUpTo(ScreenName.VERIFY_FORGOT_PASSWORD_SCREEN) {
-                            inclusive = true
-                        }
+                onRestartRegistration = {
+                    navController.navigate(ScreenName.REGISTER_SCREEN) {
+                        popUpTo(ScreenName.VERIFY_REGISTER_SCREEN) { inclusive = true }
                     }
                 }
             )
         }
 
-        composable(route = ScreenName.RESET_PASSWORD_SCREEN,
-            arguments = listOf(
-                navArgument("resetToken"){
-                    type = NavType.StringType
-                }
-            )
-        ){backStackEntry ->
-            val resetToken = backStackEntry.arguments?.getString("resetToken") ?: ""
-            ResetPasswordScreen(
-                resetToken = resetToken,
-                onResetPasswordSuccess = {
-                    navController.navigate(ScreenName.LOGIN_SCREEN){
-                        popUpTo(ScreenName.RESET_PASSWORD_SCREEN){
-                            inclusive = true
+        navigation(
+            startDestination = ScreenName.FORGOT_PASSWORD_SCREEN,
+            route = ScreenName.PASSWORD_RECOVERY_GRAPH
+        ) {
+            composable(route = ScreenName.FORGOT_PASSWORD_SCREEN) {
+                ForgotPasswordScreen(
+                    onSendSuccess = { email ->
+                        navController.navigate("verify_forgot_password_screen/${Uri.encode(email)}") {
+                            popUpTo(ScreenName.FORGOT_PASSWORD_SCREEN) { inclusive = true }
                         }
+                    },
+                    onNavigateToLogin = {
+                        navController.popBackStack()
                     }
-                }
-            )
+                )
+            }
 
+            composable(
+                route = ScreenName.VERIFY_FORGOT_PASSWORD_SCREEN,
+                arguments = listOf(navArgument("email") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val recoveryEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(ScreenName.PASSWORD_RECOVERY_GRAPH)
+                }
+                VerifyForgotPasswordScreen(
+                    email = backStackEntry.arguments?.getString("email").orEmpty(),
+                    verifyForgotPasswordVM = hiltViewModel(recoveryEntry),
+                    onVerifySuccess = {
+                        navController.navigate(ScreenName.RESET_PASSWORD_SCREEN) { launchSingleTop = true }
+                    }
+                )
+            }
+
+            composable(route = ScreenName.RESET_PASSWORD_SCREEN) { backStackEntry ->
+                val recoveryEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(ScreenName.PASSWORD_RECOVERY_GRAPH)
+                }
+                val recoveryVM: VerifyForgotPasswordVM = hiltViewModel(recoveryEntry)
+                val exitRecovery: () -> Unit = {
+                    recoveryVM.clearResetToken()
+                    navController.popBackStack(ScreenName.PASSWORD_RECOVERY_GRAPH, inclusive = true)
+                }
+                BackHandler(onBack = exitRecovery)
+                ResetPasswordScreen(
+                    recoveryVM = recoveryVM,
+                    onRestartRecovery = exitRecovery,
+                    onResetPasswordSuccess = exitRecovery
+                )
+            }
         }
 
         composable(route = ScreenName.FORECAST_TOPIC_SCREEN,
             arguments = listOf(
                 navArgument("forecastId") {
                     type = NavType.StringType
+                },
+                navArgument("name") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
             )
         ) { backStackEntry ->
             val forecastId = backStackEntry.arguments?.getString("forecastId") ?: ""
             ForecastTopicsScreen(
                 forecastId = forecastId,
+                forecastName = backStackEntry.arguments?.getString("name"),
                 onBackClick = { navController.popBackStack() },
-                onPart1TopicClick = { part1TopicId ->
-                    navController.navigate(ScreenName.PRACTICE_SCREEN
-                        .replace("{forecastId}", forecastId)
-                        .replace("{forecastTopicId}", part1TopicId)
-                        .replace("{part}", "1"))
-
+                onPart1TopicClick = { topic ->
+                    navController.navigate(
+                        ScreenName.practice(forecastId, topicId = topic.id, topicName = topic.topic.name)
+                    )
                 },
                 onPart2CategoryClick = {category ->
-                    navController.navigate(ScreenName.PRACTICE_SCREEN
-                        .replace("{forecastId}", forecastId)
-                        .replace("{category}", category)
-                        .replace("{part}", "2")
-                    )
+                    navController.navigate(ScreenName.practice(forecastId, part = 2, category = category))
                 }
             )
         }
@@ -193,6 +206,16 @@ fun AppNavController(){
                 },
                 navArgument("category"){
                     type = NavType.StringType
+                },
+                navArgument("question") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("topicName") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 },
                 navArgument("part"){
                     type = NavType.StringType
@@ -211,6 +234,8 @@ fun AppNavController(){
                 part1TopicId = part1TopicId,
                 part2Category = part2Category ,
                 part = part,
+                targetId = backStackEntry.arguments?.getString("question"),
+                topicName = backStackEntry.arguments?.getString("topicName"),
                 onHistoryClick = { forecastQuestionId ->
                     navController.navigate(ScreenName.ATTEMPT_SCREEN
                         .replace("{forecastQuestionId}", forecastQuestionId))
@@ -239,17 +264,11 @@ fun AppNavController(){
                 onBack = { navController.popBackStack() },
                 onResume = { session ->
                     SpeakingSessionType.entries.firstOrNull { it.value == session.type }?.let { part ->
-                        navController.navigate(
-                            ScreenName.MOCK_TEST_RESUME_SCREEN
-                                .replace("{sessionId}", session.id)
-                                .replace("{part}", part.name)
-                        )
+                        navController.navigate(ScreenName.resumeMockTest(session.id, part))
                     }
                 },
                 onViewResult = { session ->
-                    navController.navigate(
-                        ScreenName.MOCK_TEST_RESULT_SCREEN.replace("{speakingSessionId}", session.id)
-                    )
+                    navController.navigate(ScreenName.mockTestResult(session.id))
                 }
             )
         }

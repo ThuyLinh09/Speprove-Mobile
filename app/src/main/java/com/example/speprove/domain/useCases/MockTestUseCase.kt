@@ -29,26 +29,34 @@ class MockTestUseCase @Inject constructor(
     suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage =
         mockTestRepository.getSpeakingSessions(page, limit)
 
+    suspend fun getActiveSpeakingSession(): SpeakingSession? =
+        mockTestRepository.getActiveSpeakingSession()
+
+    suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): SpeakingSessionHistoryPage =
+        mockTestRepository.getSpeakingSessionsByFinishedAt(page, limit)
+
     suspend fun getSpeakingSession(id: String): SpeakingSession =
         mockTestRepository.getSpeakingSession(id)
 
     suspend fun retrySpeakingSession(id: String): SpeakingSession =
         mockTestRepository.retrySpeakingSession(id)
 
-    suspend fun submitAnswer(
-        speakingSessionId: String,
-        forecastQuestionId: String,
-        audioFile: File
-    ): String {
-        val fileId = fileRepository.uploadAudio(
+    suspend fun uploadAnswerAudio(audioFile: File): String =
+        fileRepository.uploadAudio(
             audioFile = audioFile,
             purpose = AudioPurpose.MOCK_TEST.value
         )
+
+    suspend fun submitAnswer(
+        speakingSessionId: String,
+        forecastQuestionId: String,
+        audioFileId: String
+    ): String {
         return attemptRepository.createAttempt(
             CreateAttemptParams(
                 speakingSessionId = speakingSessionId,
                 forecastQuestionId = forecastQuestionId,
-                audioFileId = fileId,
+                audioFileId = audioFileId,
                 mode = SpeakingSessionMode.MOCK_TEST.value
             )
         )

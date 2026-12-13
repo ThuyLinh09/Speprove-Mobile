@@ -1,5 +1,14 @@
 package com.example.speprove.presentation.screens.mockTest
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,17 +38,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
+import com.example.speprove.R
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.components.audio.AudioRipple
@@ -49,7 +69,6 @@ import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
 import com.example.speprove.presentation.screens.mockTest.components.MockTestLobby
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun MockTestScreen(
@@ -64,49 +83,111 @@ fun MockTestScreen(
 
     val audioPlayerState by mockTestVM.audioPlayerState.collectAsStateWithLifecycle()
     val micLevel by mockTestVM.micLevel.collectAsStateWithLifecycle()
-    DisposableEffect(Unit) {
-        onDispose { mockTestVM.stopWork() }
+    val activity = LocalActivity.current
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val microphonePermission = Manifest.permission.RECORD_AUDIO
+    fun hasMicrophonePermission() =
+        ContextCompat.checkSelfPermission(context, microphonePermission) == PackageManager.PERMISSION_GRANTED
+
+    var microphoneGranted by remember(context) { mutableStateOf(hasMicrophonePermission()) }
+    var microphonePermissionRequested by rememberSaveable { mutableStateOf(false) }
+    var microphonePermissionBlocked by rememberSaveable { mutableStateOf(false) }
+    var retryRecordingAfterGrant by rememberSaveable { mutableStateOf(false) }
+    val microphoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        microphonePermissionRequested = false
+        microphoneGranted = granted
+        microphonePermissionBlocked = !granted && activity?.let {
+            !ActivityCompat.shouldShowRequestPermissionRationale(it, microphonePermission)
+        } == true
+        if (!granted) retryRecordingAfterGrant = false
+    }
+    val requestMicrophone = {
+        if (!microphonePermissionRequested) {
+            microphoneGranted = hasMicrophonePermission()
+            val isSpeaking = uiState.phase == MockTestPhase.USER_SPEAKING
+            retryRecordingAfterGrant = !microphoneGranted && isSpeaking
+            when {
+                microphoneGranted -> {
+                    microphonePermissionBlocked = false
+                    if (isSpeaking) mockTestVM.retryRecording()
+                }
+                microphonePermissionBlocked -> context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                )
+                else -> {
+                    microphonePermissionRequested = true
+                    microphoneLauncher.launch(microphonePermission)
+                }
+            }
+        }
+    }
+    val microphoneActionLabel = stringResource(
+        if (microphonePermissionBlocked) R.string.mock_test_microphone_open_settings
+        else R.string.mock_test_microphone_grant_permission
+    )
+    var recoverySessionId by rememberSaveable { mutableStateOf<String?>(null) }
+    val sessionToResume = sessionId ?: recoverySessionId
+    val enteringExistingSession = sessionToResume != null && uiState.phase == MockTestPhase.LOBBY
+    val waitingForMicrophone = enteringExistingSession && !microphoneGranted
+    val screenPhase = if (enteringExistingSession) MockTestPhase.FETCHING else uiState.phase
+    val isCreatingSession = uiState.createSessionState == UiRequestState.Loading
+    val sessionCreationRecovery = uiState.sessionCreationRecovery
+    val goBack = {
+        if (mockTestVM.uiState.value.createSessionState != UiRequestState.Loading) onBackClick()
     }
 
-    LaunchedEffect(sessionId) {
-        if (sessionId != null) mockTestVM.resumeSession(sessionId)
-        else mockTestVM.getVoices()
+    BackHandler(enabled = uiState.phase == MockTestPhase.LOBBY || isCreatingSession, onBack = goBack)
+    LifecycleResumeEffect(mockTestVM) {
+        mockTestVM.onScreenResumed()
+        microphoneGranted = hasMicrophonePermission()
+        if (microphoneGranted) microphonePermissionBlocked = false
+        onPauseOrDispose { mockTestVM.onScreenPaused() }
+    }
+    DisposableEffect(mockTestVM, activity) {
+        onDispose {
+            mockTestVM.stopWork(isChangingConfigurations = activity?.isChangingConfigurations == true)
+        }
+    }
+
+    LaunchedEffect(mockTestVM, sessionToResume, part) {
+        if (sessionToResume == null) {
+            mockTestVM.getVoices()
+            mockTestVM.checkPendingSessionOnLobbyEntry(part)
+        }
+    }
+    LaunchedEffect(mockTestVM, sessionToResume, part, microphoneGranted) {
+        if (sessionToResume != null && microphoneGranted) mockTestVM.resumeSession(sessionToResume, part)
+    }
+    LaunchedEffect(lifecycleOwner, mockTestVM, microphoneGranted, retryRecordingAfterGrant) {
+        if (microphoneGranted && retryRecordingAfterGrant) {
+            lifecycleOwner.lifecycle.withResumed {
+                retryRecordingAfterGrant = false
+                mockTestVM.retryRecording()
+            }
+        }
     }
 
     Scaffold(
         topBar = {
-            Column {
-                ToolBarComponent(
-                    showBackButton = uiState.phase == MockTestPhase.LOBBY ||
-                            uiState.phase == MockTestPhase.DONE ||
-                            (uiState.phase == MockTestPhase.FETCHING &&
-                                    (uiState.questionState is UiRequestState.Error || uiState.questionState == UiRequestState.Idle)),
-                    title = when (uiState.phase) {
-                        MockTestPhase.LOBBY -> "Sảnh Thi Thử · ${getMockTestModeInfo(part).partLabel}"
-                        MockTestPhase.DONE -> "Hoàn thành bài thi"
-                        else -> "${getMockTestModeInfo(part).partLabel} · Đang thi"
-                    },
-                    onBackPress = onBackClick,
-                )
-//                state.response?.takeIf { !it.isFinished && it.totalQuestions > 0 }?.let { response ->
-//                    Text(
-//                        "Câu ${response.questionIndex} / ${response.totalQuestions}",
-//                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-//                        textAlign = TextAlign.End,
-//                        style = MaterialTheme.typography.labelMedium
-//                    )
-//                    LinearProgressIndicator(
-//                        progress = {
-//                            (response.questionIndex.toFloat() / response.totalQuestions)
-//                                .coerceIn(0f, 1f)
-//                        },
-//                        modifier = Modifier.fillMaxWidth()
-//                    )
-//                }
-            }
+            ToolBarComponent(
+                showBackButton = waitingForMicrophone ||
+                        (screenPhase == MockTestPhase.LOBBY && !isCreatingSession) ||
+                        uiState.phase == MockTestPhase.DONE ||
+                        (uiState.phase == MockTestPhase.USER_SPEAKING &&
+                                uiState.answerExpired && uiState.pendingAudio == null) ||
+                        (uiState.phase == MockTestPhase.FETCHING &&
+                                (uiState.questionState is UiRequestState.Error || uiState.questionState == UiRequestState.Idle)),
+                title = when (screenPhase) {
+                    MockTestPhase.LOBBY -> stringResource(R.string.mock_test_lobby_title)
+                    MockTestPhase.DONE -> "Hoàn thành bài thi"
+                    else -> "${getMockTestModeInfo(part).partLabel} · Đang thi"
+                },
+                onBackPress = goBack,
+            )
         }
     ) { padding ->
-        when (uiState.phase) {
+        when (screenPhase) {
             MockTestPhase.LOBBY -> MockTestLobby(
                 uiState = lobbyUiState,
                 audioPlayerState = audioPlayerState,
@@ -120,12 +201,16 @@ fun MockTestScreen(
                 onTestMicrophone = mockTestVM :: onTestMicrophone,
                 onTestSpeaker = mockTestVM :: onTestSpeaker,
                 micLevel = micLevel,
-                isCreatingSession = uiState.createSessionState == UiRequestState.Loading,
-                onRetryVoices = mockTestVM::getVoices
+                isCreatingSession = isCreatingSession,
+                isCheckingSession = isCreatingSession && sessionCreationRecovery != null,
+                onRetryVoices = mockTestVM::getVoices,
+                modifier = Modifier.padding(padding)
             )
 
             MockTestPhase.FETCHING -> {
-                if (uiState.questionState == UiRequestState.Loading || uiState.questionState == UiRequestState.Success) {
+                if ((enteringExistingSession && microphoneGranted) ||
+                    uiState.questionState == UiRequestState.Loading || uiState.questionState == UiRequestState.Success
+                ) {
                     AppLoadingOverlay(message = "Đang tải câu hỏi...")
                 } else {
                     Column(
@@ -133,9 +218,16 @@ fun MockTestScreen(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(uiState.errorMessage ?: "Phiên thi đang tạm dừng. Bạn có thể tiếp tục tải câu hỏi.")
-                        TextButton(onClick = mockTestVM::fetchCurrentQuestion) {
-                            Text(if (uiState.questionState is UiRequestState.Error) "Thử lại" else "Tiếp tục")
+                        if (waitingForMicrophone) {
+                            Text(stringResource(R.string.mock_test_microphone_permission_required))
+                            TextButton(onClick = requestMicrophone, enabled = !microphonePermissionRequested) {
+                                Text(microphoneActionLabel)
+                            }
+                        } else {
+                            Text(uiState.errorMessage ?: "Phiên thi đang tạm dừng. Bạn có thể tiếp tục tải câu hỏi.")
+                            TextButton(onClick = mockTestVM::fetchCurrentQuestion) {
+                                Text(if (uiState.questionState is UiRequestState.Error) "Thử lại" else "Tiếp tục")
+                            }
                         }
                     }
                 }
@@ -221,7 +313,8 @@ fun MockTestScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
-                        text = "Đang ghi âm câu trả lời",
+                        text = if (uiState.answerExpired) stringResource(R.string.mock_test_answer_time_expired)
+                        else "Đang ghi âm câu trả lời",
                         style = MaterialTheme.typography.titleLarge
                     )
 
@@ -234,27 +327,38 @@ fun MockTestScreen(
                     NotePanel(
                         value = uiState.notes,
                         onValueChange = mockTestVM::setNotes,
-                        enabled = true
+                        enabled = !uiState.answerExpired
                     )
 
                     if (uiState.isRecording) RecordingBars()
-                    else TextButton(onClick = mockTestVM::retryRecording) { Text("Ghi âm lại") }
+                    else if (!uiState.answerExpired) {
+                        TextButton(onClick = requestMicrophone, enabled = !microphonePermissionRequested) {
+                            Text(if (microphoneGranted) "Ghi âm lại" else microphoneActionLabel)
+                        }
+                    }
 
-                    Text(
-                        text = "Thời gian tối thiểu: 10 giây",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (!uiState.answerExpired || uiState.pendingAudio == null) {
+                        Text(
+                            text = if (uiState.answerExpired) stringResource(R.string.mock_test_answer_audio_unavailable)
+                            else stringResource(R.string.mock_test_answer_minimum_time, MIN_MOCK_TEST_RECORDING_SECONDS),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
                     Button(
-                        onClick = {
-                            mockTestVM.stopAndSubmit()
+                        onClick = mockTestVM::stopAndSubmit,
+                        enabled = if (uiState.answerExpired) {
+                            uiState.pendingAudio != null
+                        } else {
+                            uiState.isRecording && uiState.elapsedSeconds >= MIN_MOCK_TEST_RECORDING_SECONDS
                         },
-                        enabled = uiState.isRecording &&
-                                uiState.elapsedSeconds >= 10,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Dừng và nộp câu trả lời")
+                        Text(
+                            if (uiState.answerExpired) stringResource(R.string.mock_test_answer_submit)
+                            else "Dừng và nộp câu trả lời"
+                        )
                     }
                 }
             }
@@ -270,7 +374,9 @@ fun MockTestScreen(
                     ) {
                         Text("Bản ghi âm đang được giữ để gửi lại.")
                         TextButton(onClick = mockTestVM::resubmit) { Text("Thử nộp lại") }
-                        TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                        if (!uiState.answerExpired) {
+                            TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                        }
                     }
                 }
             }
@@ -305,6 +411,44 @@ fun MockTestScreen(
         }
     }
 
+    if (!isCreatingSession && !enteringExistingSession && sessionCreationRecovery != null) {
+        val checkAgain = { mockTestVM.checkActiveSessionAfterCreationError(part) }
+        val message = when (sessionCreationRecovery) {
+            SessionCreationRecovery.CheckAgain -> R.string.mock_test_session_check_failed
+            SessionCreationRecovery.NoMatchingSession -> R.string.mock_test_session_not_found_after_creation
+            is SessionCreationRecovery.Resume -> R.string.mock_test_session_available_after_creation
+        }
+        AlertDialog(
+            onDismissRequest = goBack,
+            title = { Text(stringResource(R.string.mock_test_session_creation_uncertain)) },
+            text = { Text(stringResource(message)) },
+            confirmButton = {
+                when (sessionCreationRecovery) {
+                    is SessionCreationRecovery.Resume -> TextButton(
+                        onClick = { recoverySessionId = sessionCreationRecovery.sessionId }
+                    ) {
+                        Text(stringResource(R.string.mock_selection_continue))
+                    }
+                    SessionCreationRecovery.CheckAgain,
+                    SessionCreationRecovery.NoMatchingSession -> TextButton(onClick = checkAgain) {
+                        Text(stringResource(R.string.mock_test_check_session_again))
+                    }
+                }
+            },
+            dismissButton = {
+                if (sessionCreationRecovery == SessionCreationRecovery.NoMatchingSession) {
+                    TextButton(onClick = { mockTestVM.retryCreatingSession(part) }) {
+                        Text(stringResource(R.string.mock_test_create_another_session))
+                    }
+                } else {
+                    TextButton(onClick = goBack) {
+                        Text(stringResource(R.string.mock_test_back_to_selection))
+                    }
+                }
+            }
+        )
+    }
+
     if (uiState.insufficientBalance) {
         InsufficientBalanceDialog(
             onDismiss = mockTestVM::dismissInsufficientBalance,
@@ -316,17 +460,28 @@ fun MockTestScreen(
     }
 
     uiState.errorMessage?.takeIf { uiState.phase != MockTestPhase.FETCHING }?.let { message ->
+        val recordingError = uiState.phase == MockTestPhase.USER_SPEAKING
         AlertDialog(
             onDismissRequest = mockTestVM::dismissError,
             title = { Text("Không thể tiếp tục") },
-            text = { Text(message) },
+            text = {
+                Text(
+                    if (recordingError && !microphoneGranted) {
+                        stringResource(R.string.mock_test_microphone_permission_required)
+                    } else message
+                )
+            },
             confirmButton = {
                 TextButton(
-                    onClick = mockTestVM::retryCurrentAction
+                    onClick = if (recordingError) requestMicrophone else mockTestVM::retryCurrentAction,
+                    enabled = !recordingError || !microphonePermissionRequested
                 ) {
                     Text(
-                        if (uiState.phase == MockTestPhase.USER_SPEAKING) "Ghi âm lại"
-                        else "Thử lại"
+                        when {
+                            !recordingError -> "Thử lại"
+                            microphoneGranted -> "Ghi âm lại"
+                            else -> microphoneActionLabel
+                        }
                     )
                 }
             },
@@ -337,7 +492,7 @@ fun MockTestScreen(
     }
     uiState.submitError?.let { message ->
         AlertDialog(
-            onDismissRequest = {},
+            onDismissRequest = { if (uiState.answerExpired) mockTestVM.dismissSubmitError() },
             title = { Text("Nộp câu trả lời thất bại") },
             text = { Text("$message\n\nBản ghi âm vẫn được giữ trên thiết bị.") },
             confirmButton = {
@@ -348,7 +503,11 @@ fun MockTestScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                if (uiState.answerExpired) {
+                    TextButton(onClick = mockTestVM::dismissSubmitError) { Text("Đóng") }
+                } else {
+                    TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                }
             }
         )
     }
@@ -442,13 +601,5 @@ fun AudioStatusContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-    }
-}
-
-@Composable
-@Preview(showBackground = true, showSystemUi = true)
-fun MockTestScreenPreview() {
-    SpeproveTheme() {
-//        AudioWaveIndicator()
     }
 }

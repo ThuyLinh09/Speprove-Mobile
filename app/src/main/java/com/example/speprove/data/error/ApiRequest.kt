@@ -14,6 +14,7 @@ import retrofit2.Response
 
 internal object ApiRequest {
     private val gson = Gson()
+    private val otpCooldownMessage = Regex("""Please wait (\d+)s before requesting another OTP""")
 
     suspend fun <T : Any> requireBody(
         request: suspend () -> Response<ApiResponse<T>>
@@ -61,9 +62,9 @@ internal object ApiRequest {
     }
 
     private fun httpError(response: Response<*>): AppException {
-        val errorCode = try {
+        val error = try {
             response.errorBody()?.use { body ->
-                gson.fromJson(body.charStream(), ApiError::class.java)?.errorCode
+                gson.fromJson(body.charStream(), ApiError::class.java)
             }
         } catch (e: JsonParseException) {
             null
@@ -71,7 +72,15 @@ internal object ApiRequest {
             null
         }
 
-        val mapped = NetworkExceptionMapper.map(errorCode)
+        if (response.code() == 429) {
+            val retryAfterSeconds = response.headers()["Retry-After"]?.trim()
+                ?.toIntOrNull()?.takeIf { it > 0 }
+                ?: error?.message?.let { otpCooldownMessage.matchEntire(it) }
+                    ?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
+            return AppException.TooManyRequests(retryAfterSeconds)
+        }
+
+        val mapped = NetworkExceptionMapper.map(error?.errorCode)
         if (mapped != AppException.Unknow) return mapped
 
         return when (response.code()) {
@@ -84,11 +93,10 @@ internal object ApiRequest {
             410 -> AppException.ResourceGone
             413 -> AppException.PayloadTooLarge
             415 -> AppException.UnsupportedMediaType
-            429 -> AppException.TooManyRequests
             in 500..599 -> AppException.InternalServer
             else -> AppException.Unknow
         }
     }
 
-    private data class ApiError(val errorCode: String?)
+    private data class ApiError(val errorCode: String?, val message: String?)
 }
