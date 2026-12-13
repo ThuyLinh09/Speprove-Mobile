@@ -11,7 +11,4 @@ data class MockTestModeInfo(
     val durationMinutes: Int,
     val questionCount: Int,
     val credits: Int,
-) {
-    val duration: String get() = "~$durationMinutes min"
-    val questionInfo: String get() = if (questionCount == 1) "1 Question" else "$questionCount Questions"
-}
+)

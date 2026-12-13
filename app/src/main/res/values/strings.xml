@@ -176,6 +176,15 @@
     <string name="attempt_status_unknown">Không xác định</string>
 
     <!-- Mock test lobby -->
+    <string name="mock_test_lobby_title">Sảnh thi thử</string>
+    <string name="mock_test_checking_session">Đang kiểm tra phiên thi…</string>
+    <string name="mock_test_session_creation_uncertain">Kiểm tra phiên thi</string>
+    <string name="mock_test_session_check_failed">Chưa kiểm tra được phiên thi. Hãy kiểm tra lại để biết bài đã được tạo chưa.</string>
+    <string name="mock_test_session_not_found_after_creation">Chưa tìm thấy phiên đang mở cho bài này. Bạn có thể kiểm tra lại nếu yêu cầu trước vẫn đang xử lý.</string>
+    <string name="mock_test_session_available_after_creation">Bạn có một phiên đang mở cho bài này. Bạn có thể tiếp tục phiên đó.</string>
+    <string name="mock_test_check_session_again">Kiểm tra lại</string>
+    <string name="mock_test_create_another_session">Tạo phiên mới</string>
+    <string name="mock_test_back_to_selection">Về chọn bài</string>
     <string name="mock_test_guideline_1">Chọn nơi yên tĩnh, hạn chế tiếng ồn.</string>
     <string name="mock_test_guideline_2">Kiểm tra mạng, loa và micro.</string>
     <string name="mock_test_guideline_3">Trả lời tự nhiên, rõ ràng và đầy đủ ý.</string>
@@ -202,6 +211,15 @@
         <item quantity="other">%1$d credits</item>
     </plurals>
     <string name="mock_test_device_setup_title">Thiết lập thiết bị</string>
+    <string name="mock_test_examiner_voice">Giọng giám khảo</string>
+    <string name="mock_test_listen_sample">Nghe thử</string>
+    <string name="mock_test_loading_voices">Đang tải giọng đọc…</string>
+    <string name="mock_test_voice_selected">Đang chọn</string>
+    <string name="mock_test_microphone">Micro</string>
+    <string name="mock_test_check_microphone">Thử micro</string>
+    <string name="mock_test_microphone_recording">Đang thu thử trong %1$d giây. Hãy nói vài từ.</string>
+    <string name="mock_test_microphone_recording_label">Bản ghi thử</string>
+    <string name="mock_test_microphone_recording_unavailable">Bản ghi thử không còn phát được. Vui lòng thử micro lại.</string>
 
     <!-- Balance history -->
     <string name="balance_history_title">Biến động số dư</string>

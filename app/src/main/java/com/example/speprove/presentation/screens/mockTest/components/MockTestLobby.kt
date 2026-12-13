@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.mockTest.components
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -13,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,14 +33,12 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,11 +49,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,9 +71,16 @@ import com.example.speprove.presentation.common.components.audio.AudioPlayback
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.models.MockTestModeInfo
-import com.example.speprove.presentation.screens.mockTest.AudioState
+import com.example.speprove.presentation.screens.mockTest.LobbyDeviceAction
+import com.example.speprove.presentation.screens.mockTest.MOCK_TEST_MIC_TEST_SECONDS
 import com.example.speprove.presentation.screens.mockTest.MockTestLobbyUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import java.io.File
+
+private enum class MicrophonePermissionAction {
+    TEST_MICROPHONE,
+    START_TEST
+}
 
 @Composable
 fun MockTestLobby(
@@ -88,28 +95,40 @@ fun MockTestLobby(
     onTestMicrophone: () -> Unit = {},
     micLevel: Float,
     isCreatingSession: Boolean = false,
-    onRetryVoices: () -> Unit = {}
+    isCheckingSession: Boolean = false,
+    onRetryVoices: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
 
     val modeInfo = getMockTestModeInfo(type)
     val colorScheme = MaterialTheme.colorScheme
+    val sampleUrl = uiState.voices.firstOrNull { it.id == uiState.selectedVoiceId }
+        ?.sampleAudioUrl?.takeIf { it.isNotBlank() }
     val context = LocalContext.current
-    var pendingStart by remember { mutableStateOf(false) }
-    var permissionDenied by remember { mutableStateOf(false) }
+    var pendingPermissionAction by rememberSaveable {
+        mutableStateOf<MicrophonePermissionAction?>(null)
+    }
+    var permissionDenied by rememberSaveable { mutableStateOf(false) }
+
+    fun runMicrophoneAction(action: MicrophonePermissionAction) {
+        when (action) {
+            MicrophonePermissionAction.TEST_MICROPHONE -> onTestMicrophone()
+            MicrophonePermissionAction.START_TEST -> onCreateSession()
+        }
+    }
 
     val microphonePermissionLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission()
         ) { granted ->
-            if (granted) {
-                if (pendingStart) onCreateSession() else onTestMicrophone()
-            }
+            val action = pendingPermissionAction ?: return@rememberLauncherForActivityResult
+            pendingPermissionAction = null
             permissionDenied = !granted
-            pendingStart = false
+            if (granted) runMicrophoneAction(action)
         }
 
-    val requestMicrophoneTest = {
-        pendingStart = false
+    fun requestMicrophonePermission(action: MicrophonePermissionAction) {
+        if (pendingPermissionAction != null) return
         permissionDenied = false
         val hasPermission = ContextCompat.checkSelfPermission(
             context,
@@ -117,179 +136,107 @@ fun MockTestLobby(
         ) == PackageManager.PERMISSION_GRANTED
 
         if (hasPermission) {
-            onTestMicrophone()
+            runMicrophoneAction(action)
         } else {
-            microphonePermissionLauncher.launch(
-                Manifest.permission.RECORD_AUDIO
-            )
-        }
-    }
-    val requestStart = {
-        permissionDenied = false
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            onCreateSession()
-        } else {
-            pendingStart = true
+            pendingPermissionAction = action
             microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
-    Scaffold(
-        topBar = {
-            ToolBarComponent(title = "Sảnh thi thử")
-        },
-        containerColor = colorScheme.background
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SelectedModeCard(
-                modeInfo = modeInfo,
-            )
+    val requestMicrophoneTest = { requestMicrophonePermission(MicrophonePermissionAction.TEST_MICROPHONE) }
 
-            GeneralExamGuidelines()
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SelectedModeCard(modeInfo = modeInfo)
 
-            DeviceSetupCard(
-                audioPlayerState = audioPlayerState,
-                voices = uiState.voices,
-                isLoadingVoices = uiState.isLoadingVoices || isCreatingSession,
-                selectedVoiceId = uiState.selectedVoiceId,
-                onVoiceSelected = onSelectedVoice,
-                onTestSpeaker = onTestSpeaker,
-                isMicTesting = uiState.audioState == AudioState.PLAYING_MIC_TEST,
-                micLevel = micLevel,
-                onTestMicrophone = requestMicrophoneTest,
-                hasRecording = uiState.recordedAudio != null,
-                onMyAudioClick = onMyAudioClick,
-                onSeekTo = onSeekTo
-            )
+        DeviceSetupCard(
+            audioPlayerState = audioPlayerState,
+            voices = uiState.voices,
+            isLoadingVoices = uiState.isLoadingVoices,
+            selectedVoiceId = uiState.selectedVoiceId,
+            sampleUrl = sampleUrl,
+            onVoiceSelected = onSelectedVoice,
+            onTestSpeaker = onTestSpeaker,
+            enabled = !isCreatingSession,
+            isMicTesting = uiState.isMicTesting,
+            micLevel = micLevel,
+            onTestMicrophone = requestMicrophoneTest,
+            recordingPath = uiState.recordedAudio?.absolutePath,
+            onMyAudioClick = onMyAudioClick,
+            onSeekTo = onSeekTo
+        )
 
-            if (permissionDenied) {
-                Text(stringResource(R.string.error_permission_denied), color = colorScheme.error)
+        if (permissionDenied) {
+            Text(stringResource(R.string.error_permission_denied), color = colorScheme.error)
+        }
+        val deviceError = uiState.deviceError
+        (deviceError?.message ?: uiState.voiceLoadingError)?.let { message ->
+            Text(message, color = colorScheme.error)
+            val retry: (() -> Unit)? = when (deviceError?.retryAction) {
+                null -> onRetryVoices
+                LobbyDeviceAction.TEST_MICROPHONE -> requestMicrophoneTest
+                LobbyDeviceAction.PLAY_VOICE_SAMPLE ->
+                    sampleUrl?.let { url -> { onTestSpeaker(url) } }
+                LobbyDeviceAction.PLAY_RECORDING -> onMyAudioClick
             }
-            uiState.errorMessage?.let { message ->
-                Text(message, color = colorScheme.error)
-                if (uiState.voices.isEmpty() && !uiState.isLoadingVoices) {
-                    TextButton(onClick = onRetryVoices) { Text(stringResource(R.string.retry)) }
+            if (retry != null) {
+                TextButton(onClick = retry, enabled = !isCreatingSession && !uiState.isMicTesting) {
+                    Text(stringResource(R.string.retry))
                 }
             }
-            if (isCreatingSession) CircularProgressIndicator(modifier = Modifier.size(24.dp))
-            AppButton(
-                title = if (isCreatingSession) "Đang tạo phiên thi..." else "Bắt Đầu Thi",
-                onClick = requestStart,
-                onEnabled = !isCreatingSession && uiState.audioState != AudioState.PLAYING_MIC_TEST
-            )
         }
+        GeneralExamGuidelines()
+
+        if (isCreatingSession) CircularProgressIndicator(modifier = Modifier.size(24.dp))
+        AppButton(
+            title = when {
+                isCheckingSession -> stringResource(R.string.mock_test_checking_session)
+                isCreatingSession -> "Đang tạo phiên thi..."
+                else -> "Bắt Đầu Thi"
+            },
+            onClick = { requestMicrophonePermission(MicrophonePermissionAction.START_TEST) },
+            onEnabled = !isCreatingSession && !uiState.isMicTesting
+        )
     }
 }
 
 @Composable
-private fun SelectedModeCard(
-    modeInfo: MockTestModeInfo,
-) {
+private fun SelectedModeCard(modeInfo: MockTestModeInfo) {
     val colors = MaterialTheme.colorScheme
 
-    val cardColor = colors.primaryContainer
-
-    val contentColor = colors.onPrimaryContainer
-
-
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(15.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = cardColor
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceBright,
+        contentColor = colors.onSurface
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = modeInfo.title,
-                    color = contentColor,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(
-                            colors.primary.copy(
-                                alpha = 0.12f
-                            )
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.RecordVoiceOver,
-                        contentDescription = null,
-                        tint = colors.onPrimaryContainer,
-                        modifier = Modifier.size(25.dp)
-                    )
-                }
-            }
-
             Text(
-                text = stringResource(modeInfo.descriptionRes),
-                color = contentColor,
-                style = MaterialTheme.typography.bodyMedium
+                text = modeInfo.partLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.primary
             )
+            Text(text = modeInfo.title, style = MaterialTheme.typography.titleMedium)
 
-            HorizontalDivider(
-                color = contentColor.copy(alpha = 0.16f)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                ModeInfoChip(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.AccessTime,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    },
-                    text = modeInfo.duration,
-                    contentColor = contentColor,
-                    backgroundColor = contentColor.copy(alpha = 0.07f),
-                    modifier = Modifier.weight(1f)
+                ModeDetail(
+                    icon = Icons.Default.AccessTime,
+                    text = stringResource(R.string.mock_selection_duration, modeInfo.durationMinutes)
                 )
-
-                ModeInfoChip(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    },
-                    text = modeInfo.questionInfo,
-                    contentColor = contentColor,
-                    backgroundColor = contentColor.copy(alpha = 0.07f),
-                    modifier = Modifier.weight(1f)
+                ModeDetail(
+                    icon = Icons.Default.Description,
+                    text = stringResource(R.string.mock_selection_questions, modeInfo.questionCount)
                 )
             }
         }
@@ -297,28 +244,17 @@ private fun SelectedModeCard(
 }
 
 @Composable
-private fun ModeInfoChip(
-    icon: @Composable () -> Unit,
-    text: String,
-    contentColor: Color,
-    backgroundColor: Color,
-    modifier: Modifier = Modifier
-) {
+private fun ModeDetail(icon: ImageVector, text: String) {
     Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(9.dp))
-            .background(backgroundColor)
-            .padding(horizontal = 8.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        icon()
-
-        Text(
-            text = text,
-            color = contentColor,
-            style = MaterialTheme.typography.bodySmall
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(17.dp)
         )
+        Text(text = text, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -409,28 +345,28 @@ private fun GuidelineRow(
 }
 
 @Composable
-fun DeviceSetupCard(
+private fun DeviceSetupCard(
     audioPlayerState: AudioPlayerState,
     voices: List<Voice>,
-    isLoadingVoices: Boolean = false,
+    isLoadingVoices: Boolean,
     selectedVoiceId: String?,
+    sampleUrl: String?,
     onVoiceSelected: (String) -> Unit,
     onTestSpeaker: (String) -> Unit,
-
+    enabled: Boolean,
     isMicTesting: Boolean,
     micLevel: Float,
     onTestMicrophone: () -> Unit,
-
-    hasRecording: Boolean,
+    recordingPath: String?,
     onMyAudioClick: () -> Unit,
-    onSeekTo:(Int) -> Unit,
-
-    modifier: Modifier = Modifier
+    onSeekTo: (Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val isLoadingSample = sampleUrl != null && audioPlayerState.url == sampleUrl && audioPlayerState.isLoading
+    val controlsEnabled = enabled && !isMicTesting
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = colors.surfaceContainerLow
@@ -447,134 +383,125 @@ fun DeviceSetupCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
                 text = stringResource(R.string.mock_test_device_setup_title),
                 color = colors.onSurface,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleMedium
             )
 
-            HorizontalDivider(
-                color = colors.outlineVariant.copy(alpha = 0.7f)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val selectedVoice = voices.firstOrNull {
-                    it.id == selectedVoiceId
-                }
-                DeviceActionButton(
-                    icon = {
-                        if (audioPlayerState.isLoading) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.mock_test_examiner_voice),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    TextButton(
+                        onClick = { sampleUrl?.let(onTestSpeaker) },
+                        enabled = controlsEnabled && sampleUrl != null && !isLoadingSample
+                    ) {
+                        if (isLoadingSample) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.VolumeUp,
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(30.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
-                    },
-                    onClick = {
-                        selectedVoice
-                            ?.sampleAudioUrl
-                            ?.takeIf { it.isNotBlank() }
-                            ?.let(onTestSpeaker)
+                        Text(
+                            text = stringResource(R.string.mock_test_listen_sample),
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
                     }
-                )
-
+                }
                 VoiceDropdown(
                     voices = voices,
                     selectedVoiceId = selectedVoiceId,
                     isLoading = isLoadingVoices,
+                    enabled = controlsEnabled && voices.isNotEmpty(),
                     onVoiceSelected = onVoiceSelected,
-                    modifier = Modifier.width(155.dp)
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 44.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                DeviceActionButton(
-                    icon = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.mock_test_microphone),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    TextButton(onClick = onTestMicrophone, enabled = controlsEnabled) {
                         Icon(
                             imageVector = Icons.Default.Mic,
                             contentDescription = null,
-                            tint = if (isMicTesting) {
-                                Color(0xFFC58B70)
-                            } else {
-                                colors.primary
-                            },
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(18.dp)
                         )
-                    },
-                    onClick = onTestMicrophone
-                )
-
-                MicLevelMeter(
-                    level = micLevel,
-                    isActive = isMicTesting,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            if (hasRecording) {
-                HorizontalDivider(
-                    color = colors.outlineVariant.copy(alpha = 0.6f)
-                )
-
-                AudioPlayback(
-                    currentPosition = audioPlayerState.currentPosition,
-                    duration = audioPlayerState.duration,
-                    isPlaying = audioPlayerState.isPlaying,
-                    isLoading = audioPlayerState.isLoading,
-                    onAudioClick = onMyAudioClick,
-                    onSeekTo = onSeekTo
-                )
+                        Text(
+                            text = stringResource(R.string.mock_test_check_microphone),
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
+                }
+                if (isMicTesting) {
+                    Text(
+                        text = stringResource(R.string.mock_test_microphone_recording, MOCK_TEST_MIC_TEST_SECONDS),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    MicLevelMeter(level = micLevel, modifier = Modifier.fillMaxWidth())
+                } else if (recordingPath != null) {
+                    val recordingPlayer = audioPlayerState.takeIf { it.url == recordingPath }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.surfaceContainerHighest
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.mock_test_microphone_recording_label),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant
+                            )
+                            AudioPlayback(
+                                currentPosition = recordingPlayer?.currentPosition ?: 0,
+                                duration = recordingPlayer?.duration ?: 0,
+                                isPlaying = recordingPlayer?.isPlaying == true,
+                                isLoading = recordingPlayer?.isLoading == true,
+                                enabled = enabled,
+                                onAudioClick = onMyAudioClick,
+                                onSeekTo = onSeekTo
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-@Composable
-private fun DeviceActionButton(
-    icon: @Composable () -> Unit,
-    onClick: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-
-    Surface(
-        modifier = Modifier.size(50.dp),
-        onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = colors.primary.copy(alpha = 0.09f),
-        contentColor = colors.primary
-    ) {
-        Box(
-            contentAlignment = Alignment.Center
-        ) {
-            icon()
-        }
-    }
-}
 @Composable
 private fun VoiceDropdown(
     voices: List<Voice>,
     selectedVoiceId: String?,
     isLoading: Boolean,
+    enabled: Boolean,
     onVoiceSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -585,13 +512,15 @@ private fun VoiceDropdown(
         it.id == selectedVoiceId
     }
 
-    val selectedLabel = selectedVoice?.displayName?: "Chọn giọng đọc"
+    val selectedLabel = selectedVoice?.displayName ?: stringResource(
+        if (voices.isEmpty()) R.string.voice_empty else R.string.voice_selection_title
+    )
 
     Box(modifier = modifier) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = !isLoading) { expanded = true },
+                .clickable(enabled = enabled && !isLoading) { expanded = true },
             shape = RoundedCornerShape(10.dp),
             color = colors.surface,
             border = BorderStroke(
@@ -602,13 +531,13 @@ private fun VoiceDropdown(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
+                    .heightIn(min = 44.dp)
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (isLoading) "Đang tải giọng đọc..." else selectedLabel,
+                    text = if (isLoading) stringResource(R.string.mock_test_loading_voices) else selectedLabel,
                     modifier = Modifier.weight(1f),
                     color = colors.onSurface,
                     style = MaterialTheme.typography.bodyMedium,
@@ -624,7 +553,7 @@ private fun VoiceDropdown(
                 } else {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = "Chọn giọng đọc",
+                        contentDescription = null,
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
@@ -633,7 +562,7 @@ private fun VoiceDropdown(
         }
 
         DropdownMenu(
-            expanded = expanded,
+            expanded = expanded && enabled && !isLoading,
             onDismissRequest = { expanded = false }
         ) {
             voices.forEach { voice ->
@@ -652,7 +581,7 @@ private fun VoiceDropdown(
                         if (selectedVoiceId == voice.id) {
                             Icon(
                                 imageVector = Icons.Default.Check,
-                                contentDescription = "Đang chọn",
+                                contentDescription = stringResource(R.string.mock_test_voice_selected),
                                 tint = colors.primary
                             )
                         }
@@ -666,14 +595,10 @@ private fun VoiceDropdown(
 @Composable
 private fun MicLevelMeter(
     level: Float,
-    isActive: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val normalizedLevel = if (isActive) {
-        level.coerceIn(0f, 1f)
-    } else {
-        0f
-    }
+    val colors = MaterialTheme.colorScheme
+    val normalizedLevel = level.coerceIn(0f, 1f)
 
     val animatedLevel by animateFloatAsState(
         targetValue = normalizedLevel,
@@ -682,17 +607,9 @@ private fun MicLevelMeter(
     )
 
     val targetColor = when {
-        !isActive ->
-            Color(0xFFB8B8B8)
-
-        normalizedLevel >= 0.9f ->
-            Color(0xFFD87568)
-
-        normalizedLevel >= 0.65f ->
-            Color(0xFFD9A441)
-
-        else ->
-            Color(0xFFC58B70)
+        normalizedLevel >= 0.9f -> colors.error
+        normalizedLevel >= 0.65f -> colors.tertiary
+        else -> colors.primary
     }
 
     val animatedColor by animateColorAsState(
@@ -706,7 +623,7 @@ private fun MicLevelMeter(
             .height(6.dp)
             .clip(RoundedCornerShape(50))
             .background(
-                MaterialTheme.colorScheme.surfaceContainerHighest
+                colors.surfaceContainerHighest
             )
     ) {
         Box(
@@ -719,16 +636,62 @@ private fun MicLevelMeter(
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true)
+@Preview(name = "Mock test lobby - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(
+    name = "Mock test lobby - Dark",
+    widthDp = 393,
+    heightDp = 780,
+    showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun MockTestLobbyPreview() {
-    SpeproveTheme(darkTheme = false) {
-//        MockTestLobby(
-//            state = ,
-//            type = SpeakingSessionType.FULL_TEST,
-//            onCreateSession = {},
-//            onTestSpeaker = {},
-//            onTestMicrophone = {}
-//        )
+    MockTestLobbyPreviewContent(isMicTesting = false)
+}
+
+@Preview(name = "Mock test lobby - Microphone check", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Composable
+private fun MockTestLobbyMicCheckPreview() {
+    MockTestLobbyPreviewContent(isMicTesting = true)
+}
+
+@Composable
+private fun MockTestLobbyPreviewContent(isMicTesting: Boolean) {
+    val voice = Voice(
+        id = "preview-voice",
+        name = "Emma",
+        voiceCode = "preview",
+        gender = 0,
+        locale = "en-GB",
+        sampleAudioUrl = "https://example.com/voice.mp3",
+        isDefault = true
+    )
+    val recording = if (isMicTesting) null else File("/preview-recording.m4a")
+    SpeproveTheme {
+        Scaffold(
+            topBar = {
+                ToolBarComponent(
+                    showBackButton = true,
+                    title = stringResource(R.string.mock_test_lobby_title)
+                )
+            }
+        ) { padding ->
+            MockTestLobby(
+                uiState = MockTestLobbyUiState(
+                    voices = listOf(voice),
+                    selectedVoiceId = voice.id,
+                    isMicTesting = isMicTesting,
+                    recordedAudio = recording
+                ),
+                audioPlayerState = AudioPlayerState(url = recording?.absolutePath, duration = 5_000),
+                onMyAudioClick = {},
+                onSeekTo = {},
+                type = SpeakingSessionType.MOCK_PART_1,
+                onSelectedVoice = {},
+                onCreateSession = {},
+                micLevel = if (isMicTesting) 0.5f else 0f,
+                modifier = Modifier.padding(padding)
+            )
+        }
     }
 }
