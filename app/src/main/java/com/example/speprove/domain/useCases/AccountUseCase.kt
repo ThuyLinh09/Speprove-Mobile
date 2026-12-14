@@ -19,4 +19,6 @@ class AccountUseCase @Inject constructor(
     suspend fun getProfile(): Account {
         return accountRepository.getProfile()
     }
+
+    suspend fun getAccountId(): String = accountRepository.getAccountId()
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.data.local.PendingVoiceRoomCreation
+import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
@@ -37,7 +38,8 @@ class VoiceRoomVM @Inject constructor(
     private val voiceRoomUseCase: VoiceRoomUseCase,
     private val accountUseCase: AccountUseCase,
     private val navigationState: VoiceRoomNavigationState,
-    private val pendingCreation: PendingVoiceRoomCreation
+    private val pendingCreation: PendingVoiceRoomCreation,
+    private val tokenStorage: TokenStorage
 ) : ViewModel() {
     private var realtimeJob: Job? = null
     private var realtimeRefreshJob: Job? = null
@@ -48,7 +50,6 @@ class VoiceRoomVM @Inject constructor(
     private var actionJob: Job? = null
     private var pendingRoomId: String? = null
     private var refreshOnResume = false
-    private var currentUserId: String? = null
     private val _uiState = MutableStateFlow(VoiceRoomUiState())
     val uiState = _uiState.asStateFlow()
     private val pager = PagedListStateHolder<VoiceRoom, VoiceRoomFilter>(
@@ -133,7 +134,8 @@ class VoiceRoomVM @Inject constructor(
 
     fun openCreateDialog() {
         if (actionInProgress() || _uiState.value.showExistingRoomDialog) return
-        val hasPendingCreation = pendingCreation.contains()
+        val accountId = tokenStorage.getAccountId()
+        val hasPendingCreation = accountId?.let(pendingCreation::contains) ?: pendingCreation.hasPendingCreations()
         _uiState.update {
             it.copy(showCreateDialog = true, createdRoom = null, creationUncertain = hasPendingCreation,
                 creationCheckMessageRes = null, createState = UiRequestState.Idle,
@@ -168,15 +170,18 @@ class VoiceRoomVM @Inject constructor(
         }
         actionJob = viewModelScope.launch {
             var created = existingRoom
+            var creationAccountId: String? = null
             try {
                 if (created == null) {
-                    pendingCreation.markPending()
+                    val accountId = accountUseCase.getAccountId()
+                    ensureActive()
+                    creationAccountId = accountId
+                    pendingCreation.markPending(accountId)
                     created = voiceRoomUseCase.createRoom(
                         params.copy(title = params.title.trim(), pinCode = params.pinCode.takeIf { params.isPrivate })
                     )
                     ensureActive()
-                    pendingCreation.clear()
-                    currentUserId = created.host.id
+                    pendingCreation.clear(accountId)
                     _uiState.update { it.copy(createdRoom = created, createState = UiRequestState.Success) }
                     pager.refresh()
                 }
@@ -189,16 +194,16 @@ class VoiceRoomVM @Inject constructor(
                 ensureActive()
                 if (created == null) {
                     val exception = appError(error)
-                    if (exception == AppException.VoiceRoomAlreadyActive) {
-                        showExistingRoom()
+                    if (exception == AppException.VoiceRoomAlreadyActive && creationAccountId != null) {
+                        showExistingRoom(creationAccountId)
                         return@launch
                     }
                     val uncertain = exception == AppException.NetworkUnavailable ||
                         exception == AppException.ServiceTimeout || exception == AppException.InvalidServerResponse ||
                         exception == AppException.InternalServer || exception == AppException.ExternalService ||
                         exception == AppException.Unknow
-                    if (!uncertain) pendingCreation.clear()
-                    val needsRoomCheck = uncertain && pendingCreation.contains()
+                    if (!uncertain) creationAccountId?.let(pendingCreation::clear)
+                    val needsRoomCheck = uncertain && creationAccountId?.let(pendingCreation::contains) == true
                     _uiState.update { it.copy(createState = UiRequestState.Error(exception),
                         creationUncertain = needsRoomCheck, creationCheckMessageRes = null) }
                     if (needsRoomCheck) resolvePendingCreation()
@@ -217,9 +222,15 @@ class VoiceRoomVM @Inject constructor(
     private suspend fun resolvePendingCreation() {
         _uiState.update { it.copy(checkingCreatedRoom = true, creationCheckMessageRes = null) }
         try {
-            val found = findOwnedActiveRoom()
+            val accountId = accountUseCase.getAccountId()
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            if (!pendingCreation.contains(accountId)) {
+                _uiState.update { it.copy(creationUncertain = false) }
+                return
+            }
+            val found = findOwnedActiveRoom(accountId)
             if (found != null) {
-                showExistingRoom(found)
+                showExistingRoom(accountId, found)
             } else {
                 _uiState.update { it.copy(creationCheckMessageRes = R.string.voice_room_creation_not_found) }
             }
@@ -233,8 +244,8 @@ class VoiceRoomVM @Inject constructor(
         }
     }
 
-    private fun showExistingRoom(room: VoiceRoom? = null) {
-        pendingCreation.clear()
+    private fun showExistingRoom(accountId: String, room: VoiceRoom? = null) {
+        pendingCreation.clear(accountId)
         _uiState.update {
             it.copy(
                 showCreateDialog = false,
@@ -269,7 +280,7 @@ class VoiceRoomVM @Inject constructor(
         actionJob = viewModelScope.launch {
             var room: VoiceRoom? = null
             try {
-                room = _uiState.value.createdRoom ?: findOwnedActiveRoom()
+                room = _uiState.value.createdRoom ?: findOwnedActiveRoom(accountUseCase.getAccountId())
                 if (room == null) {
                     _uiState.update {
                         it.copy(joinState = UiRequestState.Error(AppException.NotFound), joinErrorRes = R.string.voice_room_closed)
@@ -296,8 +307,7 @@ class VoiceRoomVM @Inject constructor(
         }
     }
 
-    private suspend fun findOwnedActiveRoom(): VoiceRoom? {
-        val userId = currentUserId ?: accountUseCase.getProfile().id.also { currentUserId = it }
+    private suspend fun findOwnedActiveRoom(userId: String): VoiceRoom? {
         var page = 1
         while (true) {
             val result = voiceRoomUseCase.getActiveRooms(GetVoiceRoomsParams(page = page, limit = 12))
@@ -323,7 +333,7 @@ class VoiceRoomVM @Inject constructor(
                 val latest = voiceRoomUseCase.getRoom(room.id)
                 ensureActive()
                 if (latest.isPrivate) {
-                    val userId = currentUserId ?: accountUseCase.getProfile().id.also { currentUserId = it }
+                    val userId = accountUseCase.getAccountId()
                     ensureActive()
                     if (latest.host.id != userId) {
                         _uiState.update { it.copy(pinRoom = latest, joinState = UiRequestState.Idle) }

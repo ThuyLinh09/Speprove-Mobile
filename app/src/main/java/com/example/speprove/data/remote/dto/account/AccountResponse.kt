@@ -13,3 +13,5 @@ data class AccountResponse(
     val balance: Int,
     val hasPassword: Boolean,
 )
+
+data class AccountIdentityResponse(val id: String?)

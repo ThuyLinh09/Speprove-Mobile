@@ -6,5 +6,6 @@ import com.example.speprove.domain.models.account.Account
 interface AccountRepository {
     suspend fun updateProfile(params: UpdateProfileParams): Account
     suspend fun getProfile(): Account
+    suspend fun getAccountId(): String
 
 }

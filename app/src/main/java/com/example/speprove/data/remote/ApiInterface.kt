@@ -1,6 +1,7 @@
 package com.example.speprove.data.remote
 
 import com.example.speprove.data.remote.dto.ApiResponse
+import com.example.speprove.data.remote.dto.account.AccountIdentityResponse
 import com.example.speprove.data.remote.dto.account.AccountResponse
 import com.example.speprove.data.remote.dto.credit.CreditLogPageResponse
 import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
@@ -125,6 +126,10 @@ interface ApiInterface {
     @GET(GET_MY_ACCOUNT)
     suspend fun getMyAccount(
     ): Response<ApiResponse<AccountResponse>>
+
+    @GET(GET_MY_ACCOUNT)
+    suspend fun getMyAccountIdentity(): Response<ApiResponse<AccountIdentityResponse>>
+
     @PUT(UPDATE_PROFILE)
     suspend fun updateProfile(
         @Body params: UpdateProfileParams
