@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,10 @@ fun MockTestSelectionScreen(
     viewModel: MockTestSelectionVM = hiltViewModel()
 ) {
     val recent by viewModel.recentSession.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
+    LifecycleResumeEffect(viewModel) {
+        val cleanup = viewModel.cleanUpSubmittedRecordings()
+        onPauseOrDispose { cleanup.cancel() }
+    }
     MockTestSelectionBody(recent, onPartClick, onHistory) { session ->
         when (session.action) {
             SessionAction.Resume -> onResume(session.id, session.mode)

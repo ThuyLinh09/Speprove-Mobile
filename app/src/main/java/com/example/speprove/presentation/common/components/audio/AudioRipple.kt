@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 
 @Composable
 fun AudioRipple(
@@ -33,6 +34,7 @@ fun AudioRipple(
     durationMillis: Int = 2000,
     rippleCount: Int = 4,
     maxAlpha: Float = 0.12f,
+    iconSize: Dp = 34.dp,
 ) {
     Box(
         modifier = modifier.size(180.dp),
@@ -58,7 +60,7 @@ fun AudioRipple(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
     }

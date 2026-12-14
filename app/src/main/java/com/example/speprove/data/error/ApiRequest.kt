@@ -23,9 +23,10 @@ internal object ApiRequest {
     }
 
     suspend fun <T : Any> requireData(
+        mapHttpError: ((statusCode: Int, message: String?) -> AppException?)? = null,
         request: suspend () -> Response<ApiResponse<T>>
     ): T {
-        return requireBody(request).data ?: throw AppException.InvalidServerResponse
+        return execute(request, mapHttpError = mapHttpError)?.data ?: throw AppException.InvalidServerResponse
     }
 
     suspend fun requireSuccess(request: suspend () -> Response<ApiResponse<Unit>>) {
@@ -34,7 +35,8 @@ internal object ApiRequest {
 
     private suspend fun <T> execute(
         request: suspend () -> Response<ApiResponse<T>>,
-        allowNoContent: Boolean = false
+        allowNoContent: Boolean = false,
+        mapHttpError: ((statusCode: Int, message: String?) -> AppException?)? = null
     ): ApiResponse<T>? {
         val response = try {
             request()
@@ -53,7 +55,7 @@ internal object ApiRequest {
             throw AppException.NetworkUnavailable
         }
 
-        if (!response.isSuccessful) throw httpError(response)
+        if (!response.isSuccessful) throw httpError(response, mapHttpError)
         if (allowNoContent && response.code() == 204) return null
 
         val body = response.body() ?: throw AppException.InvalidServerResponse
@@ -61,7 +63,10 @@ internal object ApiRequest {
         return body
     }
 
-    private fun httpError(response: Response<*>): AppException {
+    private fun httpError(
+        response: Response<*>,
+        mapHttpError: ((statusCode: Int, message: String?) -> AppException?)?
+    ): AppException {
         val error = try {
             response.errorBody()?.use { body ->
                 gson.fromJson(body.charStream(), ApiError::class.java)
@@ -71,6 +76,8 @@ internal object ApiRequest {
         } catch (e: IOException) {
             null
         }
+
+        mapHttpError?.invoke(response.code(), error?.message)?.let { return it }
 
         if (response.code() == 429) {
             val retryAfterSeconds = response.headers()["Retry-After"]?.trim()

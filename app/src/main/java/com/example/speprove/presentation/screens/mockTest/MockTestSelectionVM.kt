@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 internal enum class SessionAction { Resume, Processing, Result }
@@ -29,9 +30,14 @@ internal data class RecentMockTest(
 @HiltViewModel
 class MockTestSelectionVM @Inject constructor(
     private val mockTests: MockTestUseCase,
-    private val viewedResults: ViewedMockTestResults
+    private val viewedResults: ViewedMockTestResults,
+    private val answerCleanup: MockTestAnswerCleanup
 ) : ViewModel() {
     private var lastSelection: RecentMockTest? = null
+
+    fun cleanUpSubmittedRecordings() = viewModelScope.launch {
+        answerCleanup.discardConfirmedAnswers()
+    }
 
     internal val recentSession = flow<RecentMockTest?> {
         if (lastSelection?.let { it.action == SessionAction.Result && viewedResults.contains(it.id) } == true) {

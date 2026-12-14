@@ -10,5 +10,6 @@ data class ForecastResponse(
     val description: String,
     val validFrom: String,
     val validTo: String,
-    val createAt: String
+    val createAt: String,
+    val isActive: Boolean = false
 )

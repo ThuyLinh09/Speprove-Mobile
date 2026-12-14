@@ -22,6 +22,7 @@ import com.example.speprove.presentation.common.components.voiceRoom.labelRes
 import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomDropdown
 import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomPinField
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
+import com.example.speprove.presentation.screens.voiceRoomDetail.isValidFor
 
 @Composable
 internal fun VoiceRoomSettingsDialog(
@@ -41,11 +42,16 @@ internal fun VoiceRoomSettingsDialog(
     var questionPinPolicy by rememberSaveable(room.id) { mutableStateOf(room.questionPinPolicy) }
     var welcome by rememberSaveable(room.id) { mutableStateOf(room.welcomeMessage.orEmpty()) }
     LaunchedEffect(room.pinCode) { if (!pinEdited) pin = room.pinCode.orEmpty() }
-    val busy = state.hostBusy || state.leaveState == UiRequestState.Loading
-    val valid = title.isNotBlank() && title.trim().length <= 100 && maximum in 2..10 &&
-        maximum >= room.currentParticipants && (!privateRoom || pin.matches(Regex("[0-9]{6}"))) && welcome.length <= 300
+    val busy = state.hostBusy || state.isLeaving
+    val params = UpdateVoiceRoomParams(title.trim(), topic, level, maximum, privateRoom,
+        pin.takeIf { privateRoom }, speakingPolicy, questionPinPolicy, welcome.trim())
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() },
-        properties = DialogProperties(dismissOnBackPress = !busy, dismissOnClickOutside = !busy),
+        modifier = VoiceRoomDialogModifier,
+        properties = DialogProperties(
+            dismissOnBackPress = !busy,
+            dismissOnClickOutside = !busy,
+            usePlatformDefaultWidth = false
+        ),
         title = { Text(stringResource(R.string.voice_room_settings)) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -86,10 +92,8 @@ internal fun VoiceRoomSettingsDialog(
             }
         },
         confirmButton = {
-            Button(enabled = state.isHost && !busy && valid, onClick = {
-                onSave(UpdateVoiceRoomParams(title.trim(), topic, level, maximum, privateRoom,
-                    pin.takeIf { privateRoom }, speakingPolicy, questionPinPolicy, welcome.trim()))
-            }) {
+            Button(enabled = state.canManageRoom && params.isValidFor(room.currentParticipants),
+                onClick = { onSave(params) }) {
                 if (busy) CircularProgressIndicator(Modifier.size(16.dp).padding(end = 4.dp), strokeWidth = 2.dp)
                 Text(stringResource(if (busy) R.string.voice_room_host_updating else R.string.voice_room_save_settings))
             }

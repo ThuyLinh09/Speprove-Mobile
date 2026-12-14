@@ -15,7 +15,8 @@ data class VoiceRoomAudioParticipant(
     val name: String,
     val isLocal: Boolean,
     val microphoneEnabled: Boolean,
-    val isSpeaking: Boolean
+    val isSpeaking: Boolean,
+    val canPublish: Boolean? = null
 )
 
 enum class VoiceRoomAudioStatus { IDLE, CONNECTING, CONNECTED, RECONNECTING, DISCONNECTED }

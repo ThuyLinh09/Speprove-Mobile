@@ -17,6 +17,16 @@ enum class MockTestPhase {
     DONE
 }
 
+enum class MockTestRecordingStatus {
+    UNAVAILABLE,
+    TEMPORARY,
+    SAVED,
+    UPLOADED_AND_SAVED,
+    UPLOADED;
+
+    val canSubmit: Boolean get() = this != UNAVAILABLE
+}
+
 sealed interface SessionCreationRecovery {
     data object CheckAgain : SessionCreationRecovery
     data object NoMatchingSession : SessionCreationRecovery
@@ -34,6 +44,8 @@ data class MockTestUiState(
     val answerExpired: Boolean = false,
     val pendingAudio: File? = null,
     val uploadedAudioFileId: String? = null,
+    val uploadedAudioIdSaved: Boolean = false,
+    val recordingStatus: MockTestRecordingStatus = MockTestRecordingStatus.UNAVAILABLE,
     val errorMessage: String? = null,
     val submitError: String? = null,
     val insufficientBalance: Boolean = false,

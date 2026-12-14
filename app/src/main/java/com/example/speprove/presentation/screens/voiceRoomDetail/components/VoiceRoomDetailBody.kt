@@ -1,80 +1,272 @@
 package com.example.speprove.presentation.screens.voiceRoomDetail.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import android.content.res.Configuration
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.example.speprove.R
+import com.example.speprove.data.audio.VoiceRoomAudioParticipant
+import com.example.speprove.data.audio.VoiceRoomAudioState
 import com.example.speprove.data.audio.VoiceRoomAudioStatus
 import com.example.speprove.data.audio.VoiceRoomDisconnectReason
+import com.example.speprove.domain.models.forecast.Forecast
+import com.example.speprove.domain.models.forecast.ForecastTopic
+import com.example.speprove.domain.models.forecast.Topic
+import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.models.voiceRoom.*
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ListStateMessage
-import com.example.speprove.presentation.common.components.voiceRoom.VoiceRoomCard
+import com.example.speprove.presentation.common.components.voiceRoom.labelRes
+import com.example.speprove.presentation.common.pagination.PagedListState
+import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailTab
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
-import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomHostAction
+import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomMemberAction
+import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionSelection
+import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionsUiState
+import com.example.speprove.presentation.ui.theme.SpeproveTheme
+
+internal val VoiceRoomDialogModifier = Modifier.padding(horizontal = 12.dp).widthIn(max = 560.dp).fillMaxWidth()
 
 @Composable
-internal fun VoiceRoomDetailBody(
+internal fun VoiceRoomLayout(
     state: VoiceRoomDetailUiState,
-    onRetry: () -> Unit,
-    onRetryRoomSync: () -> Unit,
-    onLeave: () -> Unit,
-    onOpenSettings: (() -> Unit)?,
+    onBack: () -> Unit,
+    onSelectTab: (VoiceRoomDetailTab) -> Unit,
     onRoomSettings: () -> Unit,
-    onHostAction: (VoiceRoomHostAction, String?) -> Unit,
-    modifier: Modifier = Modifier
+    onOpenSettings: (() -> Unit)?,
+    onUnpin: () -> Unit,
+    onDraftChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onRetryRoomSync: () -> Unit,
+    onRetry: () -> Unit,
+    onHostAction: (VoiceRoomMemberAction, String) -> Unit,
+    onMicrophoneClick: () -> Unit,
+    onAudioClick: () -> Unit,
+    permissionPending: Boolean,
+    onLeave: () -> Unit,
+    questionsPanel: @Composable () -> Unit
 ) {
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        val room = state.room
-        val audio = state.audio
-        if (room == null) {
-            Text(stringResource(R.string.voice_room_session_missing))
-            Button(onClick = onLeave) { Text(stringResource(R.string.back)) }
-            return@Column
-        }
-        VoiceRoomCard(room)
-        if (state.isHost) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onRoomSettings, enabled = state.canManageRoom, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.voice_room_settings))
+    val room = state.room
+    val panelOpen = state.selectedTab != VoiceRoomDetailTab.ROOM
+    val savedPanels = rememberSaveableStateHolder()
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.safeDrawingPadding()) {
+            Box(Modifier.weight(1f)) {
+                Column(if (panelOpen) Modifier.fillMaxWidth().fillMaxHeight(RoomPreviewFraction)
+                    .clearAndSetSemantics {} else Modifier.fillMaxSize()) {
+                    RoomHeader(state, onBack, onRoomSettings)
+                    if (room == null) {
+                        ListStateMessage(stringResource(R.string.voice_room_session_missing), stringResource(R.string.back), onBack)
+                    } else {
+                        VoiceRoomDetailBody(state, room, onRetryRoomSync, onHostAction, onUnpin)
+                    }
                 }
-                TextButton(onClick = { onHostAction(VoiceRoomHostAction.CLOSE, null) },
-                    enabled = state.canManageRoom, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.voice_room_close), color = MaterialTheme.colorScheme.error)
+                if (room != null && panelOpen) {
+                    val chat = state.selectedTab == VoiceRoomDetailTab.CHAT
+                    VoiceRoomSheet(
+                        title = stringResource(if (chat) R.string.voice_room_chat_tab else R.string.voice_room_questions_tab),
+                        onDismiss = { onSelectTab(VoiceRoomDetailTab.ROOM) }
+                    ) {
+                        if (room.pinnedQuestion != null) {
+                            VoiceRoomPinnedQuestion(state, onUnpin, Modifier.padding(horizontal = 12.dp))
+                        }
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            savedPanels.SaveableStateProvider(state.selectedTab.name) {
+                                if (chat) VoiceRoomChatPanel(state, onRetryRoomSync)
+                                else questionsPanel()
+                            }
+                        }
+                        if (chat) {
+                            Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                                VoiceRoomChatComposer(state, onDraftChange, onSend)
+                            }
+                        }
+                    }
+                }
+            }
+            if (room != null) {
+                AudioNotices(state, onRetry, onOpenSettings)
+                if (!panelOpen) RoomTools(state.unreadChatCount, onSelectTab)
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                    VoiceRoomAudioControls(state, permissionPending, onMicrophoneClick, onAudioClick, onLeave)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RoomTools(unread: Int, onSelectTab: (VoiceRoomDetailTab) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(VoiceRoomDetailTab.QUESTIONS, VoiceRoomDetailTab.CHAT).forEach { tab ->
+            val chat = tab == VoiceRoomDetailTab.CHAT
+            Surface(
+                onClick = { onSelectTab(tab) },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceContainerLowest,
+                shadowElevation = 1.dp
+            ) {
+                Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (chat) Icons.Outlined.ChatBubbleOutline else Icons.AutoMirrored.Outlined.MenuBook,
+                        contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+                    Text(stringResource(if (chat) R.string.voice_room_chat_tab else R.string.voice_room_questions_tab),
+                        modifier = Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center)
+                    if (chat && unread > 0) {
+                        Badge { Text(if (unread > 99) "99+" else unread.toString()) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoomHeader(
+    state: VoiceRoomDetailUiState,
+    onBack: () -> Unit,
+    onRoomSettings: () -> Unit
+) {
+    val room = state.room
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.surfaceContainerLowest) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+            }
+            var expanded by remember(room?.title) { mutableStateOf(false) }
+            var truncated by remember(room?.title) { mutableStateOf(false) }
+            Column(Modifier.weight(1f).clickable(enabled = truncated || expanded) { expanded = !expanded }
+                .padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(room?.title ?: stringResource(R.string.voice_room_title),
+                    style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+                    maxLines = if (expanded) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { truncated = it.hasVisualOverflow })
+                if (room != null) {
+                    Text("${stringResource(room.topicType.labelRes())} · ${stringResource(room.level.labelRes())}",
+                        style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                }
+            }
+            if (state.isHost) {
+                IconButton(onClick = onRoomSettings, enabled = state.canManageRoom) {
+                    Icon(Icons.Default.Settings, stringResource(R.string.voice_room_settings), tint = colors.onSurfaceVariant)
+                }
+            } else Spacer(Modifier.size(48.dp))
+        }
+    }
+}
+
+@Composable
+private fun AudioNotices(state: VoiceRoomDetailUiState, onRetry: () -> Unit, onOpenSettings: (() -> Unit)?) {
+    val audio = state.audio
+    val connected = audio.status == VoiceRoomAudioStatus.CONNECTED
+    if (connected && state.canUseMicrophone && !audio.playbackFailed && state.microphoneErrorRes == null) return
+    Column(Modifier.fillMaxWidth().heightIn(max = 124.dp).verticalScroll(rememberScrollState())
+        .padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!connected && audio.status != VoiceRoomAudioStatus.DISCONNECTED && state.leaveState != UiRequestState.Loading) {
+            Text(stringResource(if (audio.status == VoiceRoomAudioStatus.RECONNECTING)
+                R.string.voice_room_reconnecting else R.string.voice_room_connecting),
+                style = MaterialTheme.typography.bodySmall)
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        if (audio.status == VoiceRoomAudioStatus.DISCONNECTED) {
+            val retryAllowed = audio.disconnectReason == VoiceRoomDisconnectReason.CONNECTION_FAILED ||
+                audio.disconnectReason == VoiceRoomDisconnectReason.CONNECTION_LOST
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(when (audio.disconnectReason) {
+                    VoiceRoomDisconnectReason.ROOM_CLOSED -> R.string.voice_room_closed
+                    VoiceRoomDisconnectReason.REMOVED -> R.string.voice_room_removed
+                    VoiceRoomDisconnectReason.DUPLICATE_IDENTITY -> R.string.voice_room_duplicate_connection
+                    else -> R.string.voice_room_connection_failed
+                }), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error)
+                if (retryAllowed) TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+            }
+        }
+        if (connected) {
+            if (!state.canUseMicrophone && state.microphoneErrorRes != R.string.voice_room_microphone_restricted) {
+                Text(stringResource(R.string.voice_room_microphone_restricted),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            if (audio.playbackFailed) Text(stringResource(R.string.voice_room_playback_failed),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        state.microphoneErrorRes?.let { message ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(message), Modifier.weight(1f), color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
+                if (onOpenSettings != null) {
+                    TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.voice_room_open_settings)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceRoomDetailBody(
+    state: VoiceRoomDetailUiState,
+    room: VoiceRoom,
+    onRetryRoomSync: () -> Unit,
+    onHostAction: (VoiceRoomMemberAction, String) -> Unit,
+    onUnpin: () -> Unit
+) {
+    val audio = state.audio
+    val roomScroll = rememberScrollState()
+    if (state.selectedTab != VoiceRoomDetailTab.ROOM) {
+        val members = audio.participants
+        val visible = if (members.size <= 3) members else members.sortedByDescending { it.isSpeaking }.take(3)
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            visible.forEach { member ->
+                ParticipantTile(member, room, state, onHostAction, Modifier.weight(1f).widthIn(max = 176.dp))
+            }
+            if (members.size > visible.size) {
+                Text("+${members.size - visible.size}", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        return
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(roomScroll).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (state.hostBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.hostMessageRes?.let {
             Text(stringResource(it), style = MaterialTheme.typography.bodySmall,
                 color = if (state.hostActionState is UiRequestState.Error) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.primary)
-        }
-        room.welcomeMessage?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium)
         }
         if (state.realtimeState is UiRequestState.Error || state.roomUpdateState is UiRequestState.Error) {
             ListStateMessage(
@@ -83,68 +275,169 @@ internal fun VoiceRoomDetailBody(
                 actionLabel = stringResource(R.string.retry), onAction = onRetryRoomSync
             )
         }
-        Text(stringResource(when (audio.status) {
-            VoiceRoomAudioStatus.IDLE, VoiceRoomAudioStatus.CONNECTING -> R.string.voice_room_connecting
-            VoiceRoomAudioStatus.CONNECTED -> R.string.voice_room_connected
-            VoiceRoomAudioStatus.RECONNECTING -> R.string.voice_room_reconnecting
-            VoiceRoomAudioStatus.DISCONNECTED -> R.string.voice_room_disconnected
-        }), style = MaterialTheme.typography.titleMedium)
-        if (audio.status in listOf(VoiceRoomAudioStatus.IDLE, VoiceRoomAudioStatus.CONNECTING, VoiceRoomAudioStatus.RECONNECTING) &&
-            state.leaveState != UiRequestState.Loading
-        ) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (audio.status == VoiceRoomAudioStatus.DISCONNECTED) {
-            val retryAllowed = audio.disconnectReason == VoiceRoomDisconnectReason.CONNECTION_FAILED ||
-                audio.disconnectReason == VoiceRoomDisconnectReason.CONNECTION_LOST
-            ListStateMessage(
-                message = stringResource(when (audio.disconnectReason) {
-                    VoiceRoomDisconnectReason.ROOM_CLOSED -> R.string.voice_room_closed
-                    VoiceRoomDisconnectReason.REMOVED -> R.string.voice_room_removed
-                    VoiceRoomDisconnectReason.DUPLICATE_IDENTITY -> R.string.voice_room_duplicate_connection
-                    else -> R.string.voice_room_connection_failed
-                }),
-                isError = true,
-                actionLabel = if (retryAllowed) stringResource(R.string.retry) else null,
-                onAction = onRetry
-            )
-        }
-        if (audio.status == VoiceRoomAudioStatus.CONNECTED) {
-            Text(stringResource(R.string.voice_room_microphone_hint), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (!state.canUseMicrophone) Text(stringResource(R.string.voice_room_microphone_restricted),
-                color = MaterialTheme.colorScheme.error)
-            if (audio.playbackFailed) Text(stringResource(R.string.voice_room_playback_failed),
-                color = MaterialTheme.colorScheme.error)
-        }
-        state.microphoneErrorRes?.let { message ->
-            Text(stringResource(message), color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall)
-            if (onOpenSettings != null) {
-                TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.voice_room_open_settings)) }
-            }
+        VoiceRoomPinnedQuestion(state, onUnpin)
+        room.welcomeMessage?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (audio.participants.isNotEmpty()) {
-            Text(stringResource(R.string.voice_room_connected_count, audio.participants.size),
-                style = MaterialTheme.typography.titleSmall)
-            audio.participants.forEach { participant ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(if (participant.isSpeaking) Icons.Default.GraphicEq else if (participant.microphoneEnabled)
-                        Icons.Default.Mic else Icons.Default.MicOff,
-                        contentDescription = stringResource(if (participant.isSpeaking) R.string.voice_room_speaking
-                            else if (participant.microphoneEnabled) R.string.voice_room_mic_enabled else R.string.voice_room_mic_disabled),
-                        tint = if (participant.isSpeaking) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp))
-                    val name = participant.name.ifBlank { stringResource(R.string.voice_room_participant) }
-                    Text(if (participant.isLocal) stringResource(R.string.voice_room_you, name) else name,
-                        modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    if (participant.id == room.host.id) Text(stringResource(R.string.voice_room_host),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                    if (state.isHost && !participant.isLocal && participant.id != room.host.id && participant.id.isNotBlank()) {
-                        VoiceRoomParticipantMenu(enabled = state.canManageRoom) { action -> onHostAction(action, participant.id) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.voice_room_connected_count, audio.participants.size),
+                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                if (audio.status == VoiceRoomAudioStatus.CONNECTED) {
+                    Text(stringResource(R.string.voice_room_connected), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                audio.participants.chunked(2).forEach { participants ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        participants.forEach { participant ->
+                            key(participant.id) {
+                                ParticipantTile(participant, room, state, onHostAction, Modifier.weight(1f).fillMaxHeight())
+                            }
+                        }
+                        if (participants.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ParticipantTile(
+    participant: VoiceRoomAudioParticipant,
+    room: VoiceRoom,
+    state: VoiceRoomDetailUiState,
+    onHostAction: (VoiceRoomMemberAction, String) -> Unit,
+    modifier: Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val name = participant.name.ifBlank { stringResource(R.string.voice_room_participant) }
+    val isHost = participant.id == room.host.id
+    val compact = state.selectedTab != VoiceRoomDetailTab.ROOM
+    val avatar = room.members.firstOrNull { it.id == participant.id }?.avatar ?: room.host.avatar.takeIf { isHost }
+    Surface(modifier, shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest) {
+        Box {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 8.dp else 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box {
+                    val ring = if (participant.isSpeaking) colors.primary else colors.surfaceContainerHigh
+                    Box(Modifier.size(if (compact) 52.dp else 64.dp).border(2.dp, ring, CircleShape).padding(4.dp)
+                        .clip(CircleShape), contentAlignment = Alignment.Center) {
+                        Surface(Modifier.fillMaxSize(), color = colors.primaryContainer) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(name.trim().take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
+                                if (!LocalInspectionMode.current && !avatar.isNullOrBlank()) {
+                                    AsyncImage(avatar, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                }
+                            }
+                        }
+                    }
+                    Surface(Modifier.align(Alignment.BottomEnd), shape = CircleShape,
+                        color = if (participant.isSpeaking) colors.primary else colors.surfaceContainerHigh) {
+                        val (icon, label) = when {
+                            participant.isSpeaking -> Icons.Default.GraphicEq to R.string.voice_room_speaking
+                            participant.microphoneEnabled -> Icons.Default.Mic to R.string.voice_room_mic_enabled
+                            else -> Icons.Default.MicOff to R.string.voice_room_mic_disabled
+                        }
+                        Icon(icon, stringResource(label), Modifier.padding(4.dp).size(16.dp))
+                    }
+                }
+                Text(if (participant.isLocal) stringResource(R.string.voice_room_you, name) else name,
+                    style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (isHost && !compact) Text(stringResource(R.string.voice_room_host),
+                    style = MaterialTheme.typography.labelSmall, color = colors.primary)
+            }
+            if (!compact && state.isHost && !participant.isLocal && !isHost && participant.id.isNotBlank()) {
+                Box(Modifier.align(Alignment.TopEnd)) {
+                    VoiceRoomParticipantMenu(enabled = state.canManageRoom) { onHostAction(it, participant.id) }
+                }
+            }
+        }
+    }
+}
+
+@Preview(name = "Room · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Room · Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun VoiceRoomDetailPreview() = RoomPanelPreview(VoiceRoomDetailTab.ROOM)
+
+@Preview(name = "Questions · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Questions · Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun VoiceRoomQuestionsPreview() = RoomPanelPreview(VoiceRoomDetailTab.QUESTIONS)
+
+@Preview(name = "Question list · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Question list · Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun VoiceRoomQuestionListPreview() = RoomPanelPreview(VoiceRoomDetailTab.QUESTIONS, showQuestions = true)
+
+@Preview(name = "Chat · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Chat · Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun VoiceRoomChatPreview() = RoomPanelPreview(VoiceRoomDetailTab.CHAT)
+
+@Composable
+private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = false) {
+    val room = VoiceRoom(
+        id = "1", title = "IELTS Speaking Club",
+        topicType = VoiceRoomTopicType.PART_2, level = VoiceRoomLevel.INTERMEDIATE,
+        maxParticipants = 4, isPrivate = false, host = VoiceRoomHost("host", "Nguyễn Minh", null),
+        status = VoiceRoomStatus.ACTIVE, currentParticipants = 4, members = emptyList(),
+        speakingPolicy = VoiceRoomPolicy.ALL, questionPinPolicy = VoiceRoomPolicy.HOST_ONLY,
+        pinnedQuestion = PinnedQuestion("q1", "Describe a place you would like to visit again.", 2),
+        createdAt = "2026-12-03T08:00:00Z"
+    )
+    val state = VoiceRoomDetailUiState(
+        selectedTab = tab, unreadChatCount = if (tab == VoiceRoomDetailTab.CHAT) 0 else 2,
+        messageDraft = if (tab == VoiceRoomDetailTab.CHAT) "Mình bắt đầu nhé!" else "",
+        chatMessages = listOf(
+            VoiceRoomChatMessage("1", "2", "Linh Trần", null, "Mình nói về Đà Lạt được không?", 7200000L),
+            VoiceRoomChatMessage("2", "host", "Nguyễn Minh", null, "Được chứ! Bạn có một phút chuẩn bị nhé.", 7260000L),
+            VoiceRoomChatMessage("3", "2", "Linh Trần", null, "Mình sẵn sàng rồi.", 7320000L)
+        ),
+        room = room, localParticipantId = "host", realtimeState = UiRequestState.Success,
+        audio = VoiceRoomAudioState(status = VoiceRoomAudioStatus.CONNECTED, canPublish = true, microphoneEnabled = true,
+            participants = listOf(
+                VoiceRoomAudioParticipant("host", "Nguyễn Minh", true, true, true),
+                VoiceRoomAudioParticipant("2", "Linh Trần", false, false, false),
+                VoiceRoomAudioParticipant("3", "Hoàng Anh", false, true, false),
+                VoiceRoomAudioParticipant("4", "Mai Phương", false, false, false)
+            ))
+    )
+
+    SpeproveTheme {
+        VoiceRoomLayout(
+            state = state, onBack = {}, onSelectTab = {}, onRoomSettings = {}, onOpenSettings = null,
+            onUnpin = {}, onDraftChange = {}, onSend = {}, onRetryRoomSync = {}, onRetry = {},
+            onHostAction = { _, _ -> }, onMicrophoneClick = {}, onAudioClick = {},
+            permissionPending = false, onLeave = {}
+        ) {
+            val topics = listOf("Hometown", "Work or studies", "Books and reading", "Travel").mapIndexed { i, name ->
+                ForecastTopic("topic$i", i, Topic("t$i", name, "topic-$i"))
+            }
+            val selection = VoiceRoomQuestionSelection(
+                forecast = Forecast("1", "Forecast Q3 2026", null),
+                topic = if (showQuestions) topics.first() else null
+            )
+            VoiceRoomQuestionsPanel(
+                state = VoiceRoomQuestionsUiState(
+                    selection = selection,
+                    forecastState = UiRequestState.Success,
+                    topics = PagedListState(filter = "1", hasLoaded = true, items = topics),
+                    questions = PagedListState(filter = selection, hasLoaded = true, items = listOf(
+                        "Where is your hometown?",
+                        "What do you enjoy most about living there?"
+                    ).mapIndexed { i, text ->
+                        Question("f$i", "home$i", text, part = 1, order = i + 1, prev = i, next = i + 2,
+                            category = null, bulletPoints = null, childPart3 = null, parent = null)
+                    })
+                ),
+                roomState = state, onSearch = {}, onSelectPart = {},
+                onSelectTopic = {}, onSelectCategory = {}, onBack = {}, onRetry = {}, onLoadMore = {},
+                onPin = {}, onUnpin = {}, onRetryRoomSync = {}
+            )
         }
     }
 }

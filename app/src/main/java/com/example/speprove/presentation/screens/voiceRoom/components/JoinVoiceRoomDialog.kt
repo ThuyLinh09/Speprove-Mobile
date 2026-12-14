@@ -1,8 +1,11 @@
 package com.example.speprove.presentation.screens.voiceRoom.components
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -19,11 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 internal fun JoinVoiceRoomDialog(
@@ -38,7 +43,12 @@ internal fun JoinVoiceRoomDialog(
     val busy = requestState == UiRequestState.Loading
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        properties = DialogProperties(dismissOnBackPress = !busy, dismissOnClickOutside = !busy),
+        modifier = Modifier.padding(horizontal = 12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+        properties = DialogProperties(
+            dismissOnBackPress = !busy,
+            dismissOnClickOutside = !busy,
+            usePlatformDefaultWidth = false
+        ),
         title = { Text(stringResource(R.string.voice_room_pin_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -79,4 +89,20 @@ internal fun VoiceRoomPinField(
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
+}
+
+@Preview(name = "Enter PIN · Light", showSystemUi = true)
+@Preview(name = "Enter PIN · Dark", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun JoinVoiceRoomDialogPreview() {
+    SpeproveTheme {
+        JoinVoiceRoomDialog(
+            roomId = "preview-room",
+            roomTitle = "Weekend speaking practice",
+            requestState = UiRequestState.Idle,
+            errorRes = null,
+            onDismiss = {},
+            onConfirm = {}
+        )
+    }
 }

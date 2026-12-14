@@ -15,7 +15,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.voiceRoom.components.CreateVoiceRoomDialog
+import com.example.speprove.presentation.screens.voiceRoom.components.ExistingVoiceRoomDialog
 import com.example.speprove.presentation.screens.voiceRoom.components.JoinVoiceRoomDialog
 import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomBody
 
@@ -62,11 +64,23 @@ fun VoiceRoomScreen(
     if (state.showCreateDialog) {
         CreateVoiceRoomDialog(
             createdRoom = state.createdRoom,
+            creationUncertain = state.creationUncertain,
+            checkingCreatedRoom = state.checkingCreatedRoom,
+            creationCheckMessageRes = state.creationCheckMessageRes,
             createState = state.createState,
             joinState = state.joinState,
             joinErrorRes = state.joinErrorRes,
             onDismiss = voiceRoomVM::dismissCreateDialog,
-            onConfirm = voiceRoomVM::createAndJoin
+            onConfirm = voiceRoomVM::createAndJoin,
+            onCheckCreatedRoom = voiceRoomVM::checkCreatedRoom,
+            onRetryCreation = voiceRoomVM::retryRoomCreation
+        )
+    } else if (state.showExistingRoomDialog) {
+        ExistingVoiceRoomDialog(
+            joining = state.joinState == UiRequestState.Loading,
+            errorRes = state.joinErrorRes,
+            onDismiss = voiceRoomVM::dismissExistingRoomDialog,
+            onJoin = voiceRoomVM::joinExistingRoom
         )
     }
     state.pinRoom?.let { room ->

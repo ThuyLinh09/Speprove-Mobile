@@ -7,6 +7,7 @@ import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptPage
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.repository.AttemptRepository
 import javax.inject.Inject
@@ -15,7 +16,15 @@ class AttemptRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface
 ): AttemptRepository {
     override suspend fun createAttempt(params: CreateAttemptParams): String {
-        val data = ApiRequest.requireData { apiInterface.createAttempt(params) }
+        val data = ApiRequest.requireData {
+            val response = apiInterface.createAttempt(params)
+            // Duplicate mock answers can carry a generic error code in the response body.
+            if (params.mode == SpeakingSessionMode.MOCK_TEST.value && response.code() == 409) {
+                response.errorBody()?.close()
+                throw AppException.Conflict
+            }
+            response
+        }
         if (data.id.isNullOrBlank()) throw AppException.InvalidServerResponse
         return data.id
     }

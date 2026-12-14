@@ -9,6 +9,7 @@ import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
+import com.example.speprove.data.local.PendingMockTestAnswers
 import com.example.speprove.data.local.PendingMockTestCreations
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
@@ -36,8 +37,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 
 private const val PREP_SECONDS = 60
@@ -58,6 +61,7 @@ class MockTestVM @Inject constructor(
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
     private val pendingCreations: PendingMockTestCreations,
+    private val pendingAnswers: PendingMockTestAnswers,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MockTestUiState())
@@ -82,6 +86,7 @@ class MockTestVM @Inject constructor(
     private var pendingResumedPart: SpeakingSessionType? = null
     private var questionJob: Job? = null
     private var submitJob: Job? = null
+    private var restoredQuestionId: String? = null
     private var lastSessionType: SpeakingSessionType? = null
     private var timerJob: Job? = null
     private var answerTiming: AnswerTiming? = null
@@ -414,12 +419,29 @@ class MockTestVM @Inject constructor(
         discardMicTestRecording()
         cancelAnswerRecording()
         answerTiming = null
-        _uiState.value = MockTestUiState(sessionId = sessionId, phase = MockTestPhase.FETCHING)
-        fetchCurrentQuestion()
+        val pendingAnswer = pendingAnswers.load(sessionId)
+        restoredQuestionId = pendingAnswer?.questionId
+        if (pendingAnswer == null) {
+            _uiState.value = MockTestUiState(sessionId = sessionId, phase = MockTestPhase.FETCHING)
+            fetchCurrentQuestion()
+        } else {
+            pendingResumedPart?.let { pendingCreations.clear(it) }
+            pendingResumedPart = null
+            _uiState.value = MockTestUiState(
+                sessionId = sessionId,
+                phase = MockTestPhase.SUBMITTING,
+                pendingAudio = pendingAnswer.audioFile,
+                uploadedAudioFileId = pendingAnswer.uploadedAudioFileId,
+                uploadedAudioIdSaved = pendingAnswer.uploadedAudioFileId != null
+            ).withRecordingStatus()
+        }
     }
 
     fun onScreenResumed() {
         screenResumed.value = true
+        _uiState.update {
+            if (it.phase == MockTestPhase.SUBMITTING || it.answerExpired) it.withRecordingStatus() else it
+        }
         if (isExaminerSpeaking()) {
             val audio = audioPlayer.state.value
             if (!audio.isPlaying && !audio.error && !audio.isComplete) {
@@ -445,10 +467,12 @@ class MockTestVM @Inject constructor(
     }
 
     private fun fetchCurrentQuestion(knownResponse: SpeakingSessionQuestion?) {
-        val sessionId = _uiState.value.sessionId ?: return
+        val state = _uiState.value
+        val sessionId = state.sessionId ?: return
         if (questionJob?.isActive == true || recordingStartedAt != null ||
-            recordingPaused || _uiState.value.pendingAudio != null
+            recordingPaused || state.pendingAudio != null
         ) return
+        val loadingNextQuestion = state.submitState == UiRequestState.Success
         timerJob?.cancel()
         answerTiming = null
         audioPlayer.release()
@@ -474,20 +498,33 @@ class MockTestVM @Inject constructor(
                     pendingCreations.clear(part)
                     pendingResumedPart = null
                 }
-                _uiState.update {
-                    it.copy(response = response, questionState = UiRequestState.Success)
-                }
-
                 if (response.isFinished) {
+                    _uiState.update {
+                        it.copy(response = response, questionState = UiRequestState.Success)
+                    }
                     finishSession(response.instruction)
                     return@launch
                 }
 
                 val question = response.question ?: throw AppException.InvalidServerResponse
+                val questionAudioUrl = question.audioUrl?.trim()?.takeIf { it.isNotEmpty() } ?: run {
+                    _uiState.update {
+                        it.copy(
+                            errorMessage = context.getString(
+                                if (loadingNextQuestion) R.string.mock_test_next_question_audio_failed
+                                else R.string.mock_test_question_audio_unavailable
+                            ),
+                            questionState = UiRequestState.Error(AppException.InvalidServerResponse)
+                        )
+                    }
+                    return@launch
+                }
 
                 _uiState.update {
                     it.copy(
+                        response = response,
                         question = question,
+                        questionState = UiRequestState.Success,
                         remainingSeconds = 0,
                         elapsedSeconds = 0,
                         isRecording = false,
@@ -509,20 +546,13 @@ class MockTestVM @Inject constructor(
                     playAudioAndWait(instructionUrl)
                 }
 
-                val questionAudioUrl = question.audioUrl
-                    ?.takeIf { it.isNotBlank() }
-
-                if (questionAudioUrl != null) {
-                    _uiState.update {
-                        it.copy(
-                            phase = MockTestPhase.EXAMINER_SPEAKING_QUESTION
-                        )
-                    }
-
-                    playAudioAndWait(questionAudioUrl)
+                _uiState.update {
+                    it.copy(phase = MockTestPhase.EXAMINER_SPEAKING_QUESTION)
                 }
+                playAudioAndWait(questionAudioUrl)
 
                 screenResumed.first { it }
+                _uiState.update { it.copy(submitState = UiRequestState.Idle) }
                 startAnswerTiming(question.part, includePreparationAndTransition = true)
 
             } catch (exception: CancellationException) {
@@ -532,10 +562,18 @@ class MockTestVM @Inject constructor(
                 timerJob?.cancel()
                 audioPlayer.release()
 
+                val message = if (loadingNextQuestion) {
+                    context.getString(
+                        if (isExaminerSpeaking()) R.string.mock_test_next_question_audio_failed
+                        else R.string.mock_test_next_question_load_failed
+                    )
+                } else {
+                    errorMessage(exception, "Không thể tải hoặc phát câu hỏi. Vui lòng thử lại.")
+                }
                 _uiState.update {
                     it.copy(
                         phase = MockTestPhase.FETCHING,
-                        errorMessage = errorMessage(exception, "Không thể tải hoặc phát câu hỏi. Vui lòng thử lại."),
+                        errorMessage = message,
                         questionState = UiRequestState.Error(exception as? AppException ?: AppException.Unknow)
                     )
                 }
@@ -654,7 +692,7 @@ class MockTestVM @Inject constructor(
 
     fun setNotes(value: String) {
         _uiState.update {
-            it.copy(notes = value)
+            if (it.answerExpired) it else it.copy(notes = value)
         }
     }
 
@@ -722,8 +760,10 @@ class MockTestVM @Inject constructor(
     fun stopAndSubmit() {
         val current = _uiState.value
         if (!screenResumed.value || current.phase != MockTestPhase.USER_SPEAKING) return
-        if (current.answerExpired) {
-            current.pendingAudio?.let(::submitAudio)
+        if (current.answerExpired ||
+            (!current.isRecording && !recordingPaused && current.recordingStatus.canSubmit)
+        ) {
+            resubmit()
         } else if (recordingStartedAt != null &&
             recordedSeconds(SystemClock.elapsedRealtime()) >= MIN_MOCK_TEST_RECORDING_SECONDS
         ) {
@@ -732,30 +772,69 @@ class MockTestVM @Inject constructor(
     }
 
     private fun finishAnswer(timeExpired: Boolean, confirmSubmission: Boolean) {
-        val audioFile = stopAnswerRecording()
-        if (!timeExpired && audioFile == null) {
+        val previous = _uiState.value.withRecordingStatus()
+        val hasPreviousRecording = previous.recordingStatus.canSubmit
+        val newAudio = stopAnswerRecording()?.let { savePendingAnswer(it, keepPrevious = hasPreviousRecording) }
+        val saveError = context.getString(
+            if (hasPreviousRecording) R.string.mock_test_replacement_recording_save_failed
+            else R.string.practice_recording_save_error
+        )
+        if (!timeExpired && newAudio == null) {
             _uiState.update {
-                it.copy(isRecording = false, errorMessage = context.getString(R.string.practice_recording_save_error))
+                it.copy(isRecording = false, errorMessage = saveError).withRecordingStatus()
             }
             return
         }
 
         timerJob?.cancel()
         answerTiming = null
-        if (confirmSubmission || audioFile == null) {
+        if (newAudio != null) {
+            _uiState.update {
+                it.copy(
+                    pendingAudio = newAudio,
+                    uploadedAudioFileId = null,
+                    uploadedAudioIdSaved = false
+                ).withRecordingStatus()
+            }
+            previous.pendingAudio?.takeUnless { it == newAudio }?.let {
+                pendingAnswers.discard(previous.sessionId, it)
+            }
+            val sessionId = previous.sessionId
+            val questionId = previous.question?.id
+            if (sessionId != null && questionId != null && pendingAnswers.isStored(sessionId, newAudio)) {
+                pendingAnswers.discardQuestions(sessionId, setOf(questionId), keepAudio = newAudio)
+            }
+        }
+        if (confirmSubmission || newAudio == null) {
             _uiState.update {
                 it.copy(
                     phase = MockTestPhase.USER_SPEAKING,
                     remainingSeconds = 0,
                     isRecording = false,
                     answerExpired = true,
-                    pendingAudio = audioFile,
-                    errorMessage = null
-                )
+                    errorMessage = saveError.takeIf { newAudio == null && hasPreviousRecording }
+                ).withRecordingStatus()
             }
         } else {
-            submitAudio(audioFile)
+            submitAudio(newAudio)
         }
+    }
+
+    private fun savePendingAnswer(audio: File, keepPrevious: Boolean): File? {
+        val state = _uiState.value
+        val sessionId = state.sessionId
+        val questionId = state.question?.id
+        if (sessionId != null && questionId != null) {
+            try {
+                return pendingAnswers.save(sessionId, questionId, audio)
+            } catch (error: IOException) {
+                Log.w("MockTestVM", "Could not keep the recording for a later session", error)
+            }
+        }
+        // A failed replacement must not demote a previously usable answer to a temporary file.
+        if (!keepPrevious) return audio
+        audio.delete()
+        return null
     }
 
     private fun stopAnswerRecording(): File? {
@@ -771,7 +850,7 @@ class MockTestVM @Inject constructor(
             recordedMillis = 0L
             recordingPaused = false
         }
-        if (file == null || !file.isFile || file.length() == 0L) {
+        if (file == null || !file.isUsableRecording()) {
             file?.delete()
             return null
         }
@@ -779,11 +858,30 @@ class MockTestVM @Inject constructor(
     }
 
     fun resubmit() {
-        val audioFile = _uiState.value.pendingAudio ?: return
-        submitAudio(audioFile)
+        val state = _uiState.updateAndGet { it.withRecordingStatus() }
+        if (!state.recordingStatus.canSubmit) return
+        val audioFile = state.pendingAudio ?: return
+        submitAudio(audioFile, verifyBeforeSend = true)
     }
 
-    private fun submitAudio(audioFile: File) {
+    private fun MockTestUiState.withRecordingStatus(): MockTestUiState {
+        val audioFile = pendingAudio
+        val hasLocalFile = audioFile?.isUsableRecording() == true
+        val hasUploadedId = !uploadedAudioFileId.isNullOrBlank()
+        val status = when {
+            hasLocalFile && sessionId != null && pendingAnswers.isStored(sessionId, audioFile) ->
+                MockTestRecordingStatus.SAVED
+            hasUploadedId && uploadedAudioIdSaved -> MockTestRecordingStatus.UPLOADED_AND_SAVED
+            hasLocalFile -> MockTestRecordingStatus.TEMPORARY
+            hasUploadedId -> MockTestRecordingStatus.UPLOADED
+            else -> MockTestRecordingStatus.UNAVAILABLE
+        }
+        return copy(recordingStatus = status)
+    }
+
+    private fun File.isUsableRecording(): Boolean = isFile && canRead() && length() > 0L
+
+    private fun submitAudio(audioFile: File, verifyBeforeSend: Boolean = false) {
         val state = _uiState.value
         val sessionId = state.sessionId ?: run {
             _uiState.update {
@@ -794,7 +892,7 @@ class MockTestVM @Inject constructor(
             }
             return
         }
-        val questionId = state.question?.id ?: run {
+        val questionId = (state.question?.id ?: restoredQuestionId) ?: run {
             _uiState.update {
                 it.copy(
                     submitError = context.getString(R.string.mock_test_answer_question_unavailable),
@@ -803,39 +901,42 @@ class MockTestVM @Inject constructor(
             }
             return
         }
-        val isRetry = state.phase == MockTestPhase.SUBMITTING
-        if (!isRetry && state.answerExpired && state.uploadedAudioFileId == null &&
-            (!audioFile.isFile || audioFile.length() == 0L)
-        ) {
-            _uiState.update { it.copy(pendingAudio = null) }
-            return
-        }
-
         launchAnswerAction(audioFile) {
-            if (isRetry && recoverSubmittedAnswer(sessionId, questionId, audioFile)) return@launchAnswerAction
+            if (verifyBeforeSend && recoverSubmittedAnswer(sessionId, questionId, audioFile)) return@launchAnswerAction
 
-            val audioFileId = _uiState.value.uploadedAudioFileId ?: run {
-                if (!audioFile.isFile || audioFile.length() == 0L) {
+            val pending = _uiState.value
+            val audioFileId = pending.uploadedAudioFileId ?: run {
+                if (!audioFile.isUsableRecording()) {
                     _uiState.update {
-                        it.copy(
-                            submitState = UiRequestState.Error(AppException.InvalidServerResponse),
-                            submitError = context.getString(R.string.mock_test_answer_recording_unavailable)
-                        )
+                        it.copy(submitState = UiRequestState.Error(AppException.InvalidServerResponse))
+                            .withRecordingStatus()
                     }
                     return@launchAnswerAction
                 }
-                val uploadedId = mockTestUseCase.uploadAnswerAudio(audioFile)
-                ensureActive()
-                if (uploadedId.isBlank()) throw AppException.InvalidServerResponse
-                _uiState.update { it.copy(uploadedAudioFileId = uploadedId) }
-                uploadedId
+                mockTestUseCase.uploadAnswerAudio(audioFile)
+                    .takeIf { it.isNotBlank() } ?: throw AppException.InvalidServerResponse
+            }
+            val uploadIdSaved = pending.uploadedAudioIdSaved || try {
+                pendingAnswers.saveUploadedId(sessionId, questionId, audioFile, audioFileId)
+                true
+            } catch (error: IOException) {
+                Log.w("MockTestVM", "Could not keep the uploaded audio ID", error)
+                false
+            }
+            ensureActive()
+            _uiState.update {
+                it.copy(uploadedAudioFileId = audioFileId, uploadedAudioIdSaved = uploadIdSaved).withRecordingStatus()
             }
 
-            mockTestUseCase.submitAnswer(
-                speakingSessionId = sessionId,
-                forecastQuestionId = questionId,
-                audioFileId = audioFileId
-            )
+            try {
+                mockTestUseCase.submitAnswer(
+                    speakingSessionId = sessionId,
+                    forecastQuestionId = questionId,
+                    audioFileId = audioFileId
+                )
+            } catch (conflict: AppException.Conflict) {
+                if (!hasSubmittedAnswer(sessionId, questionId)) throw conflict
+            }
             ensureActive()
             completeAnswerSubmission(audioFile)
         }
@@ -844,6 +945,7 @@ class MockTestVM @Inject constructor(
     private fun launchAnswerAction(audioFile: File, action: suspend CoroutineScope.() -> Unit) {
         if (submitJob?.isActive == true || _uiState.value.submitState == UiRequestState.Loading) return
         timerJob?.cancel()
+        answerTiming = null
         _uiState.update {
             it.copy(
                 phase = MockTestPhase.SUBMITTING,
@@ -852,7 +954,7 @@ class MockTestVM @Inject constructor(
                 submitError = null,
                 errorMessage = null,
                 submitState = UiRequestState.Loading
-            )
+            ).withRecordingStatus()
         }
         submitJob = viewModelScope.launch {
             try {
@@ -869,7 +971,7 @@ class MockTestVM @Inject constructor(
                             context.getString(R.string.mock_test_answer_submit_failed)
                         ),
                         submitState = UiRequestState.Error(exception as? AppException ?: AppException.Unknow)
-                    )
+                    ).withRecordingStatus()
                 }
             }
         }
@@ -880,6 +982,12 @@ class MockTestVM @Inject constructor(
         questionId: String,
         audioFile: File
     ): Boolean {
+        if (hasSubmittedAnswer(sessionId, questionId)) {
+            completeAnswerSubmission(audioFile)
+            return true
+        }
+
+        // The answer may have been accepted after the session details were read.
         val response = mockTestUseCase.getCurrentQuestion(sessionId)
         currentCoroutineContext().ensureActive()
         if (!response.isFinished) {
@@ -892,12 +1000,27 @@ class MockTestVM @Inject constructor(
         return true
     }
 
+    private suspend fun hasSubmittedAnswer(sessionId: String, questionId: String): Boolean {
+        val session = mockTestUseCase.getSpeakingSession(sessionId)
+        currentCoroutineContext().ensureActive()
+        return session.id == sessionId && session.attempts.any { it.forecastQuestionId == questionId }
+    }
+
     private fun completeAnswerSubmission(audioFile: File, response: SpeakingSessionQuestion? = null) {
-        audioFile.delete()
+        val state = _uiState.value
+        val sessionId = state.sessionId
+        val questionId = state.question?.id ?: restoredQuestionId
+        pendingAnswers.discard(sessionId, audioFile)
+        if (sessionId != null && questionId != null) {
+            pendingAnswers.discardQuestions(sessionId, setOf(questionId))
+        }
+        restoredQuestionId = null
         _uiState.update {
             it.copy(
                 pendingAudio = null,
                 uploadedAudioFileId = null,
+                uploadedAudioIdSaved = false,
+                recordingStatus = MockTestRecordingStatus.UNAVAILABLE,
                 submitError = null,
                 submitState = UiRequestState.Success
             )
@@ -915,14 +1038,8 @@ class MockTestVM @Inject constructor(
         launchAnswerAction(audioFile) {
             if (recoverSubmittedAnswer(sessionId, question.id, audioFile)) return@launchAnswerAction
             screenResumed.first { it }
-            audioFile.delete()
             _uiState.update {
-                it.copy(
-                    pendingAudio = null,
-                    uploadedAudioFileId = null,
-                    submitError = null,
-                    submitState = UiRequestState.Idle
-                )
+                it.copy(submitState = UiRequestState.Idle)
             }
             startAnswerTiming(question.part, includePreparationAndTransition = false)
         }

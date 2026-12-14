@@ -2,16 +2,19 @@ package com.example.speprove.presentation.screens.voiceRoomDetail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.domain.models.forecast.Forecast
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Part2Category
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.domain.useCases.QuestionUseCase
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -21,17 +24,11 @@ import javax.inject.Inject
 
 @HiltViewModel
 class VoiceRoomQuestionsVM @Inject constructor(
-    forecastUseCase: ForecastUseCase,
+    private val forecastUseCase: ForecastUseCase,
     questionUseCase: QuestionUseCase
 ) : ViewModel() {
     private val selection = MutableStateFlow(VoiceRoomQuestionSelection())
-    private val forecasts = PagedListStateHolder<Forecast, Unit>(
-        scope = viewModelScope, initialFilter = Unit, itemKey = { it.id }, pageSize = 12,
-        loadPage = { request ->
-            val page = forecastUseCase.getListForecast(request.page, request.limit, request.search)
-            PageResult(page.items, page.pagination.page, page.pagination.total, page.pagination.hasNext)
-        }
-    )
+    private val forecastState = MutableStateFlow<UiRequestState>(UiRequestState.Idle)
     private val topics = PagedListStateHolder<ForecastTopic, String>(
         scope = viewModelScope, initialFilter = "", itemKey = { it.id }, pageSize = 12,
         loadPage = { request ->
@@ -50,20 +47,30 @@ class VoiceRoomQuestionsVM @Inject constructor(
             PageResult(page.items, page.pagination.page, page.pagination.total, page.pagination.hasNext)
         }
     )
-    val uiState = combine(selection, forecasts.state, topics.state, questions.state) { selected, f, t, q ->
-        VoiceRoomQuestionsUiState(selected, f,
+    val uiState = combine(selection, forecastState, topics.state, questions.state) { selected, request, t, q ->
+        VoiceRoomQuestionsUiState(selected, request,
             if (t.filter == selected.forecast?.id) t else PagedListState(filter = selected.forecast?.id.orEmpty(), isLoading = true),
             if (q.filter == selected) q else PagedListState(filter = selected, isLoading = true))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoiceRoomQuestionsUiState())
 
     fun load() {
-        if (!forecasts.state.value.hasLoaded && !forecasts.state.value.isLoading) forecasts.refresh()
-    }
-
-    fun selectForecast(forecast: Forecast) {
-        selection.value = VoiceRoomQuestionSelection(forecast = forecast)
-        if (topics.state.value.filter != forecast.id) topics.setFilter(forecast.id)
-        else if (!topics.state.value.hasLoaded) topics.refresh()
+        if (selection.value.forecast != null || forecastState.value == UiRequestState.Loading) return
+        forecastState.value = UiRequestState.Loading
+        viewModelScope.launch {
+            try {
+                val items = forecastUseCase.getListForecast(page = 1, limit = 10, search = "").items
+                val forecast = items.firstOrNull { it.isActive } ?: items.firstOrNull()
+                if (forecast != null) {
+                    selection.value = VoiceRoomQuestionSelection(forecast = forecast)
+                    topics.setFilter(forecast.id)
+                }
+                forecastState.value = UiRequestState.Success
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                forecastState.value = UiRequestState.Error(e as? AppException ?: AppException.Unknow)
+            }
+        }
     }
 
     fun selectPart(part: Int) {
@@ -81,23 +88,18 @@ class VoiceRoomQuestionsVM @Inject constructor(
     }
 
     private fun loadQuestions() {
-        if (questions.state.value.filter != selection.value) questions.setFilter(selection.value)
-        else if (!questions.state.value.hasLoaded) questions.refresh()
+        val current = questions.state.value
+        if (current.filter != selection.value) questions.setFilter(selection.value, search = "")
+        else if (!current.hasLoaded && !current.isLoading) questions.refresh()
     }
 
-    fun back(): Boolean {
-        val selected = selection.value
-        return when {
-            selected.showingQuestions -> { selection.value = selected.copy(topic = null, category = null); true }
-            selected.forecast != null -> { selection.value = VoiceRoomQuestionSelection(); true }
-            else -> false
-        }
+    fun back() {
+        selection.update { it.copy(topic = null, category = null) }
     }
 
     fun search(value: String) {
         when {
             selection.value.showingQuestions -> questions.search(value)
-            selection.value.forecast == null -> forecasts.search(value)
             selection.value.part == 1 -> topics.search(value)
         }
     }
@@ -105,7 +107,7 @@ class VoiceRoomQuestionsVM @Inject constructor(
     fun refresh() {
         when {
             selection.value.showingQuestions -> questions.refresh()
-            selection.value.forecast == null -> forecasts.refresh()
+            selection.value.forecast == null -> load()
             selection.value.part == 1 -> topics.refresh()
         }
     }
@@ -113,7 +115,6 @@ class VoiceRoomQuestionsVM @Inject constructor(
     fun loadMore() {
         when {
             selection.value.showingQuestions -> questions.loadMore()
-            selection.value.forecast == null -> forecasts.loadMore()
             selection.value.part == 1 -> topics.loadMore()
         }
     }
