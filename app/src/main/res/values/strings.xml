@@ -393,6 +393,7 @@
 
     <!-- Voice room -->
     <string name="voice_room_title">Phòng nói</string>
+    <string name="voice_room_list_title">Danh sách phòng</string>
     <string name="voice_room_search">Tìm phòng theo tên…</string>
     <string name="voice_room_all_topics">Tất cả chủ đề</string>
     <string name="voice_room_all_levels">Tất cả trình độ</string>
@@ -421,11 +422,15 @@
     <string name="voice_room_max_participants">Số người tối đa</string>
     <string name="voice_room_people_option">%1$d người</string>
     <string name="voice_room_created_retry">Phòng đã được tạo. Hãy thử vào lại.</string>
-    <string name="voice_room_create_rejected">Không thể tạo phòng. Bạn có thể đã có một phòng đang mở.</string>
+    <string name="voice_room_creation_uncertain">Chưa xác nhận được kết quả lần tạo phòng trước.</string>
+    <string name="voice_room_creation_not_found">Chưa tìm thấy phòng. Bạn có thể thử tạo lại.</string>
+    <string name="voice_room_checking_created">Đang kiểm tra…</string>
+    <string name="voice_room_retry_creation">Thử tạo lại</string>
+    <string name="voice_room_existing_title">Bạn đã có phòng đang mở</string>
+    <string name="voice_room_existing_prompt">Bạn có muốn quay lại phòng đó không?</string>
     <string name="voice_room_creating">Đang tạo…</string>
     <string name="voice_room_joining">Đang vào…</string>
     <string name="voice_room_join">Vào phòng</string>
-    <string name="voice_room_create_and_join">Tạo và vào phòng</string>
     <string name="voice_room_pin_title">Nhập mã PIN</string>
     <string name="voice_room_pin_prompt">Phòng “%1$s” yêu cầu mã PIN để tham gia.</string>
     <string name="voice_room_pin_label">Mã PIN</string>

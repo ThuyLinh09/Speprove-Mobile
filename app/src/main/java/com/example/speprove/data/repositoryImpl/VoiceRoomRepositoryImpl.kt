@@ -48,19 +48,42 @@ class VoiceRoomRepositoryImpl @Inject constructor(
         return VoiceRoomPage(VoiceRoomMapper.mapList(data), PaginationMapper.toDomain(meta))
     }
 
-    override suspend fun getRoom(id: String): VoiceRoom =
-        VoiceRoomMapper.toDomain(ApiRequest.requireData { api.getVoiceRoom(id) })
+    override suspend fun getRoom(id: String): VoiceRoom {
+        val data = ApiRequest.requireData(mapHttpError = { statusCode, _ ->
+            if (statusCode == 404) AppException.NotFound else null
+        }) { api.getVoiceRoom(id) }
+        return VoiceRoomMapper.toDomain(data)
+    }
 
     override suspend fun createRoom(params: CreateVoiceRoomParams): VoiceRoom {
-        val data = ApiRequest.requireData { api.createVoiceRoom(params) }
+        val data = ApiRequest.requireData(mapHttpError = { statusCode, message ->
+            if (statusCode == 400 && message == ACTIVE_ROOM_EXISTS_MESSAGE) {
+                AppException.VoiceRoomAlreadyActive
+            } else {
+                null
+            }
+        }) { api.createVoiceRoom(params) }
         return VoiceRoomMapper.toDomain(data.room)
     }
 
     override suspend fun updateRoom(id: String, params: UpdateVoiceRoomParams): VoiceRoom =
         VoiceRoomMapper.toDomain(ApiRequest.requireData { api.updateVoiceRoom(id, params) })
 
-    override suspend fun joinRoom(id: String, params: JoinVoiceRoomParams): VoiceRoomConnection =
-        VoiceRoomConnectionMapper.toDomain(ApiRequest.requireData { api.joinVoiceRoom(id, params) })
+    override suspend fun joinRoom(id: String, params: JoinVoiceRoomParams): VoiceRoomConnection {
+        val data = ApiRequest.requireData(mapHttpError = { statusCode, message ->
+            // The backend distinguishes these 403 responses by message.
+            when (statusCode) {
+                403 -> when {
+                    message == "Invalid PIN code" -> AppException.VoiceRoomInvalidPin
+                    message?.startsWith("Room is full (") == true -> AppException.VoiceRoomFull
+                    else -> AppException.Forbidden
+                }
+                404 -> AppException.NotFound
+                else -> null
+            }
+        }) { api.joinVoiceRoom(id, params) }
+        return VoiceRoomConnectionMapper.toDomain(data)
+    }
 
     override suspend fun leaveRoom(id: String) {
         ApiRequest.requireSuccess { api.leaveVoiceRoom(id) }
@@ -90,5 +113,10 @@ class VoiceRoomRepositoryImpl @Inject constructor(
 
     override suspend fun unpinQuestion(id: String) {
         ApiRequest.requireSuccess { api.unpinVoiceRoomQuestion(id) }
+    }
+
+    private companion object {
+        const val ACTIVE_ROOM_EXISTS_MESSAGE =
+            "You already have an active voice room. Please close it before creating a new one."
     }
 }

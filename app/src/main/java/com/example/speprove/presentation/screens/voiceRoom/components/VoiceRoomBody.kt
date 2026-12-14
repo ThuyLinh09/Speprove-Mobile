@@ -1,28 +1,48 @@
 package com.example.speprove.presentation.screens.voiceRoom.components
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,10 +59,12 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
 import com.example.speprove.presentation.common.components.FilterOption
-import com.example.speprove.presentation.common.components.ListResultHeader
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SearchFilterBar
 import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.navigation.AppDestinations
+import com.example.speprove.presentation.common.navigation.BottomNavigationBar
+import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomFilter
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -62,77 +84,118 @@ fun VoiceRoomBody(
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val resetScroll = { scope.launch { listState.scrollToItem(0) } }
+    fun resetResultsScroll() {
+        if (listState.firstVisibleItemIndex > 1) {
+            scope.launch { listState.scrollToItem(1) }
+        }
+    }
     val refreshing = state.roomsState == UiRequestState.Loading
     val filtered = state.search.isNotBlank() || state.filter != VoiceRoomFilter()
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     val topicOptions = listOf(FilterOption<VoiceRoomTopicType?>(null, stringResource(R.string.voice_room_all_topics))) +
         VoiceRoomTopicType.entries.map { FilterOption<VoiceRoomTopicType?>(it, stringResource(it.labelRes())) }
     val levelOptions = listOf(FilterOption<VoiceRoomLevel?>(null, stringResource(R.string.voice_room_all_levels))) +
         VoiceRoomLevel.entries.filter { it != VoiceRoomLevel.ALL }
             .map { FilterOption<VoiceRoomLevel?>(it, stringResource(it.labelRes())) }
 
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+    Box(Modifier.fillMaxSize().background(colors.background).imePadding()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 90.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(R.string.voice_room_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
-                Button(onClick = onCreateRoom, enabled = !state.isBusy) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.voice_room_create), modifier = Modifier.padding(start = 6.dp))
+            item(key = "title") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.voice_room_title),
+                        style = typography.headlineSmall,
+                        modifier = Modifier.weight(1f).semantics { heading() }
+                    )
+                    Button(
+                        onClick = onCreateRoom,
+                        enabled = !state.isBusy,
+                        shape = RoundedCornerShape(20.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.voice_room_create), modifier = Modifier.padding(start = 4.dp))
+                    }
                 }
             }
-            SearchFilterBar(
-                query = state.search,
-                onQueryChange = { resetScroll(); onSearch(it) },
-                options = emptyList(),
-                selectedFilter = Unit,
-                onFilterChange = {},
-                placeholder = stringResource(R.string.voice_room_search)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                VoiceRoomDropdown(
-                    options = topicOptions,
-                    selected = state.filter.topicType,
-                    onSelected = { resetScroll(); onTopicTypeChange(it) },
-                    modifier = Modifier.weight(1f)
-                )
-                VoiceRoomDropdown(
-                    options = levelOptions,
-                    selected = state.filter.level,
-                    onSelected = { resetScroll(); onLevelChange(it) },
-                    modifier = Modifier.weight(1f)
-                )
+            item(key = "filters") {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        SearchFilterBar(
+                            query = state.search,
+                            onQueryChange = {
+                                resetResultsScroll()
+                                onSearch(it)
+                            },
+                            options = emptyList(),
+                            selectedFilter = Unit,
+                            onFilterChange = {},
+                            placeholder = stringResource(R.string.voice_room_search)
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            RoomFilterChip(
+                                options = topicOptions,
+                                selected = state.filter.topicType,
+                                label = state.filter.topicType?.let { stringResource(it.labelRes()) }
+                                    ?: stringResource(R.string.voice_room_topic_label),
+                                onSelected = {
+                                    resetResultsScroll()
+                                    onTopicTypeChange(it)
+                                }
+                            )
+                            RoomFilterChip(
+                                options = levelOptions,
+                                selected = state.filter.level,
+                                label = state.filter.level?.let { stringResource(it.labelRes()) }
+                                    ?: stringResource(R.string.voice_room_level_label),
+                                onSelected = {
+                                    resetResultsScroll()
+                                    onLevelChange(it)
+                                }
+                            )
+                        }
+                    }
             }
             if (state.realtimeState is UiRequestState.Error) {
-                Text(stringResource(R.string.voice_room_sync_offline),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                item(key = "offline") {
+                    Text(
+                        stringResource(R.string.voice_room_sync_offline),
+                        style = typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
-            ListResultHeader(
-                resultText = if (state.roomsState == UiRequestState.Success)
-                    stringResource(R.string.voice_room_count, state.total) else null,
-                onRefresh = { resetScroll(); onRefresh() },
-                refreshEnabled = !refreshing && !state.loadingMore
-            )
-        }
-        if ((refreshing && state.rooms.isNotEmpty()) ||
-            (state.joinState == UiRequestState.Loading && !state.showCreateDialog && state.pinRoom == null)
-        ) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        }
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            state = listState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 90.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+            item(key = "results") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.voice_room_list_title),
+                        style = typography.titleMedium,
+                        modifier = Modifier.weight(1f).semantics { heading() }
+                    )
+                    if (state.roomsState == UiRequestState.Success) {
+                        Text(
+                            text = stringResource(R.string.voice_room_count, state.total),
+                            style = typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onRefresh, enabled = !refreshing && !state.loadingMore) {
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
+                    }
+                }
+            }
             if (state.rooms.isEmpty() && (refreshing || state.roomsState == UiRequestState.Idle)) {
                 items(4, key = { "skeleton-$it" }) { SkeletonCard(height = 156.dp, showLeading = true) }
             }
@@ -142,7 +205,7 @@ fun VoiceRoomBody(
                     ListStateMessage(
                         message = stringResource(ErrorMessageProvider.get(error.exception)),
                         actionLabel = stringResource(R.string.retry),
-                        onAction = { resetScroll(); onRefresh() },
+                        onAction = onRefresh,
                         isError = true
                     )
                 }
@@ -154,7 +217,7 @@ fun VoiceRoomBody(
                     ListStateMessage(
                         message = stringResource(if (filtered) R.string.voice_room_empty_filter else R.string.voice_room_empty),
                         actionLabel = if (filtered) stringResource(R.string.voice_room_clear_filters) else null,
-                        onAction = { resetScroll(); onClearFilters() }
+                        onAction = onClearFilters
                     )
                 }
             }
@@ -174,11 +237,47 @@ fun VoiceRoomBody(
                 }
             }
         }
+        val joiningFromList = state.joinState == UiRequestState.Loading &&
+            !state.showCreateDialog && !state.showExistingRoomDialog && state.pinRoom == null
+        if ((refreshing && state.rooms.isNotEmpty()) || joiningFromList) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
+        }
     }
 }
 
-@Preview(name = "Voice rooms · Light", widthDp = 393, heightDp = 780, showBackground = true)
-@Preview(name = "Voice rooms · Dark", widthDp = 393, heightDp = 780, showBackground = true,
+@Composable
+private fun <T> RoomFilterChip(
+    options: List<FilterOption<T?>>,
+    selected: T?,
+    label: String,
+    onSelected: (T?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = selected != null,
+            onClick = { expanded = true },
+            label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+            trailingIcon = {
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = {
+                        expanded = false
+                        onSelected(option.value)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Voice rooms · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Voice rooms · Dark", widthDp = 393, heightDp = 780, showSystemUi = true,
     uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Voice rooms · Narrow", widthDp = 320, heightDp = 700, fontScale = 1.2f, showBackground = true)
 @Composable
@@ -193,13 +292,21 @@ private fun VoiceRoomBodyPreview() {
         createdAt = "2026-12-03T08:00:00Z"
     )
     SpeproveTheme {
-        VoiceRoomBody(
-            state = VoiceRoomUiState(
-                roomsState = UiRequestState.Success,
-                total = 2,
-                rooms = listOf(room, room.copy(id = "2", title = "Trò chuyện cuối ngày", isPrivate = true,
-                    topicType = VoiceRoomTopicType.FREE_TALK, currentParticipants = 4))
-            )
-        )
+        Scaffold(
+            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            topBar = { MainTopBar(brandWeight = FontWeight.Medium) }
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                VoiceRoomBody(
+                    state = VoiceRoomUiState(
+                        roomsState = UiRequestState.Success,
+                        total = 2,
+                        rooms = listOf(room, room.copy(id = "2", title = "Trò chuyện cuối ngày", isPrivate = true,
+                            topicType = VoiceRoomTopicType.FREE_TALK, currentParticipants = 4))
+                    )
+                )
+                BottomNavigationBar(currentRoute = AppDestinations.VOICE_ROOM.route, onSelect = {})
+            }
+        }
     }
 }

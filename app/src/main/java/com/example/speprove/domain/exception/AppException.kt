@@ -48,6 +48,9 @@ sealed class AppException: Exception(){
     object BusinessRuleViolation: AppException()
     object OperationNotAllowed: AppException()
     object InsufficientBalance: AppException()
+    object VoiceRoomAlreadyActive: AppException()
+    object VoiceRoomFull: AppException()
+    object VoiceRoomInvalidPin: AppException()
 
     // External
     object ExternalService: AppException()
