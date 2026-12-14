@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -57,7 +58,6 @@ import java.util.Locale
 internal fun VoiceRoomChatPanel(
     state: VoiceRoomDetailUiState,
     onRetry: () -> Unit,
-    onOpenMicrophoneSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -82,18 +82,8 @@ internal fun VoiceRoomChatPanel(
         if (!canScrollForward) hasNewMessages = false
     }
     Column(modifier.fillMaxSize()) {
-        state.microphoneErrorRes?.let { error ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(error), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error)
-                if (onOpenMicrophoneSettings != null) {
-                    TextButton(onClick = onOpenMicrophoneSettings) { Text(stringResource(R.string.voice_room_open_settings)) }
-                }
-            }
-        }
         if (state.realtimeState != UiRequestState.Success) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(if (state.realtimeState is UiRequestState.Error)
                     R.string.voice_room_chat_offline else R.string.voice_room_chat_connecting),
@@ -104,18 +94,22 @@ internal fun VoiceRoomChatPanel(
                 }
             }
         }
-        Text(stringResource(R.string.voice_room_chat_session_hint),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.chatMessages.isEmpty()) {
                 Text(stringResource(R.string.voice_room_chat_empty), modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
             LazyColumn(modifier = Modifier.fillMaxSize(), state = listState,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(state.chatMessages, key = { it.key }) { message ->
+                itemsIndexed(state.chatMessages, key = { _, message -> message.key }) { index, message ->
+                    if (index == 0) {
+                        Text(stringResource(R.string.voice_room_chat_session_hint),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                            textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     ChatMessageItem(message, isMine = message.senderId == state.localParticipantId)
                 }
             }
@@ -173,8 +167,9 @@ private fun ChatMessageItem(message: VoiceRoomChatMessage, isMine: Boolean) {
                     maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Surface(shape = RoundedCornerShape(16.dp),
-                color = if (isMine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            Surface(shape = RoundedCornerShape(topStart = if (isMine) 16.dp else 4.dp,
+                topEnd = if (isMine) 4.dp else 16.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
+                color = if (isMine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
                 contentColor = if (isMine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface) {
                 SelectionContainer {
                     Text(message.text, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),

@@ -33,6 +33,6 @@ object VoiceRoomMapper : BaseMapper<VoiceRoomResponse, VoiceRoom> {
         createdAt = response.createdAt,
         pinCode = response.pinCode,
         welcomeMessage = response.welcomeMessage,
-        pinnedQuestion = response.pinnedQuestion?.let(PinnedQuestionMapper::toDomain)
+        pinnedQuestion = response.pinnedQuestion?.let(PinnedQuestionMapper::toDomainOrNull)
     )
 }

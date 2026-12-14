@@ -163,8 +163,6 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
                     val response = gson.fromJson(data.toString(),
                         PinnedQuestionResponse::class.java)
                     val question = PinnedQuestionMapper.toDomain(response)
-                    if (question.questionId.isBlank() || question.content.isBlank() || question.part !in 1..3)
-                        throw AppException.InvalidServerResponse
                     trySend(VoiceRoomRealtimeEvent.QuestionPinned(roomId, question))
                 } catch (error: Exception) {
                     trySend(VoiceRoomRealtimeEvent.RoomChanged(roomId))
@@ -174,7 +172,13 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
                 if (payload(args)?.optString("roomId") == roomId)
                     trySend(VoiceRoomRealtimeEvent.QuestionUnpinned(roomId))
             }
-            socket.on(VoiceRoomSocketEvents.DETAILS_UPDATED) { trySend(VoiceRoomRealtimeEvent.RoomChanged(roomId)) }
+            listOf(
+                VoiceRoomSocketEvents.DETAILS_UPDATED,
+                VoiceRoomSocketEvents.MEMBER_JOINED,
+                VoiceRoomSocketEvents.MEMBER_LEFT
+            ).forEach { event ->
+                socket.on(event) { trySend(VoiceRoomRealtimeEvent.RoomChanged(roomId)) }
+            }
             socket.on(VoiceRoomSocketEvents.HOST_TRANSFERRED) { args ->
                 val host = payload(args)?.optJSONObject("host")
                 val id = host?.optString("id").orEmpty()

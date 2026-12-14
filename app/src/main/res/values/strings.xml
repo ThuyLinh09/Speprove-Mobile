@@ -452,7 +452,7 @@
 
     <!-- Voice room detail: audio -->
     <string name="voice_room_connecting">Đang kết nối âm thanh…</string>
-    <string name="voice_room_connected">Đã kết nối âm thanh</string>
+    <string name="voice_room_connected">Đã kết nối</string>
     <string name="voice_room_reconnecting">Mất mạng. Đang kết nối lại…</string>
     <string name="voice_room_disconnected">Đã ngắt kết nối âm thanh</string>
     <string name="voice_room_connection_failed">Không thể kết nối âm thanh. Hãy thử lại hoặc rời phòng rồi vào lại.</string>
@@ -461,7 +461,6 @@
     <string name="voice_room_microphone_permission">Cho phép sử dụng micro để nói chuyện. Bạn vẫn có thể nghe mọi người trong phòng.</string>
     <string name="voice_room_microphone_restricted">Bạn chưa được cấp quyền phát biểu trong phòng.</string>
     <string name="voice_room_microphone_failed">Không thể thay đổi trạng thái micro. Vui lòng thử lại.</string>
-    <string name="voice_room_microphone_hint">Micro tắt khi mới vào phòng. Nhấn Bật micro khi bạn muốn nói.</string>
     <string name="voice_room_playback_failed">Không nhận được một luồng âm thanh trong phòng. Hãy kiểm tra kết nối mạng.</string>
     <string name="voice_room_mic_on">Bật micro</string>
     <string name="voice_room_mic_off">Tắt micro</string>
@@ -487,7 +486,8 @@
     <string name="voice_room_update_failed">Chưa thể cập nhật thông tin phòng. Vui lòng thử lại.</string>
 
     <!-- Voice room detail: chat -->
-    <string name="voice_room_room_tab">Phòng</string>
+    <string name="voice_room_sheet_expand">Mở rộng bảng</string>
+    <string name="voice_room_sheet_collapse">Thu gọn bảng</string>
     <string name="voice_room_chat_tab">Trò chuyện</string>
     <string name="voice_room_chat_placeholder">Nhập tin nhắn…</string>
     <string name="voice_room_chat_send">Gửi tin nhắn</string>
@@ -501,8 +501,6 @@
     <string name="voice_room_chat_send_failed">Chưa thể gửi tin nhắn. Vui lòng thử lại.</string>
     <!-- Voice room detail: questions and pinning -->
     <string name="voice_room_questions_tab">Câu hỏi</string>
-    <string name="voice_room_question_select_forecast">Chọn bộ đề để lấy câu hỏi</string>
-    <string name="voice_room_question_change_forecast">Đổi bộ đề</string>
     <string name="voice_room_question_back_topics">Quay lại chủ đề</string>
     <string name="voice_room_question_search">Tìm câu hỏi / cue card…</string>
     <string name="voice_room_question_empty">Không có câu hỏi phù hợp.</string>
@@ -510,7 +508,7 @@
     <string name="voice_room_question_pin">Ghim cho cả phòng</string>
     <string name="voice_room_question_unpin">Bỏ ghim</string>
     <string name="voice_room_question_pinned">Đang ghim</string>
-    <string name="voice_room_question_pinned_part">Đang ghim · Part %1$d · Xem chi tiết</string>
+    <string name="voice_room_question_pinned_part">Đang ghim · Part %1$d</string>
     <string name="voice_room_question_updating">Đang cập nhật…</string>
     <string name="voice_room_question_host_only">Chỉ chủ phòng có quyền ghim và bỏ ghim câu hỏi.</string>
     <string name="voice_room_question_missing">Câu hỏi hoặc phòng không còn tồn tại. Vui lòng tải lại để kiểm tra.</string>
@@ -533,8 +531,6 @@
     <string name="voice_room_mute_member">Thu quyền phát biểu</string>
     <string name="voice_room_unmute_member">Cấp quyền phát biểu</string>
     <string name="voice_room_kick_member">Mời ra khỏi phòng</string>
-    <string name="voice_room_close">Kết thúc phòng</string>
-    <string name="voice_room_close_confirm">Kết thúc phòng cho tất cả mọi người? Mọi người sẽ bị ngắt kết nối khỏi phòng.</string>
     <string name="voice_room_transfer_confirm">Chuyển quyền chủ phòng cho %1$s? Bạn sẽ trở thành thành viên và mất quyền quản lý phòng.</string>
     <string name="voice_room_mute_confirm">Thu quyền phát biểu của %1$s? Micro của thành viên sẽ được tắt.</string>
     <string name="voice_room_unmute_confirm">Cấp quyền phát biểu cho %1$s? Thành viên cần tự bật micro để nói.</string>
@@ -545,6 +541,7 @@
     <string name="voice_room_member_kicked">Đã mời thành viên ra khỏi phòng.</string>
     <string name="voice_room_closed_by_you">Bạn đã kết thúc phòng.</string>
     <string name="voice_room_member_unavailable">Thành viên không còn ở trong phòng.</string>
+    <string name="voice_room_transfer_requires_speaking">Hãy cấp quyền phát biểu cho thành viên này trước khi chuyển quyền chủ phòng.</string>
     <string name="voice_room_member_action_rejected">Không thể thực hiện. Thành viên có thể đã rời phòng hoặc trạng thái phòng đã thay đổi.</string>
     <string name="voice_room_host_permission_lost">Bạn không còn quyền quản lý phòng. Đang cập nhật lại thông tin.</string>
 </resources>

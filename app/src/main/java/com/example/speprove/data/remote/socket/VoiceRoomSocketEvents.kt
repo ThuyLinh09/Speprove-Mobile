@@ -12,6 +12,8 @@ internal object VoiceRoomSocketEvents {
     const val ROOM_CLOSED = "voice-room:closed"
     const val DETAILS_UPDATED = "voice-room:details-updated"
     const val HOST_TRANSFERRED = "voice-room:host-transferred"
+    const val MEMBER_JOINED = "voice-room:member-joined"
+    const val MEMBER_LEFT = "voice-room:member-left"
     const val MEMBER_MUTED = "voice-room:member-muted"
     const val MEMBER_KICKED = "voice-room:member-kicked"
     const val QUESTION_PINNED = "voice-room:question:pinned"

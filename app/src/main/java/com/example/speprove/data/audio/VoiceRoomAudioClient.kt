@@ -152,7 +152,8 @@ class VoiceRoomAudioClient @Inject constructor(@param:ApplicationContext private
                 name = participant.name.orEmpty(),
                 isLocal = participant === local,
                 microphoneEnabled = if (participant === local) localMicrophoneEnabled else participant.isMicrophoneEnabled,
-                isSpeaking = participant.isSpeaking
+                isSpeaking = participant.isSpeaking,
+                canPublish = participant.permissions?.canPublish
             )
         }
         _state.update { it.copy(participants = participants,

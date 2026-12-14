@@ -28,13 +28,18 @@ internal fun VoiceRoomExitDialog(
     val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = { if (!closing) onDismiss() },
-        properties = DialogProperties(dismissOnBackPress = !closing, dismissOnClickOutside = !closing),
+        modifier = VoiceRoomDialogModifier,
+        properties = DialogProperties(
+            dismissOnBackPress = !closing,
+            dismissOnClickOutside = !closing,
+            usePlatformDefaultWidth = false
+        ),
         title = { Text(stringResource(R.string.voice_room_exit_title)) },
         text = {
             Column {
                 Text(stringResource(if (state.isHost) R.string.voice_room_exit_host_description
                     else R.string.voice_room_exit_confirm))
-                if (state.hostAction == VoiceRoomHostAction.CLOSE && state.hostActionState is UiRequestState.Error) {
+                if (state.hostAction == VoiceRoomHostAction.Close && state.hostActionState is UiRequestState.Error) {
                     state.hostMessageRes?.let { Text(stringResource(it), color = colors.error) }
                 }
             }

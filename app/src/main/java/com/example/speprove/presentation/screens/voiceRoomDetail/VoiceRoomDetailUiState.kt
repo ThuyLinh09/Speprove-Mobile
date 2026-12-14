@@ -1,19 +1,36 @@
 package com.example.speprove.presentation.screens.voiceRoomDetail
 
+import androidx.annotation.StringRes
+import com.example.speprove.R
 import com.example.speprove.data.audio.VoiceRoomAudioState
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomChatMessage
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomPolicy
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
+import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 import com.example.speprove.presentation.common.UiRequestState
 
-enum class VoiceRoomDetailTab { ROOM, CHAT, QUESTIONS }
+enum class VoiceRoomDetailTab { ROOM, QUESTIONS, CHAT }
 
-enum class VoiceRoomHostAction { UPDATE, CLOSE, TRANSFER, MUTE, UNMUTE, KICK }
+sealed interface VoiceRoomHostAction {
+    data object Update : VoiceRoomHostAction
+    data object Close : VoiceRoomHostAction
+}
+
+enum class VoiceRoomMemberAction(
+    @get:StringRes val labelRes: Int,
+    @get:StringRes val confirmationRes: Int,
+    @get:StringRes val successRes: Int
+) : VoiceRoomHostAction {
+    UNMUTE(R.string.voice_room_unmute_member, R.string.voice_room_unmute_confirm, R.string.voice_room_member_unmuted),
+    MUTE(R.string.voice_room_mute_member, R.string.voice_room_mute_confirm, R.string.voice_room_member_muted),
+    TRANSFER(R.string.voice_room_transfer_host, R.string.voice_room_transfer_confirm, R.string.voice_room_host_transferred),
+    KICK(R.string.voice_room_kick_member, R.string.voice_room_kick_confirm, R.string.voice_room_member_kicked)
+}
 
 data class VoiceRoomHostConfirmation(
-    val action: VoiceRoomHostAction,
-    val participantId: String? = null,
-    val participantName: String = ""
+    val action: VoiceRoomMemberAction,
+    val participantId: String,
+    val participantName: String
 )
 
 data class VoiceRoomDetailUiState(
@@ -34,6 +51,8 @@ data class VoiceRoomDetailUiState(
     val audio: VoiceRoomAudioState = VoiceRoomAudioState(),
     val realtimeState: UiRequestState = UiRequestState.Idle,
     val roomUpdateState: UiRequestState = UiRequestState.Idle,
+    val requiresRejoin: Boolean = false,
+    val rejoinPinState: UiRequestState? = null,
     val localParticipantId: String? = null,
     val memberCanPublish: Boolean? = null,
     val microphoneState: UiRequestState = UiRequestState.Idle,
@@ -44,20 +63,26 @@ data class VoiceRoomDetailUiState(
 ) {
     val isHost: Boolean get() = room != null && localParticipantId != null && localParticipantId == room.host.id
     val hostBusy: Boolean get() = hostActionState == UiRequestState.Loading
-    val closingRoom: Boolean get() = hostBusy && hostAction == VoiceRoomHostAction.CLOSE
-    val canManageRoom: Boolean get() = isHost && !hostBusy &&
-        leaveState != UiRequestState.Loading && leaveState != UiRequestState.Success
+    val closingRoom: Boolean get() = hostBusy && hostAction == VoiceRoomHostAction.Close
+    val isLeaving: Boolean get() = leaveState == UiRequestState.Loading || leaveState == UiRequestState.Success
+    val canInteract: Boolean get() = room != null && !requiresRejoin && !isLeaving && !closingRoom
+    val canManageRoom: Boolean get() = canInteract && isHost && !hostBusy
 
     val canPinQuestions: Boolean
-        get() = !closingRoom && room != null && (localParticipantId == room.host.id || room.questionPinPolicy == VoiceRoomPolicy.ALL) &&
-            leaveState != UiRequestState.Loading && leaveState != UiRequestState.Success
+        get() = canInteract && (isHost || room?.questionPinPolicy == VoiceRoomPolicy.ALL)
 
     val canSendMessage: Boolean
-        get() = !closingRoom && realtimeState == UiRequestState.Success && room != null &&
-            leaveState != UiRequestState.Loading && leaveState != UiRequestState.Success &&
+        get() = canInteract && realtimeState == UiRequestState.Success &&
             chatSendState != UiRequestState.Loading && messageDraft.isNotBlank()
 
     val canUseMicrophone: Boolean
-        get() = audio.canPublish && (localParticipantId == room?.host?.id ||
+        get() = audio.canPublish && (isHost ||
             (memberCanPublish ?: (room?.speakingPolicy == VoiceRoomPolicy.ALL)))
+}
+
+internal fun UpdateVoiceRoomParams.isValidFor(currentParticipants: Int): Boolean {
+    val maximum = maxParticipants ?: return false
+    return title.orEmpty().trim().length in 1..100 && maximum in 2..10 &&
+        maximum >= currentParticipants && welcomeMessage.orEmpty().length <= 300 &&
+        (isPrivate != true || pinCode?.let { it.length == 6 && it.all { digit -> digit in '0'..'9' } } == true)
 }

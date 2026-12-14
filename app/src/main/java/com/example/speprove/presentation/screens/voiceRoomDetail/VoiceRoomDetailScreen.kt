@@ -11,19 +11,6 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -49,20 +35,15 @@ import com.example.speprove.R
 import com.example.speprove.data.audio.VoiceRoomAudioStatus
 import com.example.speprove.presentation.MainActivity
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.ToolBarComponent
-import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomChatComposer
-import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomChatPanel
-import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomAudioControls
-import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomPinnedQuestion
+import com.example.speprove.presentation.screens.voiceRoom.components.JoinVoiceRoomDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomPictureInPictureContent
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomQuestionsPanel
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomSettingsDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomHostConfirmationDialog
-import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomDetailBody
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomLayout
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomExitDialog
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoiceRoomDetailScreen(
     roomId: String,
@@ -75,9 +56,10 @@ fun VoiceRoomDetailScreen(
     var showExitOptions by rememberSaveable(roomId) { mutableStateOf(false) }
     val requestExit = { showExitOptions = true }
     val onBackClick: () -> Unit = {
-        if (state.selectedTab != VoiceRoomDetailTab.QUESTIONS || !voiceRoomQuestionsVM.back()) {
-            if (state.room == null) voiceRoomDetailVM.leaveRoom()
-            else if (state.leaveState == UiRequestState.Idle && !state.closingRoom) requestExit()
+        when {
+            state.room == null -> voiceRoomDetailVM.leaveRoom()
+            state.selectedTab != VoiceRoomDetailTab.ROOM -> voiceRoomDetailVM.selectTab(VoiceRoomDetailTab.ROOM)
+            state.leaveState == UiRequestState.Idle && !state.closingRoom -> requestExit()
         }
     }
     LaunchedEffect(state.selectedTab) {
@@ -227,92 +209,50 @@ fun VoiceRoomDetailScreen(
         return
     }
     BackHandler(onBack = onBackClick)
-    Scaffold(
-        topBar = {
-            ToolBarComponent(showBackButton = true, title = stringResource(R.string.voice_room_title),
-                onBackPress = onBackClick)
+    VoiceRoomLayout(
+        state = state,
+        onBack = onBackClick,
+        onSelectTab = { tab ->
+            focusManager.clearFocus()
+            keyboardController?.hide()
+            voiceRoomDetailVM.selectTab(tab)
         },
-        bottomBar = {
-            if (state.room != null) {
-                val chatting = state.selectedTab == VoiceRoomDetailTab.CHAT
-                Column(Modifier.fillMaxWidth().then(if (chatting) Modifier.imePadding() else Modifier)) {
-                    VoiceRoomAudioControls(
-                        state = state,
-                        permissionPending = permissionPending,
-                        onMicrophoneClick = onMicrophoneClick,
-                        onAudioClick = voiceRoomDetailVM::toggleRoomAudio,
-                        onLeave = requestExit,
-                        compact = state.selectedTab != VoiceRoomDetailTab.ROOM
-                    )
-                    if (chatting) {
-                        VoiceRoomChatComposer(state = state, onDraftChange = voiceRoomDetailVM::updateMessageDraft,
-                            onSend = voiceRoomDetailVM::sendMessage)
-                    }
-                }
-            }
-        }
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            if (state.room != null) {
-                SecondaryTabRow(selectedTabIndex = state.selectedTab.ordinal) {
-                    Tab(selected = state.selectedTab == VoiceRoomDetailTab.ROOM,
-                        onClick = {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                            voiceRoomDetailVM.selectTab(VoiceRoomDetailTab.ROOM)
-                        },
-                        text = { Text(stringResource(R.string.voice_room_room_tab)) })
-                    Tab(selected = state.selectedTab == VoiceRoomDetailTab.CHAT,
-                        onClick = { voiceRoomDetailVM.selectTab(VoiceRoomDetailTab.CHAT) },
-                        text = {
-                            BadgedBox(badge = {
-                                if (state.unreadChatCount > 0) Badge {
-                                    Text(if (state.unreadChatCount > 99) "99+" else state.unreadChatCount.toString())
-                                }
-                            }) { Text(stringResource(R.string.voice_room_chat_tab)) }
-                        })
-                    Tab(selected = state.selectedTab == VoiceRoomDetailTab.QUESTIONS,
-                        onClick = {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                            voiceRoomDetailVM.selectTab(VoiceRoomDetailTab.QUESTIONS)
-                        }, text = { Text(stringResource(R.string.voice_room_questions_tab)) })
-                }
-                VoiceRoomPinnedQuestion(state, voiceRoomDetailVM::unpinQuestion)
-            }
-            if (state.selectedTab == VoiceRoomDetailTab.QUESTIONS && state.room != null) {
-                VoiceRoomQuestionsPanel(
-                    state = questionsState, roomState = state,
-                    onSearch = voiceRoomQuestionsVM::search,
-                    onSelectForecast = voiceRoomQuestionsVM::selectForecast,
-                    onSelectPart = voiceRoomQuestionsVM::selectPart,
-                    onSelectTopic = voiceRoomQuestionsVM::selectTopic,
-                    onSelectCategory = voiceRoomQuestionsVM::selectCategory,
-                    onBack = { voiceRoomQuestionsVM.back() },
-                    onRetry = voiceRoomQuestionsVM::refresh,
-                    onLoadMore = voiceRoomQuestionsVM::loadMore,
-                    onPin = voiceRoomDetailVM::pinQuestion,
-                    onUnpin = voiceRoomDetailVM::unpinQuestion,
-                    onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
-                    modifier = Modifier.weight(1f)
-                )
-            } else if (state.selectedTab == VoiceRoomDetailTab.CHAT && state.room != null) {
-                VoiceRoomChatPanel(state = state, onRetry = voiceRoomDetailVM::retryRoomSync,
-                    onOpenMicrophoneSettings = if (permissionBlocked) openSettings else null,
-                    modifier = Modifier.weight(1f))
-            } else {
-                VoiceRoomDetailBody(
-                    state = state,
-                    onRetry = voiceRoomDetailVM::connect,
-                    onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
-                    onLeave = voiceRoomDetailVM::leaveRoom,
-                    onOpenSettings = if (permissionBlocked) openSettings else null,
-                    onRoomSettings = voiceRoomDetailVM::showRoomSettings,
-                    onHostAction = voiceRoomDetailVM::requestHostAction,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
+        onRoomSettings = voiceRoomDetailVM::showRoomSettings,
+        onOpenSettings = if (permissionBlocked) openSettings else null,
+        onUnpin = voiceRoomDetailVM::unpinQuestion,
+        onDraftChange = voiceRoomDetailVM::updateMessageDraft,
+        onSend = voiceRoomDetailVM::sendMessage,
+        onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
+        onRetry = { voiceRoomDetailVM.connect() },
+        onHostAction = voiceRoomDetailVM::requestHostAction,
+        onMicrophoneClick = onMicrophoneClick,
+        onAudioClick = voiceRoomDetailVM::toggleRoomAudio,
+        permissionPending = permissionPending,
+        onLeave = requestExit
+    ) {
+        VoiceRoomQuestionsPanel(
+            state = questionsState, roomState = state,
+            onSearch = voiceRoomQuestionsVM::search,
+            onSelectPart = voiceRoomQuestionsVM::selectPart,
+            onSelectTopic = voiceRoomQuestionsVM::selectTopic,
+            onSelectCategory = voiceRoomQuestionsVM::selectCategory,
+            onBack = { voiceRoomQuestionsVM.back() },
+            onRetry = voiceRoomQuestionsVM::refresh,
+            onLoadMore = voiceRoomQuestionsVM::loadMore,
+            onPin = voiceRoomDetailVM::pinQuestion,
+            onUnpin = voiceRoomDetailVM::unpinQuestion,
+            onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
+        )
+    }
+    state.rejoinPinState?.let { request ->
+        JoinVoiceRoomDialog(
+            roomId = roomId,
+            roomTitle = state.room?.title.orEmpty(),
+            requestState = request,
+            errorRes = null,
+            onDismiss = voiceRoomDetailVM::dismissRejoinPin,
+            onConfirm = { voiceRoomDetailVM.connect(it) }
+        )
     }
     if (state.isHost && state.showRoomSettings) VoiceRoomSettingsDialog(state,
         voiceRoomDetailVM::dismissRoomSettings, voiceRoomDetailVM::saveRoomSettings)
@@ -324,10 +264,7 @@ fun VoiceRoomDetailScreen(
                 voiceRoomDetailVM.dismissHostConfirmation()
                 voiceRoomDetailVM.leaveRoom()
             },
-            onCloseRoom = {
-                voiceRoomDetailVM.requestHostAction(VoiceRoomHostAction.CLOSE)
-                voiceRoomDetailVM.confirmHostAction()
-            },
+            onCloseRoom = voiceRoomDetailVM::closeRoom,
             onDismiss = {
                 showExitOptions = false
                 voiceRoomDetailVM.dismissHostConfirmation()

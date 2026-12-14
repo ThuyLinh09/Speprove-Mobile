@@ -55,9 +55,9 @@ class PagedListStateHolder<T, F>(
         fetch(refresh = true, debounce = true)
     }
 
-    fun setFilter(value: F) {
-        if (_state.value.filter == value) return
-        _state.value = PagedListState(search = _state.value.search, filter = value)
+    fun setFilter(value: F, search: String = _state.value.search) {
+        if (_state.value.filter == value && _state.value.search == search) return
+        _state.value = PagedListState(search = search, filter = value)
         fetch(refresh = true)
     }
 

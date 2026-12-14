@@ -11,7 +11,8 @@ object ForecastsMapper: BaseMapper<ForecastResponse, Forecast> {
             name = response.name,
             thumbnail = response.thumbnail,
             quarter = response.quarter,
-            year = response.year
+            year = response.year,
+            isActive = response.isActive
         )
     }
 }
