@@ -44,6 +44,7 @@ internal fun VoiceRoomAudioControls(
     val leaving = state.leaveState == UiRequestState.Loading || state.closingRoom
     val connected = state.audio.status == VoiceRoomAudioStatus.CONNECTED && !leaving
     val microphoneBusy = state.microphoneState == UiRequestState.Loading || permissionPending
+    val colors = MaterialTheme.colorScheme
     Surface(tonalElevation = 3.dp) {
         if (compact) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -62,9 +63,9 @@ internal fun VoiceRoomAudioControls(
                 }
                 FilledTonalIconButton(onClick = onLeave, enabled = !leaving,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer)) {
-                    Icon(Icons.Default.CallEnd, contentDescription = stringResource(R.string.voice_room_leave))
+                        containerColor = colors.error,
+                        contentColor = colors.onError)) {
+                    Icon(Icons.Default.CallEnd, contentDescription = stringResource(R.string.voice_room_exit_title))
                 }
             }
         } else Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
@@ -87,10 +88,9 @@ internal fun VoiceRoomAudioControls(
                 }
             }
             Button(onClick = onLeave, enabled = !leaving, modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError)) {
+                colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)) {
                 Icon(Icons.Default.CallEnd, contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(if (leaving) R.string.voice_room_leaving else R.string.voice_room_leave),
+                Text(stringResource(if (leaving) R.string.voice_room_leaving else R.string.voice_room_exit_title),
                     modifier = Modifier.padding(start = 8.dp))
             }
         }

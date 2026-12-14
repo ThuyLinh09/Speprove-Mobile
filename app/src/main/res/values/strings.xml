@@ -443,6 +443,10 @@
     <!-- Voice room detail -->
     <string name="voice_room_session_missing">Thông tin tham gia không còn. Vui lòng quay lại danh sách và vào lại phòng.</string>
     <string name="voice_room_leave">Rời phòng</string>
+    <string name="voice_room_exit_title">Rời cuộc gọi</string>
+    <string name="voice_room_exit_confirm">Bạn có muốn rời phòng này không?</string>
+    <string name="voice_room_exit_host_description">Bạn có thể rời phòng để mọi người tiếp tục nói chuyện hoặc kết thúc cuộc gọi cho tất cả.</string>
+    <string name="voice_room_end_call_for_all">Kết thúc cho tất cả</string>
     <string name="voice_room_leaving">Đang rời…</string>
     <string name="voice_room_leave_sync_error">Đã rời phòng trên thiết bị. Không thể cập nhật trạng thái với máy chủ.</string>
 
@@ -470,6 +474,13 @@
     <string name="voice_room_speaking">Đang nói</string>
     <string name="voice_room_mic_enabled">Micro đang bật</string>
     <string name="voice_room_mic_disabled">Micro đang tắt</string>
+    <string name="voice_room_pip_in_call">Đang gọi</string>
+    <string name="voice_room_pip_reconnecting">Đang kết nối lại…</string>
+    <string name="voice_room_pip_room_ended">Phòng đã kết thúc</string>
+    <string name="voice_room_pip_duplicate_connection">Bạn đã vào phòng trên thiết bị khác</string>
+    <string name="voice_room_pip_microphone_permission">Micro chưa được cấp quyền</string>
+    <string name="voice_room_pip_microphone_failed">Không thể đổi trạng thái micro</string>
+    <string name="voice_room_pip_leave_sync_error">Đã rời phòng. Chưa đồng bộ được.</string>
 
     <!-- Voice room: realtime sync -->
     <string name="voice_room_sync_offline">Mất kết nối cập nhật phòng. Thông tin sẽ được đồng bộ lại khi kết nối khôi phục.</string>

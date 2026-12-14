@@ -39,7 +39,8 @@ data class VoiceRoomDetailUiState(
     val microphoneState: UiRequestState = UiRequestState.Idle,
     val microphonePermissionGranted: Boolean = false,
     val microphoneErrorRes: Int? = null,
-    val leaveState: UiRequestState = UiRequestState.Idle
+    val leaveState: UiRequestState = UiRequestState.Idle,
+    val exitMessageRes: Int? = null
 ) {
     val isHost: Boolean get() = room != null && localParticipantId != null && localParticipantId == room.host.id
     val hostBusy: Boolean get() = hostActionState == UiRequestState.Loading

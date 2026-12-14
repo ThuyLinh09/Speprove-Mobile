@@ -143,16 +143,19 @@ class VoiceRoomAudioClient @Inject constructor(@param:ApplicationContext private
     private fun updateSnapshot(activeRoom: Room) {
         if (room !== activeRoom) return
         val local = activeRoom.localParticipant
+        val localMicrophoneEnabled = local.getTrackPublication(Track.Source.MICROPHONE)?.let {
+            it.track != null && !it.muted
+        } == true
         val participants = (listOf(local) + activeRoom.remoteParticipants.values).map { participant ->
             VoiceRoomAudioParticipant(
                 id = participant.identity?.value ?: participant.sid.value,
                 name = participant.name.orEmpty(),
                 isLocal = participant === local,
-                microphoneEnabled = participant.isMicrophoneEnabled,
+                microphoneEnabled = if (participant === local) localMicrophoneEnabled else participant.isMicrophoneEnabled,
                 isSpeaking = participant.isSpeaking
             )
         }
         _state.update { it.copy(participants = participants,
-            microphoneEnabled = local.isMicrophoneEnabled, canPublish = local.permissions?.canPublish == true) }
+            microphoneEnabled = localMicrophoneEnabled, canPublish = local.permissions?.canPublish == true) }
     }
 }

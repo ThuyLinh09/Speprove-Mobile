@@ -66,6 +66,7 @@ class VoiceRoomDetailVM @Inject constructor(
     private var connectJob: Job? = null
     private var microphoneJob: Job? = null
     private var screenActive = false
+    private var inPictureInPicture = false
     private var resumeConnection = false
     private var roomAudioMuted = false
     private val _uiState = MutableStateFlow(VoiceRoomDetailUiState())
@@ -80,7 +81,12 @@ class VoiceRoomDetailVM @Inject constructor(
                     audio.status == VoiceRoomAudioStatus.CONNECTED && previous.audio.canPublish != audio.canPublish
                 ) speakingPermissions[localId] = audio.canPublish
                 _uiState.update { state ->
+                    val microphoneRecovered = audio.status == VoiceRoomAudioStatus.CONNECTED &&
+                        audio.microphoneEnabled != state.audio.microphoneEnabled &&
+                        state.microphoneErrorRes == R.string.voice_room_microphone_failed
                     state.copy(audio = audio, localParticipantId = localId,
+                        microphoneState = if (microphoneRecovered) UiRequestState.Success else state.microphoneState,
+                        microphoneErrorRes = if (microphoneRecovered) null else state.microphoneErrorRes,
                         memberCanPublish = localId?.let { speakingPermissions[it] },
                         room = state.room?.let { room ->
                             if (audio.status == VoiceRoomAudioStatus.CONNECTED) {
@@ -156,11 +162,14 @@ class VoiceRoomDetailVM @Inject constructor(
     }
 
     fun toggleMicrophone() {
+        setMicrophoneEnabled(!_uiState.value.audio.microphoneEnabled)
+    }
+
+    fun setMicrophoneEnabled(enabled: Boolean) {
         val state = _uiState.value
         if (!screenActive || isLeaving() || microphoneJob?.isActive == true ||
-            state.audio.status != VoiceRoomAudioStatus.CONNECTED
+            state.audio.status != VoiceRoomAudioStatus.CONNECTED || state.audio.microphoneEnabled == enabled
         ) return
-        val enabled = !state.audio.microphoneEnabled
         if (enabled && !state.microphonePermissionGranted) {
             setMicrophonePermission(false)
             return
@@ -206,12 +215,22 @@ class VoiceRoomDetailVM @Inject constructor(
 
     fun onScreenStarted() {
         screenActive = true
-        if (_uiState.value.selectedTab == VoiceRoomDetailTab.CHAT) _uiState.update { it.copy(unreadChatCount = 0) }
+        if (!inPictureInPicture && _uiState.value.selectedTab == VoiceRoomDetailTab.CHAT) {
+            _uiState.update { it.copy(unreadChatCount = 0) }
+        }
         loadCurrentAccount()
         startRealtime()
         if (resumeConnection || _uiState.value.audio.status == VoiceRoomAudioStatus.IDLE) {
             resumeConnection = false
             connect()
+        }
+    }
+
+    fun onPictureInPictureChanged(isInPictureInPicture: Boolean) {
+        if (inPictureInPicture == isInPictureInPicture) return
+        inPictureInPicture = isInPictureInPicture
+        if (screenActive && !inPictureInPicture && _uiState.value.selectedTab == VoiceRoomDetailTab.CHAT) {
+            _uiState.update { it.copy(unreadChatCount = 0) }
         }
     }
 
@@ -261,8 +280,9 @@ class VoiceRoomDetailVM @Inject constructor(
             }
             ensureActive()
             connection = null
-            navigationState.setExitMessage(if (synced) null else R.string.voice_room_leave_sync_error)
-            _uiState.update { it.copy(room = null, leaveState = UiRequestState.Success) }
+            val messageRes = if (synced) null else R.string.voice_room_leave_sync_error
+            navigationState.setExitMessage(messageRes)
+            _uiState.update { it.copy(room = null, leaveState = UiRequestState.Success, exitMessageRes = messageRes) }
         }
     }
 
@@ -479,7 +499,7 @@ class VoiceRoomDetailVM @Inject constructor(
     fun selectTab(tab: VoiceRoomDetailTab) {
         if (tab == VoiceRoomDetailTab.QUESTIONS) loadCurrentAccount()
         _uiState.update { it.copy(selectedTab = tab,
-            unreadChatCount = if (tab == VoiceRoomDetailTab.CHAT) 0 else it.unreadChatCount) }
+            unreadChatCount = if (tab == VoiceRoomDetailTab.CHAT && !inPictureInPicture) 0 else it.unreadChatCount) }
     }
 
     fun updateMessageDraft(value: String) {
@@ -550,7 +570,7 @@ class VoiceRoomDetailVM @Inject constructor(
             if (state.chatMessages.any { it.key == message.key }) state
             else state.copy(chatMessages = (state.chatMessages + message).takeLast(MAX_CHAT_MESSAGES),
                 unreadChatCount = if (message.senderId == state.localParticipantId ||
-                    (screenActive && state.selectedTab == VoiceRoomDetailTab.CHAT)) state.unreadChatCount
+                    (screenActive && !inPictureInPicture && state.selectedTab == VoiceRoomDetailTab.CHAT)) state.unreadChatCount
                     else (state.unreadChatCount + 1).coerceAtMost(999))
         }
     }
@@ -680,7 +700,11 @@ class VoiceRoomDetailVM @Inject constructor(
 
     private fun enforceSpeakingPermission() {
         val state = _uiState.value
-        if (!state.canUseMicrophone && (state.audio.microphoneEnabled || microphoneJob?.isActive == true)) {
+        if (state.canUseMicrophone) {
+            if (state.microphoneErrorRes == R.string.voice_room_microphone_restricted) {
+                _uiState.update { it.copy(microphoneErrorRes = null) }
+            }
+        } else if (state.audio.microphoneEnabled || microphoneJob?.isActive == true) {
             microphoneJob?.cancel()
             audioClient.stopMicrophone()
             _uiState.update { it.copy(microphoneState = UiRequestState.Idle,
@@ -698,7 +722,7 @@ class VoiceRoomDetailVM @Inject constructor(
         connection = null
         resumeConnection = false
         navigationState.setExitMessage(messageRes)
-        _uiState.update { it.copy(room = null, leaveState = UiRequestState.Success,
+        _uiState.update { it.copy(room = null, leaveState = UiRequestState.Success, exitMessageRes = messageRes,
             microphoneState = UiRequestState.Idle) }
     }
 
