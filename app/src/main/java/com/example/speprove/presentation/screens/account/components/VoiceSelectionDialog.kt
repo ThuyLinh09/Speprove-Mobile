@@ -19,57 +19,86 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayer
+import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.screens.account.AccountUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun VoiceSelectionDialog(
     state: AccountUiState,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
+    onConfirm: (String) -> Unit,
+    loadSample: suspend (String) -> String
 ) {
-    var selectedId by rememberSaveable(state.selectedVoiceId) {
-        mutableStateOf(state.selectedVoiceId)
-    }
+    var voiceDraft by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedId = voiceDraft ?: state.selectedVoiceId
     val saving = state.voiceUpdateState == UiRequestState.Loading
     val player = remember { AudioPlayer() }
     val audio by player.state.collectAsStateWithLifecycle()
     var playbackFailed by remember { mutableStateOf(false) }
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    var sampleJob by remember { mutableStateOf<Job?>(null) }
+    var sampleId by remember { mutableStateOf<String?>(null) }
+    var fetching by remember { mutableStateOf(false) }
 
-    DisposableEffect(player, lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) player.release()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            player.release()
+    fun stopSample() {
+        sampleJob?.cancel()
+        sampleId = null
+        fetching = false
+        player.release()
+    }
+
+    fun playSample(voice: Voice) {
+        if (saving) return
+        stopSample()
+        playbackFailed = false
+        sampleId = voice.id
+        fetching = true
+        sampleJob = scope.launch {
+            try {
+                val url = voice.sampleAudioUrl.ifBlank { loadSample(voice.id) }
+                ensureActive()
+                fetching = false
+                player.play(url)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                ensureActive()
+                fetching = false
+                player.release()
+                playbackFailed = true
+            }
         }
     }
 
+    LifecycleStartEffect(player) {
+        onStopOrDispose { stopSample() }
+    }
+
     Dialog(
-        onDismissRequest = {},
+        onDismissRequest = { if (!saving) onDismiss() },
         properties = DialogProperties(
-            dismissOnBackPress = false,
+            dismissOnBackPress = !saving,
             dismissOnClickOutside = false
         )
-    ){
+    ) {
         Card(
             modifier = Modifier
                 .fillMaxWidth(),
             shape = RoundedCornerShape(20.dp)
-        ){
+        ) {
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
@@ -102,12 +131,13 @@ internal fun VoiceSelectionDialog(
                     UiRequestState.Success -> {
                         if (state.voices.isEmpty()) Text(stringResource(R.string.voice_empty))
                         LazyColumn(
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).selectableGroup(),
+                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
+                                .heightIn(max = 360.dp).selectableGroup(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(state.voices, key = { it.id }) { voice ->
-                                val active = audio.url == voice.sampleAudioUrl
-                                val selected = selectedId  == voice.id
+                                val active = sampleId == voice.id
+                                val selected = selectedId == voice.id
 
                                 Row(
                                     modifier = Modifier
@@ -117,19 +147,8 @@ internal fun VoiceSelectionDialog(
                                             enabled = !saving,
                                             role = Role.RadioButton,
                                             onClick = {
-                                                selectedId = voice.id
-
-                                                player.release()
-                                                playbackFailed = false
-
-                                                if (voice.sampleAudioUrl.isNotBlank()) {
-                                                    try {
-                                                        player.play(voice.sampleAudioUrl)
-                                                    } catch (_: Exception) {
-                                                        player.release()
-                                                        playbackFailed = true
-                                                    }
-                                                }
+                                                voiceDraft = voice.id
+                                                playSample(voice)
                                             }
                                         )
                                         .padding(vertical = 12.dp),
@@ -161,20 +180,16 @@ internal fun VoiceSelectionDialog(
                                         )
                                     }
 
-                                    when {
-                                        active && audio.isLoading -> {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(20.dp),
-                                                strokeWidth = 2.dp
-                                            )
-                                        }
-
-                                        else -> {
-                                            AudioPlayButton(
-                                                isPlaying = active && audio.isPlaying,
-                                                onClick = {}
-                                            )
-                                        }
+                                    if (active && (fetching || audio.isLoading)) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        AudioPlayButton(
+                                            isPlaying = active && audio.isPlaying,
+                                            onClick = { playSample(voice) }
+                                        )
                                     }
                                 }
                             }
@@ -218,8 +233,11 @@ internal fun VoiceSelectionDialog(
 
                     Button(
                         enabled = !saving && state.voiceState == UiRequestState.Success &&
-                                state.voices.any { it.id == selectedId },
-                        onClick = { onConfirm(selectedId)},
+                            state.voices.any { it.id == selectedId },
+                        onClick = {
+                            stopSample()
+                            onConfirm(selectedId)
+                        },
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
@@ -241,17 +259,18 @@ internal fun VoiceSelectionDialog(
             }
         }
     }
-
 }
+
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
-private fun VoiceSelectionPreview(){
-    SpeproveTheme() {
+private fun VoiceSelectionPreview() {
+    SpeproveTheme {
         VoiceSelectionDialog(
             state = AccountUiState(),
-            {},
-            {},
-            {}
+            onRetry = {},
+            onDismiss = {},
+            onConfirm = {},
+            loadSample = { "" }
         )
     }
 }

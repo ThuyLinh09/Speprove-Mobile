@@ -10,6 +10,8 @@ sealed class AppException: Exception(){
     object Validation: AppException()
     object BadRequest: AppException()
     object PayloadTooLarge: AppException()
+    object UploadFailed: AppException()
+    object UploadRejected: AppException()
     object UnsupportedMediaType: AppException()
 
     // Resource
@@ -41,6 +43,7 @@ sealed class AppException: Exception(){
     object AccountNotVerified: AppException()
     object AccountLocked: AppException()
     object InvalidCredentials: AppException()
+    object InvalidCurrentPassword: AppException()
     object OtpInvalid: AppException()
     object OtpExpired: AppException()
 

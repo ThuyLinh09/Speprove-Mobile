@@ -1,10 +1,14 @@
 package com.example.speprove.presentation.screens.account
 
+import android.widget.Toast
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.R
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.account.components.AccountBody
@@ -24,8 +28,20 @@ fun AccountScreen(
     val state by accountVM.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    LifecycleStartEffect(accountVM) {
+        accountVM.loadProfile()
+        onStopOrDispose { accountVM.cancelProfileLoad() }
+    }
+
+    val context = LocalContext.current
+    val account = state.account
     LaunchedEffect(state.logoutState) {
-        if (state.logoutState == UiRequestState.Success) onLogout()
+        if (state.logoutState == UiRequestState.Success) {
+            if (state.passwordState == UiRequestState.Success) {
+                Toast.makeText(context, R.string.account_password_sign_in, Toast.LENGTH_SHORT).show()
+            }
+            onLogout()
+        }
     }
 
     LaunchedEffect(state.snackbarMessage) {
@@ -38,9 +54,8 @@ fun AccountScreen(
     var showVoiceDialog by rememberSaveable { mutableStateOf(false) }
     var showEditProfile by rememberSaveable { mutableStateOf(false) }
     var showLogoutConfirmation by remember { mutableStateOf(false) }
-    var showPasswordDialog by rememberSaveable {
-        mutableStateOf(false)
-    }
+    var showPasswordDialog by rememberSaveable { mutableStateOf(false) }
+
     LaunchedEffect(state.profileUpdateState) {
         if (state.profileUpdateState == UiRequestState.Success) {
             showEditProfile = false
@@ -48,7 +63,7 @@ fun AccountScreen(
         }
     }
     LaunchedEffect(state.passwordState) {
-        if (state.passwordState == UiRequestState.Success) {
+        if (state.passwordState == UiRequestState.Success && state.logoutState != UiRequestState.Success) {
             showPasswordDialog = false
             accountVM.resetPasswordState()
         }
@@ -81,40 +96,32 @@ fun AccountScreen(
         onLogout = { showLogoutConfirmation = true }
     )
 
-    if (showPasswordDialog) {
+    if (showPasswordDialog && account != null) {
         PasswordDialog(
-            hasPassword = state.account?.hasPassword ?: false,
+            hasPassword = account.hasPassword,
             requestState = state.passwordState,
             onDismiss = {
                 showPasswordDialog = false
             },
-            onConfirm = { currentPassword, newPassword, confirmPassword ->
-                accountVM.changePassword(
-                    currentPassword = currentPassword,
-                    newPassword = newPassword,
-                    confirmPassword = confirmPassword
-                )
-            }
+            onConfirm = accountVM::changePassword
         )
     }
-    if (showVoiceDialog) {
+    if (showVoiceDialog && account != null) {
         VoiceSelectionDialog(
             state = state,
             onRetry = accountVM::loadVoices,
             onDismiss = { showVoiceDialog = false },
-            onConfirm = {
-                accountVM.selectVoice(it)
-            }
+            onConfirm = accountVM::selectVoice,
+            loadSample = accountVM::getVoiceSample
         )
     }
-
-
-    if (showEditProfile) {
+    if (showEditProfile && account != null) {
         EditProfileDialog(
-            displayName = state.account?.fullName.orEmpty(),
-            avatarUrl = state.account?.avatarUrl,
+            displayName = account.fullName,
+            avatarUrl = account.avatarUrl,
             requestState = state.profileUpdateState,
             imageError = state.profileImageError,
+            onImagePicked = accountVM::resetProfileUpdateState,
             onDismiss = { showEditProfile = false },
             onConfirm = accountVM::updateProfile
         )

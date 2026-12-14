@@ -32,7 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -47,6 +47,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.screens.account.accountPasswordError
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -60,16 +61,15 @@ fun PasswordDialog(
         confirmPassword: String
     ) -> Unit
 ) {
-    var currentPassword by rememberSaveable { mutableStateOf("") }
-    var newPassword by rememberSaveable { mutableStateOf("") }
-    var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var currentPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
 
     val saving = requestState == UiRequestState.Loading
 
-    val isValid = (!hasPassword || currentPassword.isNotBlank()) &&
-            newPassword.isNotBlank() &&
-            confirmPassword.isNotBlank() &&
-            newPassword == confirmPassword
+    val currentError = if (hasPassword) accountPasswordError(currentPassword) else null
+    val newError = accountPasswordError(newPassword)
+    val isValid = currentError == null && newError == null && newPassword == confirmPassword
 
     Dialog(
         onDismissRequest = {
@@ -113,7 +113,9 @@ fun PasswordDialog(
                             value = currentPassword,
                             onValueChange = { currentPassword = it },
                             label = stringResource(R.string.current_password),
-                            enabled = !saving
+                            enabled = !saving,
+                            isError = currentPassword.isNotEmpty() && currentError != null,
+                            errorMessage = currentError?.let { stringResource(it) }
                         )
                     }
 
@@ -121,7 +123,9 @@ fun PasswordDialog(
                         value = newPassword,
                         onValueChange = { newPassword = it },
                         label = stringResource(R.string.new_password),
-                        enabled = !saving
+                        enabled = !saving,
+                        isError = newPassword.isNotEmpty() && newError != null,
+                        errorMessage = newError?.let { stringResource(it) }
                     )
 
                     PasswordField(
@@ -164,7 +168,7 @@ fun PasswordDialog(
                         )
                     ) {
                         Text(
-                            "Hủy",
+                            stringResource(R.string.cancel),
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
@@ -212,7 +216,7 @@ private fun PasswordField(
     isError: Boolean = false,
     errorMessage: String? = null
 ) {
-    var passwordVisible by rememberSaveable {
+    var passwordVisible by remember {
         mutableStateOf(false)
     }
 
@@ -242,9 +246,9 @@ private fun PasswordField(
                         Icons.Default.Visibility
                     },
                     contentDescription = if (passwordVisible) {
-                        "Ẩn mật khẩu"
+                        stringResource(R.string.account_hide_password)
                     } else {
-                        "Hiện mật khẩu"
+                        stringResource(R.string.account_show_password)
                     }
                 )
             }

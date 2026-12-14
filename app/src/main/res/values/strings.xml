@@ -49,6 +49,7 @@
     <string name="error_account_not_verified">Tài khoản của bạn chưa được xác thực.</string>
     <string name="error_account_locked">Tài khoản của bạn đã bị khóa.</string>
     <string name="error_invalid_credentials">Email hoặc mật khẩu không chính xác.</string>
+    <string name="error_invalid_current_password">Mật khẩu hiện tại không chính xác.</string>
     <string name="error_otp_invalid">Mã OTP không chính xác.</string>
     <string name="error_otp_expired">Mã OTP đã hết hạn.</string>
 
@@ -117,6 +118,14 @@
     <string name="edit_avater">Đổi ảnh đại diện</string>
     <string name="display_name">Tên hiển thị</string>
     <string name="display_name_required">Tên hiển thị không được để trống</string>
+    <string name="display_name_too_long">Tên hiển thị tối đa %1$d ký tự</string>
+    <string name="account_password_rule">Dùng 8–72 ký tự, có chữ cái A–Z hoặc a–z và số, không dùng dấu gạch dưới.</string>
+    <string name="account_password_bytes">Mật khẩu không được vượt quá 72 byte UTF-8.</string>
+    <string name="account_hide_password">Ẩn mật khẩu</string>
+    <string name="account_show_password">Hiện mật khẩu</string>
+    <string name="account_avatar_description">Ảnh đại diện của %1$s</string>
+    <string name="account_password_set">Đã thiết lập mật khẩu</string>
+    <string name="account_password_sign_in">Đã đổi mật khẩu. Vui lòng đăng nhập lại.</string>
     <string name="save">Lưu</string>
     <string name="saving">Đang lưu...</string>
     <string name="change_password">Đổi mật khẩu</string>
@@ -124,19 +133,16 @@
     <string name="current_password">Mật khẩu hiện tại</string>
     <string name="new_password">Mật khẩu mới</string>
     <string name="password_mismatch">Mật khẩu xác nhận không khớp</string>
-    <string name="password_changed_success">Đổi mật khẩu thành công</string>
 
-    <string name="account">Tài Khoản</string>
-    <string name="settings_account">Cài đặt tài khoản</string>
-    <string name="settings_change_password">Đổi mật khẩu</string>
-    <string name="settings_change_password_desc">Đặt lại mật khẩu của bạn</string>
+    <string name="account">Tài khoản</string>
+    <string name="account_no_email">Chưa có email</string>
+    <string name="account_credit_balance">Số dư credit</string>
+    <string name="account_top_up">Nạp</string>
+    <string name="settings_balance_history">Lịch sử giao dịch</string>
+    <string name="settings_account">Cài đặt</string>
     <string name="settings_voice">Giọng đọc</string>
-    <string name="settings_voice_desc">Chọn và nghe thử giọng đọc</string>
     <string name="settings_activity">Hoạt động</string>
-    <string name="settings_mock_test_history">Lịch sử thi thử</string>
-    <string name="settings_mock_test_history_desc">Xem các bài thi và điểm số</string>
-    <string name="settings_balance_history">Biến động số dư</string>
-    <string name="settings_balance_history_desc">Xem lịch sử giao dịch coin</string>
+    <string name="account_logout">Đăng xuất</string>
 
     <!-- Voice selection -->
     <string name="voice_selection_title">Chọn giọng đọc</string>
@@ -148,8 +154,10 @@
     <string name="update_voice_success">Đã lưu giọng đọc</string>
 
     <!-- Update profile -->
-    <string name="profile_invalid_image">Vui lòng chọn một tệp ảnh hợp lệ.</string>
-    <string name="profile_unsupported_image_format">Định dạng ảnh chưa được hỗ trợ.</string>
+    <string name="profile_unsupported_image_format">Vui lòng chọn ảnh JPEG, PNG hoặc WebP.</string>
+    <string name="profile_image_too_large">Ảnh đại diện không được vượt quá 5 MB.</string>
+    <string name="profile_upload_failed">Không thể tải ảnh đại diện lên. Vui lòng thử lại.</string>
+    <string name="profile_image_rejected">Không thể dùng ảnh này làm ảnh đại diện. Vui lòng chọn ảnh khác.</string>
     <string name="profile_image_read_error">Không thể đọc ảnh đã chọn. Vui lòng chọn lại.</string>
     <string name="profile_empty_image">Ảnh đã chọn không có dữ liệu.</string>
     <string name="profile_update_success">Đã cập nhật thông tin cá nhân</string>

@@ -7,6 +7,7 @@ import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.LoginResponse
+import com.example.speprove.data.remote.dto.auth.RefreshTokenRequest
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
 import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
@@ -47,8 +48,9 @@ class AuthRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun logout(){
-        ApiRequest.requireSuccess { apiInterface.logout() }
+    override suspend fun logout() {
+        val request = RefreshTokenRequest(tokenStorage.getRefreshToken().orEmpty())
+        ApiRequest.requireSuccess { apiInterface.logout(request) }
         tokenStorage.clear()
     }
 
@@ -103,7 +105,11 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun changePassword(params: ChangePasswordParams) {
-        ApiRequest.requireSuccess {
+        ApiRequest.requireSuccess(mapHttpError = { status, message ->
+            if (status == 400 && message == "Current password is wrong") {
+                AppException.InvalidCurrentPassword
+            } else null
+        }) {
             apiInterface.changePassword(params)
         }
     }

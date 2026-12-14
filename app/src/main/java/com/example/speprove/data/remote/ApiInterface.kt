@@ -13,6 +13,7 @@ import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.SocketTicketResponse
 import com.example.speprove.data.remote.dto.auth.LoginResponse
+import com.example.speprove.data.remote.dto.auth.RefreshTokenRequest
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
 import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
@@ -25,6 +26,8 @@ import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
+import com.example.speprove.data.remote.dto.file.InitUploadRequest
+import com.example.speprove.data.remote.dto.file.InitUploadResponse
 import com.example.speprove.data.remote.dto.file.UploadFileResponse
 import com.example.speprove.data.remote.dto.forecast.ForecastResponse
 import com.example.speprove.data.remote.dto.forecast.ForecastTopicResponse
@@ -80,6 +83,7 @@ interface ApiInterface {
 
     @POST(LOGOUT)
     suspend fun logout(
+        @Body request: RefreshTokenRequest
     ): Response<ApiResponse<Unit>>
 
     @POST(REGISTER)
@@ -210,17 +214,19 @@ interface ApiInterface {
         @Part("purpose") purpose: RequestBody
     ): Response<ApiResponse<UploadAudioResponse>>
 
-    @Multipart
-    @POST(UPLOAD_FILE)
-    suspend fun uploadImage(
-        @Part image: MultipartBody.Part,
-        @Part("purpose") purpose: RequestBody
-    ): Response<ApiResponse<UploadFileResponse>>
+    @POST(INIT_UPLOAD)
+    suspend fun initUpload(@Body request: InitUploadRequest): Response<ApiResponse<InitUploadResponse>>
+
+    @POST(COMPLETE_UPLOAD)
+    suspend fun completeUpload(@Path("id") fileId: String): Response<ApiResponse<UploadFileResponse>>
 
     //Voice
 
     @GET(VOICE)
     suspend fun getListVoice(): Response<ApiResponse<List<VoiceResponse>>>
+
+    @GET(VOICE_SAMPLE)
+    suspend fun getVoiceSample(@Path("id") voiceId: String): Response<ApiResponse<AudioUrlResponse>>
 
     @PUT(SELECT_VOICE)
     suspend fun updateSelectedVoice(

@@ -12,6 +12,8 @@ class VoiceUseCase @Inject constructor(
         return repository.getListVoice()
     }
 
+    suspend fun getSampleAudioUrl(voiceId: String): String = repository.getSampleAudioUrl(voiceId)
+
     suspend fun updateSelectedVoice(params: UpdateSelectedVoiceParams) {
         return repository.updateSelectedVoice(params)
     }

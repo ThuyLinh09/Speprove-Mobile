@@ -3,12 +3,12 @@ package com.example.speprove.presentation.screens.account
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import android.webkit.MimeTypeMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.account.Account
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
@@ -45,16 +45,18 @@ class AccountVM @Inject constructor(
     )
     val uiState: StateFlow<AccountUiState> = _uiState.asStateFlow()
     private var profileJob: Job? = null
+    private var refreshPending = false
 
     init {
-        loadProfile()
         loadVoices()
     }
 
-    fun updateProfile(displayName: String, avatarUri: Uri?) {
-        val trimmed = displayName.trim()
-        if (trimmed.isBlank() || _uiState.value.account == null || hasPendingAccountChange()) return
-        cancelProfileLoad()
+    fun updateProfile(displayName: String?, avatarUri: Uri?) {
+        val trimmed = displayName?.trim()
+        if (_uiState.value.account == null || hasPendingAccountChange()) return
+        if (trimmed == null && avatarUri == null) return
+        if (trimmed != null && trimmed.length !in 1..MAX_DISPLAY_NAME_LENGTH) return
+        cancelProfileLoad(reloadAfterChange = true)
         _uiState.update {
             it.copy(profileUpdateState = UiRequestState.Loading, profileImageError = null, snackbarMessage = null)
         }
@@ -65,17 +67,30 @@ class AccountVM @Inject constructor(
                     withContext(Dispatchers.IO) {
                         try {
                             val resolver = context.contentResolver
-                            val mimeType = resolver.getType(avatarUri)
-                            if (mimeType?.startsWith("image/") != true) {
-                                throw ProfileImageException(R.string.profile_invalid_image)
+                            val extension = when (resolver.getType(avatarUri)) {
+                                "image/jpeg" -> "jpg"
+                                "image/png" -> "png"
+                                "image/webp" -> "webp"
+                                else -> throw ProfileImageException(R.string.profile_unsupported_image_format)
                             }
-                            val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
-                                ?: throw ProfileImageException(R.string.profile_unsupported_image_format)
                             val file = File.createTempFile("profile-avatar-", ".$extension", context.cacheDir)
                             avatarFile = file
                             val input = resolver.openInputStream(avatarUri)
                                 ?: throw ProfileImageException(R.string.profile_image_read_error)
-                            input.use { source -> file.outputStream().use { source.copyTo(it) } }
+                            input.use { source ->
+                                file.outputStream().use { output ->
+                                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                                    var total = 0
+                                    while (true) {
+                                        ensureActive()
+                                        val count = source.read(buffer)
+                                        if (count < 0) break
+                                        total += count
+                                        if (total > 5 * 1024 * 1024) throw ProfileImageException(R.string.profile_image_too_large)
+                                        output.write(buffer, 0, count)
+                                    }
+                                }
+                            }
                             ensureActive()
                             if (file.length() == 0L) throw ProfileImageException(R.string.profile_empty_image)
                         } catch (e: CancellationException) {
@@ -91,16 +106,7 @@ class AccountVM @Inject constructor(
                 }
                 val account = accountUseCase.updateProfile(trimmed, avatarFile)
                 ensureActive()
-                _uiState.update {
-                    val updated = it.copy(
-                        account = account,
-                        accountState = UiRequestState.Success,
-                        profileUpdateState = UiRequestState.Success,
-                        snackbarMessage = context.getString(R.string.profile_update_success)
-                    )
-                    updated.copy(selectedVoiceId = resolveSelectedVoiceId(updated))
-                }
-                account.selectedVoiceId?.let(tokenStorage::saveSelectedVoiceId)
+                applyProfile(account, edited = true)
             } catch (e: CancellationException) {
                 _uiState.update { it.copy(profileUpdateState = UiRequestState.Idle) }
                 throw e
@@ -115,16 +121,26 @@ class AccountVM @Inject constructor(
             } catch (e: Exception) {
                 ensureActive()
                 val error = appError(e, "Profile update failed")
-                _uiState.update { it.copy(profileUpdateState = UiRequestState.Error(error)) }
+                _uiState.update {
+                    it.copy(
+                        profileUpdateState = UiRequestState.Error(error),
+                        profileImageError = if (error == AppException.UploadRejected) ErrorMessageProvider.get(error) else null
+                    )
+                }
             } finally {
                 avatarFile?.delete()
+                resumeProfileRefresh()
             }
         }
     }
 
     fun changePassword(currentPassword: String?, newPassword: String, confirmPassword: String) {
-        if (_uiState.value.account == null || hasPendingAccountChange()) return
-        cancelProfileLoad()
+        val account = _uiState.value.account ?: return
+        if (hasPendingAccountChange() || account.hasPassword != (currentPassword != null) ||
+            (currentPassword != null && accountPasswordError(currentPassword) != null) ||
+            accountPasswordError(newPassword) != null || newPassword != confirmPassword
+        ) return
+        cancelProfileLoad(reloadAfterChange = true)
         _uiState.update { it.copy(passwordState = UiRequestState.Loading, snackbarMessage = null) }
         viewModelScope.launch {
             try {
@@ -136,17 +152,21 @@ class AccountVM @Inject constructor(
                             confirmPassword = confirmPassword
                         )
                     )
-                } else {
-                    authUseCase.setPassword(
-                        SetPasswordParams(newPassword = newPassword, confirmPassword = confirmPassword)
-                    )
+                    ensureActive()
+                    // The server revokes the current session only when changing an existing password.
+                    tokenStorage.clear()
+                    _uiState.update {
+                        it.copy(passwordState = UiRequestState.Success, logoutState = UiRequestState.Success)
+                    }
+                    return@launch
                 }
+                authUseCase.setPassword(SetPasswordParams(password = newPassword, confirmPassword = confirmPassword))
                 ensureActive()
                 _uiState.update {
                     it.copy(
                         account = it.account?.copy(hasPassword = true),
                         passwordState = UiRequestState.Success,
-                        snackbarMessage = context.getString(R.string.password_changed_success)
+                        snackbarMessage = context.getString(R.string.account_password_set)
                     )
                 }
             } catch (e: CancellationException) {
@@ -156,22 +176,24 @@ class AccountVM @Inject constructor(
                 ensureActive()
                 val error = appError(e, "Password change failed")
                 _uiState.update { it.copy(passwordState = UiRequestState.Error(error)) }
+            } finally {
+                resumeProfileRefresh()
             }
         }
     }
 
     fun loadProfile() {
-        if (_uiState.value.accountState == UiRequestState.Loading || hasPendingAccountChange()) return
+        if (_uiState.value.accountState == UiRequestState.Loading || _uiState.value.logoutState == UiRequestState.Success) return
+        if (hasPendingAccountChange()) {
+            refreshPending = true
+            return
+        }
         _uiState.update { it.copy(accountState = UiRequestState.Loading) }
         profileJob = viewModelScope.launch {
             try {
                 val account = accountUseCase.getProfile()
                 ensureActive()
-                _uiState.update {
-                    val updated = it.copy(account = account, accountState = UiRequestState.Success)
-                    updated.copy(selectedVoiceId = resolveSelectedVoiceId(updated))
-                }
-                account.selectedVoiceId?.let(tokenStorage::saveSelectedVoiceId)
+                applyProfile(account)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -181,6 +203,21 @@ class AccountVM @Inject constructor(
             }
         }
     }
+
+    private fun applyProfile(account: Account, edited: Boolean = false) {
+        refreshPending = false
+        _uiState.update {
+            val updated = it.copy(account = account, accountState = UiRequestState.Success)
+            updated.copy(
+                selectedVoiceId = resolveSelectedVoiceId(updated),
+                profileUpdateState = if (edited) UiRequestState.Success else it.profileUpdateState,
+                snackbarMessage = if (edited) context.getString(R.string.profile_update_success) else it.snackbarMessage
+            )
+        }
+        account.selectedVoiceId?.let(tokenStorage::saveSelectedVoiceId)
+    }
+
+    suspend fun getVoiceSample(voiceId: String): String = voiceUseCase.getSampleAudioUrl(voiceId)
 
     fun loadVoices() {
         if (_uiState.value.voiceState == UiRequestState.Loading ||
@@ -214,7 +251,7 @@ class AccountVM @Inject constructor(
             _uiState.update { it.copy(voiceUpdateState = UiRequestState.Success) }
             return
         }
-        cancelProfileLoad()
+        cancelProfileLoad(reloadAfterChange = true)
         _uiState.update { it.copy(voiceUpdateState = UiRequestState.Loading, snackbarMessage = null) }
         viewModelScope.launch {
             try {
@@ -236,13 +273,15 @@ class AccountVM @Inject constructor(
                 ensureActive()
                 val error = appError(e, "Voice selection failed")
                 _uiState.update { it.copy(voiceUpdateState = UiRequestState.Error(error)) }
+            } finally {
+                resumeProfileRefresh()
             }
         }
     }
 
     fun logout() {
         if (hasPendingAccountChange()) return
-        cancelProfileLoad()
+        cancelProfileLoad(reloadAfterChange = true)
         _uiState.update { it.copy(logoutState = UiRequestState.Loading, snackbarMessage = null) }
         viewModelScope.launch {
             try {
@@ -261,6 +300,8 @@ class AccountVM @Inject constructor(
                         snackbarMessage = context.getString(ErrorMessageProvider.get(error))
                     )
                 }
+            } finally {
+                resumeProfileRefresh()
             }
         }
     }
@@ -294,7 +335,14 @@ class AccountVM @Inject constructor(
             it.logoutState == UiRequestState.Success
     }
 
-    private fun cancelProfileLoad() {
+    private fun resumeProfileRefresh() {
+        if (!refreshPending) return
+        refreshPending = false
+        loadProfile()
+    }
+
+    fun cancelProfileLoad(reloadAfterChange: Boolean = false) {
+        refreshPending = reloadAfterChange && _uiState.value.accountState == UiRequestState.Loading
         profileJob?.cancel()
         _uiState.update {
             if (it.accountState != UiRequestState.Loading) it

@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
 import coil3.compose.AsyncImage
+import com.example.speprove.R
 
 @Composable
 internal fun ProfileAvatar(displayName: String, model: Any?, modifier: Modifier = Modifier) {
@@ -27,7 +29,7 @@ internal fun ProfileAvatar(displayName: String, model: Any?, modifier: Modifier 
         )
         if (!LocalInspectionMode.current && model != null) AsyncImage(
             model = model,
-            contentDescription = "Ảnh đại diện của $displayName",
+            contentDescription = stringResource(R.string.account_avatar_description, displayName),
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )

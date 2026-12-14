@@ -10,9 +10,9 @@ object VoiceMapper: BaseMapper<VoiceResponse, Voice> {
             id = response.id,
             name = response.name,
             voiceCode = response.voiceCode,
-            gender = response.gender,
+            gender = if (response.gender == "FEMALE" || response.gender == "1") 1 else 0,
             locale = response.locale,
-            sampleAudioUrl = response.sampleAudioUrl,
+            sampleAudioUrl = response.sampleAudioUrl.orEmpty(),
             isDefault = response.isDefault
         )
     }

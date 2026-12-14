@@ -11,8 +11,8 @@ class AccountUseCase @Inject constructor(
     private val accountRepository: AccountRepository,
     private val fileRepository: FileRepository
 ) {
-    suspend fun updateProfile(fullName: String, avatar: File?): Account {
-        val avatarId = avatar?.let { fileRepository.uploadFile(it, purpose = "user/avatar") }
+    suspend fun updateProfile(fullName: String?, avatar: File?): Account {
+        val avatarId = avatar?.let { fileRepository.uploadFile(it, purpose = "AVATAR") }
         return accountRepository.updateProfile(UpdateProfileParams(fullName = fullName, avatarId = avatarId))
     }
 

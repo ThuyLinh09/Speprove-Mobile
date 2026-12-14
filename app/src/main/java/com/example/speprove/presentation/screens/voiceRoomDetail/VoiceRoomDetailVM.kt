@@ -586,7 +586,7 @@ class VoiceRoomDetailVM @Inject constructor(
                 }
                 val message = VoiceRoomChatMessage(
                     id = UUID.randomUUID().toString(), senderId = account.id,
-                    senderName = account.fullName.ifBlank { account.username }.ifBlank { "User" },
+                    senderName = account.fullName.ifBlank { "User" },
                     senderAvatar = account.avatarUrl.takeIf { it.isNotBlank() }, text = text,
                     timestamp = System.currentTimeMillis()
                 )

@@ -25,11 +25,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-
+import com.example.speprove.presentation.screens.account.MAX_DISPLAY_NAME_LENGTH
+import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun EditProfileDialog(
@@ -37,33 +37,48 @@ fun EditProfileDialog(
     avatarUrl: String?,
     requestState: UiRequestState = UiRequestState.Idle,
     imageError: Int? = null,
+    onImagePicked: () -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: (String, Uri?) -> Unit
+    onConfirm: (String?, Uri?) -> Unit
 ) {
-    var editedName by rememberSaveable { mutableStateOf(displayName) }
-    var selectedAvatar by rememberSaveable { mutableStateOf<String?>(null) }
+    var nameDraft by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedAvatar by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val editedName = nameDraft ?: displayName
     val saving = requestState == UiRequestState.Loading
-    val changed = editedName.trim() != displayName || selectedAvatar != null
+    val name = editedName.trim()
+    val changedName = name.takeUnless { it == displayName.trim() }
+    val changed = changedName != null || selectedAvatar != null
+    val nameError = when {
+        name.isEmpty() -> stringResource(R.string.display_name_required)
+        name.length > MAX_DISPLAY_NAME_LENGTH -> stringResource(R.string.display_name_too_long, MAX_DISPLAY_NAME_LENGTH)
+        else -> null
+    }
+    LaunchedEffect(imageError) {
+        if (imageError != null) selectedAvatar = null
+    }
     val imagePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null) selectedAvatar = uri.toString()
+            if (uri != null) {
+                onImagePicked()
+                selectedAvatar = uri
+            }
         }
     val chooseImage = {
         imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
     Dialog(
-        onDismissRequest = {},
+        onDismissRequest = { if (!saving) onDismiss() },
         properties = DialogProperties(
-            dismissOnBackPress = false,
+            dismissOnBackPress = !saving,
             dismissOnClickOutside = false
         )
-    ){
+    ) {
         Card(
             modifier = Modifier
                 .fillMaxWidth(),
             shape = RoundedCornerShape(20.dp)
-        ){
+        ) {
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
@@ -74,11 +89,12 @@ fun EditProfileDialog(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-                HorizontalDivider( color = MaterialTheme.colorScheme.outlineVariant )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(Modifier.height(16.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -88,7 +104,7 @@ fun EditProfileDialog(
                     ) {
                         ProfileAvatar(
                             displayName = editedName,
-                            model = selectedAvatar?.let(Uri::parse) ?: avatarUrl,
+                            model = selectedAvatar ?: avatarUrl,
                             modifier = Modifier
                                 .size(96.dp)
                                 .clip(CircleShape)
@@ -110,12 +126,12 @@ fun EditProfileDialog(
                     }
                     OutlinedTextField(
                         value = editedName,
-                        onValueChange = { editedName = it },
+                        onValueChange = { value -> nameDraft = value.takeUnless { it == displayName } },
                         enabled = !saving,
                         label = { Text(stringResource(R.string.display_name)) },
                         singleLine = true,
-                        isError = editedName.isBlank(),
-                        supportingText = { if (editedName.isBlank()) Text(stringResource(R.string.display_name_required)) },
+                        isError = nameError != null,
+                        supportingText = { if (nameError != null) Text(nameError) },
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -153,8 +169,8 @@ fun EditProfileDialog(
                     }
 
                     Button(
-                        enabled = !saving && editedName.isNotBlank() && changed,
-                        onClick = { onConfirm(editedName.trim(), selectedAvatar?.let(Uri::parse)) },
+                        enabled = !saving && nameError == null && changed,
+                        onClick = { onConfirm(changedName, selectedAvatar) },
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
@@ -190,6 +206,7 @@ private fun EditProfileDialogPreview() {
         EditProfileDialog(
             displayName = "Nguyễn Linh",
             avatarUrl = null,
+            onImagePicked = {},
             onDismiss = {},
             onConfirm = { _, _ -> }
         )
