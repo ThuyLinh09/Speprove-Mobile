@@ -40,7 +40,7 @@ class AuthRepositoryImpl @Inject constructor(
             throw AppException.InvalidServerResponse
         }
 
-        tokenStorage.saveTokens(
+        tokenStorage.startSession(
             accessToken = loginData.accessToken,
             refreshToken = loginData.refreshToken,
             refreshTokenExpiresAt = loginData.refreshTokenExpiresAt

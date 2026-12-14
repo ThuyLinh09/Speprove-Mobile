@@ -37,11 +37,13 @@ class TokenAuthenticator(
         val body = apiResponse.data
             ?: return null
 
-        tokenStorage.saveTokens(
+        val refreshed = tokenStorage.refreshSession(
+            previousRefreshToken = refreshToken,
             accessToken = body.accessToken,
             refreshToken = body.refreshToken,
             refreshTokenExpiresAt = body.refreshTokenExpiresAt
         )
+        if (!refreshed) return null
 
         return response.request
             .newBuilder()

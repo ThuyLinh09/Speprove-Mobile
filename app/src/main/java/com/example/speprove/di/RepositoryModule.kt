@@ -46,8 +46,9 @@ object RepositoryModule {
     @Provides
     fun accountRepository(
         apiInterface: ApiInterface,
+        tokenStorage: TokenStorage,
     ): AccountRepository =
-        AccountRepositoryImpl(apiInterface = apiInterface)
+        AccountRepositoryImpl(apiInterface = apiInterface, tokenStorage = tokenStorage)
 
     @Singleton
     @Provides
