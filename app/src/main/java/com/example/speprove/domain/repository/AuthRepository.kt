@@ -22,6 +22,7 @@ interface AuthRepository {
     suspend fun resetPassword(params: ResetPasswordParams)
     suspend fun changePassword(params: ChangePasswordParams)
     suspend fun setPassword(params: SetPasswordParams)
+    suspend fun refreshSession()
     suspend fun logout()
     suspend fun getAuthData(): AuthData?
 }

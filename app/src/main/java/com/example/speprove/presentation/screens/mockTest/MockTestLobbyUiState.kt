@@ -15,6 +15,7 @@ data class MockTestLobbyUiState(
     val voices: List<Voice> = emptyList(),
     val isLoadingVoices: Boolean = false,
     val selectedVoiceId: String? = null,
+    val isLoadingSample: Boolean = false,
     val isMicTesting: Boolean = false,
     val recordedAudio: File? = null,
     val voiceLoadingError: String? = null,

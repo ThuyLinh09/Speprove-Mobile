@@ -12,5 +12,5 @@ interface MockTestRepository {
     suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage
     suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): SpeakingSessionHistoryPage
     suspend fun getSpeakingSession(id: String): SpeakingSession
-    suspend fun retrySpeakingSession(id: String): SpeakingSession
+    suspend fun retrySpeakingSession(id: String)
 }

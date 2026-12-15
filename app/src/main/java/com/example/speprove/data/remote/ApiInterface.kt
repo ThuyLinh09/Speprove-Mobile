@@ -3,16 +3,16 @@ package com.example.speprove.data.remote
 import com.example.speprove.data.remote.dto.ApiResponse
 import com.example.speprove.data.remote.dto.account.AccountIdentityResponse
 import com.example.speprove.data.remote.dto.account.AccountResponse
-import com.example.speprove.data.remote.dto.credit.CreditLogPageResponse
+import com.example.speprove.data.remote.dto.credit.CreditLogResponse
 import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
 import com.example.speprove.data.remote.dto.payment.CreatePaymentRequest
 import com.example.speprove.data.remote.dto.payment.PaymentResponse
-import com.example.speprove.domain.params.account.UpdateProfileParams
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.SocketTicketResponse
 import com.example.speprove.data.remote.dto.auth.LoginResponse
+import com.example.speprove.data.remote.dto.auth.RefreshTokenRequest
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
 import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
@@ -25,6 +25,8 @@ import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
+import com.example.speprove.data.remote.dto.file.InitUploadRequest
+import com.example.speprove.data.remote.dto.file.InitUploadResponse
 import com.example.speprove.data.remote.dto.file.UploadFileResponse
 import com.example.speprove.data.remote.dto.forecast.ForecastResponse
 import com.example.speprove.data.remote.dto.forecast.ForecastTopicResponse
@@ -61,6 +63,7 @@ import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.QueryMap
+import retrofit2.http.Tag
 
 interface ApiInterface {
 
@@ -80,6 +83,7 @@ interface ApiInterface {
 
     @POST(LOGOUT)
     suspend fun logout(
+        @Body request: RefreshTokenRequest
     ): Response<ApiResponse<Unit>>
 
     @POST(REGISTER)
@@ -114,12 +118,14 @@ interface ApiInterface {
 
     @PUT(CHANGE_PASSWORD)
     suspend fun changePassword(
-        @Body params: ChangePasswordParams
+        @Body params: ChangePasswordParams,
+        @Tag auth: PasswordAuthAttempt
     ): Response<ApiResponse<Unit>>
 
     @PUT(SET_PASSWORD)
     suspend fun setPassword(
-        @Body params: SetPasswordParams
+        @Body params: SetPasswordParams,
+        @Tag auth: PasswordAuthAttempt
     ): Response<ApiResponse<Unit>>
 
     // Account
@@ -132,7 +138,7 @@ interface ApiInterface {
 
     @PUT(UPDATE_PROFILE)
     suspend fun updateProfile(
-        @Body params: UpdateProfileParams
+        @Body body: RequestBody
     ): Response<ApiResponse<AccountResponse>>
 
     // Forecast
@@ -210,17 +216,19 @@ interface ApiInterface {
         @Part("purpose") purpose: RequestBody
     ): Response<ApiResponse<UploadAudioResponse>>
 
-    @Multipart
-    @POST(UPLOAD_FILE)
-    suspend fun uploadImage(
-        @Part image: MultipartBody.Part,
-        @Part("purpose") purpose: RequestBody
-    ): Response<ApiResponse<UploadFileResponse>>
+    @POST(INIT_UPLOAD)
+    suspend fun initUpload(@Body request: InitUploadRequest): Response<ApiResponse<InitUploadResponse>>
+
+    @POST(COMPLETE_UPLOAD)
+    suspend fun completeUpload(@Path("id") fileId: String): Response<ApiResponse<UploadFileResponse>>
 
     //Voice
 
     @GET(VOICE)
     suspend fun getListVoice(): Response<ApiResponse<List<VoiceResponse>>>
+
+    @GET(VOICE_SAMPLE)
+    suspend fun getVoiceSample(@Path("id") voiceId: String): Response<ApiResponse<AudioUrlResponse>>
 
     @PUT(SELECT_VOICE)
     suspend fun updateSelectedVoice(
@@ -254,14 +262,14 @@ interface ApiInterface {
     @POST(SPEAKING_SESSION_RETRY)
     suspend fun retrySpeakingSession(
         @Path("id") id: String
-    ): Response<ApiResponse<SpeakingSessionResponse>>
+    ): Response<ApiResponse<Unit>>
 
     // Credit
     @GET(CREDIT_LOG)
     suspend fun getCreditLogs(
         @QueryMap pagination: Map<String, String>,
         @Query("refType") refType: String? = null
-    ): Response<ApiResponse<CreditLogPageResponse>>
+    ): Response<ApiResponse<List<CreditLogResponse>>>
 
     @GET(CREDIT_PACKAGE)
     suspend fun getCreditPackages(): Response<ApiResponse<List<CreditPackageResponse>>>

@@ -3,207 +3,289 @@ package com.example.speprove.presentation.screens.payment.components
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.payment.PaymentResult
 import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.ui.theme.extendedColors
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
-import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
 fun PaymentDetails(
     payment: PaymentResult,
+    qrExpired: Boolean,
     modifier: Modifier,
     onCopy: (String) -> Unit,
     onDone: () -> Unit,
-    statusState: UiRequestState = UiRequestState.Idle,
-    onRetryStatus: () -> Unit = {}
+    onClosePayment: () -> Unit,
+    statusState: UiRequestState,
+    onRetryStatus: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
-    val paid = payment.status == PaymentStatus.SUCCESS
-
+    val pending = payment.status == PaymentStatus.PENDING
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(
+            12.dp,
+            if (pending && !qrExpired) Alignment.Top else Alignment.CenterVertically
+        )
     ) {
-        if (paid) {
-            Icon(
-                Icons.Default.CheckCircle,
-                contentDescription = null,
-                tint = colors.tertiary,
-                modifier = Modifier.size(60.dp)
-            )
+        if (pending && !qrExpired) {
+            PaymentQr(payment, statusState, onRetryStatus)
+            TransferDetails(payment, onCopy)
+            return@Column
+        }
+        PaymentOutcome(payment)
+        if (pending && (statusState == UiRequestState.Loading || statusState is UiRequestState.Error)) {
+            PaymentStatusMessage(statusState, onRetryStatus)
+        } else if (pending) {
+            TextButton(onClick = onRetryStatus) { Text(stringResource(R.string.payment_retry_status)) }
+        }
+        val paid = payment.status == PaymentStatus.SUCCESS
+        AppButton(
+            title = stringResource(if (paid) R.string.payment_complete else R.string.payment_choose_again),
+            onClick = if (paid) onDone else onClosePayment,
+            onEnabled = true,
+            compactShadow = true
+        )
+    }
+}
 
-            Text(
-                stringResource(R.string.payment_success_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = colors.primary
-            )
-
-            Text(
-                stringResource(R.string.payment_success_message, payment.points),
-                color = colors.onSurfaceVariant
-            )
-
-            Button(
-                onClick = onDone,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text(
-                    stringResource(R.string.payment_complete),
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        } else {
-            Text(
-                stringResource(R.string.payment_scan_qr_instruction),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = colors.onBackground
-            )
-
-            remember(payment.qrCode) { QrImage(payment.qrCode) }?.let {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = colors.surfaceContainerLow,
-                            shape = RoundedCornerShape(20.dp)
-                        )
-                        .padding(12.dp)
-                ) {
-                    Image(
-                        bitmap = it.asImageBitmap(),
-                        contentDescription = stringResource(R.string.payment_qr_description),
-                        modifier = Modifier
-                            .size(220.dp)
-                            .background(
-                                colors.surface,
-                                RoundedCornerShape(12.dp)
-                            )
-                            .padding(8.dp)
-                    )
+@Composable
+private fun PaymentOutcome(payment: PaymentResult) {
+    val paid = payment.status == PaymentStatus.SUCCESS
+    val expired = payment.status == PaymentStatus.EXPIRED || payment.status == PaymentStatus.PENDING
+    val colors = MaterialTheme.extendedColors
+    val icon: ImageVector = when {
+        paid -> Icons.Default.CheckCircle
+        expired -> Icons.Outlined.Schedule
+        else -> Icons.Outlined.ErrorOutline
+    }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceBright,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = when {
+                    paid -> colors.completedBackground
+                    expired -> colors.preparingBackground
+                    else -> colors.failedBackground
+                },
+                contentColor = when {
+                    paid -> colors.completedText
+                    expired -> colors.preparingText
+                    else -> colors.failedText
                 }
+            ) {
+                Icon(icon, contentDescription = null, modifier = Modifier.padding(14.dp).size(44.dp))
             }
-
             Text(
-                stringResource(R.string.payment_amount_points,
-                    money(payment.amount),
-                    payment.points),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.primary
+                stringResource(
+                    when (payment.status) {
+                        PaymentStatus.SUCCESS -> R.string.payment_success_title
+                        PaymentStatus.CANCELED -> R.string.payment_canceled
+                        PaymentStatus.EXPIRED, PaymentStatus.PENDING -> R.string.payment_expired
+                    }
+                ),
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center
             )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        colors.surfaceContainerLow,
-                        RoundedCornerShape(16.dp)
-                    )
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                InfoRow(stringResource(R.string.payment_bank), bankName(payment.bankBin), onCopy)
-                HorizontalDivider(color = colors.outlineVariant)
-                InfoRow(stringResource(R.string.payment_account_number), payment.bankAccountNumber, onCopy)
-                HorizontalDivider(color = colors.outlineVariant)
-                InfoRow(stringResource(R.string.payment_account_name), payment.accountHolderName, onCopy)
-                HorizontalDivider(color = colors.outlineVariant)
-                InfoRow(stringResource(R.string.payment_transfer_description), payment.description, onCopy)
-            }
-
-            if (payment.status == PaymentStatus.PENDING) {
-                when (statusState) {
-                    is UiRequestState.Error -> {
-                        Text(
-                            stringResource(ErrorMessageProvider.get(statusState.exception)),
-                            color = colors.error
-                        )
-                        TextButton(onClick = onRetryStatus) {
-                            Text(stringResource(R.string.payment_retry_status))
-                        }
-                    }
-                    else -> {
-                        Text(
-                            stringResource(R.string.payment_waiting_confirmation),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant
-                        )
-                        if (statusState == UiRequestState.Loading) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            Text(
-                                stringResource(R.string.payment_checking_status),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (
-                payment.status == PaymentStatus.FAILED ||
-                payment.status == PaymentStatus.EXPIRED ||
-                payment.status == PaymentStatus.CANCELED
-            ) {
+            Text(
+                formatAmount(payment.amount),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            if (paid || expired) {
                 Text(
-                    stringResource(R.string.payment_transaction_status, payment.status.displayName),
-                    color = colors.error,
-                    fontWeight = FontWeight.Medium
+                    if (paid) stringResource(R.string.payment_success_message, payment.points)
+                    else stringResource(R.string.payment_qr_expired),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
         }
     }
 }
 
-private fun money(value: Double): String = NumberFormat.getNumberInstance(Locale("vi", "VN")).apply {
-    maximumFractionDigits = 0
-}.format(value) + " ₫"
+@Composable
+private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRetryStatus: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val qr = remember(payment.qrCode) { qrImage(payment.qrCode)?.asImageBitmap() }
+    val expiry = remember(payment.expiresAtMillis) {
+        SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(payment.expiresAtMillis))
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceBright
+    ) {
+        Column(
+            Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    formatAmount(payment.amount),
+                    modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Row(
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(painterResource(R.drawable.credit), null, Modifier.size(22.dp))
+                    Text(
+                        stringResource(R.string.payment_package_points, payment.points),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                }
+            }
+            if (qr != null) {
+                Text(
+                    stringResource(R.string.payment_scan_qr_instruction),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Surface(shape = RoundedCornerShape(16.dp), color = colors.primaryContainer) {
+                    Image(
+                        bitmap = qr,
+                        contentDescription = stringResource(R.string.payment_qr_description),
+                        modifier = Modifier.padding(6.dp).size(212.dp)
+                    )
+                }
+            } else {
+                Text(
+                    stringResource(R.string.payment_qr_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.error
+                )
+            }
+            Surface(shape = RoundedCornerShape(12.dp), color = colors.surfaceContainer) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Outlined.Schedule, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Text(
+                        stringResource(R.string.payment_expires_at, expiry),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
+            PaymentStatusMessage(statusState, onRetryStatus)
+        }
+    }
+}
+
+@Composable
+private fun TransferDetails(payment: PaymentResult, onCopy: (String) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceBright
+    ) {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            Text(
+                stringResource(R.string.payment_bank_transfer),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.titleMedium
+            )
+            InfoRow(stringResource(R.string.payment_bank), bankName(payment.bankBin), onCopy)
+            InfoRow(stringResource(R.string.payment_account_number), payment.bankAccountNumber, onCopy)
+            InfoRow(stringResource(R.string.payment_account_name), payment.accountHolderName, onCopy)
+            InfoRow(stringResource(R.string.payment_transfer_description), payment.description, onCopy)
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(title: String, value: String, onCopy: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.payment_copy, title)) { onCopy(value) }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleSmall)
+        }
+        Icon(Icons.Outlined.ContentCopy, null, tint = colors.primary, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun PaymentStatusMessage(statusState: UiRequestState, onRetryStatus: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    if (statusState is UiRequestState.Error) {
+        Text(
+            stringResource(ErrorMessageProvider.get(statusState.exception)),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.error,
+            textAlign = TextAlign.Center
+        )
+        TextButton(onClick = onRetryStatus) { Text(stringResource(R.string.payment_retry_status)) }
+    } else {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            Text(
+                stringResource(R.string.payment_waiting_confirmation),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+        }
+    }
+}
 
 private fun bankName(bin: String): String = when (bin) {
     "970422" -> "MB Bank"
@@ -217,45 +299,7 @@ private fun bankName(bin: String): String = when (bin) {
     else -> bin
 }
 
-
-@Composable
-private fun InfoRow(
-    title: String,
-    value: String?,
-    onCopy: (String) -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val displayValue = value.orEmpty()
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                onCopy(displayValue)
-            },
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-
-        Spacer(Modifier.width(12.dp))
-
-        Text(
-            displayValue,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.primary,
-            modifier = Modifier.widthIn(max = 210.dp)
-        )
-    }
-}
-
-private fun QrImage(content: String): Bitmap? = runCatching {
+private fun qrImage(content: String): Bitmap? = runCatching {
     val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 500, 500)
     Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888).apply {
         for (x in 0 until 500)

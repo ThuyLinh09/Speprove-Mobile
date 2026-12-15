@@ -10,6 +10,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.screens.mockTestHistory.components.MockTestHistoryBody
+import com.example.speprove.R
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
@@ -24,17 +25,24 @@ fun MockTestHistoryScreen(
     val state by mockTestHistoryVM.uiState.collectAsStateWithLifecycle()
 
     LifecycleResumeEffect(mockTestHistoryVM) {
+        mockTestHistoryVM.refreshReturnedSession()
+        val updates = mockTestHistoryVM.observeResults()
         val cleanup = mockTestHistoryVM.cleanUpSubmittedRecordings()
-        onPauseOrDispose { cleanup.cancel() }
+        onPauseOrDispose {
+            updates.cancel()
+            cleanup.cancel()
+        }
     }
 
     MockTestHistoryBody(
         state = state,
         onBack = onBack,
-        onRetry = mockTestHistoryVM::loadMockTestHistory,
         onRefresh = mockTestHistoryVM::loadMockTestHistory,
         onLoadMore = mockTestHistoryVM::loadMoreMockTestHistory,
-        onResume = onResume,
+        onResume = { session ->
+            mockTestHistoryVM.onSessionOpened(session.id)
+            onResume(session)
+        },
         onViewResult = onViewResult,
         onRetrySession = mockTestHistoryVM::retrySpeakingSession
     )
@@ -42,10 +50,10 @@ fun MockTestHistoryScreen(
     (state.retryState as? UiRequestState.Error)?.let { error ->
         AlertDialog(
             onDismissRequest = mockTestHistoryVM::dismissRetryError,
-            title = { Text("Không thể chấm lại") },
+            title = { Text(stringResource(R.string.mock_test_history_retry_error)) },
             text = { Text(stringResource(ErrorMessageProvider.get(error.exception))) },
             confirmButton = {
-                TextButton(onClick = mockTestHistoryVM::dismissRetryError) { Text("Đóng") }
+                TextButton(onClick = mockTestHistoryVM::dismissRetryError) { Text(stringResource(R.string.close)) }
             }
         )
     }

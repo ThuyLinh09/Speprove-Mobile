@@ -28,6 +28,7 @@ object ErrorMessageProvider {
             AppException.Forbidden -> R.string.error_forbidden
             AppException.InvalidToken -> R.string.error_invalid_token
             AppException.TokenExpired -> R.string.error_token_expired
+            is AppException.RefreshFailed -> get(exception.reason)
             AppException.SessionExpired -> R.string.error_session_expired
             AppException.SessionReplaced -> R.string.error_session_replaced
             AppException.TokenMissing -> R.string.error_token_missing
@@ -46,6 +47,8 @@ object ErrorMessageProvider {
             AppException.AccountNotVerified -> R.string.error_account_not_verified
             AppException.AccountLocked -> R.string.error_account_locked
             AppException.InvalidCredentials -> R.string.error_invalid_credentials
+            AppException.InvalidCurrentPassword -> R.string.error_invalid_current_password
+            AppException.PasswordAlreadySet -> R.string.account_password_already_set
             AppException.OtpInvalid -> R.string.error_otp_invalid
             AppException.OtpExpired -> R.string.error_otp_expired
 
@@ -62,10 +65,11 @@ object ErrorMessageProvider {
             AppException.ServiceTimeout -> R.string.error_service_timeout
             AppException.NetworkUnavailable -> R.string.error_network_unavailable
             AppException.InvalidServerResponse -> R.string.error_invalid_server_response
+            AppException.UploadFailed -> R.string.profile_upload_failed
+            AppException.UploadRejected -> R.string.profile_image_rejected
 
             // COMMON
             AppException.Unknow -> R.string.error_unknown
-            else -> R.string.error_unknown
         }
     }
 }

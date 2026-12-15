@@ -49,6 +49,7 @@
     <string name="error_account_not_verified">Tài khoản của bạn chưa được xác thực.</string>
     <string name="error_account_locked">Tài khoản của bạn đã bị khóa.</string>
     <string name="error_invalid_credentials">Email hoặc mật khẩu không chính xác.</string>
+    <string name="error_invalid_current_password">Mật khẩu hiện tại không chính xác.</string>
     <string name="error_otp_invalid">Mã OTP không chính xác.</string>
     <string name="error_otp_expired">Mã OTP đã hết hạn.</string>
 
@@ -73,8 +74,8 @@
     <!-- Auth -->
     <string name="login">Đăng Nhập</string>
     <string name="logout">Đăng Xuất</string>
-    <string name="logout_title">Đăng Xuất Tài Khoản</string>
-    <string name="logout_message">Bạn có chắc chắn muốn đăng xuất khỏi tài khoản không?</string>
+    <string name="logout_title">Đăng xuất tài khoản</string>
+    <string name="logout_message">Bạn có muốn đăng xuất khỏi Speprove trên thiết bị này?</string>
 
     <string name="email">Email</string>
     <string name="ex_email">example@gmail.com</string>
@@ -114,33 +115,51 @@
 
     <!-- Profile -->
     <string name="edit_profile">Chỉnh sửa hồ sơ</string>
-    <string name="edit_avater">Đổi ảnh đại diện</string>
+    <string name="edit_avatar">Đổi ảnh đại diện</string>
+    <string name="profile_image_pending">Ảnh mới chưa lưu</string>
+    <string name="profile_undo_image">Bỏ ảnh vừa chọn</string>
+    <string name="profile_undo_avatar_change">Hoàn tác thay đổi ảnh đại diện</string>
+    <string name="profile_avatar_title">Ảnh đại diện</string>
+    <string name="profile_view_avatar">Xem ảnh đại diện</string>
+    <string name="profile_pick_avatar">Chọn ảnh đại diện</string>
+    <string name="profile_remove_avatar">Xóa ảnh đại diện</string>
+    <string name="profile_avatar_removal_pending">Ảnh đại diện sẽ được xóa khi bạn nhấn Lưu.</string>
+    <string name="profile_view_avatar_failed">Không thể hiển thị ảnh đại diện.</string>
     <string name="display_name">Tên hiển thị</string>
     <string name="display_name_required">Tên hiển thị không được để trống</string>
+    <string name="display_name_too_long">Tên hiển thị tối đa %1$d ký tự</string>
+    <string name="account_password_rule">Dùng 8–72 ký tự, có chữ cái A–Z hoặc a–z và số, không dùng dấu gạch dưới.</string>
+    <string name="account_password_bytes">Mật khẩu không được vượt quá 72 byte UTF-8.</string>
+    <string name="account_hide_password">Ẩn mật khẩu</string>
+    <string name="account_show_password">Hiện mật khẩu</string>
+    <string name="account_avatar_description">Ảnh đại diện của %1$s</string>
+    <string name="account_password_set">Đã thiết lập mật khẩu</string>
+    <string name="account_password_already_set">Tài khoản đã có mật khẩu.</string>
+    <string name="account_password_sign_in">Đã đổi mật khẩu. Vui lòng đăng nhập lại.</string>
     <string name="save">Lưu</string>
     <string name="saving">Đang lưu...</string>
     <string name="change_password">Đổi mật khẩu</string>
     <string name="set_password">Thiết lập mật khẩu</string>
     <string name="current_password">Mật khẩu hiện tại</string>
+    <string name="account_confirm_password">Xác nhận mật khẩu</string>
     <string name="new_password">Mật khẩu mới</string>
     <string name="password_mismatch">Mật khẩu xác nhận không khớp</string>
-    <string name="password_changed_success">Đổi mật khẩu thành công</string>
 
-    <string name="account">Tài Khoản</string>
-    <string name="settings_account">Cài đặt tài khoản</string>
-    <string name="settings_change_password">Đổi mật khẩu</string>
-    <string name="settings_change_password_desc">Đặt lại mật khẩu của bạn</string>
+    <string name="account">Tài khoản</string>
+    <string name="account_no_email">Chưa có email</string>
+    <string name="account_credit_balance">Số dư credit</string>
+    <string name="account_top_up">Nạp</string>
+    <string name="settings_balance_history">Lịch sử giao dịch</string>
+    <string name="settings_account">Cài đặt</string>
     <string name="settings_voice">Giọng đọc</string>
-    <string name="settings_voice_desc">Chọn và nghe thử giọng đọc</string>
     <string name="settings_activity">Hoạt động</string>
-    <string name="settings_mock_test_history">Lịch sử thi thử</string>
-    <string name="settings_mock_test_history_desc">Xem các bài thi và điểm số</string>
-    <string name="settings_balance_history">Biến động số dư</string>
-    <string name="settings_balance_history_desc">Xem lịch sử giao dịch coin</string>
+    <string name="account_logout">Đăng xuất</string>
 
     <!-- Voice selection -->
     <string name="voice_selection_title">Chọn giọng đọc</string>
-    <string name="voice_selection_description">Nghe thử trước khi lưu giọng đọc cho bài luyện tập.</string>
+    <string name="voice_selection_description">Bấm loa để nghe thử. Chọn giọng đọc cho bài luyện tập rồi nhấn Lưu.</string>
+    <string name="voice_play_sample">Nghe thử giọng %1$s</string>
+    <string name="voice_stop_sample">Dừng nghe thử giọng %1$s</string>
     <string name="voice_empty">Không có giọng đọc nào.</string>
     <string name="voice_playback_error">Không thể phát giọng mẫu. Vui lòng thử lại.</string>
     <string name="voice_gender_female">Nữ</string>
@@ -148,8 +167,10 @@
     <string name="update_voice_success">Đã lưu giọng đọc</string>
 
     <!-- Update profile -->
-    <string name="profile_invalid_image">Vui lòng chọn một tệp ảnh hợp lệ.</string>
-    <string name="profile_unsupported_image_format">Định dạng ảnh chưa được hỗ trợ.</string>
+    <string name="profile_unsupported_image_format">Vui lòng chọn ảnh JPEG, PNG hoặc WebP.</string>
+    <string name="profile_image_too_large">Ảnh đại diện không được vượt quá 5 MB.</string>
+    <string name="profile_upload_failed">Không thể tải ảnh đại diện lên. Vui lòng thử lại.</string>
+    <string name="profile_image_rejected">Không thể dùng ảnh này làm ảnh đại diện. Vui lòng chọn ảnh khác.</string>
     <string name="profile_image_read_error">Không thể đọc ảnh đã chọn. Vui lòng chọn lại.</string>
     <string name="profile_empty_image">Ảnh đã chọn không có dữ liệu.</string>
     <string name="profile_update_success">Đã cập nhật thông tin cá nhân</string>
@@ -250,73 +271,77 @@
     <string name="mock_test_answer_submit_failed">Nộp câu trả lời thất bại</string>
 
     <!-- Balance history -->
-    <string name="balance_history_title">Biến động số dư</string>
+    <string name="balance_history_search">Tìm giao dịch</string>
+    <string name="balance_history_clear_filter">Bỏ bộ lọc</string>
     <string name="balance_history_count">%1$d giao dịch</string>
     <string name="balance_history_load_more">Xem thêm giao dịch</string>
     <string name="balance_history_empty">Chưa có giao dịch nào.</string>
-    <string name="balance_history_empty_filter">Không có giao dịch phù hợp với bộ lọc.</string>
-    <string name="balance_history_error">Không thể tải biến động số dư. Vui lòng thử lại.</string>
-    <string name="balance_history_after">Số dư sau: %1$s credit</string>
+    <string name="balance_history_empty_filter">Không tìm thấy giao dịch phù hợp.</string>
     <string name="balance_history_change">Số dư: %1$s → %2$s credit</string>
-    <string name="balance_history_payment">Nạp điểm</string>
+    <string name="balance_history_payment">Nạp credit</string>
     <string name="balance_history_usage">Sử dụng</string>
-    <string name="balance_history_refund">Hoàn điểm</string>
+    <string name="balance_history_refund">Hoàn credit</string>
     <string name="balance_history_manual">Khác</string>
     <string name="balance_history_transaction">Giao dịch credit</string>
     <!-- Mock test history -->
     <string name="mock_test_history_title">Lịch sử thi thử</string>
     <string name="mock_test_history_count">%1$d bài thi</string>
     <string name="mock_test_history_empty">Bạn chưa có lịch sử thi thử nào.</string>
-    <string name="mock_test_history_error">Không thể tải lịch sử thi thử. Vui lòng thử lại.</string>
+    <string name="mock_test_history_date_unknown">—</string>
     <string name="mock_test_history_in_progress">Đang làm</string>
     <string name="mock_test_history_processing">Đang chấm</string>
     <string name="mock_test_history_completed">Hoàn thành</string>
     <string name="mock_test_history_failed">Chấm điểm thất bại</string>
-    <string name="mock_test_history_refunded">Đã hoàn điểm</string>
+    <string name="mock_test_history_refunded">Đã hoàn credit</string>
 
+    <string name="mock_test_history_start">Bắt đầu</string>
     <string name="mock_test_history_resume">Tiếp tục</string>
-    <string name="mock_test_history_processing_action">Đang chấm...</string>
-    <string name="mock_test_history_band">Band</string>
+    <string name="mock_test_history_not_started">Chưa bắt đầu</string>
+    <string name="mock_test_history_retry_error">Không thể chấm lại</string>
     <string name="mock_test_history_view_result">Kết quả</string>
     <string name="mock_test_history_retry">Chấm lại</string>
-    <string name="mock_test_history_retrying">Đang chấm</string>
+
+    <string name="mock_test_result_title">Kết quả thi thử</string>
+    <string name="mock_test_result_loading">Đang tải kết quả…</string>
+    <string name="mock_test_result_processing">Bài thi đang được chấm điểm.</string>
+    <string name="mock_test_result_pending">Kết quả chưa sẵn sàng.</string>
+    <string name="mock_test_result_overall">Điểm tổng</string>
+    <string name="mock_test_result_criteria">Điểm từng tiêu chí</string>
+    <string name="mock_test_result_details">Chi tiết bài thi</string>
+    <string name="mock_test_result_question">Câu %1$d</string>
 
     <!-- Payment -->
-    <string name="payment_top_up">Nạp điểm</string>
+    <string name="payment_top_up">Nạp credit</string>
     <string name="payment_title">Thanh toán</string>
-
-    <string name="payment_select_package">Chọn gói điểm</string>
-    <string name="payment_description">Nạp thêm điểm để tiếp tục trải nghiệm SpeProve.</string>
-
-    <string name="payment_package_name">Gói %1$d điểm</string>
-    <string name="payment_package_points">%1$d điểm</string>
-
-    <string name="payment_selected">Đã chọn</string>
-
+    <string name="payment_select_package">Chọn gói credit</string>
+    <string name="payment_package_points">%1$,d credit</string>
     <string name="payment_method">Phương thức thanh toán</string>
-    <string name="payment_create_qr">Tạo mã thanh toán</string>
-
+    <string name="payment_total">Tổng thanh toán</string>
+    <string name="payment_create_qr">Tạo mã QR</string>
+    <string name="payment_creating_qr">Đang tạo mã QR…</string>
     <string name="payment_bank_transfer">Chuyển khoản ngân hàng</string>
-
-    <string name="payment_success_title">Nạp điểm thành công</string>
-    <string name="payment_success_message">Tài khoản đã được cộng %1$d điểm.</string>
+    <string name="payment_success_title">Nạp credit thành công</string>
+    <string name="payment_success_message">Đã cộng %1$,d credit vào tài khoản.</string>
     <string name="payment_complete">Hoàn tất</string>
-
+    <string name="payment_choose_again">Quay lại chọn gói</string>
     <string name="payment_scan_qr_instruction">Quét mã QR để chuyển khoản</string>
     <string name="payment_qr_description">Mã QR chuyển khoản</string>
-
-    <string name="payment_amount_points">%1$s  •  %2$d điểm</string>
-
+    <string name="payment_qr_unavailable">Không hiển thị được mã QR. Bạn có thể dùng thông tin chuyển khoản bên dưới.</string>
+    <string name="payment_expires_at">Hết hạn lúc %1$s</string>
+    <string name="payment_copy">Sao chép %1$s</string>
+    <string name="payment_copied">Đã sao chép</string>
     <string name="payment_bank">Ngân hàng</string>
     <string name="payment_account_number">Số tài khoản</string>
     <string name="payment_account_name">Chủ tài khoản</string>
     <string name="payment_transfer_description">Nội dung chuyển khoản</string>
-
-    <string name="payment_waiting_confirmation">Đang chờ ngân hàng xác nhận. Màn hình sẽ tự cập nhật trạng thái.</string>
+    <string name="payment_restore_unavailable">Chưa kiểm tra được giao dịch trước. Nếu đã chuyển khoản, hãy kiểm tra số dư trước khi nạp lại.</string>
+    <string name="payment_canceled">Giao dịch đã hủy</string>
+    <string name="payment_expired">Mã QR đã hết hạn</string>
+    <string name="payment_qr_expired">Nếu đã chuyển khoản, hãy kiểm tra số dư trước khi tạo giao dịch mới.</string>
+    <string name="payment_waiting_confirmation">Đang chờ xác nhận</string>
     <string name="payment_retry_status">Kiểm tra lại</string>
-    <string name="payment_checking_status">Đang kiểm tra trạng thái thanh toán...</string>
     <string name="payment_packages_empty">Hiện chưa có gói credit nào.</string>
-    <string name="payment_transaction_status">Giao dịch %1$s.</string>
+    <string name="payment_package_unavailable">Gói credit vừa chọn không còn khả dụng. Vui lòng chọn gói khác.</string>
 
     <!-- Common -->
     <string name="close">Đóng</string>

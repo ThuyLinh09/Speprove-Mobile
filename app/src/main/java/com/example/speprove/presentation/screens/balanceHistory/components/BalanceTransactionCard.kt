@@ -1,113 +1,99 @@
 package com.example.speprove.presentation.screens.balanceHistory.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.SouthEast
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.credit.CreditLog
+import com.example.speprove.domain.models.credit.CreditLogFilter
+import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.ui.theme.extendedColors
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 @Composable
 fun BalanceTransactionCard(transaction: CreditLog) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val extended = MaterialTheme.extendedColors
     val income = transaction.amount >= 0
-    val accent = if (income) MaterialTheme.extendedColors.completedText else MaterialTheme.extendedColors.preparingText
-    val category = stringResource(when (transaction.refType) {
-        "payment" -> R.string.balance_history_payment
-        "usage" -> R.string.balance_history_usage
-        "refund" -> R.string.balance_history_refund
-        "manual" -> R.string.balance_history_manual
-        else -> R.string.balance_history_transaction
-    })
-    Card(
+    val accent = if (income) extended.completedText else extended.preparingText
+    val iconBackground = if (income) extended.completedBackground else extended.preparingBackground
+    val type = CreditLogFilter.entries.firstOrNull { it != CreditLogFilter.ALL && it.apiValue == transaction.refType }
+    val category = stringResource(type?.labelRes() ?: R.string.balance_history_transaction)
+    val format = remember { NumberFormat.getIntegerInstance() }
+    val date = remember(transaction.createdAt) { transaction.createdAt.toDisplayDateTime() }
+
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceBright
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
-                    Modifier.size(38.dp).background(
-                        if (income) MaterialTheme.extendedColors.completedBackground else MaterialTheme.extendedColors.preparingBackground,
-                        RoundedCornerShape(12.dp)
-                    ), contentAlignment = Alignment.Center
+                    modifier = Modifier.size(36.dp).background(iconBackground, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         when {
-                            transaction.refType == "refund" -> Icons.Default.Replay
+                            type == CreditLogFilter.REFUND -> Icons.Default.Replay
                             income -> Icons.Default.NorthEast
                             else -> Icons.Default.SouthEast
-                        }, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp)
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = accent
                     )
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(category, style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(formatTransactionDate(transaction.createdAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text(category, Modifier.weight(1f), style = typography.titleSmall)
                 Text(
-                    text = (if (income) "+" else "") + formatCredits(transaction.amount),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(0.65f)
+                    text = (if (income) "+" else "") + format.format(transaction.amount),
+                    style = typography.titleMedium,
+                    color = accent
                 )
             }
-            Text(transaction.label.ifBlank { category }, style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium)
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth()
+            if (transaction.label.isNotBlank() && transaction.label != category) {
+                Text(transaction.label, style = typography.bodySmall)
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    transaction.balanceBefore?.let {
-                        stringResource(R.string.balance_history_change, formatCredits(it), formatCredits(transaction.balanceAfter))
-                    } ?: stringResource(R.string.balance_history_after, formatCredits(transaction.balanceAfter)),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    date,
+                    modifier = Modifier.padding(end = 8.dp),
+                    style = typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(
+                        R.string.balance_history_change,
+                        format.format(transaction.balanceBefore),
+                        format.format(transaction.balanceAfter)
+                    ),
+                    style = typography.labelSmall,
+                    color = colors.onSurfaceVariant
                 )
             }
         }
     }
-}
-
-private fun formatCredits(value: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
-
-private fun formatTransactionDate(value: String): String {
-    val date = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX").firstNotNullOfOrNull { pattern ->
-        runCatching { SimpleDateFormat(pattern, Locale.US).apply { isLenient = false }.parse(value) }.getOrNull()
-    } ?: return value
-    return SimpleDateFormat("HH:mm - dd/MM/yyyy", Locale.getDefault()).format(date)
 }

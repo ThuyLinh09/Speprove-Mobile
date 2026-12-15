@@ -1,37 +1,33 @@
 package com.example.speprove.presentation.screens.account.components
 
-import android.content.Intent
-import androidx.compose.foundation.background
+import android.content.res.Configuration
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,23 +41,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.domain.models.account.Account
 import com.example.speprove.domain.models.voice.Voice
-import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.screens.account.AccountUiState
-import com.example.speprove.presentation.ui.theme.SpeproveTheme
-import com.example.speprove.presentation.common.components.SkeletonBlock
-import com.example.speprove.presentation.common.components.SkeletonCard
-import com.example.speprove.presentation.common.components.SkeletonCircle
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.SkeletonBlock
+import com.example.speprove.presentation.common.components.SkeletonCircle
+import com.example.speprove.presentation.common.navigation.AppDestinations
+import com.example.speprove.presentation.common.navigation.BottomNavigationBar
+import com.example.speprove.presentation.screens.account.AccountUiState
+import com.example.speprove.presentation.screens.main.MainTopBar
+import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import java.text.NumberFormat
 
 @Composable
 fun AccountBody(
@@ -76,53 +80,38 @@ fun AccountBody(
     onPayment: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
-    val context = LocalContext.current
+    val account = state.account
+    val profileError = state.accountState as? UiRequestState.Error
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(
-            snackbarHostState,
-            modifier = Modifier.padding(bottom = 70.dp)
-        ) },
-    ) { contentPadding ->
+        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = 70.dp)) }
+    ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding),
-            contentPadding = PaddingValues(
-                10.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 90.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (state.account == null && state.accountState == UiRequestState.Loading) {
-                item {
-                    SettingsGroup {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            SkeletonCircle(size = 56.dp)
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                SkeletonBlock(Modifier.fillMaxWidth(0.65f).height(18.dp))
-                                SkeletonBlock(Modifier.fillMaxWidth(0.85f).height(12.dp))
-                            }
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SkeletonBlock(Modifier.fillMaxWidth().height(50.dp).padding(16.dp))
-                    }
-                }
-                items(4) { SkeletonCard(height = 78.dp, showLeading = true) }
-            } else {
-            val profileError = state.accountState as? UiRequestState.Error
+            item {
+                Text(
+                    stringResource(R.string.account),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+            if (account == null && profileError == null) {
+                item { AccountLoading() }
+                return@LazyColumn
+            }
             if (profileError != null) {
                 item {
                     SettingsGroup {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = stringResource(ErrorMessageProvider.get(profileError.exception)),
+                                stringResource(ErrorMessageProvider.get(profileError.exception)),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
                             TextButton(onClick = onRetryProfile) { Text(stringResource(R.string.retry)) }
@@ -130,243 +119,149 @@ fun AccountBody(
                     }
                 }
             }
-            if (state.account != null) {
-                item {
-                    ProfileCard(
-                        displayName = state.account.fullName,
-                        email = state.account.email,
-                        coinBalance = state.account.balance,
-                        avatarUrl = state.account.avatarUrl,
-                        onEdit = onEditProfile,
-                        onPayment = onPayment
-                    )
-                }
+            if (account != null) {
+                item { ProfileCard(account, onEditProfile, onPayment) }
             }
-
-            item { SectionTitle(stringResource(R.string.settings_account)) }
             item {
-                SettingsGroup {
-                    SettingsRow(
-                        icon = Icons.Default.Lock,
-                        title = stringResource(R.string.settings_change_password),
-                        subtitle = stringResource(R.string.settings_change_password_desc),
-                        onClick = onChangePassword,
-                        enabled = state.account != null
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SettingsGroup(title = stringResource(R.string.settings_account)) {
                     SettingsRow(
                         icon = Icons.Default.RecordVoiceOver,
                         title = stringResource(R.string.settings_voice),
-                        subtitle = state.voices.firstOrNull { it.id == state.selectedVoiceId }
-                            ?.displayName ?: stringResource(R.string.settings_voice_desc),
+                        value = state.voices.firstOrNull { it.id == state.selectedVoiceId }?.name,
                         onClick = onChooseVoice,
-                        enabled = state.account != null
+                        enabled = account != null
+                    )
+                    SettingsRow(
+                        icon = Icons.Default.Lock,
+                        title = stringResource(
+                            if (account?.hasPassword == false) R.string.set_password else R.string.change_password
+                        ),
+                        onClick = onChangePassword,
+                        enabled = account != null
                     )
                 }
             }
-            item { SectionTitle(stringResource(R.string.settings_activity)) }
             item {
-                SettingsGroup {
+                SettingsGroup(title = stringResource(R.string.settings_activity)) {
                     SettingsRow(
-                        icon = Icons.Default.History,
-                        title = stringResource(R.string.settings_mock_test_history),
-                        subtitle = stringResource(R.string.settings_mock_test_history_desc),
-                        onClick = onMockTestHistory
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsRow(
-                        icon = Icons.Default.AccountBalanceWallet,
+                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
                         title = stringResource(R.string.settings_balance_history),
-                        subtitle = stringResource(R.string.settings_balance_history_desc),
                         onClick = onBalanceHistory
                     )
+                    SettingsRow(
+                        icon = Icons.Default.History,
+                        title = stringResource(R.string.mock_test_history_title),
+                        onClick = onMockTestHistory
+                    )
                 }
             }
-
-            item { SectionTitle("Chia sẻ & hỗ trợ") }
             item {
                 SettingsGroup {
                     SettingsRow(
-                        icon = Icons.Default.Share,
-                        title = "Chia sẻ Speprove",
-                        subtitle = "Giới thiệu ứng dụng cho bạn bè",
-                        onClick = {
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    "Thử ngay Speprove – ứng dụng luyện nói tiếng Anh thông minh!"
-                                )
-                            }
-                            context.startActivity(Intent.createChooser(shareIntent, "Chia sẻ Speprove"))
-                        }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsRow(
-                        icon = Icons.Default.MailOutline,
-                        title = "Gửi phản hồi",
-                        subtitle = "Chia sẻ ý kiến với đội ngũ Speprove",
-                        onClick = {
-                            val feedbackIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Phản hồi Speprove")
-                            }
-                            context.startActivity(Intent.createChooser(feedbackIntent, "Gửi phản hồi"))
-                        }
+                        icon = Icons.AutoMirrored.Filled.Logout,
+                        title = stringResource(R.string.account_logout),
+                        onClick = onLogout,
+                        destructive = true
                     )
                 }
-            }
-
-            item {
-                Button(
-                    onClick = onLogout,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
-                    Spacer(Modifier.size(10.dp))
-                    Text("Đăng xuất", fontWeight = FontWeight.SemiBold)
-                }
-            }
-            item {
-                Spacer(Modifier.height(70.dp))
-            }
             }
         }
     }
-
 }
 
 @Composable
-private fun ProfileCard(
-    displayName: String,
-    email: String,
-    coinBalance: Int,
-    avatarUrl: String?,
-    onEdit: () -> Unit,
-    onPayment: () -> Unit
-) {
+private fun ProfileCard(account: Account, onEdit: () -> Unit, onPayment: () -> Unit) {
+    val name = account.fullName.ifBlank { account.email.substringBefore('@') }
     SettingsGroup {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ProfileAvatar(displayName = displayName, model = avatarUrl, modifier = Modifier.size(56.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ProfileAvatar(displayName = name, model = account.avatarUrl, modifier = Modifier.size(60.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = displayName,
+                    name,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = email.ifBlank { "Chưa có email" },
+                    account.email.ifBlank { stringResource(R.string.account_no_email) },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Chỉnh sửa thông tin cá nhân",
-                    tint = MaterialTheme.colorScheme.primary)
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AccountBalanceWallet,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-
-                    Text(
-                        text = "Ví credit",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Text(
-                    text = "$coinBalance điểm",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.edit_profile),
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
-
-            Surface(
-                onClick = onPayment,
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.padding(
-                        horizontal = 14.dp,
-                        vertical = 10.dp
-                    ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AddCircleOutline,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-
-                    Text(
-                        text = "Nạp",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
         }
-
+        CreditBalanceRow(account.balance, onPayment)
     }
 }
 
 @Composable
-private fun SectionTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-    )
+private fun CreditBalanceRow(balance: Int, onPayment: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                Text(stringResource(R.string.account_credit_balance), style = MaterialTheme.typography.bodySmall)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Image(painterResource(R.drawable.credit), contentDescription = null, modifier = Modifier.size(28.dp))
+                    Text(NumberFormat.getIntegerInstance().format(balance), style = MaterialTheme.typography.headlineSmall)
+                }
+            }
+            Button(
+                onClick = onPayment,
+                modifier = Modifier.align(Alignment.CenterVertically),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(
+                    stringResource(R.string.account_top_up),
+                    modifier = Modifier.padding(start = 4.dp),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+    }
 }
 
 @Composable
-private fun SettingsGroup(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
-        Column(content = { content() })
+private fun SettingsGroup(
+    title: String? = null,
+    content: @Composable () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (title != null) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 4.dp).semantics { heading() }
+            )
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceBright,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            Column { content() }
+        }
     }
 }
 
@@ -374,75 +269,116 @@ private fun SettingsGroup(content: @Composable () -> Unit) {
 private fun SettingsRow(
     icon: ImageVector,
     title: String,
-    subtitle: String,
     onClick: () -> Unit,
-    enabled: Boolean = true
+    value: String? = null,
+    enabled: Boolean = true,
+    destructive: Boolean = false
 ) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
+    val colors = MaterialTheme.colorScheme
+    val titleColor = when {
+        !enabled -> colors.onSurface.copy(alpha = 0.38f)
+        destructive -> colors.error
+        else -> colors.onSurface
+    }
+    val iconColor = if (enabled && !destructive) colors.onSurfaceVariant else titleColor
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 76.dp),
-        shape = RoundedCornerShape(18.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = subtitle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
+        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
+        Text(
+            title,
+            modifier = if (value.isNullOrBlank()) Modifier.weight(1f) else Modifier,
+            color = titleColor,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        if (!value.isNullOrBlank()) {
+            Text(
+                value,
+                modifier = Modifier.weight(1f),
+                color = iconColor,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (!destructive) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = iconColor,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
 }
 
-@Preview(name = "Account · Light", showBackground = true, widthDp = 393, heightDp = 1852)
-@Preview(name = "Account · Dark", showBackground = true, widthDp = 393, heightDp = 1852,
-    uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun AccountLoading() {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsGroup {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SkeletonCircle(size = 60.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkeletonBlock(Modifier.fillMaxWidth(0.6f).height(20.dp))
+                    SkeletonBlock(Modifier.fillMaxWidth(0.8f).height(16.dp))
+                }
+            }
+            SkeletonBlock(Modifier.fillMaxWidth().height(82.dp), RoundedCornerShape(0.dp))
+        }
+        repeat(2) {
+            SkeletonBlock(Modifier.padding(top = 4.dp).fillMaxWidth(0.4f).height(28.dp))
+            SkeletonBlock(Modifier.fillMaxWidth().height(112.dp), RoundedCornerShape(16.dp))
+        }
+        SkeletonBlock(Modifier.fillMaxWidth().height(56.dp), RoundedCornerShape(16.dp))
+    }
+}
+
+@Preview(name = "Account · Light", device = Devices.PIXEL_7_PRO, showSystemUi = true)
+@Preview(
+    name = "Account · Dark", device = Devices.PIXEL_7_PRO, showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun AccountScreenPreview() {
+    val account = Account(
+        id = "preview",
+        email = "nguyenan@example.com",
+        fullName = "Nguyễn Văn An",
+        avatarUrl = "",
+        status = "ACTIVE",
+        createdAt = "",
+        selectedVoiceId = "voice-1",
+        balance = 1250,
+        hasPassword = true
+    )
     SpeproveTheme {
-        AccountBody(
-            state = AccountUiState(
-                account = null,
-                voices = listOf(
-                    Voice("voice-1", "Emma", "", 0, "en-US", "", true),
-                    Voice("voice-2", "James", "", 1, "en-GB", "", false)
-                ),
-                selectedVoiceId = "voice-1",
-                voiceState = UiRequestState.Success,
-            )
-        )
+        Scaffold(
+            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            topBar = { MainTopBar(brandWeight = FontWeight.Medium) }
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                AccountBody(
+                    state = AccountUiState(
+                        account = account,
+                        accountState = UiRequestState.Success,
+                        voices = listOf(Voice("voice-1", "Emma", 0, "en-US", true)),
+                        selectedVoiceId = account.selectedVoiceId.orEmpty(),
+                        voiceState = UiRequestState.Success
+                    )
+                )
+                BottomNavigationBar(currentRoute = AppDestinations.PROFILE.route, onSelect = {})
+            }
+        }
     }
 }

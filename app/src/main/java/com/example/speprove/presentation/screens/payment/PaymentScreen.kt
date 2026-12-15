@@ -1,16 +1,17 @@
 package com.example.speprove.presentation.screens.payment
 
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.R
 import com.example.speprove.presentation.screens.payment.components.PaymentBody
 
 @Composable
@@ -20,24 +21,11 @@ fun PaymentScreen(
 ) {
     val state by paymentVM.uiState.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
 
-    DisposableEffect(lifecycleOwner, paymentVM) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> paymentVM.onScreenStarted()
-                Lifecycle.Event.ON_STOP -> paymentVM.onScreenStopped()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            paymentVM.onScreenStarted()
-        }
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            paymentVM.stopWork()
-        }
+    LifecycleStartEffect(paymentVM) {
+        paymentVM.onScreenStarted()
+        onStopOrDispose { paymentVM.onScreenStopped() }
     }
 
     val leaveScreen = {
@@ -52,15 +40,17 @@ fun PaymentScreen(
         state = state,
         onBack = leaveScreen,
         onSelect = paymentVM::select,
+        onSelectMethod = paymentVM::selectPaymentMethod,
         onCreate = paymentVM::create,
         onClosePayment = paymentVM::closePayment,
-        onCopy = { clipboard.setText(AnnotatedString(it)) },
-        onDone = {
-            paymentVM.closePayment()
-            leaveScreen()
+        onCopy = {
+            clipboard.setText(AnnotatedString(it))
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                Toast.makeText(context, R.string.payment_copied, Toast.LENGTH_SHORT).show()
+            }
         },
+        onDone = leaveScreen,
         onRetryPackages = paymentVM::loadPackages,
-        onRetryPaymentStatus = paymentVM::retryPaymentStatus,
-        onPaymentMethodSelected = {}
+        onRetryPaymentStatus = paymentVM::retryPaymentStatus
     )
 }

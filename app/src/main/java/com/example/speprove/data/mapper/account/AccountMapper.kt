@@ -8,11 +8,9 @@ object AccountMapper: BaseMapper<AccountResponse, Account> {
     override fun toDomain(response: AccountResponse): Account {
         return Account(
             id = response.id,
-            username = response.username,
             email = response.email,
             fullName = response.fullName,
             avatarUrl = response.avatarUrl,
-            kind = response.kind,
             status = response.status,
             createdAt = response.createdAt,
             selectedVoiceId = response.selectedVoiceId,

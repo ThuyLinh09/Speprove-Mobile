@@ -1,5 +1,6 @@
 package com.example.speprove.data.remote.dto.attempt
 
+import com.example.speprove.data.remote.dto.question.QuestionResponse
 import com.example.speprove.domain.models.attempt.AnalysisMeta
 import com.example.speprove.domain.models.attempt.AnalysisProfile
 import com.example.speprove.domain.models.attempt.AttemptScores
@@ -30,5 +31,6 @@ data class AttemptResponse(
     val evaluation: Evaluation?,
     val fluencyMetrics: FluencyMetrics?,
 //    val pronunciationScores: String?,
-    val wordAssessments: List<AttemptWordAssessment> ?
+    val wordAssessments: List<AttemptWordAssessment> ?,
+    val question: QuestionResponse? = null
 )

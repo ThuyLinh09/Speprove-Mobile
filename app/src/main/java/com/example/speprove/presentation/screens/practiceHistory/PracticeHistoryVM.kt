@@ -7,6 +7,7 @@ import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.useCases.AttemptUseCase
+import com.example.speprove.domain.useCases.VoiceUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
@@ -26,6 +27,7 @@ import javax.inject.Inject
 @HiltViewModel
 class PracticeHistoryVM @Inject constructor(
     private val attemptUseCase: AttemptUseCase,
+    private val voiceUseCase: VoiceUseCase,
     private val mainAudioPlayer: AudioPlayer,
     private val wordAudioPlayer: AudioPlayer
     ): ViewModel() {
@@ -259,7 +261,7 @@ class PracticeHistoryVM @Inject constructor(
         }
         wordAudioJob = viewModelScope.launch {
             try {
-                val audioUrl = attemptUseCase.getWordAudio(id, wordIndex, "6a39327951e4e740bc28e90f")
+                val audioUrl = attemptUseCase.getWordAudio(id, wordIndex, voiceUseCase.getPreferredVoiceId())
                 ensureActive()
                 if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse
                 _uiState.update {

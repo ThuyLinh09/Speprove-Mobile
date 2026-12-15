@@ -53,8 +53,7 @@ class MockTestRepositoryImpl @Inject constructor(
         return SpeakingSessionMapper.toDomain(data)
     }
 
-    override suspend fun retrySpeakingSession(id: String): SpeakingSession {
-        val data = ApiRequest.requireData { apiInterface.retrySpeakingSession(id) }
-        return SpeakingSessionMapper.toDomain(data)
+    override suspend fun retrySpeakingSession(id: String) {
+        ApiRequest.requireSuccess { apiInterface.retrySpeakingSession(id) }
     }
 }

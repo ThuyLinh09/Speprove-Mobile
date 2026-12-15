@@ -2,6 +2,8 @@ package com.example.speprove.data.local
 
 import android.content.SharedPreferences
 import android.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,7 +21,10 @@ class TokenStorage @Inject constructor(
         refreshTokenExpiresAt: String
     ) {
         sessionGeneration++
-        saveTokens(accessToken, refreshToken, refreshTokenExpiresAt, readAccountId(accessToken))
+        editTokens(accessToken, refreshToken, refreshTokenExpiresAt, readAccountId(accessToken))
+            .remove(PENDING_PASSWORD_CHECK)
+            .remove(SELECTED_VOICE_ID)
+            .apply()
     }
 
     @Synchronized
@@ -31,22 +36,36 @@ class TokenStorage @Inject constructor(
     ): Boolean {
         if (getRefreshToken() != previousRefreshToken) return false
         val accountId = readAccountId(accessToken) ?: getAccountId()
-        saveTokens(accessToken, refreshToken, refreshTokenExpiresAt, accountId)
+        editTokens(accessToken, refreshToken, refreshTokenExpiresAt, accountId).apply()
         return true
     }
 
-    private fun saveTokens(
+    private fun editTokens(
         accessToken: String,
         refreshToken: String,
         refreshTokenExpiresAt: String,
         accountId: String?
-    ) {
+    ): SharedPreferences.Editor =
         prefs.edit()
             .putString("access_token", accessToken)
             .putString("refresh_token", refreshToken)
             .putString("refresh_token_expires", refreshTokenExpiresAt)
             .putString(ACCOUNT_ID_KEY, accountId)
-            .apply()
+
+    fun hasPendingPasswordCheck(): Boolean = prefs.getBoolean(PENDING_PASSWORD_CHECK, false)
+
+    suspend fun markPasswordCheckPending(generation: Long) = withContext(Dispatchers.IO) {
+        synchronized(this@TokenStorage) {
+            check(generation == accountSessionGeneration()) { "Session changed before password update" }
+            check(prefs.edit().putBoolean(PENDING_PASSWORD_CHECK, true).commit()) {
+                "Could not persist pending password check"
+            }
+        }
+    }
+
+    @Synchronized
+    fun clearPendingPasswordCheck(generation: Long) {
+        if (generation == accountSessionGeneration()) prefs.edit().remove(PENDING_PASSWORD_CHECK).apply()
     }
 
     fun getAccessToken(): String? {
@@ -86,12 +105,21 @@ class TokenStorage @Inject constructor(
         return prefs.getString("refresh_token_expires", null)
     }
 
-    fun saveSelectedVoiceId(voiceId: String) {
-        prefs.edit().putString("selected_voice_id", voiceId).apply()
+    @Synchronized
+    fun saveSelectedVoiceId(voiceId: String?, generation: Long?) {
+        if (generation == null || generation != accountSessionGeneration()) return
+        prefs.edit().putString(SELECTED_VOICE_ID, voiceId?.takeIf { it.isNotBlank() }).apply()
     }
 
     fun getSelectedVoiceId(): String? {
-        return prefs.getString("selected_voice_id", null)
+        return prefs.getString(SELECTED_VOICE_ID, null)
+    }
+
+    @Synchronized
+    fun clearSessionIfCurrent(generation: Long?): Boolean {
+        if (generation == null || generation != accountSessionGeneration()) return false
+        clear()
+        return true
     }
 
     @Synchronized
@@ -101,6 +129,8 @@ class TokenStorage @Inject constructor(
     }
 
     private companion object {
+        const val SELECTED_VOICE_ID = "selected_voice_id"
         const val ACCOUNT_ID_KEY = "account_id"
+        const val PENDING_PASSWORD_CHECK = "pending_password_session_check"
     }
 }

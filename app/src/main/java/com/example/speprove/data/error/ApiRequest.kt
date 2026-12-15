@@ -29,8 +29,11 @@ internal object ApiRequest {
         return execute(request, mapHttpError = mapHttpError)?.data ?: throw AppException.InvalidServerResponse
     }
 
-    suspend fun requireSuccess(request: suspend () -> Response<ApiResponse<Unit>>) {
-        execute(request, allowNoContent = true)
+    suspend fun requireSuccess(
+        mapHttpError: ((statusCode: Int, message: String?) -> AppException?)? = null,
+        request: suspend () -> Response<ApiResponse<Unit>>
+    ) {
+        execute(request, allowNoContent = true, mapHttpError = mapHttpError)
     }
 
     private suspend fun <T> execute(

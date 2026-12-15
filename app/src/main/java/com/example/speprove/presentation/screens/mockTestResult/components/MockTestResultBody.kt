@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.screens.mockTestResult.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,41 +8,62 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PaintingStyle.Companion.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.domain.models.attempt.AttemptScores
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.domain.models.attempt.Evaluation
+import com.example.speprove.domain.models.attempt.IssueCriterionEvaluation
+import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
+import com.example.speprove.presentation.common.components.attempt.AttemptStatusBadge
+import com.example.speprove.presentation.common.components.attempt.OverallBand
+import com.example.speprove.presentation.common.components.attempt.bandColors
+import com.example.speprove.presentation.common.config.mockTestModeConfigs
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
+import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus
+import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
-import com.example.speprove.presentation.ui.theme.extendedColors
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MockTestResultTopBar(onBack: () -> Unit) {
+    CenterAlignedTopAppBar(
+        title = {
+            Text(
+                stringResource(R.string.mock_test_result_title),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+            }
+        }
+    )
+}
 
 @Composable
 fun MockTestResultBody(
@@ -53,241 +73,68 @@ fun MockTestResultBody(
     onIssueClick: (AssessmentIssue) -> Unit,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
-    onRetryAttempt: (String) -> Unit,
-    ) {
+    onReloadResult: () -> Unit,
+    onRetryAttempt: (String) -> Unit
+) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
+        modifier = Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+            .padding(horizontal = 12.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         val session = state.session
+        val result = state.gradedResult
+        if (session == null || result == null) {
+            ResultStatusContent(session, onReloadResult)
+            return@Column
+        }
 
-        if (session?.status == 3 && session.result != null) {
+        OverallResultCard(session)
+        CriteriaScoreSection(result)
 
-            OverallResultCard(
-                session = session
-            )
-
-            CriteriaScoreSection(
-                session = session
-            )
-
-            val sortedAttempts = session.attempts.sortedWith(
-                compareBy({ it.part }, { it.order })
-            )
-
-            if (sortedAttempts.isNotEmpty()) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = "Chi tiết bài thi",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    sortedAttempts
-                        .groupBy { it.part }
-                        .forEach { (part, partAttempts) ->
-
-                            PartResultSection(
-                                part = part,
-                                attempts = partAttempts,
-                                state = state,
-                                onAttemptItemClick = onAttemptItemClick,
-                                onWordClick = onWordClick,
-                                onIssueClick = onIssueClick,
-                                onAudioClick = onAudioClick,
-                                onSeekTo = onSeekTo,
-                                onRetryAttempt = onRetryAttempt
-                            )
-                        }
-                }
-            }
-
-        } else {
-            PendingResultContent(
-                status = session?.status ?:0
+        val parts = remember(session.attempts) {
+            session.attempts.sortedWith(compareBy({ it.part }, { it.order })).groupBy { it.part }
+        }
+        if (parts.isNotEmpty()) {
+            Text(
+                stringResource(R.string.mock_test_result_details),
+                style = MaterialTheme.typography.titleMedium
             )
         }
-    }
-}
-
-@Composable
-private fun OverallResultCard(
-    session: SpeakingSession
-) {
-    val score = session.result?.overall
-    val progress = ((score ?: 0.0) / 9.0)
-        .toFloat()
-        .coerceIn(0f, 1f)
-
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
-    val tertiary = MaterialTheme.colorScheme.tertiary
-    val extended = MaterialTheme.extendedColors
-    val (scoreColor, scoreBackground) = criteriaScoreColors(score, extended)
-
-    val testType = when (session.type) {
-        "mock_p1" -> "Speaking Part 1"
-        "mock_p2" -> "Speaking Part 2"
-        "mock_p3" -> "Speaking Part 3"
-        "full_test" -> "Full Speaking Test"
-        else -> "Speaking Test"
-    }
-
-    val feedback = when {
-        score == null -> "Chưa có đánh giá"
-        score >= 8.0 -> "Excellent performance!"
-        score >= 7.0 -> "Very good performance!"
-        score >= 6.0 -> "Good performance!"
-        score >= 5.0 -> "Keep improving!"
-        else -> "Keep practicing!"
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Header gradient
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(primary, tertiary)
-                        )
-                    )
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
+        parts.forEach { (part, attempts) ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-
-                        Text(
-                            text = testType,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    SessionMetaItem(
-                        icon = Icons.Default.CalendarToday,
-                        value = session.startedAt?.toDisplayDateTime() ?: "Chưa có thời gian",
-                        modifier = Modifier.weight(1.5f),
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-
-                }
-
-            }
-
-            // Score section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-
-                Box(
-                    modifier = Modifier.size(156.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokeWidth = 11.dp.toPx()
-
-                        drawArc(
-                            color = scoreBackground,
-                            startAngle = -90f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            style = Stroke(
-                                width = strokeWidth,
-                                cap = StrokeCap.Round
-                            )
-                        )
-
-                        if (score != null) {
-                            drawArc(
-                                color = scoreColor,
-                                startAngle = -90f,
-                                sweepAngle = 360f * progress,
-                                useCenter = false,
-                                style = Stroke(
-                                    width = strokeWidth,
-                                    cap = StrokeCap.Round
-                                )
-                            )
-                        }
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = score?.let { "%.1f".format(it) } ?: "—",
-                            style = MaterialTheme.typography.displayMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = scoreColor
-                        )
-
-                        Text(
-                            text = "OVERALL SCORE",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.padding(
-                        horizontal = 16.dp,
-                        vertical = 8.dp
-                    ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = null,
-                        modifier = Modifier.size(17.dp),
-                        tint = scoreColor
-                    )
-
+                    Text(stringResource(R.string.practice_question_part, part), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        text = feedback,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = scoreColor
+                        stringResource(R.string.mock_selection_questions, attempts.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                attempts.forEach { attempt ->
+                    val expanded = state.expandedId == attempt.id
+                    AttemptCard(
+                        attempt = attempt,
+                        detailAttempt = state.selectedAttempt,
+                        isExpanded = expanded,
+                        onClick = { onAttemptItemClick(attempt.id) },
+                        onWordClick = onWordClick,
+                        onIssueClick = onIssueClick,
+                        audioPlayerState = state.audioPlayerState,
+                        onAudioClick = onAudioClick,
+                        onSeekTo = onSeekTo,
+                        detailState = state.attemptDetailState,
+                        onRetryDetail = { onRetryAttempt(attempt.id) },
+                        playbackErrorUrl = state.recordedPlaybackErrorUrl,
+                        shape = RoundedCornerShape(16.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceBright,
+                        border = null,
+                        detailHorizontalPadding = 12.dp,
+                        header = { QuestionHeader(attempt, expanded) }
                     )
                 }
             }
@@ -296,278 +143,286 @@ private fun OverallResultCard(
 }
 
 @Composable
-private fun SessionMetaItem(
-    icon: ImageVector,
-    value: String,
-    modifier: Modifier = Modifier,
-    contentColor: Color = MaterialTheme.colorScheme.onSurface
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = contentColor
-        )
-
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+private fun OverallResultCard(session: SpeakingSession) {
+    val score = session.result?.overall
+    val (track, accent) = bandColors(score)
+    val mode = mockTestModeConfigs.firstOrNull { it.type.value == session.type }
+    val date = remember(session.startedAt) {
+        session.startedAt?.takeIf { it.isNotBlank() }?.toDisplayDateTime()
     }
-}
-
-@Composable
-private fun CriteriaScoreSection(
-    session: SpeakingSession
-) {
-    val extended = MaterialTheme.extendedColors
-    val surface = MaterialTheme.colorScheme.surface
-    val outline = MaterialTheme.colorScheme.outlineVariant
-    val onSurface = MaterialTheme.colorScheme.onSurface
-
-    val criteria = listOf(
-        Pair(
-            stringResource(R.string.fluency),
-            session.result?.fluency
-        ),
-        Pair(
-            stringResource(R.string.pronunciation),
-            session.result?.pronunciation
-        ),
-        Pair(
-            stringResource(R.string.vocabulary),
-            session.result?.lexical
-        ),
-        Pair(
-            stringResource(R.string.grammar),
-            session.result?.grammar
-        ),
-
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = surface),
-        border = BorderStroke(1.dp, outline)
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceBright) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = "Speaking Criteria",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = onSurface
-            )
-
-            criteria.forEachIndexed { index, (title, score) ->
-                val (accentColor, accentBackground) = criteriaScoreColors(score, extended)
-                val progress = ((score ?: 0.0) / 9.0).toFloat().coerceIn(0f, 1f)
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .background(accentColor, CircleShape)
-                        )
-
-                        Spacer(modifier = Modifier.width(10.dp))
-
-                        Text(
-                            text = title,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = onSurface
-                        )
-
-                        Text(
-                            text = score?.let { String.format("%.1f", it)} ?: "—",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = accentColor
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .background(accentBackground, CircleShape)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(progress)
-                                .height(8.dp)
-                                .background(accentColor, CircleShape)
-                        )
-                    }
-                }
-
-                if (index < criteria.lastIndex) {
-                    HorizontalDivider(color = outline)
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    progress = { scoreProgress(score) },
+                    modifier = Modifier.size(116.dp),
+                    color = accent,
+                    trackColor = track,
+                    strokeWidth = 8.dp
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        score?.let { "%.1f".format(it) } ?: "—",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = accent
+                    )
+                    Text(
+                        stringResource(R.string.mock_test_result_overall),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun criteriaScoreColors(
-    score: Double?,
-    colors: com.example.speprove.presentation.ui.theme.ExtendedColors
-): Pair<Color, Color> = when {
-    score == null -> MaterialTheme.colorScheme.onSurfaceVariant to MaterialTheme.colorScheme.surfaceVariant
-    score >= 7.0 -> colors.bandHighText to colors.bandHighBackground
-    score >= 6.0 -> colors.bandMediumText to colors.bandMediumBackground
-    else -> colors.bandLowText to colors.bandLowBackground
-}
-
-@Composable
-private fun PartResultSection(
-    part: Int,
-    attempts: List<Attempt>,
-    state: MockTestResultUiState,
-    onAttemptItemClick: (String) -> Unit,
-    onWordClick: (AttemptWordAssessment) -> Unit,
-    onIssueClick: (AssessmentIssue) -> Unit,
-    onAudioClick: () -> Unit,
-    onSeekTo: (Int) -> Unit,
-    onRetryAttempt: (String) -> Unit,
-    ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Part $part",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(mode?.partLabel ?: session.type, style = MaterialTheme.typography.titleMedium)
+                if (session.attempts.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.mock_selection_questions, session.attempts.size),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Text(
-                    text = "${attempts.size} câu",
-                    modifier = Modifier.padding(
-                        horizontal = 10.dp,
-                        vertical = 4.dp
-                    ),
+                    date ?: stringResource(R.string.mock_test_history_date_unknown),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
+    }
+}
 
-        attempts.forEach { attempt ->
-            AttemptCard(
-                attempt = attempt,
-                detailAttempt = state.selectedAttempt,
-                isExpanded = state.expandedId == attempt.id,
-                onClick = {
-                    onAttemptItemClick(attempt.id)
-                },
-                onWordClick = onWordClick,
-                onIssueClick = onIssueClick,
-                audioPlayerState = state.audioPlayerState,
-                onAudioClick = onAudioClick,
-                onSeekTo = onSeekTo,
-                detailState = state.attemptDetailState,
-                onRetryDetail = { onRetryAttempt(attempt.id) }
-            )
+private fun scoreProgress(score: Double?) = ((score ?: 0.0) / 9.0).toFloat().coerceIn(0f, 1f)
 
+@Composable
+private fun CriteriaScoreSection(result: SpeakingSessionResult) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceBright) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.mock_test_result_criteria), style = MaterialTheme.typography.titleMedium)
+            CriterionRow(stringResource(R.string.fluency), result.fluency)
+            CriterionRow(stringResource(R.string.pronunciation), result.pronunciation)
+            CriterionRow(stringResource(R.string.vocabulary), result.lexical)
+            CriterionRow(stringResource(R.string.grammar), result.grammar)
         }
     }
 }
 
 @Composable
-private fun PendingResultContent(
-    status: Int
-) {
+private fun CriterionRow(title: String, score: Double?) {
+    val (track, accent) = bandColors(score)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                score?.let { "%.1f".format(it) } ?: "—",
+                style = MaterialTheme.typography.labelLarge,
+                color = accent
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(6.dp).background(track, CircleShape)) {
+            Box(Modifier.fillMaxWidth(scoreProgress(score)).fillMaxHeight().background(accent, CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
+    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.mock_test_result_question, attempt.order + 1),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (attempt.status == 2) {
+                OverallBand(attempt.scores?.overall)
+            } else {
+                AttemptStatusBadge(attempt.status)
+            }
+            Icon(
+                if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        val content = attempt.questionContent ?: attempt.transcriptPreview
+        if (!content.isNullOrBlank()) {
+            Text(
+                content,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = if (expanded) Int.MAX_VALUE else 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultStatusContent(session: SpeakingSession?, onReloadResult: () -> Unit) {
+    val message = when {
+        session?.refundedAt != null -> R.string.mock_test_history_refunded
+        session?.status == HistorySessionStatus.FAILED -> R.string.mock_test_history_failed
+        session?.status == HistorySessionStatus.PROCESSING -> R.string.mock_test_result_processing
+        session?.status == HistorySessionStatus.IN_PROGRESS -> R.string.mock_test_history_in_progress
+        session?.status == HistorySessionStatus.NOT_STARTED -> R.string.mock_test_history_not_started
+        else -> R.string.mock_test_result_pending
+    }
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 48.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(40.dp),
-            strokeWidth = 3.dp
-        )
-
         Text(
-            text = if (status == 2) {
-                "Bài thi đang được chấm điểm."
-            } else {
-                "Kết quả chưa sẵn sàng."
-            },
+            text = stringResource(message),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+        if (session?.refundedAt == null) {
+            TextButton(onClick = onReloadResult) {
+                Text(stringResource(R.string.mock_test_check_session_again))
+            }
+        }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Light", widthDp = 393, heightDp = 852)
+@Preview(name = "Dark", widthDp = 393, heightDp = 852, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Narrow", widthDp = 320, heightDp = 760, fontScale = 1.2f)
 @Composable
 private fun MockTestResultBodyPreview() {
+    val session = remember { mockTestResultPreviewSession() }
+    var expandedId by remember { mutableStateOf<String?>(null) }
     SpeproveTheme {
-        MockTestResultBody(
-            state = MockTestResultUiState(
-                resultState = UiRequestState.Success,
-                session = SpeakingSession(
-                    id = "session_01",
-                    userId = "user_01",
-                    forecastId = "forecast_01",
-                    voiceId = null,
-                    type = "full_test",
-                    status = 3,
-                    result = SpeakingSessionResult(
-                        overall = 6.5,
-                        fluency = 6.5,
-                        lexical = 7.0,
-                        grammar = 6.0,
-                        pronunciation = 4.5
+        Scaffold(topBar = { MockTestResultTopBar(onBack = {}) }) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                MockTestResultBody(
+                    state = MockTestResultUiState(
+                        resultState = UiRequestState.Success,
+                        session = session,
+                        expandedId = expandedId,
+                        selectedAttempt = session.attempts.firstOrNull { it.id == expandedId },
+                        attemptDetailState = if (expandedId == null) UiRequestState.Idle else UiRequestState.Success
                     ),
-                    startedAt = "2026-11-05T09:00:00Z",
-                    finishedAt = "2026-11-05T09:15:00Z",
-                    refundedAt = null,
-                    scoringQueuedAt = null,
-                    retryCount = 0,
-                    attempts = emptyList()
-                ),
-            ),
-            {},
-            {},
-            {},
-            {},
-            {},
-            onRetryAttempt = {}
-        )
+                    onAttemptItemClick = { id -> expandedId = if (expandedId == id) null else id },
+                    onWordClick = {},
+                    onIssueClick = {},
+                    onAudioClick = {},
+                    onSeekTo = {},
+                    onReloadResult = {},
+                    onRetryAttempt = {}
+                )
+            }
+        }
     }
+}
+
+private fun mockTestResultPreviewSession(): SpeakingSession {
+    val questions = listOf(
+        "Where is your hometown?" to
+            "I grew up in Da Nang, a coastal city in central Vietnam. My family still lives near the river.",
+        "What do you enjoy most about living in your hometown?" to
+            "I love the quiet mornings. I can walk to the beach before the city wakes up.",
+        "Has your hometown changed much since you were a child?" to
+            "Yes, the small shops near my school have been replaced by hotels and cafés.",
+        "Do you work or are you a student?" to
+            "I study computer science and work part-time at a local bookstore.",
+        "What do you like most about your studies?" to
+            "I enjoy building apps because I can see people using something I made.",
+        "Would you like to study abroad?" to
+            "I would love to spend a semester abroad and meet students from different cultures.",
+        "What do you usually do at weekends?" to
+            "I usually cycle along the coast and have breakfast with my friends.",
+        "Do you prefer to spend time alone or with friends?" to
+            "I prefer seeing friends, especially after a long week of studying alone.",
+        "How did you spend your weekends as a child?" to
+            "My cousins and I used to fly kites in a field behind our house.",
+        "Describe a place you visited that you would like to visit again." to
+            "Last summer I visited Hoi An with my sister. We rented bikes and explored the villages outside town. " +
+            "I would go back to spend more time there and learn how to make lanterns.",
+        "Why do people enjoy travelling?" to
+            "Travelling gives people a break from their routine and a chance to try something new.",
+        "How does tourism affect local communities?" to
+            "Tourism creates jobs, but it can also push up rents for local families.",
+        "What makes a city attractive to visitors?" to
+            "Good public transport helps visitors explore neighbourhoods beyond the main sights.",
+        "How might tourism change in the future?" to
+            "I think more people will take trains as they become more aware of their carbon footprint."
+    )
+    return SpeakingSession(
+        id = "session",
+        userId = "user",
+        forecastId = "forecast",
+        voiceId = null,
+        type = "full_test",
+        status = 3,
+        result = SpeakingSessionResult(
+            overall = 6.5, fluency = 6.5, lexical = 7.0, grammar = 7.0, pronunciation = 5.5
+        ),
+        startedAt = "2026-11-05T09:00:00Z",
+        finishedAt = "2026-11-05T09:15:00Z",
+        refundedAt = null,
+        scoringQueuedAt = null,
+        retryCount = 0,
+        attempts = questions.mapIndexed { index, (prompt, answer) ->
+            val scores = AttemptScores(if (index == 1) 7.0 else 6.5, 6.5, 6.0, 7.0, 6.5)
+            Attempt(
+                id = index.toString(),
+                part = when {
+                    index < 9 -> 1
+                    index == 9 -> 2
+                    else -> 3
+                },
+                order = index,
+                questionContent = prompt,
+                audioUrl = null,
+                isPublic = false,
+                status = 2,
+                analysisProfile = null,
+                transcriptPreview = null,
+                scores = scores,
+                analysisMeta = null,
+                createdAt = "",
+                updatedAt = "",
+                transcript = answer,
+                evaluation = Evaluation(
+                    fluency = SimpleCriterionEvaluation(
+                        band = scores.fluency,
+                        strengths = listOf("Trả lời trực tiếp và triển khai ý rõ ràng."),
+                        limitations = listOf("Còn ngập ngừng khi chuyển ý."),
+                        confidence = null
+                    ),
+                    pronunciation = SimpleCriterionEvaluation(
+                        band = scores.pronunciation,
+                        strengths = listOf("Các từ chính được nhấn rõ."),
+                        limitations = listOf("Một số âm cuối chưa rõ khi nói nhanh."),
+                        confidence = null
+                    ),
+                    lexical = IssueCriterionEvaluation(
+                        band = scores.lexical,
+                        issues = emptyList(),
+                        strengths = listOf("Dùng từ cụ thể và đúng ngữ cảnh."),
+                        limitations = listOf("Có thể dùng thêm cụm từ để diễn đạt ý chính xác hơn."),
+                        confidence = null
+                    ),
+                    grammar = IssueCriterionEvaluation(
+                        band = scores.grammar,
+                        issues = emptyList(),
+                        strengths = listOf("Dùng thì phù hợp với câu hỏi."),
+                        limitations = listOf("Cấu trúc câu chưa đa dạng."),
+                        confidence = null
+                    ),
+                    overall = scores.overall,
+                    confidence = null,
+                    alignmentConfidence = null
+                ),
+                fluencyMetrics = null,
+                wordAssessments = null
+            )
+        }
+    )
 }

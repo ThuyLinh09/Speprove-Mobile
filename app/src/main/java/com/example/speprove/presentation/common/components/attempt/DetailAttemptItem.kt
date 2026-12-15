@@ -1,18 +1,15 @@
 package com.example.speprove.presentation.common.components.attempt
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -27,8 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -38,7 +33,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
-import com.example.speprove.presentation.common.components.audio.AudioPlayback
+import com.example.speprove.presentation.common.components.audio.HistoryRecordingPlayback
 
 @Composable
 fun DetailAttemptItem(
@@ -49,8 +44,7 @@ fun DetailAttemptItem(
     audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
-    recordingPlayback: (@Composable (Attempt) -> Unit)? = null,
-    useCompactEvaluationTabs: Boolean = false,
+    playbackErrorUrl: String?,
     horizontalPadding: Dp = 10.dp,
 ) {
     var selectedTab by rememberSaveable(
@@ -69,25 +63,15 @@ fun DetailAttemptItem(
             color = MaterialTheme.colorScheme.outlineVariant
         )
 
-        if (recordingPlayback != null) {
-            recordingPlayback(attempt)
-        } else {
-            AudioPlayback(
-                currentPosition = audioPlayerState.currentPosition,
-                duration = audioPlayerState.duration,
-                isPlaying = audioPlayerState.isPlaying,
-                isLoading = audioPlayerState.isLoading,
-                onAudioClick = onAudioClick,
-                onSeekTo = onSeekTo,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        HistoryRecordingPlayback(
+            audioUrl = attempt.audioUrl?.takeIf { it.isNotBlank() },
+            audioPlayerState = audioPlayerState,
+            playbackErrorUrl = playbackErrorUrl,
+            onAudioClick = onAudioClick,
+            onSeekTo = onSeekTo
+        )
 
-        if (useCompactEvaluationTabs) {
-            CompactEvaluationTabs(selectedTab = selectedTab, onTabSelected = { selectedTab = it })
-        } else {
-            EvaluationTabs(selectedTab = selectedTab, onTabSelected = { selectedTab = it })
-        }
+        CompactEvaluationTabs(selectedTab = selectedTab, onTabSelected = { selectedTab = it })
 
         EvaluationContent(
             attempt = attempt,
@@ -125,66 +109,6 @@ private fun CompactEvaluationTabs(selectedTab: EvaluationTab, onTabSelected: (Ev
             }
         }
     }
-}
-@Composable
-private fun EvaluationTabs(
-    selectedTab: EvaluationTab,
-    onTabSelected: (EvaluationTab) -> Unit
-) {
-    val tabWidth = 88.dp
-    val minSpacing = 4.dp
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        val totalTabWidth = tabWidth * EvaluationTab.entries.size
-        val availableSpacing =
-            (maxWidth - totalTabWidth) /
-                    (EvaluationTab.entries.size - 1)
-
-        val spacing = maxOf(
-            minSpacing,
-            availableSpacing
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(spacing)
-        ) {
-
-            EvaluationTab.entries.forEach { tab ->
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(
-                            color = if (selectedTab == tab) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline.copy(0.3f)
-                            }
-                        )
-                        .clickable {
-                            onTabSelected(tab)
-                        }
-                        .width(tabWidth)
-                        .padding(2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(tab.titleRes()),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (selectedTab == tab) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-            }
-        }
-    }
-
 }
 
 private fun EvaluationTab.titleRes(): Int {
