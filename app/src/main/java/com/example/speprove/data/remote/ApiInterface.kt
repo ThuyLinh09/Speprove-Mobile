@@ -262,7 +262,7 @@ interface ApiInterface {
     @POST(SPEAKING_SESSION_RETRY)
     suspend fun retrySpeakingSession(
         @Path("id") id: String
-    ): Response<ApiResponse<SpeakingSessionResponse>>
+    ): Response<ApiResponse<Unit>>
 
     // Credit
     @GET(CREDIT_LOG)

@@ -38,7 +38,7 @@ class MockTestUseCase @Inject constructor(
     suspend fun getSpeakingSession(id: String): SpeakingSession =
         mockTestRepository.getSpeakingSession(id)
 
-    suspend fun retrySpeakingSession(id: String): SpeakingSession =
+    suspend fun retrySpeakingSession(id: String) =
         mockTestRepository.retrySpeakingSession(id)
 
     suspend fun uploadAnswerAudio(audioFile: File): String =

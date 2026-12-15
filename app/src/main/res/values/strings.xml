@@ -287,19 +287,19 @@
     <string name="mock_test_history_title">Lịch sử thi thử</string>
     <string name="mock_test_history_count">%1$d bài thi</string>
     <string name="mock_test_history_empty">Bạn chưa có lịch sử thi thử nào.</string>
-    <string name="mock_test_history_error">Không thể tải lịch sử thi thử. Vui lòng thử lại.</string>
+    <string name="mock_test_history_date_unknown">—</string>
     <string name="mock_test_history_in_progress">Đang làm</string>
     <string name="mock_test_history_processing">Đang chấm</string>
     <string name="mock_test_history_completed">Hoàn thành</string>
     <string name="mock_test_history_failed">Chấm điểm thất bại</string>
-    <string name="mock_test_history_refunded">Đã hoàn điểm</string>
+    <string name="mock_test_history_refunded">Đã hoàn credit</string>
 
+    <string name="mock_test_history_start">Bắt đầu</string>
     <string name="mock_test_history_resume">Tiếp tục</string>
-    <string name="mock_test_history_processing_action">Đang chấm...</string>
-    <string name="mock_test_history_band">Band</string>
+    <string name="mock_test_history_not_started">Chưa bắt đầu</string>
+    <string name="mock_test_history_retry_error">Không thể chấm lại</string>
     <string name="mock_test_history_view_result">Kết quả</string>
     <string name="mock_test_history_retry">Chấm lại</string>
-    <string name="mock_test_history_retrying">Đang chấm</string>
 
     <!-- Payment -->
     <string name="payment_top_up">Nạp credit</string>
