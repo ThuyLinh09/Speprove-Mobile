@@ -3,7 +3,7 @@ package com.example.speprove.data.remote
 import com.example.speprove.data.remote.dto.ApiResponse
 import com.example.speprove.data.remote.dto.account.AccountIdentityResponse
 import com.example.speprove.data.remote.dto.account.AccountResponse
-import com.example.speprove.data.remote.dto.credit.CreditLogPageResponse
+import com.example.speprove.data.remote.dto.credit.CreditLogResponse
 import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
 import com.example.speprove.data.remote.dto.payment.CreatePaymentRequest
 import com.example.speprove.data.remote.dto.payment.PaymentResponse
@@ -269,7 +269,7 @@ interface ApiInterface {
     suspend fun getCreditLogs(
         @QueryMap pagination: Map<String, String>,
         @Query("refType") refType: String? = null
-    ): Response<ApiResponse<CreditLogPageResponse>>
+    ): Response<ApiResponse<List<CreditLogResponse>>>
 
     @GET(CREDIT_PACKAGE)
     suspend fun getCreditPackages(): Response<ApiResponse<List<CreditPackageResponse>>>

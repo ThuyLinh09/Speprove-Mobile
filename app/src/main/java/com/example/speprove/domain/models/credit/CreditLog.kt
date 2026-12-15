@@ -8,7 +8,7 @@ data class CreditLog(
     val amount: Int,
     val balanceAfter: Int,
     val createdAt: String,
-    val balanceBefore: Int? = null,
+    val balanceBefore: Int,
     val refType: String? = null
 )
 
@@ -16,4 +16,4 @@ enum class CreditLogFilter(val apiValue: String?) {
     ALL(null), PAYMENT("payment"), USAGE("usage"), REFUND("refund"), MANUAL("manual")
 }
 
-data class CrediLogPage(val items: List<CreditLog>, val pagination: Pagination)
+data class CreditLogPage(val items: List<CreditLog>, val pagination: Pagination)

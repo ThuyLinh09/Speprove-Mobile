@@ -271,17 +271,16 @@
     <string name="mock_test_answer_submit_failed">Nộp câu trả lời thất bại</string>
 
     <!-- Balance history -->
-    <string name="balance_history_title">Biến động số dư</string>
+    <string name="balance_history_search">Tìm giao dịch</string>
+    <string name="balance_history_clear_filter">Bỏ bộ lọc</string>
     <string name="balance_history_count">%1$d giao dịch</string>
     <string name="balance_history_load_more">Xem thêm giao dịch</string>
     <string name="balance_history_empty">Chưa có giao dịch nào.</string>
-    <string name="balance_history_empty_filter">Không có giao dịch phù hợp với bộ lọc.</string>
-    <string name="balance_history_error">Không thể tải biến động số dư. Vui lòng thử lại.</string>
-    <string name="balance_history_after">Số dư sau: %1$s credit</string>
+    <string name="balance_history_empty_filter">Không tìm thấy giao dịch phù hợp.</string>
     <string name="balance_history_change">Số dư: %1$s → %2$s credit</string>
-    <string name="balance_history_payment">Nạp điểm</string>
+    <string name="balance_history_payment">Nạp credit</string>
     <string name="balance_history_usage">Sử dụng</string>
-    <string name="balance_history_refund">Hoàn điểm</string>
+    <string name="balance_history_refund">Hoàn credit</string>
     <string name="balance_history_manual">Khác</string>
     <string name="balance_history_transaction">Giao dịch credit</string>
     <!-- Mock test history -->

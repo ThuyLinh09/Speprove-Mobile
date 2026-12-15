@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.credit.CreditLogFilter
 import com.example.speprove.domain.models.credit.CreditLog
-import com.example.speprove.domain.repository.CreditRepository
+import com.example.speprove.domain.useCases.GetCreditLogsUseCase
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PageResult
@@ -22,9 +22,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class BalanceHistoryVM @Inject constructor(
-    private val creditLogRepository: CreditRepository,
-    @ApplicationContext private val context: Context,
-): ViewModel(){
+    private val getCreditLogs: GetCreditLogsUseCase,
+    @param:ApplicationContext private val context: Context,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         BalanceHistoryUiState()
@@ -36,7 +36,7 @@ class BalanceHistoryVM @Inject constructor(
         initialFilter = CreditLogFilter.ALL,
         itemKey = { it.id },
         loadPage = { request ->
-            val result = creditLogRepository.getListCreditLog(
+            val result = getCreditLogs.getCreditLog(
                 page = request.page, limit = request.limit, filter = request.filter, search = request.search
             )
             PageResult(result.items, result.pagination.page, result.pagination.total, result.pagination.hasNext)
@@ -44,6 +44,7 @@ class BalanceHistoryVM @Inject constructor(
     )
 
     init {
+        balancePager.refresh()
         viewModelScope.launch {
             balancePager.state.collect { page ->
                 _uiState.update {
