@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.mockTestResult
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,7 +15,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,12 +28,13 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
-import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.screens.mockTestResult.components.MockTestResultTopBar
 import com.example.speprove.presentation.screens.mockTestResult.components.MockTestResultBody
 import com.example.speprove.presentation.common.components.attempt.IssueDetailPanel
 import com.example.speprove.presentation.common.components.attempt.PronunciationDetailPanel
@@ -47,46 +48,43 @@ fun MockTestResultScreen(
     val state by mockTestResultVM.uiState.collectAsStateWithLifecycle()
     val wordAudioPlayerState by mockTestResultVM.wordAudioPlayerState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(speakingSessionId) {
+    val reloadResult = { mockTestResultVM.load(speakingSessionId, refresh = true) }
+    LaunchedEffect(mockTestResultVM, speakingSessionId) {
         mockTestResultVM.load(speakingSessionId)
     }
-    DisposableEffect(Unit) {
-        onDispose { mockTestResultVM.stopAllAudio() }
+    LifecycleStartEffect(mockTestResultVM, speakingSessionId, state.gradedResult != null) {
+        if (state.gradedResult != null) mockTestResultVM.markViewed(speakingSessionId)
+        onStopOrDispose { mockTestResultVM.stopPlayback() }
     }
-    var selectedPronunciation by remember {
+    var selectedPronunciation by remember(state.expandedId) {
         mutableStateOf<AttemptWordAssessment?>(null)
     }
-    var selectedIssue by remember {
+    var selectedIssue by remember(state.expandedId) {
         mutableStateOf<AssessmentIssue?>(null)
     }
-    LaunchedEffect(state.expandedId) {
+    val panelOpen = selectedPronunciation != null || selectedIssue != null
+    val dismissPanel = {
         selectedPronunciation = null
         selectedIssue = null
+        mockTestResultVM.stopWordAudio()
     }
+    BackHandler(enabled = panelOpen, onBack = dismissPanel)
     Scaffold(
-        topBar = {
-            ToolBarComponent(
-                title = "Kết quả thi thử",
-                showBackButton = true,
-                onBackPress = onBack
-            )
-        }
+        topBar = { MockTestResultTopBar(if (panelOpen) dismissPanel else onBack) }
     ) { padding ->
         when (val request = state.resultState) {
             UiRequestState.Idle,
             UiRequestState.Loading -> {
                 AppLoadingOverlay(
                     modifier = Modifier.fillMaxSize(),
-                    message = "Đang tải kết quả..."
+                    message = stringResource(R.string.mock_test_result_loading)
                 )
             }
 
             is UiRequestState.Error -> {
                 ResultError(
                     message = stringResource(ErrorMessageProvider.get(request.exception)),
-                    onRetry = {
-                        mockTestResultVM.load(speakingSessionId)
-                    }
+                    onRetry = reloadResult
                 )
             }
 
@@ -111,6 +109,7 @@ fun MockTestResultScreen(
                         },
                         onAudioClick = mockTestResultVM::toggleRecordedAudio,
                         onSeekTo = mockTestResultVM::seekRecordedAudio,
+                        onReloadResult = reloadResult,
                         onRetryAttempt = mockTestResultVM::getAttemptDetail
                     )
 
@@ -126,10 +125,8 @@ fun MockTestResultScreen(
                         selectedPronunciation?.let { assessment ->
                             PronunciationDetailPanel(
                                 assessment = assessment,
-                                onDismiss = {
-                                    selectedPronunciation = null
-                                    mockTestResultVM.stopWordAudio()
-                                },
+                                onDismiss = dismissPanel,
+                                canPlaySpokenAudio = !state.selectedAttempt?.audioUrl.isNullOrBlank(),
                                 onPlayExpectedAudio =
                                     mockTestResultVM::playExpectedAudio,
                                 onPlaySpokenAudio =
@@ -155,9 +152,7 @@ fun MockTestResultScreen(
                         selectedIssue?.let { issue ->
                             IssueDetailPanel(
                                 issue = issue,
-                                onDismiss = {
-                                    selectedIssue = null
-                                }
+                                onDismiss = dismissPanel
                             )
                         }
                     }
@@ -175,7 +170,7 @@ private fun ResultError(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {

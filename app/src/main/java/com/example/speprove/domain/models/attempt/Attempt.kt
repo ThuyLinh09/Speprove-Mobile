@@ -21,7 +21,8 @@ data class Attempt(
     val fluencyMetrics: FluencyMetrics?,
 //    val pronunciationScores: String?,
     val wordAssessments: List<AttemptWordAssessment> ?,
-    val forecastQuestionId: String? = null
+    val forecastQuestionId: String? = null,
+    val questionContent: String? = null
 )
 
 data class AttemptPage(val items: List<Attempt>, val pagination: Pagination)

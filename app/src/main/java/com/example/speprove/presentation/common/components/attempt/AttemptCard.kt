@@ -2,6 +2,7 @@ package com.example.speprove.presentation.common.components.attempt
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -42,16 +43,16 @@ fun AttemptCard(
     audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
+    playbackErrorUrl: String?,
     detailState: UiRequestState = UiRequestState.Idle,
     onRetryDetail: () -> Unit = {},
-    recordingPlayback: (@Composable (Attempt) -> Unit)? = null,
-    useCompactEvaluationTabs: Boolean = false,
     shape: Shape = RoundedCornerShape(5.dp),
     containerColor: Color = MaterialTheme.colorScheme.surface,
     border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     showProcessingStatusInBandSlot: Boolean = false,
     detailHorizontalPadding: Dp = 10.dp,
     headerHorizontalPadding: Dp = 20.dp,
+    header: (@Composable () -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -65,13 +66,17 @@ fun AttemptCard(
             modifier = Modifier.fillMaxWidth()
         ) {
 
-            HeaderAttemptItem(
-                attempt = attempt,
-                isExpanded = isExpanded,
-                onClick = onClick,
-                showProcessingStatusInBandSlot = showProcessingStatusInBandSlot,
-                horizontalPadding = headerHorizontalPadding
-            )
+            if (header != null) {
+                Box(Modifier.fillMaxWidth().clickable(onClick = onClick)) { header() }
+            } else {
+                HeaderAttemptItem(
+                    attempt = attempt,
+                    isExpanded = isExpanded,
+                    onClick = onClick,
+                    showProcessingStatusInBandSlot = showProcessingStatusInBandSlot,
+                    horizontalPadding = headerHorizontalPadding
+                )
+            }
 
             AnimatedVisibility(visible = isExpanded) {
                 when {
@@ -99,8 +104,7 @@ fun AttemptCard(
                             audioPlayerState = audioPlayerState,
                             onAudioClick = onAudioClick,
                             onSeekTo = onSeekTo,
-                            recordingPlayback = recordingPlayback,
-                            useCompactEvaluationTabs = useCompactEvaluationTabs,
+                            playbackErrorUrl = playbackErrorUrl,
                             horizontalPadding = detailHorizontalPadding
                         )
                     }

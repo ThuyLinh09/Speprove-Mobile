@@ -56,7 +56,8 @@ fun PronunciationDetailPanel(
     spokenAudioState: UiRequestState = UiRequestState.Idle,
     expectedAudioUrl: String? = null,
     audioPlayerState: AudioPlayerState = AudioPlayerState(),
-    onRetryExpectedAudio: () -> Unit = {}
+    onRetryExpectedAudio: () -> Unit = {},
+    canPlaySpokenAudio: Boolean = true
 ) {
     val isExpectedAudio = expectedAudioUrl != null && audioPlayerState.url == expectedAudioUrl
     val expectedError = expectedAudioState as? UiRequestState.Error
@@ -156,7 +157,7 @@ fun PronunciationDetailPanel(
                         if (startTime != null && endTime != null) onPlaySpokenAudio(startTime, endTime)
                     },
                     isLoading = !isExpectedAudio && audioPlayerState.isLoading,
-                    enabled = startTime != null && endTime != null && startTime >= 0 && endTime > startTime &&
+                    enabled = canPlaySpokenAudio && startTime != null && endTime != null && startTime >= 0 && endTime > startTime &&
                         !(!isExpectedAudio && audioPlayerState.isPlaying),
                     isError = spokenError != null || spokenPlaybackError
                 )

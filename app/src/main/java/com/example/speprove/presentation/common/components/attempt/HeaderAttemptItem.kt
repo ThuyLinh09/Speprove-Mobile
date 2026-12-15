@@ -63,60 +63,11 @@ fun HeaderAttemptItem(
                         modifier = Modifier.weight(1f)
                     )
                 } else {
-                    val colors = MaterialTheme.colorScheme
-                    val statusLabel: String
-                    val statusBackgroundColor: Color
-                    val statusTextColor: Color
-
-                    when (attempt.status) {
-                        0 -> {
-                            statusLabel = stringResource(R.string.attempt_status_preparing)
-                            statusBackgroundColor = MaterialTheme.extendedColors.preparingBackground
-                            statusTextColor = MaterialTheme.extendedColors.preparingText
-                        }
-
-                        1 -> {
-                            statusLabel = stringResource(R.string.attempt_status_processing)
-                            statusBackgroundColor = MaterialTheme.extendedColors.processingBackground
-                            statusTextColor = MaterialTheme.extendedColors.processingText
-                        }
-
-                        3 -> {
-                            statusLabel = stringResource(R.string.attempt_status_failed)
-                            statusBackgroundColor = MaterialTheme.extendedColors.failedBackground
-                            statusTextColor = MaterialTheme.extendedColors.failedText
-                        }
-
-                        else -> {
-                            statusLabel = stringResource(R.string.attempt_status_unknown)
-                            statusBackgroundColor = colors.surfaceVariant
-                            statusTextColor = colors.onSurfaceVariant
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = statusBackgroundColor
-                    ) {
-                        Text(
-                            text = statusLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = statusTextColor,
-                            modifier = Modifier.padding(
-                                horizontal = 10.dp,
-                                vertical = 5.dp
-                            )
-                        )
-                    }
+                    AttemptStatusBadge(attempt.status, shape = RoundedCornerShape(50))
                 }
 
                 if (showProcessingBadge) {
-                    val colors = MaterialTheme.extendedColors
-                    AttemptBadge(
-                        text = stringResource(R.string.attempt_status_processing),
-                        backgroundColor = colors.processingBackground,
-                        textColor = colors.processingText
-                    )
+                    AttemptStatusBadge(attempt.status)
                 } else {
                     OverallBand(attempt.scores?.overall)
                 }
@@ -153,12 +104,37 @@ fun HeaderAttemptItem(
 }
 
 @Composable
-private fun OverallBand(
+internal fun AttemptStatusBadge(status: Int, shape: RoundedCornerShape = RoundedCornerShape(10.dp)) {
+    val colors = MaterialTheme.extendedColors
+    val (label, background, foreground) = when (status) {
+        0 -> Triple(R.string.attempt_status_preparing, colors.preparingBackground, colors.preparingText)
+        1 -> Triple(R.string.attempt_status_processing, colors.processingBackground, colors.processingText)
+        3 -> Triple(R.string.attempt_status_failed, colors.failedBackground, colors.failedText)
+        else -> Triple(
+            R.string.attempt_status_unknown,
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    AttemptBadge(stringResource(label), background, foreground, shape)
+}
+
+@Composable
+internal fun OverallBand(
     band: Double?
 ) {
-    val extendedColors = MaterialTheme.extendedColors
+    val (backgroundColor, textColor) = bandColors(band)
+    AttemptBadge(
+        text = band?.let { stringResource(R.string.mock_selection_band, "%.1f".format(it)) } ?: "—",
+        backgroundColor = backgroundColor,
+        textColor = textColor
+    )
+}
 
-    val (backgroundColor, textColor) = when {
+@Composable
+internal fun bandColors(band: Double?): Pair<Color, Color> {
+    val extendedColors = MaterialTheme.extendedColors
+    return when {
         band == null -> {
             MaterialTheme.colorScheme.surfaceVariant to
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -179,18 +155,17 @@ private fun OverallBand(
                     extendedColors.bandLowText
         }
     }
-
-    AttemptBadge(
-        text = band?.let { "Band %.1f".format(it) } ?: "—",
-        backgroundColor = backgroundColor,
-        textColor = textColor
-    )
 }
 
 @Composable
-private fun AttemptBadge(text: String, backgroundColor: Color, textColor: Color) {
+private fun AttemptBadge(
+    text: String,
+    backgroundColor: Color,
+    textColor: Color,
+    shape: RoundedCornerShape = RoundedCornerShape(10.dp)
+) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = shape,
         color = backgroundColor
     ) {
         Text(

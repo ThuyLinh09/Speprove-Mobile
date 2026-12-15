@@ -2,13 +2,16 @@ package com.example.speprove.presentation.common.components.audio
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -16,14 +19,80 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.speprove.R
+import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
+
+@Composable
+internal fun HistoryRecordingPlayback(
+    audioUrl: String?,
+    audioPlayerState: AudioPlayerState,
+    playbackErrorUrl: String?,
+    onAudioClick: () -> Unit,
+    onSeekTo: (Int) -> Unit
+) {
+    val player = audioPlayerState.takeIf { audioUrl != null && it.url == audioUrl }
+    val hasError = audioUrl != null && (playbackErrorUrl == audioUrl || player?.error == true)
+    val playback = player?.takeUnless { hasError } ?: AudioPlayerState()
+
+    Column(Modifier.fillMaxWidth()) {
+        AudioPlayback(
+            currentPosition = playback.currentPosition,
+            duration = playback.duration,
+            isPlaying = playback.isPlaying,
+            isLoading = playback.isLoading,
+            onAudioClick = onAudioClick,
+            onSeekTo = onSeekTo,
+            enabled = audioUrl != null,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (hasError) {
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.extendedColors.issueMajorBackground,
+                contentColor = MaterialTheme.extendedColors.issueMajorText
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.practice_history_recording_error),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = onAudioClick,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.extendedColors.issueMajorText
+                        )
+                    ) { Text(stringResource(R.string.retry)) }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        } else if (audioUrl == null) {
+            Text(
+                text = stringResource(R.string.practice_history_recording_unavailable),
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
 
 @Composable
 fun AudioPlayback(

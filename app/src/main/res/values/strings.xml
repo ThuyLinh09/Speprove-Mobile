@@ -301,6 +301,15 @@
     <string name="mock_test_history_view_result">Kết quả</string>
     <string name="mock_test_history_retry">Chấm lại</string>
 
+    <string name="mock_test_result_title">Kết quả thi thử</string>
+    <string name="mock_test_result_loading">Đang tải kết quả…</string>
+    <string name="mock_test_result_processing">Bài thi đang được chấm điểm.</string>
+    <string name="mock_test_result_pending">Kết quả chưa sẵn sàng.</string>
+    <string name="mock_test_result_overall">Điểm tổng</string>
+    <string name="mock_test_result_criteria">Điểm từng tiêu chí</string>
+    <string name="mock_test_result_details">Chi tiết bài thi</string>
+    <string name="mock_test_result_question">Câu %1$d</string>
+
     <!-- Payment -->
     <string name="payment_top_up">Nạp credit</string>
     <string name="payment_title">Thanh toán</string>

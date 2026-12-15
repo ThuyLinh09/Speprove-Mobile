@@ -22,6 +22,19 @@ class AudioPlayer @Inject constructor() {
     val state: StateFlow<AudioPlayerState> = _state.asStateFlow()
 
     fun play(path: String) {
+        startPlayback(path)
+    }
+
+    fun playSegment(path: String, startTime: Double, endTime: Double) {
+        if (!startTime.isFinite() || !endTime.isFinite() || startTime < 0 || endTime <= startTime) return
+        startPlayback(
+            path = path,
+            startPosition = (startTime * 1000 - 100).toInt().coerceAtLeast(0),
+            endPosition = (endTime * 1000).toInt()
+        )
+    }
+
+    private fun startPlayback(path: String, startPosition: Int = 0, endPosition: Int? = null) {
         release()
         _state.update {
             AudioPlayerState(
@@ -38,11 +51,12 @@ class AudioPlayer @Inject constructor() {
                     if (mediaPlayer !== preparedPlayer) return@setOnPreparedListener
                     try {
                         val preparedDuration = preparedPlayer.duration
+                        if (endPosition != null) preparedPlayer.seekTo(startPosition)
                         if (playWhenPrepared) preparedPlayer.start()
                         _state.update {
                             it.copy(isPlaying = playWhenPrepared, isLoading = false, duration = preparedDuration)
                         }
-                        if (playWhenPrepared) startProgressUpdate()
+                        if (playWhenPrepared) startProgressUpdate(endPosition)
                     } catch (e: Exception) {
                         playbackFailed(preparedPlayer, e)
                     }
@@ -50,6 +64,10 @@ class AudioPlayer @Inject constructor() {
 
                 setOnCompletionListener { completedPlayer ->
                     if (mediaPlayer !== completedPlayer) return@setOnCompletionListener
+                    if (endPosition != null) {
+                        release()
+                        return@setOnCompletionListener
+                    }
                     progressJob?.cancel()
                     _state.update {
                         it.copy(isPlaying = false, currentPosition = it.duration, isComplete = true)
@@ -70,6 +88,7 @@ class AudioPlayer @Inject constructor() {
             throw e
         }
     }
+
     fun pause() {
         val player = mediaPlayer ?: return
         playWhenPrepared = false
@@ -107,7 +126,6 @@ class AudioPlayer @Inject constructor() {
         }
     }
 
-
     fun stop() {
         release()
     }
@@ -123,7 +141,8 @@ class AudioPlayer @Inject constructor() {
             Log.w("AudioPlayer", "Failed to release player", it)
         }
     }
-    private fun startProgressUpdate() {
+
+    private fun startProgressUpdate(endPosition: Int? = null) {
         progressJob?.cancel()
         val player = mediaPlayer ?: return
 
@@ -131,8 +150,14 @@ class AudioPlayer @Inject constructor() {
             try {
                 while (mediaPlayer === player && player.isPlaying) {
                     val position = player.currentPosition
+                    if (endPosition != null && position >= endPosition) {
+                        player.pause()
+                        player.seekTo(endPosition)
+                        _state.update { it.copy(isPlaying = false, currentPosition = endPosition) }
+                        break
+                    }
                     _state.update { it.copy(currentPosition = position) }
-                    delay(100)
+                    delay(if (endPosition == null) 100L else 50L)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -152,64 +177,5 @@ class AudioPlayer @Inject constructor() {
             Log.w("AudioPlayer", "Failed to release failed player", it)
         }
         _state.update { it.copy(isPlaying = false, isLoading = false, error = true) }
-    }
-
-    fun playSegment(
-        path: String,
-        startTime: Double,
-        endTime: Double
-    ) {
-        if (startTime < 0 || endTime <= startTime) return
-
-        release()
-        _state.value = AudioPlayerState(url = path, isLoading = true)
-
-        val player = MediaPlayer()
-        mediaPlayer = player
-        player.apply {
-            setDataSource(path)
-
-            setOnPreparedListener { player ->
-                if (mediaPlayer !== player) return@setOnPreparedListener
-                val startPosition = (startTime * 1000 - 100).toInt().coerceAtLeast(0)
-                val endPosition = (endTime * 1000).toInt()
-
-                player.seekTo(startPosition)
-                player.start()
-                _state.update {
-                    it.copy(isLoading = false, isPlaying = true, duration = player.duration)
-                }
-
-                progressJob = CoroutineScope(Dispatchers.Main).launch {
-                    while (player.isPlaying) {
-                        if (player.currentPosition >= endPosition) {
-                            player.pause()
-                            player.seekTo(endPosition)
-                            _state.update { it.copy(isPlaying = false, currentPosition = endPosition) }
-                            break
-                        }
-                        _state.update { it.copy(currentPosition = player.currentPosition) }
-                        delay(50)
-                    }
-                }
-            }
-
-            setOnCompletionListener { completedPlayer ->
-                if (mediaPlayer !== completedPlayer) return@setOnCompletionListener
-                release()
-                mediaPlayer = null
-            }
-
-            setOnErrorListener { player, _, _ ->
-                if (mediaPlayer !== player) return@setOnErrorListener true
-                progressJob?.cancel()
-                _state.update { it.copy(isLoading = false, isPlaying = false, error = true) }
-                player.release()
-                mediaPlayer = null
-                true
-            }
-
-            prepareAsync()
-        }
     }
 }
