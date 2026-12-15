@@ -27,6 +27,7 @@ import com.example.speprove.presentation.screens.mockTest.MockTestScreen
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
 import com.example.speprove.presentation.screens.login.LoginScreen
+import com.example.speprove.presentation.screens.login.LoginVM
 import com.example.speprove.presentation.screens.main.MainScreen
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryScreen
 import com.example.speprove.presentation.screens.practice.PracticeScreen
@@ -173,6 +174,10 @@ fun AppNavController(tokenStorage: TokenStorage) {
             }
 
             composable(route = ScreenName.RESET_PASSWORD_SCREEN) { backStackEntry ->
+                val loginEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(ScreenName.LOGIN_SCREEN)
+                }
+                val loginVM: LoginVM = hiltViewModel(loginEntry)
                 val recoveryEntry = remember(backStackEntry) {
                     navController.getBackStackEntry(ScreenName.PASSWORD_RECOVERY_GRAPH)
                 }
@@ -185,7 +190,10 @@ fun AppNavController(tokenStorage: TokenStorage) {
                 ResetPasswordScreen(
                     recoveryVM = recoveryVM,
                     onRestartRecovery = exitRecovery,
-                    onResetPasswordSuccess = exitRecovery
+                    onResetPasswordSuccess = {
+                        loginVM.onPasswordReset()
+                        exitRecovery()
+                    }
                 )
             }
         }

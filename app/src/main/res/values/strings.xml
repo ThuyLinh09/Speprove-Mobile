@@ -73,6 +73,11 @@
 
     <!-- Auth -->
     <string name="login">Đăng Nhập</string>
+    <string name="login_with_google">Đăng nhập với Google</string>
+    <string name="login_email_required">Email không được để trống</string>
+    <string name="login_email_invalid">Email không hợp lệ</string>
+    <string name="login_password_required">Mật khẩu không được để trống</string>
+    <string name="login_retry_after">Vui lòng thử lại sau %1$02d:%2$02d.</string>
     <string name="logout">Đăng Xuất</string>
     <string name="logout_title">Đăng xuất tài khoản</string>
     <string name="logout_message">Bạn có muốn đăng xuất khỏi Speprove trên thiết bị này?</string>

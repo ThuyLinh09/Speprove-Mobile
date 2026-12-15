@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
-import com.example.speprove.domain.validation.PasswordValidator
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +45,9 @@ class ResetPasswordVM @Inject constructor(
     fun resetPassword(resetToken: String) {
         val state = uiState.value
         if (state.resetPasswordState == UiRequestState.Loading || state.resetPasswordState == UiRequestState.Success) return
+        validateNewPassword()
+        validateConfirmPassword()
+        if (!uiState.value.isResetEnable) return
         _uiState.update { it.copy(resetPasswordState = UiRequestState.Loading) }
         viewModelScope.launch {
 
@@ -75,9 +78,8 @@ class ResetPasswordVM @Inject constructor(
     }
 
     fun validateNewPassword(){
-        val error = PasswordValidator().validate(uiState.value.newPassword)
         _uiState.update {
-            it.copy(newPasswordError = error)
+            it.copy(newPasswordError = ErrorMessageProvider.passwordError(it.newPassword))
         }
     }
 

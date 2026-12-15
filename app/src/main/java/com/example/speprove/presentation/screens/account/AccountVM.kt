@@ -17,6 +17,7 @@ import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
 import com.example.speprove.domain.useCases.AccountUseCase
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
+import com.example.speprove.domain.validation.PasswordValidator
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -151,8 +152,8 @@ class AccountVM @Inject constructor(
         val account = _uiState.value.account ?: return
         val generation = tokenStorage.accountSessionGeneration()
         if (hasPendingAccountChange() || account.hasPassword != (currentPassword != null) ||
-            (currentPassword != null && accountPasswordError(currentPassword) != null) ||
-            accountPasswordError(newPassword) != null || newPassword != confirmPassword
+            (currentPassword != null && PasswordValidator.validate(currentPassword) != null) ||
+            PasswordValidator.validate(newPassword) != null || newPassword != confirmPassword
         ) return
         cancelProfileLoad(reloadAfterChange = true)
         _uiState.update { it.copy(passwordState = UiRequestState.Loading, snackbarMessage = null) }

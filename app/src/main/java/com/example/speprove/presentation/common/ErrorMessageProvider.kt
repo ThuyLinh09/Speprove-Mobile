@@ -2,8 +2,17 @@ package com.example.speprove.presentation.common
 
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.validation.PasswordError
+import com.example.speprove.domain.validation.PasswordValidator
 
 object ErrorMessageProvider {
+    fun passwordError(value: String): Int? = when (PasswordValidator.validate(value)) {
+        PasswordError.REQUIRED -> R.string.login_password_required
+        PasswordError.INVALID_FORMAT -> R.string.account_password_rule
+        PasswordError.TOO_MANY_BYTES -> R.string.account_password_bytes
+        null -> null
+    }
+
     fun get(exception: AppException): Int {
         return when (exception) {
             // SYSTEM

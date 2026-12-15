@@ -11,7 +11,7 @@ data class RegisterUiState(
 
     @get:StringRes val fullNameError: Int? = null,
     val emailError: String? = null,
-    val passwordError: String? = null,
+    @get:StringRes val passwordError: Int? = null,
     val confirmPasswordError: String? = null,
 
     val registerState: UiRequestState = UiRequestState.Idle,

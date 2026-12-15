@@ -15,6 +15,7 @@ import retrofit2.Response
 internal object ApiRequest {
     private val gson = Gson()
     private val otpCooldownMessage = Regex("""Please wait (\d+)s before requesting another OTP""")
+    private val loginCooldownMessage = Regex("""Too many failed login attempts\. Please try again in (\d+)s""")
 
     suspend fun <T : Any> requireBody(
         request: suspend () -> Response<ApiResponse<T>>
@@ -85,7 +86,7 @@ internal object ApiRequest {
         if (response.code() == 429) {
             val retryAfterSeconds = response.headers()["Retry-After"]?.trim()
                 ?.toIntOrNull()?.takeIf { it > 0 }
-                ?: error?.message?.let { otpCooldownMessage.matchEntire(it) }
+                ?: error?.message?.let { otpCooldownMessage.matchEntire(it) ?: loginCooldownMessage.matchEntire(it) }
                     ?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
             return AppException.TooManyRequests(retryAfterSeconds)
         }

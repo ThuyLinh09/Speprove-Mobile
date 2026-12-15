@@ -10,7 +10,7 @@ import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
 import com.example.speprove.domain.validation.EmailValidator
-import com.example.speprove.domain.validation.PasswordValidator
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +22,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val MAX_FULL_NAME_LENGTH = 56
-private const val MAX_PASSWORD_BYTES = 72
 
 @HiltViewModel
 class RegisterVM @Inject constructor(
@@ -134,13 +133,8 @@ class RegisterVM @Inject constructor(
     }
 
     fun validatePassword(){
-        val password = uiState.value.password
-        val error = PasswordValidator().validate(password)
-            ?: if (password.toByteArray(Charsets.UTF_8).size > MAX_PASSWORD_BYTES) {
-                "Mật khẩu không được vượt quá 72 byte UTF-8"
-            } else null
         _uiState.update {
-            it.copy(passwordError = error)
+            it.copy(passwordError = ErrorMessageProvider.passwordError(it.password))
         }
     }
 

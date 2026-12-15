@@ -142,7 +142,7 @@ fun RegisterBody(
                 }
             },
             isError = passwordTouched && state.passwordError != null,
-            errorMessage = state.passwordError
+            errorMessage = state.passwordError?.let { stringResource(it) }
         )
         AppTextField(
             compact = true,

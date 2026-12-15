@@ -33,7 +33,6 @@ fun ResetPasswordScreen(
 
     LaunchedEffect(uiState.resetPasswordState) {
         if (uiState.resetPasswordState == UiRequestState.Success) {
-            recoveryVM.clearResetToken()
             onResetPasswordSuccess()
         }
     }

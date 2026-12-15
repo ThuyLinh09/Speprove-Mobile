@@ -107,7 +107,8 @@ class TokenStorage @Inject constructor(
 
     private fun readAccountId(accessToken: String): String? {
         val claims = readClaims(accessToken) ?: return null
-        return (claims.opt("_id") as? String)?.takeIf { it.isNotBlank() }
+        return (claims.opt("id") as? String)?.takeIf { it.isNotBlank() }
+            ?: (claims.opt("_id") as? String)?.takeIf { it.isNotBlank() }
     }
 
     fun getRefreshToken(): String? {

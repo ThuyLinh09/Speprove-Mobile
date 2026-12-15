@@ -96,7 +96,7 @@ fun ResetPasswordBody(
                 }
             },
             isError = newPasswordTouched && state.newPasswordError != null,
-            errorMessage = state.newPasswordError
+            errorMessage = state.newPasswordError?.let { stringResource(it) }
         )
         AppTextField(
             label = stringResource(R.string.confirm_password),
