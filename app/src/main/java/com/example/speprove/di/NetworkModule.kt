@@ -10,6 +10,7 @@ import com.example.speprove.data.remote.TokenAuthenticator
 import com.example.speprove.data.remote.BASE_URL
 import com.example.speprove.data.remote.CHANGE_PASSWORD
 import com.example.speprove.data.remote.LOGOUT
+import com.example.speprove.data.remote.SET_PASSWORD
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -98,7 +99,7 @@ object NetworkModule {
             .addInterceptor { chain ->
                 val request = chain.request()
                 val path = request.url.encodedPath
-                if (path.endsWith("/$LOGOUT") || path.endsWith("/$CHANGE_PASSWORD")) {
+                if (path.endsWith("/$LOGOUT") || path.endsWith("/$CHANGE_PASSWORD") || path.endsWith("/$SET_PASSWORD")) {
                     chain.proceed(request)
                 } else {
                     logging.intercept(chain)
@@ -129,10 +130,7 @@ object NetworkModule {
     @Named("refresh_client")
     fun getRefreshClient(): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
-            redactHeader("Authorization")
-            redactHeader("Cookie")
-            redactHeader("Set-Cookie")
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
         }
         return OkHttpClient.Builder()
             .addInterceptor(logging)

@@ -3,6 +3,8 @@ package com.example.speprove.data.repositoryImpl
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.remote.ApiInterface
+import com.example.speprove.data.remote.PasswordAuthAttempt
+import com.example.speprove.data.remote.TokenAuthenticator
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
@@ -17,11 +19,14 @@ import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.auth.AuthData
 import com.example.speprove.domain.repository.AuthRepository
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface,
-    private val tokenStorage: TokenStorage
+    private val tokenStorage: TokenStorage,
+    private val tokenAuthenticator: TokenAuthenticator
 ): AuthRepository {
     override suspend fun login(params: LoginParams) {
         val data = ApiRequest.requireData { apiInterface.login(params) }
@@ -89,6 +94,16 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getAuthData(): AuthData? {
+        if (tokenStorage.hasPendingPasswordCheck()) {
+            val generation = tokenStorage.accountSessionGeneration() ?: return null
+            try {
+                refreshSession()
+            } catch (error: AppException) {
+                if (!error.endsSession()) throw error
+                if (tokenStorage.clearSessionIfCurrent(generation)) return null
+            }
+        }
+
         val accessToken = tokenStorage.getAccessToken()
         val refreshToken = tokenStorage.getRefreshToken()
         val refreshTokenExpires = tokenStorage.getRefreshTokenExpired()
@@ -105,19 +120,36 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun changePassword(params: ChangePasswordParams) {
+        val auth = PasswordAuthAttempt()
         ApiRequest.requireSuccess(mapHttpError = { status, message ->
-            if (status == 400 && message == "Current password is wrong") {
-                AppException.InvalidCurrentPassword
-            } else null
+            when {
+                status == 401 -> auth.failure
+                status == 400 && message == "Current password is wrong" -> AppException.InvalidCurrentPassword
+                else -> null
+            }
         }) {
-            apiInterface.changePassword(params)
+            apiInterface.changePassword(params, auth)
         }
     }
 
     override suspend fun setPassword(params: SetPasswordParams) {
-        ApiRequest.requireSuccess {
-            apiInterface.setPassword(params)
+        val auth = PasswordAuthAttempt()
+        ApiRequest.requireSuccess(mapHttpError = { status, message ->
+            when {
+                status == 401 -> auth.failure
+                status == 400 && message == "Account already has password" -> AppException.PasswordAlreadySet
+                else -> null
+            }
+        }) {
+            apiInterface.setPassword(params, auth)
         }
+    }
+
+    override suspend fun refreshSession() {
+        val generation = tokenStorage.accountSessionGeneration() ?: throw AppException.TokenMissing
+        tokenAuthenticator.refreshAccessToken()
+        currentCoroutineContext().ensureActive()
+        tokenStorage.clearPendingPasswordCheck(generation)
     }
 
 }

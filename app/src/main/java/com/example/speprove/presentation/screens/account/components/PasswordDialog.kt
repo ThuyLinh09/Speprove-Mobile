@@ -1,32 +1,18 @@
 package com.example.speprove.presentation.screens.account.components
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,17 +21,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
-import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.account.accountPasswordError
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -53,157 +38,85 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @Composable
 fun PasswordDialog(
     hasPassword: Boolean,
-    requestState: UiRequestState = UiRequestState.Idle,
+    requestState: UiRequestState,
     onDismiss: () -> Unit,
+    onClearError: () -> Unit,
     onConfirm: (
         currentPassword: String?,
         newPassword: String,
         confirmPassword: String
     ) -> Unit
 ) {
+    AccountFormDialog(saving = requestState == UiRequestState.Loading, onDismiss = onDismiss) {
+        PasswordDialogBody(hasPassword, requestState, onDismiss, onClearError, onConfirm)
+    }
+}
+
+@Composable
+private fun PasswordDialogBody(
+    hasPassword: Boolean,
+    requestState: UiRequestState,
+    onDismiss: () -> Unit,
+    onClearError: () -> Unit,
+    onConfirm: (String?, String, String) -> Unit
+) {
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
 
     val saving = requestState == UiRequestState.Loading
+    val error = (requestState as? UiRequestState.Error)?.exception
+    fun clearError(currentField: Boolean = false) {
+        if (error != null && (currentField || error != AppException.InvalidCurrentPassword)) onClearError()
+    }
 
     val currentError = if (hasPassword) accountPasswordError(currentPassword) else null
     val newError = accountPasswordError(newPassword)
     val isValid = currentError == null && newError == null && newPassword == confirmPassword
 
-    Dialog(
-        onDismissRequest = {
-            if (!saving) onDismiss()
-        },
-        properties = DialogProperties(
-            dismissOnBackPress = !saving,
-            dismissOnClickOutside = !saving
-        )
+    AccountFormBody(
+        title = stringResource(if (hasPassword) R.string.change_password else R.string.set_password),
+        saving = saving,
+        canSave = isValid,
+        error = error,
+        onDismiss = onDismiss,
+        onSave = { onConfirm(currentPassword.takeIf { hasPassword }, newPassword, confirmPassword) }
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = if (hasPassword) stringResource(R.string.change_password)
-                    else stringResource(R.string.set_password),
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (hasPassword) {
-                        PasswordField(
-                            value = currentPassword,
-                            onValueChange = { currentPassword = it },
-                            label = stringResource(R.string.current_password),
-                            enabled = !saving,
-                            isError = currentPassword.isNotEmpty() && currentError != null,
-                            errorMessage = currentError?.let { stringResource(it) }
-                        )
-                    }
-
-                    PasswordField(
-                        value = newPassword,
-                        onValueChange = { newPassword = it },
-                        label = stringResource(R.string.new_password),
-                        enabled = !saving,
-                        isError = newPassword.isNotEmpty() && newError != null,
-                        errorMessage = newError?.let { stringResource(it) }
-                    )
-
-                    PasswordField(
-                        value = confirmPassword,
-                        onValueChange = { confirmPassword = it },
-                        label = stringResource(R.string.confirm_password),
-                        enabled = !saving,
-                        isError = confirmPassword.isNotEmpty() &&
-                                confirmPassword != newPassword,
-                        errorMessage = stringResource(R.string.password_mismatch)
-                    )
-
-                    if (requestState is UiRequestState.Error) {
-                        Text(
-                            text = stringResource(ErrorMessageProvider.get(requestState.exception)),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        enabled = !saving,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant
-                        )
-                    ) {
-                        Text(
-                            stringResource(R.string.cancel),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            onConfirm(
-                                currentPassword.takeIf { hasPassword },
-                                newPassword,
-                                confirmPassword
-                            )
-                        },
-                        enabled = !saving && isValid,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                    ) {
-                        if (saving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
-
-                        Text(
-                            text = if (saving) stringResource(R.string.saving)
-                            else stringResource(R.string.confirm),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
-            }
+        if (hasPassword) {
+            PasswordField(
+                value = currentPassword,
+                onValueChange = {
+                    currentPassword = it
+                    clearError(currentField = true)
+                },
+                label = stringResource(R.string.current_password),
+                enabled = !saving,
+                errorMessage = currentError?.takeIf { currentPassword.isNotEmpty() }?.let { stringResource(it) }
+            )
         }
+        PasswordField(
+            value = newPassword,
+            onValueChange = {
+                newPassword = it
+                clearError()
+            },
+            label = stringResource(R.string.new_password),
+            enabled = !saving,
+            errorMessage = newError?.takeIf { newPassword.isNotEmpty() }?.let { stringResource(it) }
+        )
+        PasswordField(
+            value = confirmPassword,
+            onValueChange = {
+                confirmPassword = it
+                clearError()
+            },
+            label = stringResource(R.string.account_confirm_password),
+            enabled = !saving,
+            imeAction = ImeAction.Done,
+            errorMessage = if (confirmPassword.isNotEmpty() && confirmPassword != newPassword) {
+                stringResource(R.string.password_mismatch)
+            } else null
+        )
     }
 }
 
@@ -213,12 +126,11 @@ private fun PasswordField(
     onValueChange: (String) -> Unit,
     label: String,
     enabled: Boolean,
-    isError: Boolean = false,
-    errorMessage: String? = null
+    errorMessage: String?,
+    imeAction: ImeAction = ImeAction.Next
 ) {
-    var passwordVisible by remember {
-        mutableStateOf(false)
-    }
+    var passwordVisible by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
 
     OutlinedTextField(
         value = value,
@@ -226,68 +138,61 @@ private fun PasswordField(
         label = { Text(label) },
         enabled = enabled,
         singleLine = true,
-        isError = isError,
-        visualTransformation = if (passwordVisible) {
-            VisualTransformation.None
-        } else {
-            PasswordVisualTransformation()
-        },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password
-        ),
+        shape = RoundedCornerShape(12.dp),
+        textStyle = MaterialTheme.typography.bodyMedium,
+        isError = errorMessage != null,
+        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
         trailingIcon = {
-            IconButton(
-                onClick = { passwordVisible = !passwordVisible }
-            ) {
+            IconButton(enabled = enabled, onClick = { passwordVisible = !passwordVisible }) {
                 Icon(
-                    imageVector = if (passwordVisible) {
-                        Icons.Default.VisibilityOff
-                    } else {
-                        Icons.Default.Visibility
-                    },
-                    contentDescription = if (passwordVisible) {
-                        stringResource(R.string.account_hide_password)
-                    } else {
-                        stringResource(R.string.account_show_password)
-                    }
+                    imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    contentDescription = stringResource(
+                        if (passwordVisible) R.string.account_hide_password else R.string.account_show_password
+                    )
                 )
             }
         },
-        supportingText = if (isError && errorMessage != null) {
-            {
-                Text(errorMessage)
-            }
+        supportingText = if (errorMessage != null) {
+            { Text(errorMessage, style = MaterialTheme.typography.bodySmall) }
         } else null,
         modifier = Modifier.fillMaxWidth()
     )
 }
 
-@Preview(name = "Change password · Light", showBackground = true, showSystemUi = true)
+@Preview(name = "Change password · Light", widthDp = 392, showBackground = true)
 @Preview(
-    name = "Change password · Dark",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES, showSystemUi = true
+    name = "Change password · Dark", widthDp = 392, showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
 private fun ChangePasswordDialogPreview() {
-    SpeproveTheme {
-        PasswordDialog(
-            hasPassword = true,
-            onDismiss = {},
-            onConfirm = { _, _, _ -> }
-        )
-    }
+    PasswordDialogPreview(hasPassword = true)
 }
 
-@Preview(name = "Set password", showBackground = true, showSystemUi = true)
+@Preview(name = "Set password · Light", widthDp = 392, showBackground = true)
+@Preview(
+    name = "Set password · Dark", widthDp = 392, showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SetPasswordDialogPreview() {
+    PasswordDialogPreview(hasPassword = false)
+}
+
+@Composable
+private fun PasswordDialogPreview(hasPassword: Boolean) {
     SpeproveTheme {
-        PasswordDialog(
-            hasPassword = false,
-            onDismiss = {},
-            onConfirm = { _, _, _ -> }
-        )
+        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+            PasswordDialogBody(
+                hasPassword = hasPassword,
+                requestState = UiRequestState.Idle,
+                onDismiss = {},
+                onClearError = {},
+                onConfirm = { _, _, _ -> }
+            )
+        }
     }
 }
 

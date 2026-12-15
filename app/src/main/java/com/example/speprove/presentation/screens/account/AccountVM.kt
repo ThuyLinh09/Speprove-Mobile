@@ -148,6 +148,7 @@ class AccountVM @Inject constructor(
 
     fun changePassword(currentPassword: String?, newPassword: String, confirmPassword: String) {
         val account = _uiState.value.account ?: return
+        val generation = tokenStorage.accountSessionGeneration()
         if (hasPendingAccountChange() || account.hasPassword != (currentPassword != null) ||
             (currentPassword != null && accountPasswordError(currentPassword) != null) ||
             accountPasswordError(newPassword) != null || newPassword != confirmPassword
@@ -157,28 +158,24 @@ class AccountVM @Inject constructor(
         viewModelScope.launch {
             try {
                 if (currentPassword != null) {
-                    authUseCase.changePassword(
-                        ChangePasswordParams(
-                            currentPassword = currentPassword,
-                            newPassword = newPassword,
-                            confirmPassword = confirmPassword
-                        )
+                    changeExistingPassword(
+                        ChangePasswordParams(currentPassword, newPassword, confirmPassword),
+                        generation ?: throw AppException.TokenMissing
                     )
                     ensureActive()
-                    // The server revokes the current session only when changing an existing password.
-                    tokenStorage.clear()
-                    _uiState.update {
-                        it.copy(passwordState = UiRequestState.Success, logoutState = UiRequestState.Success)
-                    }
+                    endPasswordSession(generation, UiRequestState.Success)
                     return@launch
                 }
-                authUseCase.setPassword(SetPasswordParams(password = newPassword, confirmPassword = confirmPassword))
+                val messageRes = setInitialPassword(
+                    account.id,
+                    SetPasswordParams(password = newPassword, confirmPassword = confirmPassword)
+                )
                 ensureActive()
                 _uiState.update {
                     it.copy(
                         account = it.account?.copy(hasPassword = true),
                         passwordState = UiRequestState.Success,
-                        snackbarMessage = context.getString(R.string.account_password_set)
+                        snackbarMessage = context.getString(messageRes)
                     )
                 }
             } catch (e: CancellationException) {
@@ -187,11 +184,60 @@ class AccountVM @Inject constructor(
             } catch (e: Exception) {
                 ensureActive()
                 val error = appError(e, "Password change failed")
-                _uiState.update { it.copy(passwordState = UiRequestState.Error(error)) }
+                if (error.endsSession()) {
+                    endPasswordSession(generation, UiRequestState.Error(error))
+                } else {
+                    _uiState.update { it.copy(passwordState = UiRequestState.Error(error)) }
+                }
             } finally {
                 resumeProfileRefresh()
             }
         }
+    }
+
+    private suspend fun setInitialPassword(accountId: String, params: SetPasswordParams): Int {
+        return try {
+            authUseCase.setPassword(params)
+            R.string.account_password_set
+        } catch (error: AppException) {
+            if (error != AppException.PasswordAlreadySet && !error.isUncertainPasswordResult()) throw error
+            val refreshed = accountUseCase.getProfile()
+            if (refreshed.id != accountId) throw AppException.InvalidServerResponse
+            applyProfile(refreshed)
+            if (!refreshed.hasPassword) throw error
+            R.string.account_password_already_set
+        }
+    }
+
+    private suspend fun changeExistingPassword(params: ChangePasswordParams, generation: Long) {
+        checkPendingPasswordSession()
+        tokenStorage.markPasswordCheckPending(generation)
+        try {
+            authUseCase.changePassword(params)
+        } catch (error: AppException) {
+            if (error.isUncertainPasswordResult()) {
+                checkPendingPasswordSession()
+            } else if (!error.endsSession()) {
+                tokenStorage.clearPendingPasswordCheck(generation)
+            }
+            throw error
+        }
+    }
+
+    private fun AppException.isUncertainPasswordResult() =
+        this == AppException.NetworkUnavailable || this == AppException.ServiceTimeout ||
+            this == AppException.InvalidServerResponse || this == AppException.InternalServer
+
+    private suspend fun checkPendingPasswordSession() {
+        if (tokenStorage.hasPendingPasswordCheck()) authUseCase.refreshSession()
+    }
+
+    private fun endPasswordSession(generation: Long?, result: UiRequestState) {
+        if (!tokenStorage.clearSessionIfCurrent(generation)) {
+            _uiState.update { it.copy(passwordState = UiRequestState.Idle) }
+            return
+        }
+        _uiState.update { it.copy(passwordState = result, logoutState = UiRequestState.Success) }
     }
 
     fun loadProfile() {
@@ -201,8 +247,10 @@ class AccountVM @Inject constructor(
             return
         }
         _uiState.update { it.copy(accountState = UiRequestState.Loading) }
+        val generation = tokenStorage.accountSessionGeneration()
         profileJob = viewModelScope.launch {
             try {
+                checkPendingPasswordSession()
                 val account = accountUseCase.getProfile()
                 ensureActive()
                 applyProfile(account)
@@ -211,6 +259,10 @@ class AccountVM @Inject constructor(
             } catch (e: Exception) {
                 ensureActive()
                 val error = appError(e, "Failed to load profile")
+                if (tokenStorage.hasPendingPasswordCheck() && error.endsSession()) {
+                    endPasswordSession(generation, UiRequestState.Error(error))
+                    return@launch
+                }
                 _uiState.update { it.copy(accountState = UiRequestState.Error(error)) }
             }
         }

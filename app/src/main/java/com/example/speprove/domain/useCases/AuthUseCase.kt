@@ -74,6 +74,8 @@ class AuthUseCase @Inject constructor(
         repository.setPassword(params)
     }
 
+    suspend fun refreshSession() = repository.refreshSession()
+
     suspend fun logout() {
         repository.logout()
     }

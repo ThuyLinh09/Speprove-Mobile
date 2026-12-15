@@ -9,6 +9,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.R
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.account.components.AccountBody
@@ -37,9 +38,12 @@ fun AccountScreen(
     val account = state.account
     LaunchedEffect(state.logoutState) {
         if (state.logoutState == UiRequestState.Success) {
-            if (state.passwordState == UiRequestState.Success) {
-                Toast.makeText(context, R.string.account_password_sign_in, Toast.LENGTH_SHORT).show()
+            val message = when (val password = state.passwordState) {
+                UiRequestState.Success -> R.string.account_password_sign_in
+                is UiRequestState.Error -> ErrorMessageProvider.get(password.exception)
+                else -> null
             }
+            if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             onLogout()
         }
     }
@@ -78,10 +82,7 @@ fun AccountScreen(
         state = state,
         snackbarHostState = snackbarHostState,
         onEditProfile = { showEditProfile = true },
-        onChangePassword = {
-            accountVM.resetPasswordState()
-            showPasswordDialog = true
-        },
+        onChangePassword = { showPasswordDialog = true },
         onChooseVoice = {
             accountVM.resetVoiceUpdateState()
             showVoiceDialog = true
@@ -93,15 +94,19 @@ fun AccountScreen(
         onLogout = { showLogoutConfirmation = true }
     )
 
-    if (showPasswordDialog && account != null) {
-        PasswordDialog(
-            hasPassword = account.hasPassword,
-            requestState = state.passwordState,
-            onDismiss = {
-                showPasswordDialog = false
-            },
-            onConfirm = accountVM::changePassword
-        )
+    if (showPasswordDialog && account != null && state.passwordState != UiRequestState.Success) {
+        key(account.hasPassword) {
+            PasswordDialog(
+                hasPassword = account.hasPassword,
+                requestState = state.passwordState,
+                onDismiss = {
+                    showPasswordDialog = false
+                    accountVM.resetPasswordState()
+                },
+                onClearError = accountVM::resetPasswordState,
+                onConfirm = accountVM::changePassword
+            )
+        }
     }
     if (showVoiceDialog && account != null) {
         VoiceSelectionDialog(

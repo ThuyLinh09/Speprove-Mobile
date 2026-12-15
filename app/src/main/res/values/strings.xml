@@ -134,12 +134,14 @@
     <string name="account_show_password">Hiện mật khẩu</string>
     <string name="account_avatar_description">Ảnh đại diện của %1$s</string>
     <string name="account_password_set">Đã thiết lập mật khẩu</string>
+    <string name="account_password_already_set">Tài khoản đã có mật khẩu.</string>
     <string name="account_password_sign_in">Đã đổi mật khẩu. Vui lòng đăng nhập lại.</string>
     <string name="save">Lưu</string>
     <string name="saving">Đang lưu...</string>
     <string name="change_password">Đổi mật khẩu</string>
     <string name="set_password">Thiết lập mật khẩu</string>
     <string name="current_password">Mật khẩu hiện tại</string>
+    <string name="account_confirm_password">Xác nhận mật khẩu</string>
     <string name="new_password">Mật khẩu mới</string>
     <string name="password_mismatch">Mật khẩu xác nhận không khớp</string>
 

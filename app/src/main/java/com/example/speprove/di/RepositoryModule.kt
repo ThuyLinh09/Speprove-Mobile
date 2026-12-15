@@ -4,6 +4,7 @@ import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.remote.socket.VoiceRoomSocketClient
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.StorageUploadApi
+import com.example.speprove.data.remote.TokenAuthenticator
 import com.example.speprove.data.repositoryImpl.AccountRepositoryImpl
 import com.example.speprove.data.repositoryImpl.AttemptRepositoryImpl
 import com.example.speprove.data.repositoryImpl.AuthRepositoryImpl
@@ -40,8 +41,9 @@ object RepositoryModule {
     @Provides
     fun authRepository(
         apiInterface: ApiInterface,
-        tokenStorage: TokenStorage
-    ): AuthRepository = AuthRepositoryImpl(apiInterface = apiInterface, tokenStorage = tokenStorage)
+        tokenStorage: TokenStorage,
+        tokenAuthenticator: TokenAuthenticator
+    ): AuthRepository = AuthRepositoryImpl(apiInterface, tokenStorage, tokenAuthenticator)
 
     @Singleton
     @Provides

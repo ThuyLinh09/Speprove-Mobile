@@ -8,12 +8,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -30,10 +28,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
-import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.account.MAX_DISPLAY_NAME_LENGTH
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -48,15 +43,7 @@ fun EditProfileDialog(
     onDismiss: () -> Unit,
     onConfirm: (String?, Uri?, Boolean) -> Unit
 ) {
-    val saving = requestState == UiRequestState.Loading
-    Dialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        properties = DialogProperties(
-            dismissOnBackPress = !saving,
-            dismissOnClickOutside = false,
-            usePlatformDefaultWidth = false
-        )
-    ) {
+    AccountFormDialog(saving = requestState == UiRequestState.Loading, onDismiss = onDismiss) {
         EditProfileBody(
             displayName = displayName,
             avatarUrl = avatarUrl,
@@ -107,116 +94,69 @@ private fun EditProfileBody(
         }
 
     val focus = LocalFocusManager.current
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.padding(12.dp).widthIn(max = 480.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceBright,
-        contentColor = colors.onSurface
+    AccountFormBody(
+        title = stringResource(R.string.edit_profile),
+        saving = saving,
+        canSave = nameError == null && changed,
+        error = if (imageError == null) (requestState as? UiRequestState.Error)?.exception else null,
+        onDismiss = onDismiss,
+        onSave = { onConfirm(changedName, selectedAvatar, removeAvatar) }
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.edit_profile), style = MaterialTheme.typography.titleLarge)
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AvatarPicker(
-                        displayName = editedName,
-                        avatar = if (removeAvatar) null else selectedAvatar ?: savedAvatar,
-                        hasSelection = selectedAvatar != null,
-                        removeAvatar = removeAvatar,
-                        enabled = !saving,
-                        onPick = {
-                            imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        },
-                        onRemove = {
-                            avatarToRemove = savedAvatar
-                            onAvatarChange()
-                        },
-                        onUndo = {
-                            selectedAvatar = null
-                            avatarToRemove = null
-                            onAvatarChange()
-                        }
-                    )
-                    if (imageError != null) {
-                        Text(
-                            stringResource(imageError),
-                            color = colors.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            AvatarPicker(
+                displayName = editedName,
+                avatar = if (removeAvatar) null else selectedAvatar ?: savedAvatar,
+                hasSelection = selectedAvatar != null,
+                removeAvatar = removeAvatar,
+                enabled = !saving,
+                onPick = {
+                    imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onRemove = {
+                    avatarToRemove = savedAvatar
+                    onAvatarChange()
+                },
+                onUndo = {
+                    selectedAvatar = null
+                    avatarToRemove = null
+                    onAvatarChange()
                 }
-                OutlinedTextField(
-                    value = editedName,
-                    onValueChange = { value -> nameDraft = value.takeUnless { it == displayName } },
-                    enabled = !saving,
-                    label = { Text(stringResource(R.string.display_name)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                    isError = nameError != null,
-                    supportingText = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (nameError == null) Spacer(Modifier.weight(1f))
-                            else Text(nameError, modifier = Modifier.weight(1f))
-                            Text("${name.length}/$MAX_DISPLAY_NAME_LENGTH")
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
+            )
+            if (imageError != null) {
+                Text(
+                    stringResource(imageError),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
                 )
-                if (requestState is UiRequestState.Error && imageError == null) {
-                    Text(
-                        stringResource(ErrorMessageProvider.get(requestState.exception)),
-                        color = colors.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    enabled = !saving,
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) {
-                    Text(stringResource(R.string.cancel), style = MaterialTheme.typography.labelMedium)
-                }
-                Button(
-                    enabled = !saving && nameError == null && changed,
-                    onClick = {
-                        focus.clearFocus()
-                        onConfirm(changedName, selectedAvatar, removeAvatar)
-                    },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) {
-                    if (saving) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = LocalContentColor.current,
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(
-                        stringResource(if (saving) R.string.saving else R.string.save),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
             }
         }
+        OutlinedTextField(
+            value = editedName,
+            onValueChange = { value -> nameDraft = value.takeUnless { it == displayName } },
+            enabled = !saving,
+            label = { Text(stringResource(R.string.display_name)) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            isError = nameError != null,
+            supportingText = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (nameError == null) Spacer(Modifier.weight(1f))
+                    else Text(nameError, modifier = Modifier.weight(1f))
+                    Text("${name.length}/$MAX_DISPLAY_NAME_LENGTH")
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

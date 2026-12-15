@@ -63,6 +63,7 @@ import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.QueryMap
+import retrofit2.http.Tag
 
 interface ApiInterface {
 
@@ -117,12 +118,14 @@ interface ApiInterface {
 
     @PUT(CHANGE_PASSWORD)
     suspend fun changePassword(
-        @Body params: ChangePasswordParams
+        @Body params: ChangePasswordParams,
+        @Tag auth: PasswordAuthAttempt
     ): Response<ApiResponse<Unit>>
 
     @PUT(SET_PASSWORD)
     suspend fun setPassword(
-        @Body params: SetPasswordParams
+        @Body params: SetPasswordParams,
+        @Tag auth: PasswordAuthAttempt
     ): Response<ApiResponse<Unit>>
 
     // Account
