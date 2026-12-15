@@ -1,16 +1,11 @@
 package com.example.speprove.domain.validation
 
-class ConfirmPasswordValidator{
-    fun validate(
-        password: String,
-        confirmPassword: String
-    ): String? {
-        if(confirmPassword.isBlank()){
-            return "Vui lòng nhập mật khẩu xác nhận"
-        }
-        if(password != confirmPassword){
-            return "Mật khẩu xác nhận không khớp"
-        }
-        return null
+enum class ConfirmPasswordError { REQUIRED, MISMATCH }
+
+object ConfirmPasswordValidator {
+    fun validate(password: String, confirmPassword: String): ConfirmPasswordError? = when {
+        confirmPassword.isBlank() -> ConfirmPasswordError.REQUIRED
+        password != confirmPassword -> ConfirmPasswordError.MISMATCH
+        else -> null
     }
 }

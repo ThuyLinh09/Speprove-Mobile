@@ -89,6 +89,9 @@
     <string name="enter_password">Nhập mật khẩu</string>
 
     <string name="register">Đăng Ký</string>
+    <string name="register_with_google">Đăng ký với Google</string>
+    <string name="register_email_exists">Email này đã được đăng ký. Vui lòng đăng nhập.</string>
+    <string name="register_success">Đăng ký thành công. Vui lòng đăng nhập.</string>
     <string name="register_full_name">Họ Và Tên</string>
     <string name="register_full_name_placeholder">Nhập họ và tên</string>
     <string name="register_otp_resent">Đã gửi mã mới đến email của bạn</string>
@@ -109,6 +112,7 @@
 
     <string name="reset_password">Đặt Lại Mật Khẩu</string>
     <string name="confirm_password">Xác Nhận Mật Khẩu</string>
+    <string name="confirm_password_required">Vui lòng nhập mật khẩu xác nhận</string>
     <string name="confirm">Xác Nhận</string>
     <string name="cancel">Hủy</string>
 

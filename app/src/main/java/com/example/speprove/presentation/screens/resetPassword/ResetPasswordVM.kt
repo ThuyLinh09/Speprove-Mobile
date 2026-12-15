@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
-import com.example.speprove.domain.validation.ConfirmPasswordValidator
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -83,10 +82,9 @@ class ResetPasswordVM @Inject constructor(
         }
     }
 
-    fun validateConfirmPassword(){
-        val error = ConfirmPasswordValidator().validate(uiState.value.newPassword, uiState.value.confirmPassword)
+    fun validateConfirmPassword() {
         _uiState.update {
-            it.copy(confirmPasswordError = error)
+            it.copy(confirmPasswordError = ErrorMessageProvider.confirmPasswordError(it.newPassword, it.confirmPassword))
         }
     }
 

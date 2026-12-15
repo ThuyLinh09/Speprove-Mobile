@@ -1,27 +1,23 @@
 package com.example.speprove.presentation.screens.login
 
-import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.countDownRetry
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-private val emailPattern = Regex("""\S+@\S+\.\S+""")
 
 @HiltViewModel
 class LoginVM @Inject constructor(
@@ -30,8 +26,8 @@ class LoginVM @Inject constructor(
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
-    fun onPasswordReset() {
-        _uiState.update { LoginUiState(email = it.email) }
+    fun resetForm(email: String = uiState.value.email) {
+        _uiState.value = LoginUiState(email = email)
     }
 
     fun onEmailChange(email: String){
@@ -102,15 +98,11 @@ class LoginVM @Inject constructor(
 
     private suspend fun showRetryCountdown(error: AppException, seconds: Int) {
         val failure = UiRequestState.Error(error)
-        val deadline = SystemClock.elapsedRealtime() + seconds * 1_000L
         _uiState.update { it.copy(loginState = failure, retrySeconds = seconds) }
-        while (uiState.value.loginState === failure) {
-            delay(1_000L)
-            val remaining = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+        countDownRetry(seconds) { remaining ->
             _uiState.update {
-                if (it.loginState !== failure) it
-                else if (remaining == 0L) it.copy(loginState = UiRequestState.Idle, retrySeconds = 0)
-                else it.copy(retrySeconds = ((remaining + 999) / 1_000).toInt())
+                if (it.loginState !== failure) return
+                it.copy(loginState = if (remaining == 0) UiRequestState.Idle else failure, retrySeconds = remaining)
             }
         }
     }
@@ -124,13 +116,7 @@ class LoginVM @Inject constructor(
 
     fun validateEmail() {
         _uiState.update { state ->
-            val email = state.normalizedEmail
-            val error = when {
-                email.isEmpty() -> R.string.login_email_required
-                !emailPattern.matches(email) -> R.string.login_email_invalid
-                else -> null
-            }
-            state.copy(emailError = error)
+            state.copy(emailError = ErrorMessageProvider.emailError(state.normalizedEmail))
         }
     }
 

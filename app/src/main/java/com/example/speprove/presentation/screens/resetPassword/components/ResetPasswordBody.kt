@@ -129,7 +129,7 @@ fun ResetPasswordBody(
                 }
             },
             isError = confirmPasswordTouched && state.confirmPasswordError != null,
-            errorMessage = state.confirmPasswordError
+            errorMessage = state.confirmPasswordError?.let { stringResource(it) }
         )
         Spacer(modifier = Modifier.height(24.dp))
         val errorMessage = when (val requestState = state.resetPasswordState) {

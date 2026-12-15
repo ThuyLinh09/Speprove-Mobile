@@ -2,6 +2,7 @@ package com.example.speprove.presentation.common.navigation
 
 import android.net.Uri
 import android.widget.Toast
+import com.example.speprove.R
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +39,9 @@ import com.example.speprove.presentation.screens.splash.SplashScreen
 import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordScreen
 import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordVM
 import com.example.speprove.presentation.screens.verify.VerifyRegisterScreen
+import kotlinx.coroutines.flow.filterNotNull
+
+private const val REGISTERED_EMAIL = "registeredEmail"
 
 @Composable
 fun AppNavController(tokenStorage: TokenStorage) {
@@ -82,8 +86,18 @@ fun AppNavController(tokenStorage: TokenStorage) {
                 }
             )
         }
-        composable(route = ScreenName.LOGIN_SCREEN) {
+        composable(route = ScreenName.LOGIN_SCREEN) { entry ->
+            val loginVM: LoginVM = hiltViewModel(entry)
+            LaunchedEffect(entry) {
+                val handle = entry.savedStateHandle
+                handle.getStateFlow<String?>(REGISTERED_EMAIL, null).filterNotNull().collect { email ->
+                    handle[REGISTERED_EMAIL] = null
+                    loginVM.resetForm(email)
+                    Toast.makeText(context, R.string.register_success, Toast.LENGTH_SHORT).show()
+                }
+            }
             LoginScreen(
+                loginVM = loginVM,
                 onLoginSuccess = onSignedIn,
                 onNavigateToRegister = {
                     navController.navigate(ScreenName.REGISTER_SCREEN)
@@ -132,6 +146,7 @@ fun AppNavController(tokenStorage: TokenStorage) {
                             launchSingleTop = true
                         }
                     }
+                    navController.currentBackStackEntry?.savedStateHandle?.set(REGISTERED_EMAIL, email)
                 },
                 onRestartRegistration = {
                     navController.navigate(ScreenName.REGISTER_SCREEN) {
@@ -192,7 +207,7 @@ fun AppNavController(tokenStorage: TokenStorage) {
                     recoveryVM = recoveryVM,
                     onRestartRecovery = exitRecovery,
                     onResetPasswordSuccess = {
-                        loginVM.onPasswordReset()
+                        loginVM.resetForm()
                         exitRecovery()
                     }
                 )

@@ -8,7 +8,7 @@ data class ResetPasswordUiState(
     val confirmPassword: String = "",
 
     @get:StringRes val newPasswordError: Int? = null,
-    val confirmPasswordError: String? = null,
+    @get:StringRes val confirmPasswordError: Int? = null,
 
     val resetPasswordState: UiRequestState = UiRequestState.Idle
 ) {

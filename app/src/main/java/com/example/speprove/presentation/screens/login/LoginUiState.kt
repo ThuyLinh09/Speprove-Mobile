@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.screens.login
 
 import androidx.annotation.StringRes
+import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.presentation.common.UiRequestState
 
 data class LoginUiState(
@@ -14,7 +15,7 @@ data class LoginUiState(
     val loginState: UiRequestState = UiRequestState.Idle
 ) {
     val normalizedEmail: String
-        get() = email.trim().lowercase()
+        get() = EmailValidator.normalize(email)
 
     val isLoginEnable: Boolean
         get() =

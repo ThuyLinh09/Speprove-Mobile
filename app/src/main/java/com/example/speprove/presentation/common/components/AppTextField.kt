@@ -26,8 +26,7 @@ fun AppTextField(
     isError: Boolean = false,
     errorMessage: String? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    trailingIcon: @Composable (() -> Unit)? = null,
-    compact: Boolean = false
+    trailingIcon: @Composable (() -> Unit)? = null
 ){
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -37,7 +36,7 @@ fun AppTextField(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.fillMaxWidth()
-                .padding(vertical = if (compact) 6.dp else 12.dp)
+                .padding(vertical = 12.dp)
         )
         OutlinedTextField(
             value = value,
@@ -69,9 +68,7 @@ fun AppTextField(
             ),
 
             isError = isError,
-            supportingText = if (!compact || errorMessage != null) {
-                { if (errorMessage != null) Text(errorMessage) }
-            } else null
+            supportingText = { if (errorMessage != null) Text(errorMessage) }
         )
     }
 
