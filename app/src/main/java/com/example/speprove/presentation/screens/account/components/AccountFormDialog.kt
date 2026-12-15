@@ -41,6 +41,8 @@ internal fun AccountFormBody(
     error: AppException?,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
+    confirmLabel: String = stringResource(R.string.save),
+    confirmColors: ButtonColors = ButtonDefaults.buttonColors(),
     content: @Composable () -> Unit
 ) {
     val focus = LocalFocusManager.current
@@ -79,6 +81,7 @@ internal fun AccountFormBody(
                 }
                 Button(
                     enabled = !saving && canSave,
+                    colors = confirmColors,
                     onClick = {
                         focus.clearFocus()
                         onSave()
@@ -94,7 +97,7 @@ internal fun AccountFormBody(
                         Spacer(Modifier.width(8.dp))
                     }
                     Text(
-                        stringResource(if (saving) R.string.saving else R.string.save),
+                        if (saving) stringResource(R.string.saving) else confirmLabel,
                         style = MaterialTheme.typography.labelMedium
                     )
                 }

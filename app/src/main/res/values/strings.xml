@@ -74,8 +74,8 @@
     <!-- Auth -->
     <string name="login">Đăng Nhập</string>
     <string name="logout">Đăng Xuất</string>
-    <string name="logout_title">Đăng Xuất Tài Khoản</string>
-    <string name="logout_message">Bạn có chắc chắn muốn đăng xuất khỏi tài khoản không?</string>
+    <string name="logout_title">Đăng xuất tài khoản</string>
+    <string name="logout_message">Bạn có muốn đăng xuất khỏi Speprove trên thiết bị này?</string>
 
     <string name="email">Email</string>
     <string name="ex_email">example@gmail.com</string>

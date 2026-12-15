@@ -1,5 +1,6 @@
 package com.example.speprove.data.repositoryImpl
 
+import android.util.Log
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.remote.ApiInterface
@@ -19,8 +20,10 @@ import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.auth.AuthData
 import com.example.speprove.domain.repository.AuthRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(
@@ -54,9 +57,19 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun logout() {
+        val generation = tokenStorage.accountSessionGeneration() ?: return
         val request = RefreshTokenRequest(tokenStorage.getRefreshToken().orEmpty())
-        ApiRequest.requireSuccess { apiInterface.logout(request) }
-        tokenStorage.clear()
+        try {
+            withTimeoutOrNull(3_000L) {
+                ApiRequest.requireSuccess { apiInterface.logout(request) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AuthRepository", "Remote logout failed: ${e.javaClass.simpleName}")
+        } finally {
+            tokenStorage.clearSessionIfCurrent(generation)
+        }
     }
 
     override suspend fun register(params: RegisterParams): Int {

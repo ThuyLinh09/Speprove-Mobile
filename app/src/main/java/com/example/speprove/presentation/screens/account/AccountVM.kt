@@ -359,13 +359,18 @@ class AccountVM @Inject constructor(
 
     fun logout() {
         if (hasPendingAccountChange()) return
+        val generation = tokenStorage.accountSessionGeneration()
+        if (generation != null && generation != accountGeneration) return
         cancelProfileLoad(reloadAfterChange = true)
         _uiState.update { it.copy(logoutState = UiRequestState.Loading, snackbarMessage = null) }
         viewModelScope.launch {
             try {
                 authUseCase.logout()
                 ensureActive()
-                _uiState.update { it.copy(logoutState = UiRequestState.Success) }
+                val loggedOut = tokenStorage.accountSessionGeneration() == null
+                _uiState.update {
+                    it.copy(logoutState = if (loggedOut) UiRequestState.Success else UiRequestState.Idle)
+                }
             } catch (e: CancellationException) {
                 _uiState.update { it.copy(logoutState = UiRequestState.Idle) }
                 throw e
