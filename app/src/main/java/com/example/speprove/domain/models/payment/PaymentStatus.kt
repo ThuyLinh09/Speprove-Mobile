@@ -2,21 +2,16 @@ package com.example.speprove.domain.models.payment
 
 import com.google.gson.annotations.SerializedName
 
-enum class PaymentStatus(
-    val displayName: String
-) {
+enum class PaymentStatus {
     @SerializedName("pending")
-    PENDING("Đang chờ thanh toán"),
+    PENDING,
 
     @SerializedName("success")
-    SUCCESS("Thành công"),
-
-    @SerializedName("failed")
-    FAILED("Thất bại"),
+    SUCCESS,
 
     @SerializedName("canceled")
-    CANCELED("Đã hủy"),
+    CANCELED,
 
     @SerializedName("expired")
-    EXPIRED("Đã hết hạn")
+    EXPIRED
 }

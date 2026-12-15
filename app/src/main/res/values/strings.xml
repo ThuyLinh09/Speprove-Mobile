@@ -302,41 +302,37 @@
     <string name="mock_test_history_retrying">Đang chấm</string>
 
     <!-- Payment -->
-    <string name="payment_top_up">Nạp điểm</string>
+    <string name="payment_top_up">Nạp credit</string>
     <string name="payment_title">Thanh toán</string>
-
-    <string name="payment_select_package">Chọn gói điểm</string>
-    <string name="payment_description">Nạp thêm điểm để tiếp tục trải nghiệm SpeProve.</string>
-
-    <string name="payment_package_name">Gói %1$d điểm</string>
-    <string name="payment_package_points">%1$d điểm</string>
-
-    <string name="payment_selected">Đã chọn</string>
-
+    <string name="payment_select_package">Chọn gói credit</string>
+    <string name="payment_package_points">%1$,d credit</string>
     <string name="payment_method">Phương thức thanh toán</string>
-    <string name="payment_create_qr">Tạo mã thanh toán</string>
-
+    <string name="payment_total">Tổng thanh toán</string>
+    <string name="payment_create_qr">Tạo mã QR</string>
+    <string name="payment_creating_qr">Đang tạo mã QR…</string>
     <string name="payment_bank_transfer">Chuyển khoản ngân hàng</string>
-
-    <string name="payment_success_title">Nạp điểm thành công</string>
-    <string name="payment_success_message">Tài khoản đã được cộng %1$d điểm.</string>
+    <string name="payment_success_title">Nạp credit thành công</string>
+    <string name="payment_success_message">Đã cộng %1$,d credit vào tài khoản.</string>
     <string name="payment_complete">Hoàn tất</string>
-
+    <string name="payment_choose_again">Quay lại chọn gói</string>
     <string name="payment_scan_qr_instruction">Quét mã QR để chuyển khoản</string>
     <string name="payment_qr_description">Mã QR chuyển khoản</string>
-
-    <string name="payment_amount_points">%1$s  •  %2$d điểm</string>
-
+    <string name="payment_qr_unavailable">Không hiển thị được mã QR. Bạn có thể dùng thông tin chuyển khoản bên dưới.</string>
+    <string name="payment_expires_at">Hết hạn lúc %1$s</string>
+    <string name="payment_copy">Sao chép %1$s</string>
+    <string name="payment_copied">Đã sao chép</string>
     <string name="payment_bank">Ngân hàng</string>
     <string name="payment_account_number">Số tài khoản</string>
     <string name="payment_account_name">Chủ tài khoản</string>
     <string name="payment_transfer_description">Nội dung chuyển khoản</string>
-
-    <string name="payment_waiting_confirmation">Đang chờ ngân hàng xác nhận. Màn hình sẽ tự cập nhật trạng thái.</string>
+    <string name="payment_restore_unavailable">Chưa kiểm tra được giao dịch trước. Nếu đã chuyển khoản, hãy kiểm tra số dư trước khi nạp lại.</string>
+    <string name="payment_canceled">Giao dịch đã hủy</string>
+    <string name="payment_expired">Mã QR đã hết hạn</string>
+    <string name="payment_qr_expired">Nếu đã chuyển khoản, hãy kiểm tra số dư trước khi tạo giao dịch mới.</string>
+    <string name="payment_waiting_confirmation">Đang chờ xác nhận</string>
     <string name="payment_retry_status">Kiểm tra lại</string>
-    <string name="payment_checking_status">Đang kiểm tra trạng thái thanh toán...</string>
     <string name="payment_packages_empty">Hiện chưa có gói credit nào.</string>
-    <string name="payment_transaction_status">Giao dịch %1$s.</string>
+    <string name="payment_package_unavailable">Gói credit vừa chọn không còn khả dụng. Vui lòng chọn gói khác.</string>
 
     <!-- Common -->
     <string name="close">Đóng</string>

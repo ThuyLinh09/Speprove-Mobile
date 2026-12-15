@@ -7,10 +7,9 @@ import com.example.speprove.domain.models.payment.CreditPackage
 object CreditPackageMapper: BaseMapper<CreditPackageResponse, CreditPackage> {
     override fun toDomain(response: CreditPackageResponse): CreditPackage {
         return CreditPackage(
-            _id = response._id,
+            id = response.id,
             amount = response.amount,
-            points = response.points,
-            isActive = response.isActive
+            points = response.points
         )
     }
 }

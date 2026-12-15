@@ -1,39 +1,51 @@
 package com.example.speprove.presentation.screens.payment
 
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.speprove.R
+import com.example.speprove.data.local.PendingPaymentStore
+import com.example.speprove.data.remote.socket.PaymentSocketClient
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.payment.PaymentMethod
+import com.example.speprove.domain.models.payment.PaymentResult
 import com.example.speprove.domain.models.payment.PaymentStatus
+import com.example.speprove.domain.useCases.AccountUseCase
 import com.example.speprove.domain.useCases.PaymentUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @HiltViewModel
 class PaymentVM @Inject constructor(
-    private val paymentUseCase: PaymentUseCase
+    private val paymentUseCase: PaymentUseCase,
+    private val accountUseCase: AccountUseCase,
+    private val pendingPayments: PendingPaymentStore,
+    private val socket: PaymentSocketClient
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PaymentUiState())
     val uiState: StateFlow<PaymentUiState> = _uiState.asStateFlow()
     private var packagesJob: Job? = null
     private var createPaymentJob: Job? = null
-    private var paymentPollingJob: Job? = null
+    private var monitorJob: Job? = null
+    private var checks: Channel<Unit>? = null
     private var screenActive = false
-
-    init {
-        loadPackages()
-    }
+    private var accountId: String? = null
+    private var restoringId: String? = null
 
     fun loadPackages() {
         val state = _uiState.value
@@ -43,13 +55,23 @@ class PaymentVM @Inject constructor(
         _uiState.update { it.copy(packagesState = UiRequestState.Loading) }
         packagesJob = viewModelScope.launch {
             try {
+                if (accountId == null) {
+                    val owner = accountUseCase.getAccountId()
+                    ensureActive()
+                    accountId = owner
+                    restoringId = pendingPayments.read(owner)
+                    if (restoringId != null) {
+                        startMonitoring()
+                        return@launch
+                    }
+                }
                 val packages = paymentUseCase.getPackages()
                 ensureActive()
                 _uiState.update { current ->
                     current.copy(
                         packages = packages,
-                        selectedId = current.selectedId?.takeIf { id -> packages.any { it._id == id } }
-                            ?: packages.firstOrNull()?._id,
+                        selectedId = current.selectedId?.takeIf { id -> packages.any { it.id == id } }
+                            ?: packages.firstOrNull()?.id?.takeUnless { current.packageNotice != null },
                         packagesState = UiRequestState.Success
                     )
                 }
@@ -66,96 +88,226 @@ class PaymentVM @Inject constructor(
     fun select(id: String) {
         val state = _uiState.value
         if (state.packagesState != UiRequestState.Success || state.createPaymentState == UiRequestState.Loading ||
-            state.payment != null || state.packages.none { it._id == id }
+            state.payment != null || state.packages.none { it.id == id }
         ) return
         if (state.selectedId == id) return
-        _uiState.update { it.copy(selectedId = id, createPaymentState = UiRequestState.Idle) }
+        _uiState.update { it.copy(selectedId = id, packageNotice = null, createPaymentState = UiRequestState.Idle) }
+    }
+
+    fun selectPaymentMethod(method: PaymentMethod) {
+        val state = _uiState.value
+        if (state.paymentMethod == method || state.packagesState != UiRequestState.Success ||
+            state.createPaymentState == UiRequestState.Loading || state.payment != null
+        ) return
+        _uiState.update { it.copy(paymentMethod = method, createPaymentState = UiRequestState.Idle) }
     }
 
     fun create() {
         val state = _uiState.value
+        val owner = accountId ?: return
         val id = state.selectedId ?: return
         if (state.packagesState != UiRequestState.Success || state.createPaymentState == UiRequestState.Loading ||
-            state.payment != null || state.packages.none { it._id == id }
+            state.payment != null || state.packages.none { it.id == id }
         ) return
         _uiState.update {
             it.copy(createPaymentState = UiRequestState.Loading, paymentStatusState = UiRequestState.Idle)
         }
         createPaymentJob = viewModelScope.launch {
             try {
-                val payment = paymentUseCase.createPayment(id)
+                val payment = paymentUseCase.createPayment(id, state.paymentMethod)
                 ensureActive()
                 if (payment.id.isBlank()) throw AppException.InvalidServerResponse
+                if (payment.status == PaymentStatus.PENDING) pendingPayments.save(owner, payment.id)
                 _uiState.update {
-                    it.copy(payment = payment, createPaymentState = UiRequestState.Success)
+                    it.copy(
+                        payment = payment,
+                        qrExpired = payment.isQrExpired(),
+                        createPaymentState = UiRequestState.Success
+                    )
                 }
-                startPaymentPolling()
+                startMonitoring()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 ensureActive()
                 val error = appError(e, "Failed to create payment")
-                _uiState.update { it.copy(createPaymentState = UiRequestState.Error(error)) }
+                if (error == AppException.NotFound || error == AppException.BusinessRuleViolation) {
+                    _uiState.update {
+                        it.copy(
+                            packages = emptyList(),
+                            selectedId = null,
+                            packageNotice = R.string.payment_package_unavailable,
+                            createPaymentState = UiRequestState.Idle
+                        )
+                    }
+                    loadPackages()
+                } else {
+                    _uiState.update { it.copy(createPaymentState = UiRequestState.Error(error)) }
+                }
             }
         }
     }
 
     fun retryPaymentStatus() {
-        startPaymentPolling(checkImmediately = true)
+        checks?.trySend(Unit)
     }
 
-    private fun startPaymentPolling(checkImmediately: Boolean = false) {
-        val payment = _uiState.value.payment ?: return
-        if (!screenActive || payment.status != PaymentStatus.PENDING || paymentPollingJob?.isActive == true) return
-        _uiState.update { it.copy(paymentStatusState = UiRequestState.Loading) }
-        paymentPollingJob = viewModelScope.launch {
-            if (!checkImmediately) delay(5_000)
-            while (isActive && _uiState.value.payment?.id == payment.id &&
-                _uiState.value.payment?.status == PaymentStatus.PENDING
-            ) {
-                _uiState.update { it.copy(paymentStatusState = UiRequestState.Loading) }
-                try {
-                    val updatedPayment = paymentUseCase.getPayment(payment.id)
-                    ensureActive()
-                    if (_uiState.value.payment?.id != payment.id) return@launch
-                    if (updatedPayment.id != payment.id) throw AppException.InvalidServerResponse
-                    _uiState.update {
-                        it.copy(payment = updatedPayment, paymentStatusState = UiRequestState.Success)
+    private fun startMonitoring() {
+        if (!screenActive || monitorJob?.isActive == true) return
+        val owner = accountId ?: return
+        val current = _uiState.value.payment
+        val id = restoringId ?: current?.takeUnless { it.status == PaymentStatus.SUCCESS }?.id ?: return
+        val requests = Channel<Unit>(Channel.CONFLATED)
+        checks = requests
+        monitorJob = viewModelScope.launch {
+            var expiry = current?.let { watchExpiry(it, requests) }
+            var retry: Job? = null
+            var retryDelay = 2_000L
+            val firstCheck = launch {
+                delay(1_500L)
+                requests.trySend(Unit)
+            }
+            val connection = launch {
+                socket.updates(id).collect { signal ->
+                    val needsFallback = restoringId != null || _uiState.value.payment?.hasActiveQr() == true
+                    if (signal == PaymentSocketClient.Signal.REFRESH || (needsFallback && retry?.isActive != true)) {
+                        requests.trySend(Unit)
                     }
-                    if (updatedPayment.status != PaymentStatus.PENDING) break
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    ensureActive()
-                    val error = appError(e, "Failed to check payment status")
-                    if (_uiState.value.payment?.id == payment.id) {
-                        _uiState.update { it.copy(paymentStatusState = UiRequestState.Error(error)) }
-                    }
-                    break
                 }
-                delay(5_000)
+            }
+            try {
+                for (request in requests) {
+                    firstCheck.cancel()
+                    retry?.cancel()
+                    val restoring = restoringId != null
+                    try {
+                        val payment = checkPaymentStatus(owner, id, restoring) ?: break
+                        if (payment.status == PaymentStatus.SUCCESS) break
+                        if (restoring) expiry = watchExpiry(payment, requests)
+                        if (payment.status != PaymentStatus.PENDING) expiry?.cancel()
+                        retryDelay = 2_000L
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        ensureActive()
+                        val error = appError(e, "Failed to check payment status")
+                        if (error == AppException.NotFound) {
+                            pendingPayments.clear(owner, id)
+                            closePayment()
+                            return@launch
+                        }
+                        if (restoring) {
+                            showPackages(R.string.payment_restore_unavailable)
+                            return@launch
+                        }
+                        _uiState.update { it.copy(paymentStatusState = UiRequestState.Error(error)) }
+                        if ((error == AppException.NetworkUnavailable || error == AppException.ServiceTimeout) &&
+                            (_uiState.value.payment?.hasActiveQr() == true || retryDelay <= 4_000L)
+                        ) {
+                            val waitMillis = retryDelay
+                            retry = launch {
+                                delay(waitMillis)
+                                requests.trySend(Unit)
+                            }
+                            retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
+                        }
+                    }
+                }
+            } finally {
+                firstCheck.cancel()
+                connection.cancel()
+                expiry?.cancel()
+                retry?.cancel()
+                requests.close()
+                if (checks === requests) checks = null
             }
         }
     }
 
+    private suspend fun checkPaymentStatus(owner: String, id: String, restoring: Boolean): PaymentResult? {
+        val payment = if (restoring) {
+            withTimeoutOrNull(10_000L) { paymentUseCase.getPayment(id) }
+                ?: throw AppException.ServiceTimeout
+        } else {
+            _uiState.update { it.copy(paymentStatusState = UiRequestState.Loading) }
+            paymentUseCase.getPayment(id)
+        }
+        currentCoroutineContext().ensureActive()
+        if (payment.id != id) throw AppException.InvalidServerResponse
+        if (payment.status == PaymentStatus.SUCCESS) {
+            pendingPayments.clear(owner, id)
+        } else if (restoring && payment.status != PaymentStatus.PENDING) {
+            closePayment()
+            return null
+        }
+        restoringId = null
+        _uiState.update {
+            it.copy(
+                payment = payment,
+                packagesState = if (restoring) UiRequestState.Idle else it.packagesState,
+                paymentStatusState = UiRequestState.Success,
+                qrExpired = payment.isQrExpired()
+            )
+        }
+        return payment
+    }
+
+    private fun CoroutineScope.watchExpiry(payment: PaymentResult, requests: Channel<Unit>): Job? {
+        if (payment.status != PaymentStatus.PENDING) return null
+        val remaining = payment.expiresAtMillis - System.currentTimeMillis()
+        if (remaining <= 0) {
+            _uiState.update { it.copy(qrExpired = true) }
+            return null
+        }
+        return launch {
+            delay(remaining)
+            _uiState.update { it.copy(qrExpired = true) }
+            requests.trySend(Unit)
+        }
+    }
+
+    private fun PaymentResult.isQrExpired() =
+        status == PaymentStatus.PENDING && System.currentTimeMillis() >= expiresAtMillis
+
+    private fun PaymentResult.hasActiveQr() = status == PaymentStatus.PENDING && !isQrExpired()
+
     fun onScreenStarted() {
         screenActive = true
-        if (_uiState.value.packagesState == UiRequestState.Idle) loadPackages()
-        startPaymentPolling(checkImmediately = true)
+        val state = _uiState.value
+        if (state.payment == null && restoringId == null && state.packagesState == UiRequestState.Idle) {
+            loadPackages()
+        } else {
+            startMonitoring()
+        }
     }
 
     fun onScreenStopped() {
         screenActive = false
-        stopPaymentPolling()
+        stopMonitoring()
     }
 
-    fun closePayment() {
-        createPaymentJob?.cancel()
-        createPaymentJob = null
-        stopPaymentPolling()
+    private fun stopMonitoring() {
+        monitorJob?.cancel()
+        monitorJob = null
+        checks = null
+    }
+
+    fun closePayment() = showPackages(null)
+
+    private fun showPackages(@StringRes notice: Int?) {
+        stopMonitoring()
+        restoringId = null
         _uiState.update {
-            it.copy(payment = null, createPaymentState = UiRequestState.Idle, paymentStatusState = UiRequestState.Idle)
+            it.copy(
+                payment = null,
+                packageNotice = notice,
+                qrExpired = false,
+                packagesState = if (it.packages.isEmpty()) UiRequestState.Idle else it.packagesState,
+                createPaymentState = UiRequestState.Idle,
+                paymentStatusState = UiRequestState.Idle
+            )
         }
+        if (_uiState.value.packagesState == UiRequestState.Idle) loadPackages()
     }
 
     fun stopWork() {
@@ -169,14 +321,6 @@ class PaymentVM @Inject constructor(
                 packagesState = if (it.packagesState == UiRequestState.Loading) UiRequestState.Idle else it.packagesState,
                 createPaymentState = if (it.createPaymentState == UiRequestState.Loading) UiRequestState.Idle else it.createPaymentState
             )
-        }
-    }
-
-    private fun stopPaymentPolling() {
-        paymentPollingJob?.cancel()
-        paymentPollingJob = null
-        _uiState.update {
-            if (it.paymentStatusState == UiRequestState.Loading) it.copy(paymentStatusState = UiRequestState.Idle) else it
         }
     }
 
