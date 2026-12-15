@@ -21,6 +21,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.utils.playVoiceSample
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -88,6 +89,7 @@ class MockTestVM @Inject constructor(
     private var submitJob: Job? = null
     private var restoredQuestionId: String? = null
     private var lastSessionType: SpeakingSessionType? = null
+    private var sampleJob: Job? = null
     private var timerJob: Job? = null
     private var answerTiming: AnswerTiming? = null
     private var recordingStartedAt: Long? = null
@@ -96,21 +98,15 @@ class MockTestVM @Inject constructor(
     private val screenResumed = MutableStateFlow(false)
 
     init {
-        getVoices()
         viewModelScope.launch {
             audioPlayer.state.collect { state ->
                 if (!state.error || state.url == null || state != audioPlayer.state.value ||
                     _uiState.value.phase != MockTestPhase.LOBBY
                 ) return@collect
 
-                val lobby = _lobbyState.value
-                val sampleUrl = lobby.voices.firstOrNull { it.id == lobby.selectedVoiceId }?.sampleAudioUrl
-                val retryAction = when (state.url) {
-                    lobby.recordedAudio?.absolutePath -> LobbyDeviceAction.PLAY_RECORDING
-                    sampleUrl -> LobbyDeviceAction.PLAY_VOICE_SAMPLE
-                    else -> return@collect
+                if (state.url == _lobbyState.value.recordedAudio?.absolutePath) {
+                    reportLobbyDeviceError(LobbyDeviceAction.PLAY_RECORDING, "Không thể phát âm thanh. Vui lòng thử lại.")
                 }
-                reportLobbyDeviceError(retryAction, "Không thể phát âm thanh. Vui lòng thử lại.")
             }
         }
     }
@@ -143,10 +139,7 @@ class MockTestVM @Inject constructor(
         val lobby = _lobbyState.value
         if (lobby.selectedVoiceId == voiceId || lobby.voices.none { it.id == voiceId }) return
 
-        val previousSampleUrl = lobby.voices.firstOrNull { it.id == lobby.selectedVoiceId }?.sampleAudioUrl
-        if (!previousSampleUrl.isNullOrBlank() && audioPlayer.state.value.url == previousSampleUrl) {
-            audioPlayer.release()
-        }
+        stopVoiceSample()
 
         _lobbyState.update {
             it.copy(
@@ -158,28 +151,36 @@ class MockTestVM @Inject constructor(
         }
     }
 
-    fun onTestSpeaker(sampleAudioUrl: String) {
-        if (sampleAudioUrl.isBlank() || !canUseLobbyAudio()) return
+    fun onTestSpeaker() {
+        if (!canUseLobbyAudio()) return
         val lobby = _lobbyState.value
-        val selectedVoice = lobby.voices.firstOrNull { it.id == lobby.selectedVoiceId }
-        if (selectedVoice?.sampleAudioUrl != sampleAudioUrl) return
-
-        try {
-            _lobbyState.update { it.copy(deviceError = null) }
-            audioPlayer.play(path = sampleAudioUrl)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        val voiceId = lobby.selectedVoiceId ?: return
+        if (lobby.isLoadingSample) return
+        sampleJob?.cancel()
+        audioPlayer.release()
+        _lobbyState.update { it.copy(isLoadingSample = true, deviceError = null) }
+        sampleJob = viewModelScope.launch {
+            val success = audioPlayer.playVoiceSample({ voiceUseCase.getSampleAudioUrl(voiceId) }) {
+                _lobbyState.update { it.copy(isLoadingSample = false) }
+            }
             audioPlayer.release()
-            reportLobbyDeviceError(
-                LobbyDeviceAction.PLAY_VOICE_SAMPLE,
-                errorMessage(e, "Không thể phát giọng đọc. Vui lòng thử lại.")
-            )
+            if (!success) {
+                _lobbyState.update { it.copy(isLoadingSample = false) }
+                reportLobbyDeviceError(LobbyDeviceAction.PLAY_VOICE_SAMPLE, context.getString(R.string.voice_playback_error))
+            }
         }
+    }
+
+    private fun stopVoiceSample() {
+        if (sampleJob?.isActive != true) return
+        sampleJob?.cancel()
+        audioPlayer.release()
+        _lobbyState.update { it.copy(isLoadingSample = false) }
     }
 
     fun onTestMicrophone() {
         if (!canUseLobbyAudio()) return
+        stopVoiceSample()
         micTestJob?.cancel()
         audioPlayer.release()
         discardMicTestRecording()
@@ -231,6 +232,7 @@ class MockTestVM @Inject constructor(
     fun toggleRecordedAudio() {
         if (!canUseLobbyAudio()) return
         val file = _lobbyState.value.recordedAudio ?: return
+        stopVoiceSample()
         val player = audioPlayer.state.value
         val path = file.absolutePath
         if (!file.isFile || !file.canRead() || file.length() == 0L) {
@@ -453,6 +455,7 @@ class MockTestVM @Inject constructor(
 
     fun onScreenPaused() {
         screenResumed.value = false
+        if (_uiState.value.phase == MockTestPhase.LOBBY) stopVoiceSample()
         timerJob?.cancel()
         if (isExaminerSpeaking()) audioPlayer.pause()
         pauseAnswerRecording()
@@ -1072,6 +1075,7 @@ class MockTestVM @Inject constructor(
         !_lobbyState.value.isMicTesting
 
     private fun stopLobbyAudio() {
+        stopVoiceSample()
         micTestJob?.cancel()
         if (_lobbyState.value.isMicTesting) audioRecorder.cancelRecording()
         audioPlayer.release()

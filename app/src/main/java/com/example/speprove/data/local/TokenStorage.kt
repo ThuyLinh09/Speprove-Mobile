@@ -23,6 +23,7 @@ class TokenStorage @Inject constructor(
         sessionGeneration++
         editTokens(accessToken, refreshToken, refreshTokenExpiresAt, readAccountId(accessToken))
             .remove(PENDING_PASSWORD_CHECK)
+            .remove(SELECTED_VOICE_ID)
             .apply()
     }
 
@@ -104,12 +105,14 @@ class TokenStorage @Inject constructor(
         return prefs.getString("refresh_token_expires", null)
     }
 
-    fun saveSelectedVoiceId(voiceId: String) {
-        prefs.edit().putString("selected_voice_id", voiceId).apply()
+    @Synchronized
+    fun saveSelectedVoiceId(voiceId: String?, generation: Long?) {
+        if (generation == null || generation != accountSessionGeneration()) return
+        prefs.edit().putString(SELECTED_VOICE_ID, voiceId?.takeIf { it.isNotBlank() }).apply()
     }
 
     fun getSelectedVoiceId(): String? {
-        return prefs.getString("selected_voice_id", null)
+        return prefs.getString(SELECTED_VOICE_ID, null)
     }
 
     @Synchronized
@@ -126,6 +129,7 @@ class TokenStorage @Inject constructor(
     }
 
     private companion object {
+        const val SELECTED_VOICE_ID = "selected_voice_id"
         const val ACCOUNT_ID_KEY = "account_id"
         const val PENDING_PASSWORD_CHECK = "pending_password_session_check"
     }

@@ -113,6 +113,7 @@ fun AccountScreen(
             state = state,
             onRetry = accountVM::loadVoices,
             onDismiss = { showVoiceDialog = false },
+            onClearError = accountVM::resetVoiceUpdateState,
             onConfirm = accountVM::selectVoice,
             loadSample = accountVM::getVoiceSample
         )

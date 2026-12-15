@@ -18,6 +18,7 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.domain.useCases.AttemptUseCase
+import com.example.speprove.domain.useCases.VoiceUseCase
 import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
@@ -38,7 +39,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import java.io.File
 
-private const val PRACTICE_VOICE_ID = "6a39327951e4e740bc28e90f"
 private const val QUESTION_PAGE_SIZE = 20
 
 @HiltViewModel
@@ -47,6 +47,7 @@ class PracticeVM @Inject constructor(
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
     private val attemptUseCase: AttemptUseCase,
+    private val voiceUseCase: VoiceUseCase,
     private val vocabularySuggestionsUseCase: VocabularySuggestionsUseCase,
     private val progress: PracticeProgressStore
 ): ViewModel() {
@@ -348,7 +349,7 @@ class PracticeVM @Inject constructor(
         }
         questionAudioJob = viewModelScope.launch {
             try {
-                val audioUrl = questionUseCase.getAudioQuestion(questionId, PRACTICE_VOICE_ID)
+                val audioUrl = questionUseCase.getAudioQuestion(questionId, voiceUseCase.getPreferredVoiceId())
                 ensureActive()
                 if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse
                 _uiState.update {
@@ -823,7 +824,7 @@ class PracticeVM @Inject constructor(
             try {
                 val audioUrl = vocabularySuggestionsUseCase.getSuggestionAudio(
                     suggestionId = suggestionId,
-                    voiceId = PRACTICE_VOICE_ID
+                    voiceId = voiceUseCase.getPreferredVoiceId()
                 )
                 ensureActive()
                 if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse

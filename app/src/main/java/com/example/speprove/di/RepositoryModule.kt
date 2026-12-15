@@ -69,8 +69,10 @@ object RepositoryModule {
     @Singleton
     @Provides
     fun voiceRepository(
-        apiInterface: ApiInterface
-    ): VoiceRepository = VoiceRepositoryImpl(apiInterface)
+        apiInterface: ApiInterface,
+        tokenStorage: TokenStorage,
+        accountRepository: AccountRepository
+    ): VoiceRepository = VoiceRepositoryImpl(apiInterface, tokenStorage, accountRepository)
 
     @Singleton
     @Provides

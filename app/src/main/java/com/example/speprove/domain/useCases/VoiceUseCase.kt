@@ -8,6 +8,8 @@ import javax.inject.Inject
 class VoiceUseCase @Inject constructor(
     private val repository: VoiceRepository
 ) {
+    suspend fun getPreferredVoiceId(): String = repository.getPreferredVoiceId()
+
     suspend fun getListVoice(): List<Voice> {
         return repository.getListVoice()
     }

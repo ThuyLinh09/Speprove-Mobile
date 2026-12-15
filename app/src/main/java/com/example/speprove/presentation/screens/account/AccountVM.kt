@@ -9,6 +9,8 @@ import com.example.speprove.R
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.account.Account
+import com.example.speprove.domain.models.voice.Voice
+import com.example.speprove.domain.models.voice.defaultVoiceId
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
@@ -40,9 +42,8 @@ class AccountVM @Inject constructor(
     private val authUseCase: AuthUseCase,
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(
-        AccountUiState(selectedVoiceId = tokenStorage.getSelectedVoiceId().orEmpty())
-    )
+    private val accountGeneration = tokenStorage.accountSessionGeneration()
+    private val _uiState = MutableStateFlow(AccountUiState())
     val uiState: StateFlow<AccountUiState> = _uiState.asStateFlow()
     private var profileJob: Job? = null
     private var refreshPending = false
@@ -270,15 +271,22 @@ class AccountVM @Inject constructor(
 
     private fun applyProfile(account: Account, edited: Boolean = false) {
         refreshPending = false
+        val state = _uiState.value
+        val savedId = account.selectedVoiceId.orEmpty()
+        val refreshVoices = state.voiceState == UiRequestState.Success && savedId.isNotBlank() &&
+            state.account?.selectedVoiceId != savedId && state.voices.none { it.id == savedId }
         _uiState.update {
-            val updated = it.copy(account = account, accountState = UiRequestState.Success)
-            updated.copy(
-                selectedVoiceId = resolveSelectedVoiceId(updated),
+            it.copy(
+                account = account,
+                accountState = UiRequestState.Success,
+                selectedVoiceId = if (refreshVoices || it.voiceState != UiRequestState.Success) savedId
+                    else it.voices.resolveVoiceId(savedId),
                 profileUpdateState = if (edited) UiRequestState.Success else it.profileUpdateState,
                 snackbarMessage = if (edited) context.getString(R.string.profile_update_success) else it.snackbarMessage
             )
         }
-        account.selectedVoiceId?.let(tokenStorage::saveSelectedVoiceId)
+        tokenStorage.saveSelectedVoiceId(_uiState.value.selectedVoiceId, accountGeneration)
+        if (refreshVoices) loadVoices()
     }
 
     suspend fun getVoiceSample(voiceId: String): String = voiceUseCase.getSampleAudioUrl(voiceId)
@@ -293,9 +301,14 @@ class AccountVM @Inject constructor(
                 val voices = voiceUseCase.getListVoice()
                 ensureActive()
                 _uiState.update {
-                    val updated = it.copy(voices = voices, voiceState = UiRequestState.Success)
-                    updated.copy(selectedVoiceId = resolveSelectedVoiceId(updated))
+                    it.copy(
+                        voices = voices,
+                        voiceState = UiRequestState.Success,
+                        selectedVoiceId = voices.resolveVoiceId(it.account?.selectedVoiceId.orEmpty())
+                    )
                 }
+                val state = _uiState.value
+                if (state.account != null) tokenStorage.saveSelectedVoiceId(state.selectedVoiceId, accountGeneration)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -321,7 +334,7 @@ class AccountVM @Inject constructor(
             try {
                 voiceUseCase.updateSelectedVoice(UpdateSelectedVoiceParams(selectedVoiceId = voiceId))
                 ensureActive()
-                tokenStorage.saveSelectedVoiceId(voiceId)
+                tokenStorage.saveSelectedVoiceId(voiceId, accountGeneration)
                 _uiState.update {
                     it.copy(
                         account = it.account?.copy(selectedVoiceId = voiceId),
@@ -337,6 +350,7 @@ class AccountVM @Inject constructor(
                 ensureActive()
                 val error = appError(e, "Voice selection failed")
                 _uiState.update { it.copy(voiceUpdateState = UiRequestState.Error(error)) }
+                if (error == AppException.NotFound) loadVoices()
             } finally {
                 resumeProfileRefresh()
             }
@@ -415,15 +429,8 @@ class AccountVM @Inject constructor(
         }
     }
 
-    private fun resolveSelectedVoiceId(state: AccountUiState): String {
-        val savedId = state.account?.selectedVoiceId?.takeIf { it.isNotBlank() }
-            ?: state.selectedVoiceId
-        return when {
-            state.voices.isEmpty() -> savedId
-            state.voices.any { it.id == savedId } -> savedId
-            else -> state.voices.firstOrNull { it.isDefault }?.id ?: state.voices.first().id
-        }
-    }
+    private fun List<Voice>.resolveVoiceId(savedId: String): String =
+        if (any { it.id == savedId }) savedId else defaultVoiceId() ?: savedId
 
     private fun appError(error: Exception, message: String): AppException {
         if (error is AppException) return error

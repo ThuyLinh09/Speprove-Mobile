@@ -372,7 +372,7 @@ private fun AccountScreenPreview() {
                     state = AccountUiState(
                         account = account,
                         accountState = UiRequestState.Success,
-                        voices = listOf(Voice("voice-1", "Emma", "", 0, "en-US", "", true)),
+                        voices = listOf(Voice("voice-1", "Emma", 0, "en-US", true)),
                         selectedVoiceId = account.selectedVoiceId.orEmpty(),
                         voiceState = UiRequestState.Success
                     )

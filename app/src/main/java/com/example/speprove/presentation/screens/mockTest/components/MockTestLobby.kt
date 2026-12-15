@@ -91,7 +91,7 @@ fun MockTestLobby(
     type: SpeakingSessionType,
     onSelectedVoice: (String) -> Unit,
     onCreateSession: () -> Unit,
-    onTestSpeaker: (String) -> Unit = {},
+    onTestSpeaker: () -> Unit = {},
     onTestMicrophone: () -> Unit = {},
     micLevel: Float,
     isCreatingSession: Boolean = false,
@@ -102,8 +102,6 @@ fun MockTestLobby(
 
     val modeInfo = getMockTestModeInfo(type)
     val colorScheme = MaterialTheme.colorScheme
-    val sampleUrl = uiState.voices.firstOrNull { it.id == uiState.selectedVoiceId }
-        ?.sampleAudioUrl?.takeIf { it.isNotBlank() }
     val context = LocalContext.current
     var pendingPermissionAction by rememberSaveable {
         mutableStateOf<MicrophonePermissionAction?>(null)
@@ -159,7 +157,7 @@ fun MockTestLobby(
             voices = uiState.voices,
             isLoadingVoices = uiState.isLoadingVoices,
             selectedVoiceId = uiState.selectedVoiceId,
-            sampleUrl = sampleUrl,
+            isLoadingSample = uiState.isLoadingSample,
             onVoiceSelected = onSelectedVoice,
             onTestSpeaker = onTestSpeaker,
             enabled = !isCreatingSession,
@@ -180,8 +178,7 @@ fun MockTestLobby(
             val retry: (() -> Unit)? = when (deviceError?.retryAction) {
                 null -> onRetryVoices
                 LobbyDeviceAction.TEST_MICROPHONE -> requestMicrophoneTest
-                LobbyDeviceAction.PLAY_VOICE_SAMPLE ->
-                    sampleUrl?.let { url -> { onTestSpeaker(url) } }
+                LobbyDeviceAction.PLAY_VOICE_SAMPLE -> onTestSpeaker
                 LobbyDeviceAction.PLAY_RECORDING -> onMyAudioClick
             }
             if (retry != null) {
@@ -350,9 +347,9 @@ private fun DeviceSetupCard(
     voices: List<Voice>,
     isLoadingVoices: Boolean,
     selectedVoiceId: String?,
-    sampleUrl: String?,
+    isLoadingSample: Boolean,
     onVoiceSelected: (String) -> Unit,
-    onTestSpeaker: (String) -> Unit,
+    onTestSpeaker: () -> Unit,
     enabled: Boolean,
     isMicTesting: Boolean,
     micLevel: Float,
@@ -362,7 +359,6 @@ private fun DeviceSetupCard(
     onSeekTo: (Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val isLoadingSample = sampleUrl != null && audioPlayerState.url == sampleUrl && audioPlayerState.isLoading
     val controlsEnabled = enabled && !isMicTesting
 
     Card(
@@ -403,8 +399,8 @@ private fun DeviceSetupCard(
                         style = MaterialTheme.typography.titleSmall
                     )
                     TextButton(
-                        onClick = { sampleUrl?.let(onTestSpeaker) },
-                        enabled = controlsEnabled && sampleUrl != null && !isLoadingSample
+                        onClick = onTestSpeaker,
+                        enabled = controlsEnabled && selectedVoiceId != null && !isLoadingSample
                     ) {
                         if (isLoadingSample) {
                             CircularProgressIndicator(
@@ -660,10 +656,8 @@ private fun MockTestLobbyPreviewContent(isMicTesting: Boolean) {
     val voice = Voice(
         id = "preview-voice",
         name = "Emma",
-        voiceCode = "preview",
         gender = 0,
         locale = "en-GB",
-        sampleAudioUrl = "https://example.com/voice.mp3",
         isDefault = true
     )
     val recording = if (isMicTesting) null else File("/preview-recording.m4a")

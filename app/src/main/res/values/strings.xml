@@ -157,7 +157,9 @@
 
     <!-- Voice selection -->
     <string name="voice_selection_title">Chọn giọng đọc</string>
-    <string name="voice_selection_description">Nghe thử trước khi lưu giọng đọc cho bài luyện tập.</string>
+    <string name="voice_selection_description">Bấm loa để nghe thử. Chọn giọng đọc cho bài luyện tập rồi nhấn Lưu.</string>
+    <string name="voice_play_sample">Nghe thử giọng %1$s</string>
+    <string name="voice_stop_sample">Dừng nghe thử giọng %1$s</string>
     <string name="voice_empty">Không có giọng đọc nào.</string>
     <string name="voice_playback_error">Không thể phát giọng mẫu. Vui lòng thử lại.</string>
     <string name="voice_gender_female">Nữ</string>

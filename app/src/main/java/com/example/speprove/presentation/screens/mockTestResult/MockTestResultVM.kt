@@ -7,6 +7,7 @@ import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.local.ViewedMockTestResults
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AttemptUseCase
+import com.example.speprove.domain.useCases.VoiceUseCase
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.practice.AudioState
@@ -25,6 +26,7 @@ import javax.inject.Inject
 class MockTestResultVM @Inject constructor(
     private val mockTestUseCase: MockTestUseCase,
     private val attemptUseCase: AttemptUseCase,
+    private val voiceUseCase: VoiceUseCase,
     private val viewedResults: ViewedMockTestResults,
     private val mainAudioPlayer: AudioPlayer,
     private val wordAudioPlayer: AudioPlayer
@@ -197,7 +199,7 @@ class MockTestResultVM @Inject constructor(
         }
         wordAudioJob = viewModelScope.launch {
             try {
-                val audioUrl = attemptUseCase.getWordAudio(id, wordIndex, "6a39327951e4e740bc28e90f")
+                val audioUrl = attemptUseCase.getWordAudio(id, wordIndex, voiceUseCase.getPreferredVoiceId())
                 ensureActive()
                 if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse
                 _uiState.update {
