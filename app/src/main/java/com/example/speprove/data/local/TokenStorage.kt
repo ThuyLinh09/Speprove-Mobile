@@ -2,7 +2,11 @@ package com.example.speprove.data.local
 
 import android.content.SharedPreferences
 import android.util.Base64
+import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.auth.AuthData
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import javax.inject.Inject
@@ -13,6 +17,8 @@ class TokenStorage @Inject constructor(
     private val prefs: SharedPreferences
 ) {
     private var sessionGeneration = 0L
+    private val _sessionFailure = MutableStateFlow<AppException?>(null)
+    val sessionFailure = _sessionFailure.asStateFlow()
 
     @Synchronized
     fun startSession(
@@ -21,6 +27,7 @@ class TokenStorage @Inject constructor(
         refreshTokenExpiresAt: String
     ) {
         sessionGeneration++
+        _sessionFailure.value = null
         editTokens(accessToken, refreshToken, refreshTokenExpiresAt, readAccountId(accessToken))
             .remove(PENDING_PASSWORD_CHECK)
             .remove(SELECTED_VOICE_ID)
@@ -29,12 +36,13 @@ class TokenStorage @Inject constructor(
 
     @Synchronized
     fun refreshSession(
+        generation: Long,
         previousRefreshToken: String,
         accessToken: String,
         refreshToken: String,
         refreshTokenExpiresAt: String
     ): Boolean {
-        if (getRefreshToken() != previousRefreshToken) return false
+        if (generation != sessionGeneration || getRefreshToken() != previousRefreshToken) return false
         val accountId = readAccountId(accessToken) ?: getAccountId()
         editTokens(accessToken, refreshToken, refreshTokenExpiresAt, accountId).apply()
         return true
@@ -89,20 +97,33 @@ class TokenStorage @Inject constructor(
         prefs.edit().putString(ACCOUNT_ID_KEY, accountId).apply()
     }
 
-    private fun readAccountId(accessToken: String): String? {
+    private fun readClaims(accessToken: String): JSONObject? {
         val payload = accessToken.split('.', limit = 3).getOrNull(1) ?: return null
         return runCatching {
             val json = String(Base64.decode(payload, Base64.URL_SAFE), Charsets.UTF_8)
-            (JSONObject(json).opt("_id") as? String)?.takeIf { it.isNotBlank() }
+            JSONObject(json)
         }.getOrNull()
+    }
+
+    private fun readAccountId(accessToken: String): String? {
+        val claims = readClaims(accessToken) ?: return null
+        return (claims.opt("_id") as? String)?.takeIf { it.isNotBlank() }
     }
 
     fun getRefreshToken(): String? {
         return prefs.getString("refresh_token", null)
     }
 
-    fun getRefreshTokenExpired(): String? {
-        return prefs.getString("refresh_token_expires", null)
+    @Synchronized
+    fun getAuthData(): AuthData? {
+        val token = getAccessToken()?.takeIf { it.isNotBlank() } ?: return null
+        if (getRefreshToken().isNullOrBlank()) return null
+        val refreshExpires = prefs.getString("refresh_token_expires", null) ?: return null
+        val accessExpires = readClaims(token)?.optLong("exp", 0L) ?: 0L
+        return AuthData(
+            refreshTokenExpires = refreshExpires,
+            requiresRefresh = hasPendingPasswordCheck() || accessExpires <= System.currentTimeMillis() / 1000L
+        )
     }
 
     @Synchronized
@@ -114,6 +135,13 @@ class TokenStorage @Inject constructor(
     fun getSelectedVoiceId(): String? {
         return prefs.getString(SELECTED_VOICE_ID, null)
     }
+
+    @Synchronized
+    fun invalidateSession(generation: Long, error: AppException) {
+        if (clearSessionIfCurrent(generation)) _sessionFailure.value = error
+    }
+
+    fun consumeSessionFailure(error: AppException) = _sessionFailure.compareAndSet(error, null)
 
     @Synchronized
     fun clearSessionIfCurrent(generation: Long?): Boolean {

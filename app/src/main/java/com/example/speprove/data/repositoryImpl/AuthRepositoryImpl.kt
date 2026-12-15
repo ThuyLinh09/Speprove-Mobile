@@ -106,31 +106,7 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getAuthData(): AuthData? {
-        if (tokenStorage.hasPendingPasswordCheck()) {
-            val generation = tokenStorage.accountSessionGeneration() ?: return null
-            try {
-                refreshSession()
-            } catch (error: AppException) {
-                if (!error.endsSession()) throw error
-                if (tokenStorage.clearSessionIfCurrent(generation)) return null
-            }
-        }
-
-        val accessToken = tokenStorage.getAccessToken()
-        val refreshToken = tokenStorage.getRefreshToken()
-        val refreshTokenExpires = tokenStorage.getRefreshTokenExpired()
-
-        if(
-            accessToken == null ||
-            refreshToken == null ||
-            refreshTokenExpires == null
-        ){
-            return null
-        }
-
-        return AuthData(accessToken, refreshToken, refreshTokenExpires)
-    }
+    override suspend fun getAuthData(): AuthData? = tokenStorage.getAuthData()
 
     override suspend fun changePassword(params: ChangePasswordParams) {
         val auth = PasswordAuthAttempt()
@@ -160,7 +136,7 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun refreshSession() {
         val generation = tokenStorage.accountSessionGeneration() ?: throw AppException.TokenMissing
-        tokenAuthenticator.refreshAccessToken()
+        tokenAuthenticator.refreshAccessToken(generation)
         currentCoroutineContext().ensureActive()
         tokenStorage.clearPendingPasswordCheck(generation)
     }

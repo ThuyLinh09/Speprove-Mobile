@@ -1,8 +1,10 @@
 package com.example.speprove.presentation.screens.splash
 
-import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.domain.exception.AppException
 
-data class SplashUiState(
-    val authState: UiRequestState = UiRequestState.Idle,
-    val isLoggedIn: Boolean? = null
-)
+sealed interface SplashUiState {
+    data object Loading : SplashUiState
+    data object Login : SplashUiState
+    data object Main : SplashUiState
+    data class Error(val exception: AppException) : SplashUiState
+}

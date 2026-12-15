@@ -1,6 +1,13 @@
 package com.example.speprove.presentation.common.navigation
 
 import android.net.Uri
+import android.widget.Toast
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.data.local.TokenStorage
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryScreen
 import com.example.speprove.presentation.screens.payment.PaymentScreen
 import androidx.compose.runtime.Composable
@@ -32,8 +39,23 @@ import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordVM
 import com.example.speprove.presentation.screens.verify.VerifyRegisterScreen
 
 @Composable
-fun AppNavController(){
+fun AppNavController(tokenStorage: TokenStorage) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val sessionFailure by tokenStorage.sessionFailure.collectAsStateWithLifecycle()
+    LaunchedEffect(sessionFailure) {
+        val error = sessionFailure ?: return@LaunchedEffect
+        if (!tokenStorage.consumeSessionFailure(error)) return@LaunchedEffect
+        Toast.makeText(context, ErrorMessageProvider.get(error), Toast.LENGTH_SHORT).show()
+        when (navController.currentDestination?.route) {
+            ScreenName.SPLASH_SCREEN, ScreenName.LOGIN_SCREEN -> Unit
+            else -> navController.navigate(ScreenName.LOGIN_SCREEN) {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
     NavHost(navController = navController, startDestination = ScreenName.SPLASH_SCREEN) {
         composable(route = ScreenName.SPLASH_SCREEN) {
             SplashScreen(

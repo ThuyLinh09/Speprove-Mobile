@@ -4,30 +4,27 @@ import com.example.speprove.data.local.TokenStorage
 import okhttp3.Interceptor
 import okhttp3.Response
 
-class AuthInterceptor (
-    private val tokenStorage: TokenStorage
-): Interceptor {
+internal class RequestSession(val generation: Long)
+
+class AuthInterceptor(private val tokenStorage: TokenStorage) : Interceptor {
+    private val publicRoutes = setOf(
+        REGISTER, LOGIN, GOOGLE_MOBILE_LOGIN, RESEND_OTP, VERIFY_REGISTER,
+        FORGOT_PASSWORD, VERIFY_FORGOT_PASSWORD, RESET_PASSWORD
+    )
+
     override fun intercept(chain: Interceptor.Chain): Response {
-        val builder = chain.request()
-            .newBuilder()
-            .addHeader("x-client-type", "mobile")
-
-        val token = tokenStorage.getAccessToken()
-
-        val path = chain.request().url.encodedPath
-        val isAuthEndpoint =
-            path.contains("auth/register")||
-            path.contains("auth/google/mobile")||
-            path.contains("auth/login")
-
-        if(!token.isNullOrBlank() && !isAuthEndpoint) {
-            builder.addHeader(
-                "Authorization",
-                "Bearer $token"
-            )
+        val request = chain.request()
+        val builder = request.newBuilder().header("x-client-type", "mobile")
+        if (publicRoutes.none { request.url.encodedPath.endsWith("/$it") }) {
+            synchronized(tokenStorage) {
+                val generation = tokenStorage.accountSessionGeneration()
+                val token = tokenStorage.getAccessToken()
+                if (generation != null && !token.isNullOrBlank()) {
+                    builder.header("Authorization", "Bearer $token")
+                        .tag(RequestSession::class.java, RequestSession(generation))
+                }
+            }
         }
-
         return chain.proceed(builder.build())
     }
-
 }

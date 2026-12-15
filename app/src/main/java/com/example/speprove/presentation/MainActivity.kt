@@ -16,12 +16,16 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.presentation.common.navigation.AppNavController
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var tokenStorage: TokenStorage
+
     internal val supportsVoiceRoomPictureInPicture by lazy {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
@@ -52,7 +56,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SpeproveTheme {
-                AppNavController()
+                AppNavController(tokenStorage)
             }
         }
     }

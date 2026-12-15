@@ -5,62 +5,44 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.useCases.AuthUseCase
-import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
 class SplashVM @Inject constructor(
     private val authUseCase: AuthUseCase
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(SplashUiState())
+    private val _uiState = MutableStateFlow<SplashUiState>(SplashUiState.Loading)
     val uiState = _uiState.asStateFlow()
-    private var authCheckJob: Job? = null
 
-    fun checkLoginStatus() {
-        if (authCheckJob?.isActive == true ||
-            _uiState.value.authState == UiRequestState.Loading ||
-            _uiState.value.authState == UiRequestState.Success
-        ) return
-        _uiState.update { it.copy(authState = UiRequestState.Loading, isLoggedIn = null) }
+    init {
+        checkSession()
+    }
 
-        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
-            try {
-                val isLoggedIn = authUseCase.checkAuth()
-                ensureActive()
-                _uiState.update {
-                    it.copy(authState = UiRequestState.Success, isLoggedIn = isLoggedIn)
-                }
+    fun retry() {
+        if (_uiState.value is SplashUiState.Error) checkSession()
+    }
+
+    private fun checkSession() {
+        _uiState.value = SplashUiState.Loading
+        viewModelScope.launch {
+            _uiState.value = try {
+                val signedIn = withContext(Dispatchers.IO) { authUseCase.checkAuth() }
+                if (signedIn) SplashUiState.Main else SplashUiState.Login
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: AppException) {
+                SplashUiState.Error(error)
             } catch (error: Exception) {
-                ensureActive()
-                if (error !is AppException) Log.e("SplashVM", "Failed to check authentication", error)
-                _uiState.update {
-                    it.copy(
-                        authState = UiRequestState.Error(error as? AppException ?: AppException.Unknow),
-                        isLoggedIn = null
-                    )
-                }
+                Log.e("SplashVM", "Failed to check authentication", error)
+                SplashUiState.Error(AppException.Unknow)
             }
         }
-        authCheckJob = job
-        job.invokeOnCompletion {
-            if (authCheckJob === job) {
-                authCheckJob = null
-                _uiState.update {
-                    if (it.authState == UiRequestState.Loading) it.copy(authState = UiRequestState.Idle) else it
-                }
-            }
-        }
-        job.start()
     }
 }
