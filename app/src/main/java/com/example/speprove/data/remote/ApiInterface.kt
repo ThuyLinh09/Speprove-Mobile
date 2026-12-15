@@ -7,7 +7,6 @@ import com.example.speprove.data.remote.dto.credit.CreditLogPageResponse
 import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
 import com.example.speprove.data.remote.dto.payment.CreatePaymentRequest
 import com.example.speprove.data.remote.dto.payment.PaymentResponse
-import com.example.speprove.domain.params.account.UpdateProfileParams
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
@@ -136,7 +135,7 @@ interface ApiInterface {
 
     @PUT(UPDATE_PROFILE)
     suspend fun updateProfile(
-        @Body params: UpdateProfileParams
+        @Body body: RequestBody
     ): Response<ApiResponse<AccountResponse>>
 
     // Forecast

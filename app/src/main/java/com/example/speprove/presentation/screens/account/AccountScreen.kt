@@ -77,10 +77,7 @@ fun AccountScreen(
     AccountBody(
         state = state,
         snackbarHostState = snackbarHostState,
-        onEditProfile = {
-            accountVM.resetProfileUpdateState()
-            showEditProfile = true
-        },
+        onEditProfile = { showEditProfile = true },
         onChangePassword = {
             accountVM.resetPasswordState()
             showPasswordDialog = true
@@ -121,8 +118,11 @@ fun AccountScreen(
             avatarUrl = account.avatarUrl,
             requestState = state.profileUpdateState,
             imageError = state.profileImageError,
-            onImagePicked = accountVM::resetProfileUpdateState,
-            onDismiss = { showEditProfile = false },
+            onAvatarChange = accountVM::resetProfileUpdateState,
+            onDismiss = {
+                showEditProfile = false
+                accountVM.resetProfileUpdateState()
+            },
             onConfirm = accountVM::updateProfile
         )
     }

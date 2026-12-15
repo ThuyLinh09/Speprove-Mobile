@@ -8,6 +8,9 @@ import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.params.account.UpdateProfileParams
 import com.example.speprove.domain.models.account.Account
 import com.example.speprove.domain.repository.AccountRepository
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import javax.inject.Inject
 
 class AccountRepositoryImpl @Inject constructor(
@@ -15,7 +18,14 @@ class AccountRepositoryImpl @Inject constructor(
     private val tokenStorage: TokenStorage
 ) : AccountRepository {
     override suspend fun updateProfile(params: UpdateProfileParams): Account {
-        val data = ApiRequest.requireData { apiInterface.updateProfile(params) }
+        val body = JSONObject().apply {
+            params.fullName?.let { put("fullName", it) }
+            when {
+                params.removeAvatar -> put("avatarId", JSONObject.NULL)
+                params.avatarId != null -> put("avatarId", params.avatarId)
+            }
+        }.toString().toRequestBody("application/json".toMediaType())
+        val data = ApiRequest.requireData { apiInterface.updateProfile(body) }
         return AccountMapper.toDomain(data)
     }
 

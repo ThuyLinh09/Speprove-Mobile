@@ -115,7 +115,16 @@
 
     <!-- Profile -->
     <string name="edit_profile">Chỉnh sửa hồ sơ</string>
-    <string name="edit_avater">Đổi ảnh đại diện</string>
+    <string name="edit_avatar">Đổi ảnh đại diện</string>
+    <string name="profile_image_pending">Ảnh mới chưa lưu</string>
+    <string name="profile_undo_image">Bỏ ảnh vừa chọn</string>
+    <string name="profile_undo_avatar_change">Hoàn tác thay đổi ảnh đại diện</string>
+    <string name="profile_avatar_title">Ảnh đại diện</string>
+    <string name="profile_view_avatar">Xem ảnh đại diện</string>
+    <string name="profile_pick_avatar">Chọn ảnh đại diện</string>
+    <string name="profile_remove_avatar">Xóa ảnh đại diện</string>
+    <string name="profile_avatar_removal_pending">Ảnh đại diện sẽ được xóa khi bạn nhấn Lưu.</string>
+    <string name="profile_view_avatar_failed">Không thể hiển thị ảnh đại diện.</string>
     <string name="display_name">Tên hiển thị</string>
     <string name="display_name_required">Tên hiển thị không được để trống</string>
     <string name="display_name_too_long">Tên hiển thị tối đa %1$d ký tự</string>

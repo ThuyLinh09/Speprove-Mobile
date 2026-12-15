@@ -46,15 +46,17 @@ class AccountVM @Inject constructor(
     val uiState: StateFlow<AccountUiState> = _uiState.asStateFlow()
     private var profileJob: Job? = null
     private var refreshPending = false
+    private var uploadedAvatar: UploadedAvatar? = null
 
     init {
         loadVoices()
     }
 
-    fun updateProfile(displayName: String?, avatarUri: Uri?) {
+    fun updateProfile(displayName: String?, avatarUri: Uri?, removeAvatar: Boolean) {
         val trimmed = displayName?.trim()
-        if (_uiState.value.account == null || hasPendingAccountChange()) return
-        if (trimmed == null && avatarUri == null) return
+        val accountId = _uiState.value.account?.id ?: return
+        if (hasPendingAccountChange()) return
+        if (trimmed == null && avatarUri == null && !removeAvatar) return
         if (trimmed != null && trimmed.length !in 1..MAX_DISPLAY_NAME_LENGTH) return
         cancelProfileLoad(reloadAfterChange = true)
         _uiState.update {
@@ -63,8 +65,9 @@ class AccountVM @Inject constructor(
         viewModelScope.launch {
             var avatarFile: File? = null
             try {
-                if (avatarUri != null) {
-                    withContext(Dispatchers.IO) {
+                val cached = uploadedAvatar?.takeIf { it.accountId == accountId && it.uri == avatarUri }
+                val avatarId = if (avatarUri != null && cached == null) {
+                    val image = withContext(Dispatchers.IO) {
                         try {
                             val resolver = context.contentResolver
                             val extension = when (resolver.getType(avatarUri)) {
@@ -86,13 +89,16 @@ class AccountVM @Inject constructor(
                                         val count = source.read(buffer)
                                         if (count < 0) break
                                         total += count
-                                        if (total > 5 * 1024 * 1024) throw ProfileImageException(R.string.profile_image_too_large)
+                                        if (total > MAX_AVATAR_SIZE_MB * 1024 * 1024) {
+                                            throw ProfileImageException(R.string.profile_image_too_large)
+                                        }
                                         output.write(buffer, 0, count)
                                     }
                                 }
                             }
                             ensureActive()
                             if (file.length() == 0L) throw ProfileImageException(R.string.profile_empty_image)
+                            file
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: ProfileImageException) {
@@ -103,8 +109,11 @@ class AccountVM @Inject constructor(
                             throw ProfileImageException(R.string.profile_image_read_error)
                         }
                     }
-                }
-                val account = accountUseCase.updateProfile(trimmed, avatarFile)
+                    accountUseCase.uploadAvatar(image).also { id ->
+                        uploadedAvatar = UploadedAvatar(accountId, avatarUri, id)
+                    }
+                } else cached?.id
+                val account = accountUseCase.updateProfile(trimmed, avatarId, removeAvatar)
                 ensureActive()
                 applyProfile(account, edited = true)
             } catch (e: CancellationException) {
@@ -121,6 +130,9 @@ class AccountVM @Inject constructor(
             } catch (e: Exception) {
                 ensureActive()
                 val error = appError(e, "Profile update failed")
+                if (error == AppException.NotFound || error == AppException.Conflict || error == AppException.ResourceGone) {
+                    uploadedAvatar = null
+                }
                 _uiState.update {
                     it.copy(
                         profileUpdateState = UiRequestState.Error(error),
@@ -307,9 +319,10 @@ class AccountVM @Inject constructor(
     }
 
     fun resetProfileUpdateState() {
+        if (_uiState.value.profileUpdateState == UiRequestState.Loading) return
+        uploadedAvatar = null
         _uiState.update {
-            if (it.profileUpdateState == UiRequestState.Loading) it
-            else it.copy(profileUpdateState = UiRequestState.Idle, profileImageError = null)
+            it.copy(profileUpdateState = UiRequestState.Idle, profileImageError = null)
         }
     }
 
@@ -366,5 +379,6 @@ class AccountVM @Inject constructor(
         return AppException.Unknow
     }
 
+    private data class UploadedAvatar(val accountId: String, val uri: Uri, val id: String)
     private class ProfileImageException(val messageRes: Int) : Exception()
 }
