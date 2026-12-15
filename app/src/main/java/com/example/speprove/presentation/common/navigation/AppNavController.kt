@@ -42,6 +42,12 @@ import com.example.speprove.presentation.screens.verify.VerifyRegisterScreen
 @Composable
 fun AppNavController(tokenStorage: TokenStorage) {
     val navController = rememberNavController()
+    val onSignedIn: () -> Unit = {
+        navController.navigate(ScreenName.MAIN_SCREEN) {
+            popUpTo(ScreenName.LOGIN_SCREEN) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
     val context = LocalContext.current
     val sessionFailure by tokenStorage.sessionFailure.collectAsStateWithLifecycle()
     LaunchedEffect(sessionFailure) {
@@ -78,13 +84,7 @@ fun AppNavController(tokenStorage: TokenStorage) {
         }
         composable(route = ScreenName.LOGIN_SCREEN) {
             LoginScreen(
-                onLoginSuccess = {
-                    navController.navigate(ScreenName.MAIN_SCREEN) {
-                        popUpTo(ScreenName.LOGIN_SCREEN) {
-                            inclusive = true
-                        }
-                    }
-                },
+                onLoginSuccess = onSignedIn,
                 onNavigateToRegister = {
                     navController.navigate(ScreenName.REGISTER_SCREEN)
                 },
@@ -96,6 +96,7 @@ fun AppNavController(tokenStorage: TokenStorage) {
 
         composable(route = ScreenName.REGISTER_SCREEN) {
             RegisterScreen(
+                onGoogleLoginSuccess = onSignedIn,
                 onRegisterSuccess = { email, resendAvailableAt ->
                     navController.navigate("verify_register_screen/${Uri.encode(email)}?resendAvailableAt=$resendAvailableAt") {
                         popUpTo(ScreenName.REGISTER_SCREEN) {

@@ -15,6 +15,7 @@ data class RegisterUiState(
     val confirmPasswordError: String? = null,
 
     val registerState: UiRequestState = UiRequestState.Idle,
+    val signedInWithGoogle: Boolean = false,
     val otpResendAvailableAt: Long = 0L
 ) {
     val isRegisterEnable: Boolean

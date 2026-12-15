@@ -58,6 +58,7 @@ fun RegisterBody(
     validatePassword: () -> Unit,
     validateConfirmPassword: () -> Unit,
     onRegister: () -> Unit,
+    onGoogleLogin: () -> Unit,
     onNavigateToLogin: () -> Unit
 ){
     var passwordVisible by remember { mutableStateOf(false) }
@@ -226,14 +227,12 @@ fun RegisterBody(
         Spacer(modifier = Modifier.height(24.dp))
 
         IconButton(
-            onClick = {
-                // Đăng nhập bằng google
-            },
+            onClick = onGoogleLogin,
             modifier = Modifier.size(50.dp)
         ) {
             Icon(
                 painter = painterResource(R.drawable.google),
-                contentDescription = "Google",
+                contentDescription = stringResource(R.string.login_with_google),
                 tint = Color.Unspecified
             )
         }
@@ -287,6 +286,7 @@ private fun RegisterBodyPreview() {
                 validatePassword = {},
                 validateConfirmPassword = {},
                 onRegister = {},
+                onGoogleLogin = {},
                 onNavigateToLogin = {}
             )
         }

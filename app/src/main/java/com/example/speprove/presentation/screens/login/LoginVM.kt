@@ -76,7 +76,8 @@ class LoginVM @Inject constructor(
     }
 
     private fun submitLogin(showRetryTime: Boolean = false, action: suspend () -> Unit) {
-        if (uiState.value.loginState == UiRequestState.Loading) return
+        val state = uiState.value.loginState
+        if (state == UiRequestState.Loading || state == UiRequestState.Success) return
         _uiState.update { it.copy(loginState = UiRequestState.Loading, retrySeconds = 0) }
         viewModelScope.launch {
             try {
@@ -118,12 +119,6 @@ class LoginVM @Inject constructor(
         _uiState.update {
             if (it.loginState == UiRequestState.Loading || it.loginState == UiRequestState.Success) it
             else it.copy(loginState = UiRequestState.Error(AppException.ExternalService), retrySeconds = 0)
-        }
-    }
-
-    fun googleSignInCancelled() {
-        _uiState.update {
-            if (it.retrySeconds == 0 && it.loginState is UiRequestState.Error) it.copy(loginState = UiRequestState.Idle) else it
         }
     }
 

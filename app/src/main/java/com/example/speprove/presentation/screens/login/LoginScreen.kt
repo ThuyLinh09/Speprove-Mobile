@@ -31,7 +31,6 @@ fun LoginScreen(
     val focusManager = LocalFocusManager.current
     val launchGoogleSignIn = rememberGoogleSignInLauncher(
         onTokenReceived = loginVM::loginWithGoogle,
-        onCancelled = loginVM::googleSignInCancelled,
         onFailure = loginVM::googleSignInFailed
     )
     LaunchedEffect(uiState.loginState) {

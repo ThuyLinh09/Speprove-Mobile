@@ -1,12 +1,13 @@
 package com.example.speprove.presentation.screens.register
 
-import com.example.speprove.domain.params.auth.RegisterParams
 import android.util.Log
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.RegisterParams
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.ConfirmPasswordValidator
 import com.example.speprove.domain.validation.EmailValidator
@@ -65,9 +66,6 @@ class RegisterVM @Inject constructor(
         }
     }
     fun register() {
-        val requestState = uiState.value.registerState
-        if (requestState == UiRequestState.Loading || requestState == UiRequestState.Success) return
-
         validateFullName()
         validateEmail()
         validatePassword()
@@ -81,31 +79,41 @@ class RegisterVM @Inject constructor(
             password = state.password,
             confirmPassword = state.confirmPassword
         )
+        submitRegistration {
+            val cooldown = authUseCase.register(params).coerceAtLeast(0)
+            state.copy(
+                email = params.email,
+                otpResendAvailableAt = SystemClock.elapsedRealtime() + cooldown * 1_000L
+            )
+        }
+    }
+
+    fun loginWithGoogle(idToken: String) {
+        submitRegistration {
+            authUseCase.loginWithGoogle(GoogleLoginParams(idToken))
+            uiState.value.copy(signedInWithGoogle = true)
+        }
+    }
+
+    fun googleSignInFailed() {
+        _uiState.update {
+            if (it.registerState == UiRequestState.Loading || it.registerState == UiRequestState.Success) it
+            else it.copy(registerState = UiRequestState.Error(AppException.ExternalService))
+        }
+    }
+
+    private fun submitRegistration(action: suspend () -> RegisterUiState) {
+        val state = uiState.value.registerState
+        if (state == UiRequestState.Loading || state == UiRequestState.Success) return
         _uiState.update { it.copy(registerState = UiRequestState.Loading) }
         viewModelScope.launch {
             try {
-                val cooldownSeconds = authUseCase.register(params).coerceAtLeast(0)
-
-                _uiState.update {
-                    it.copy(
-                        email = params.email,
-                        otpResendAvailableAt = SystemClock.elapsedRealtime() + cooldownSeconds * 1_000L,
-                        registerState = UiRequestState.Success
-                    )
-                }
-            }
-            catch (e: CancellationException) {
+                _uiState.value = action().copy(registerState = UiRequestState.Success)
+            } catch (e: CancellationException) {
                 _uiState.update { it.copy(registerState = UiRequestState.Idle) }
                 throw e
             } catch (e: AppException) {
-                Log.d("VM", "exception = ${e::class.simpleName}")
-
-                _uiState.update {
-                    it.copy(
-                        registerState = UiRequestState.Error(e)
-                    )
-                }
-
+                _uiState.update { it.copy(registerState = UiRequestState.Error(e)) }
             } catch (e: Exception) {
                 Log.e("RegisterVM", "Authentication request failed", e)
                 _uiState.update { it.copy(registerState = UiRequestState.Error(AppException.Unknow)) }
