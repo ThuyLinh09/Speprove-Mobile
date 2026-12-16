@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.mockTest
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
@@ -95,7 +96,10 @@ class MockTestVM @Inject constructor(
                 ) return@collect
 
                 if (state.url == _lobbyState.value.recordedAudio?.absolutePath) {
-                    reportLobbyDeviceError(LobbyDeviceAction.PLAY_RECORDING, "Không thể phát âm thanh. Vui lòng thử lại.")
+                    reportLobbyDeviceError(
+                        LobbyDeviceAction.PLAY_RECORDING,
+                        context.getString(R.string.practice_audio_playback_error)
+                    )
                 }
             }
         }
@@ -117,7 +121,7 @@ class MockTestVM @Inject constructor(
                 _lobbyState.update {
                     it.copy(
                         isLoadingVoices = false,
-                        voiceLoadingError = errorMessage(e, "Không thể tải giọng đọc. Vui lòng thử lại.")
+                        voiceLoadingError = errorMessage(e, R.string.mock_test_load_voices_failed)
                     )
                 }
             }
@@ -208,7 +212,7 @@ class MockTestVM @Inject constructor(
                     it.copy(
                         isMicTesting = false,
                         deviceError = LobbyDeviceError(
-                            errorMessage(e, "Không thể kiểm tra micro. Vui lòng thử lại."),
+                            errorMessage(e, R.string.mock_test_microphone_check_failed),
                             LobbyDeviceAction.TEST_MICROPHONE
                         )
                     )
@@ -242,7 +246,7 @@ class MockTestVM @Inject constructor(
             audioPlayer.release()
             reportLobbyDeviceError(
                 LobbyDeviceAction.PLAY_RECORDING,
-                errorMessage(e, "Không thể phát bản ghi thử.")
+                errorMessage(e, R.string.mock_test_microphone_playback_failed)
             )
         }
     }
@@ -332,7 +336,7 @@ class MockTestVM @Inject constructor(
                     it.copy(
                         phase = MockTestPhase.LOBBY,
                         errorMessage = if (e == AppException.InsufficientBalance) null
-                            else errorMessage(e, "Không thể tạo phiên thi. Vui lòng thử lại."),
+                            else errorMessage(e, R.string.mock_test_create_session_failed),
                         insufficientBalance = e == AppException.InsufficientBalance,
                         createSessionState = UiRequestState.Error(error)
                     )
@@ -555,7 +559,7 @@ class MockTestVM @Inject constructor(
                         else R.string.mock_test_next_question_load_failed
                     )
                 } else {
-                    errorMessage(exception, "Không thể tải hoặc phát câu hỏi. Vui lòng thử lại.")
+                    errorMessage(exception, R.string.mock_test_question_load_or_play_failed)
                 }
                 _uiState.update {
                     it.copy(
@@ -653,7 +657,7 @@ class MockTestVM @Inject constructor(
             _uiState.update {
                 it.copy(
                     isRecording = false,
-                    errorMessage = errorMessage(error, "Không thể bắt đầu ghi âm. Hãy kiểm tra quyền microphone.")
+                    errorMessage = errorMessage(error, R.string.mock_test_recording_start_failed)
                 )
             }
         }
@@ -678,7 +682,7 @@ class MockTestVM @Inject constructor(
             _uiState.update {
                 it.copy(
                     isRecording = false,
-                    errorMessage = errorMessage(error, "Không thể tạm dừng ghi âm. Vui lòng ghi âm lại.")
+                    errorMessage = errorMessage(error, R.string.mock_test_recording_pause_failed)
                 )
             }
         }
@@ -814,10 +818,7 @@ class MockTestVM @Inject constructor(
                     it.copy(
                         phase = MockTestPhase.SUBMITTING,
                         isRecording = false,
-                        submitError = errorMessage(
-                            exception,
-                            context.getString(R.string.mock_test_answer_submit_failed)
-                        ),
+                        submitError = errorMessage(exception, R.string.mock_test_answer_submit_failed),
                         submitState = UiRequestState.Error(exception as? AppException ?: AppException.Unknow),
                         recordingStatus = status
                     )
@@ -903,13 +904,14 @@ class MockTestVM @Inject constructor(
         }
     }
 
-    private fun errorMessage(error: Exception, fallback: String): String {
+    private fun errorMessage(error: Exception, @StringRes fallbackRes: Int): String {
         val appError = when (error) {
             is AppException -> error
             is SecurityException -> AppException.PermissionDenied
             else -> null
         }
         if (appError != null) return context.getString(ErrorMessageProvider.get(appError))
+        val fallback = context.getString(fallbackRes)
         Log.e("MockTestVM", fallback, error)
         return fallback
     }

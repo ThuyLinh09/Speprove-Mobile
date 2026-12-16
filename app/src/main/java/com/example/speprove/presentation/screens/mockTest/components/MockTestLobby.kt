@@ -181,11 +181,13 @@ fun MockTestLobby(
 
         if (isCreatingSession) CircularProgressIndicator(modifier = Modifier.size(24.dp))
         AppButton(
-            title = when {
-                isCheckingSession -> stringResource(R.string.mock_test_checking_session)
-                isCreatingSession -> "Đang tạo phiên thi..."
-                else -> "Bắt Đầu Thi"
-            },
+            title = stringResource(
+                when {
+                    isCheckingSession -> R.string.mock_test_checking_session
+                    isCreatingSession -> R.string.mock_test_creating_session
+                    else -> R.string.mock_test_start
+                }
+            ),
             onClick = { requestMicrophonePermission(MicrophonePermissionAction.START_TEST) },
             enabled = !isCreatingSession && !uiState.isMicTesting
         )

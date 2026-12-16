@@ -129,6 +129,7 @@ fun MockTestScreen(
         if (microphonePermissionBlocked) R.string.mock_test_microphone_open_settings
         else R.string.mock_test_microphone_grant_permission
     )
+    val retryRecordingLabel = if (microphoneGranted) stringResource(R.string.mock_test_record_again) else microphoneActionLabel
     var recoverySessionId by rememberSaveable { mutableStateOf<String?>(null) }
     val sessionToResume = sessionId ?: recoverySessionId
     val enteringExistingSession = sessionToResume != null && uiState.phase == MockTestPhase.LOBBY
@@ -227,7 +228,7 @@ fun MockTestScreen(
                 if ((enteringExistingSession && microphoneGranted) ||
                     uiState.questionState == UiRequestState.Loading || uiState.questionState == UiRequestState.Success
                 ) {
-                    AppLoadingOverlay(message = "Đang tải câu hỏi...")
+                    AppLoadingOverlay(message = stringResource(R.string.mock_test_question_loading))
                 } else {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
@@ -244,11 +245,14 @@ fun MockTestScreen(
                             }
                         } else {
                             Text(
-                                uiState.errorMessage ?: "Phiên thi đang tạm dừng. Bạn có thể tiếp tục tải câu hỏi.",
+                                uiState.errorMessage ?: stringResource(R.string.mock_test_session_paused),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             TextButton(onClick = mockTestVM::fetchCurrentQuestion) {
-                                Text(if (uiState.questionState is UiRequestState.Error) "Thử lại" else "Tiếp tục")
+                                Text(stringResource(
+                                    if (uiState.questionState is UiRequestState.Error) R.string.retry
+                                    else R.string.mock_test_history_resume
+                                ))
                             }
                         }
                     }
@@ -292,13 +296,13 @@ fun MockTestScreen(
                 onNotesChange = mockTestVM::setNotes,
                 onRetryRecording = requestMicrophone,
                 retryEnabled = !microphonePermissionRequested,
-                retryLabel = if (microphoneGranted) "Ghi âm lại" else microphoneActionLabel,
+                retryLabel = retryRecordingLabel,
                 onSubmit = mockTestVM::stopAndSubmit
             )
 
             MockTestPhase.SUBMITTING -> {
                 if (uiState.submitState == UiRequestState.Loading) {
-                    AppLoadingOverlay(message = "Đang nộp câu trả lời...")
+                    AppLoadingOverlay(message = stringResource(R.string.mock_test_answer_submitting))
                 } else {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
@@ -315,7 +319,9 @@ fun MockTestScreen(
                             }
                         }
                         if (canRecordAgain) {
-                            TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                            TextButton(onClick = mockTestVM::recordAgain) {
+                                Text(stringResource(R.string.mock_test_record_again))
+                            }
                         }
                     }
                 }
@@ -336,18 +342,15 @@ fun MockTestScreen(
                     modifier = Modifier.size(76.dp)
                 )
                 Text(
-                    "Hoàn thành bài thi!",
+                    stringResource(R.string.mock_test_done_heading),
                     modifier = Modifier.padding(top = 18.dp),
                     style = MaterialTheme.typography.headlineSmall
                 )
                 Text(
-                    "Câu trả lời của bạn đã được gửi.",
+                    stringResource(R.string.mock_test_answer_sent),
                     modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
                     style = MaterialTheme.typography.bodyMedium
                 )
-//                Button(onClick = onShowResult, modifier = Modifier.fillMaxWidth()) {
-//                    Text("Xem kết quả")
-//                }
             }
         }
     }
@@ -405,7 +408,7 @@ fun MockTestScreen(
         val recordingTimeEnded = recordingError && uiState.answerExpired
         AlertDialog(
             onDismissRequest = mockTestVM::dismissError,
-            title = { Text("Không thể tiếp tục") },
+            title = { Text(stringResource(R.string.mock_test_cannot_continue)) },
             text = {
                 Text(
                     if (recordingError && !recordingTimeEnded && !microphoneGranted) {
@@ -425,18 +428,12 @@ fun MockTestScreen(
                         onClick = if (recordingError) requestMicrophone else mockTestVM::retryCurrentAction,
                         enabled = !recordingError || !microphonePermissionRequested
                     ) {
-                        Text(
-                            when {
-                                !recordingError -> "Thử lại"
-                                microphoneGranted -> "Ghi âm lại"
-                                else -> microphoneActionLabel
-                            }
-                        )
+                        Text(if (recordingError) retryRecordingLabel else stringResource(R.string.retry))
                     }
                 }
             },
             dismissButton = {
-                TextButton(onClick = mockTestVM::dismissError) { Text("Đóng") }
+                TextButton(onClick = mockTestVM::dismissError) { Text(stringResource(R.string.close)) }
             }
         )
     }
@@ -459,9 +456,11 @@ fun MockTestScreen(
             },
             dismissButton = {
                 if (!canRecordAgain) {
-                    TextButton(onClick = mockTestVM::dismissSubmitError) { Text("Đóng") }
+                    TextButton(onClick = mockTestVM::dismissSubmitError) { Text(stringResource(R.string.close)) }
                 } else {
-                    TextButton(onClick = mockTestVM::recordAgain) { Text("Ghi âm lại") }
+                    TextButton(onClick = mockTestVM::recordAgain) {
+                        Text(stringResource(R.string.mock_test_record_again))
+                    }
                 }
             }
         )
@@ -697,8 +696,8 @@ private fun NotePanel(
         readOnly = readOnly,
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        label = { Text("Ghi chú") },
-        placeholder = { Text("Ghi từ khóa và ý tưởng tại đây...") },
+        label = { Text(stringResource(R.string.mock_test_notes)) },
+        placeholder = { Text(stringResource(R.string.mock_test_notes_placeholder)) },
         minLines = 3
     )
 }
