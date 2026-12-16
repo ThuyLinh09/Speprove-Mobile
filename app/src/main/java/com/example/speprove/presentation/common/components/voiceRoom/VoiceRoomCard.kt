@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.common.components.voiceRoom
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,8 +45,7 @@ internal fun VoiceRoomCard(room: VoiceRoom, enabled: Boolean = true, onClick: ((
     Card(
         modifier = Modifier.fillMaxWidth().then(clickModifier),
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

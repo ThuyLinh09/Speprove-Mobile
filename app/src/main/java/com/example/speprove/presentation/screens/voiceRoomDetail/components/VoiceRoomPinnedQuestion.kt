@@ -35,7 +35,7 @@ internal fun VoiceRoomPinnedQuestion(
         onClick = { showDetails = true },
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = if (compact) colors.surfaceContainerLowest else colors.primaryContainer
+        color = if (compact) colors.surfaceBright else colors.primaryContainer
     ) {
         Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -181,6 +182,7 @@ fun PracticeBody(
                         PracticePartLabel(part = 1, selected = true)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val disabledTint = if (isRecording) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else null
                         if (state.vocabularySuggestionState == UiRequestState.Loading) {
                             CircularProgressIndicator(Modifier.padding(10.dp).size(24.dp), strokeWidth = 2.dp)
                         } else {
@@ -188,16 +190,23 @@ fun PracticeBody(
                                 onClick = onSuggestionClick,
                                 enabled = !isRecording
                             ) {
-                                Image(painterResource(R.drawable.ic_hint), contentDescription = stringResource(R.string.practice_question_hints),
-                                    modifier = Modifier.size(30.dp))
+                                Image(
+                                    painter = painterResource(R.drawable.ic_hint),
+                                    contentDescription = stringResource(R.string.practice_question_hints),
+                                    modifier = Modifier.size(30.dp),
+                                    colorFilter = disabledTint?.let { ColorFilter.tint(it) }
+                                )
                             }
                         }
                         IconButton(
                             onClick = { if (canChangeQuestion()) onHistoryClick(currentQuestion.id) },
                             enabled = !isRecording
                         ) {
-                            Icon(Icons.Filled.History, contentDescription = stringResource(R.string.practice_question_history),
-                                tint = MaterialTheme.colorScheme.primary)
+                            Icon(
+                                Icons.Filled.History,
+                                contentDescription = stringResource(R.string.practice_question_history),
+                                tint = disabledTint ?: MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }
@@ -456,8 +465,6 @@ private fun PracticePartLabel(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(50)
-    val color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh
-    val contentColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
     val label: @Composable () -> Unit = {
         Text(
             text = stringResource(R.string.practice_question_part, part),
@@ -467,14 +474,19 @@ private fun PracticePartLabel(
     }
 
     if (onClick == null) {
-        Surface(shape = shape, color = color, contentColor = contentColor, content = label)
+        Surface(
+            shape = shape,
+            color = colors.secondaryContainer,
+            contentColor = colors.onSecondaryContainer,
+            content = label
+        )
     } else {
         Surface(
             onClick = onClick,
             enabled = enabled,
             shape = shape,
-            color = color,
-            contentColor = contentColor,
+            color = if (selected) colors.primary else colors.surfaceContainerHigh,
+            contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
             content = label
         )
     }
@@ -586,7 +598,7 @@ private fun Part1PracticePreviewContent(
     }
 }
 
-@Preview(name = "Practice suggestions - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Practice suggestions - Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Practice suggestions - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun PracticeSuggestionsPreview() {
@@ -610,27 +622,38 @@ private fun PracticeSuggestionsPreview() {
                 meaning = "Nhịp sống chậm rãi hơn",
                 example = "I appreciate the slower pace of life and the quiet evenings.",
                 level = VocabularySuggestionLevel.INTERMEDIATE
+            ),
+            VocabularySuggestion(
+                id = "hometown-3",
+                questionId = "preview-question-1",
+                text = "Sense of belonging",
+                type = VocabularySuggestionKind.PHRASE,
+                meaning = "Cảm giác thân thuộc",
+                example = "My hometown gives me a strong sense of belonging.",
+                level = VocabularySuggestionLevel.ADVANCED
             )
         )
     )
 }
 
-@Preview(name = "Part 2 practice - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Part 2 practice - Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Part 2 practice - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun Part2PracticePreview() {
     Part23PracticePreview(part = 2)
 }
 
-@Preview(name = "Part 3 practice - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
-@Preview(name = "Part 3 practice - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Part 3 recording - Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Preview(name = "Part 3 recording - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun Part3PracticePreview() {
-    Part23PracticePreview(part = 3)
+    Part23PracticePreview(part = 3, recording = true)
 }
 
 @Composable
-private fun Part23PracticePreview(part: Int) {
+private fun Part23PracticePreview(part: Int, recording: Boolean = false) {
+    var selectedPart by remember(part) { mutableStateOf(part) }
+    var isRecording by remember(recording) { mutableStateOf(recording) }
     val followUpQuestions = listOf(
         "Why do people enjoy visiting new places?",
         "How has travel changed in recent years?"
@@ -656,12 +679,14 @@ private fun Part23PracticePreview(part: Int) {
             Box(Modifier.padding(padding)) {
                 PracticeBody(
                     state = PracticeUiState(
-                        part = part, questions = listOf(cueCard), selectedQuestion = cueCard,
+                        part = selectedPart, questions = listOf(cueCard), selectedQuestion = cueCard,
+                        audioState = if (isRecording) AudioState.RECORDING else AudioState.IDLE,
                         isQuestionVisible = true, questionAudioState = UiRequestState.Success
                     ),
                     audioPlayerState = AudioPlayerState(),
                     onAudioClick = {}, onQuestionSelected = {}, onToggleQuestionVisibility = {},
-                    onSwitchPart = {}, onSwitchPart3Index = {}, onRecordClick = {},
+                    onSwitchPart = { selectedPart = it }, onSwitchPart3Index = {},
+                    onRecordClick = { isRecording = !isRecording },
                     onMyAudioClick = {}, onSeekTo = {}, checkRecording = { true },
                     canChangeQuestion = { true }, onDeleteRecording = {}, onSubmitAudioClick = {},
                     onSuggestionClick = {}, onSuggestionDismiss = {},

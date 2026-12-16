@@ -132,7 +132,7 @@ fun VoiceRoomQuestionsPanel(
                 Surface(onClick = { focus.clearFocus(); selectedQuestion = question },
                     shape = RoundedCornerShape(16.dp),
                     color = if (pinned) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerLowest) {
+                        else MaterialTheme.colorScheme.surfaceBright) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(question.content, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,

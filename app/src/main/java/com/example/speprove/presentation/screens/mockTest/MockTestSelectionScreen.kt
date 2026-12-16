@@ -196,9 +196,9 @@ private fun MockTestCard(
     val typography = MaterialTheme.typography
     val accent = when (info.type) {
         SpeakingSessionType.FULL_TEST -> palette.mockFullTestAccent
-        SpeakingSessionType.MOCK_PART_1 -> palette.mockPart1Accent
-        SpeakingSessionType.MOCK_PART_2 -> palette.mockPart2Accent
-        SpeakingSessionType.MOCK_PART_3 -> palette.mockPart3Accent
+        SpeakingSessionType.MOCK_PART_1 -> palette.accentBlue
+        SpeakingSessionType.MOCK_PART_2 -> palette.accentIndigo
+        SpeakingSessionType.MOCK_PART_3 -> palette.accentViolet
     }
     val strip = if (info.type == SpeakingSessionType.FULL_TEST) Brush.verticalGradient(
         listOf(palette.mockFullTestStripStart, accent, palette.mockFullTestStripEnd)

@@ -31,16 +31,13 @@ data class ExtendedColors(
     val failedBackground: Color,
     val failedText: Color,
 
-    // Vocabulary suggestion levels
-    val suggestionBasic: Color,
-    val suggestionIntermediate: Color,
-    val suggestionAdvanced: Color,
+    val accentBlue: Color,
+    val accentIndigo: Color,
+    val accentViolet: Color,
+
     val suggestionOnScrim: Color,
 
     // Mock test cards
-    val mockPart1Accent: Color,
-    val mockPart2Accent: Color,
-    val mockPart3Accent: Color,
     val mockFullTestAccent: Color,
     val mockFullTestStripStart: Color,
     val mockFullTestStripEnd: Color,
@@ -50,20 +47,6 @@ private val SuccessBackgroundLight = Color(0xFFDDF7EC)
 private val SuccessTextLight = Color(0xFF047252)
 private val SuccessBackgroundDark = Color(0xFF16382B)
 private val SuccessTextDark = Color(0xFF6EE7B7)
-
-private val AccentBlueLight = Color(0xFF196BB5)
-private val AccentIndigoLight = Color(0xFF495DB8)
-private val AccentVioletLight = Color(0xFF7146BE)
-private val AccentBlueDark = Color(0xFF72B7F5)
-private val AccentIndigoDark = Color(0xFF98A6F5)
-private val AccentVioletDark = Color(0xFFBE9BF4)
-
-private val MockFullTestAccentLight = Color(0xFF6746BB)
-private val MockFullTestStripStartLight = Color(0xFF2F63C7)
-private val MockFullTestStripEndLight = Color(0xFFB43C8B)
-private val MockFullTestAccentDark = Color(0xFFB39AF3)
-private val MockFullTestStripStartDark = Color(0xFF7DABFF)
-private val MockFullTestStripEndDark = Color(0xFFEC9BCF)
 
 val LightExtendedColors = ExtendedColors(
     issueMajorBackground = IssueMajorBackgroundLight,
@@ -87,17 +70,14 @@ val LightExtendedColors = ExtendedColors(
     failedBackground = ErrorContainerLight,
     failedText = OnErrorContainerLight,
 
-    suggestionBasic = AccentBlueLight,
-    suggestionIntermediate = AccentIndigoLight,
-    suggestionAdvanced = AccentVioletLight,
+    accentBlue = Color(0xFF196BB5),
+    accentIndigo = Color(0xFF495DB8),
+    accentViolet = Color(0xFF7146BE),
     suggestionOnScrim = Color.White,
 
-    mockPart1Accent = AccentBlueLight,
-    mockPart2Accent = AccentIndigoLight,
-    mockPart3Accent = AccentVioletLight,
-    mockFullTestAccent = MockFullTestAccentLight,
-    mockFullTestStripStart = MockFullTestStripStartLight,
-    mockFullTestStripEnd = MockFullTestStripEndLight,
+    mockFullTestAccent = Color(0xFF6746BB),
+    mockFullTestStripStart = Color(0xFF2F63C7),
+    mockFullTestStripEnd = Color(0xFFB43C8B),
 )
 
 val DarkExtendedColors = ExtendedColors(
@@ -122,17 +102,14 @@ val DarkExtendedColors = ExtendedColors(
     failedBackground = ErrorContainerDark,
     failedText = OnErrorContainerDark,
 
-    suggestionBasic = AccentBlueDark,
-    suggestionIntermediate = AccentIndigoDark,
-    suggestionAdvanced = AccentVioletDark,
+    accentBlue = Color(0xFF72B7F5),
+    accentIndigo = Color(0xFF98A6F5),
+    accentViolet = Color(0xFFBE9BF4),
     suggestionOnScrim = Color.White,
 
-    mockPart1Accent = AccentBlueDark,
-    mockPart2Accent = AccentIndigoDark,
-    mockPart3Accent = AccentVioletDark,
-    mockFullTestAccent = MockFullTestAccentDark,
-    mockFullTestStripStart = MockFullTestStripStartDark,
-    mockFullTestStripEnd = MockFullTestStripEndDark,
+    mockFullTestAccent = Color(0xFFB39AF3),
+    mockFullTestStripStart = Color(0xFF7DABFF),
+    mockFullTestStripEnd = Color(0xFFEC9BCF),
 )
 
 val LocalExtendedColors = staticCompositionLocalOf {

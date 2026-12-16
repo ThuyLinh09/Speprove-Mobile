@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.practice.components
 
+import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -65,11 +68,16 @@ fun SuggestionCard(
     val playbackFailed = isCurrentAudio && audioPlayerState.error
     val hasAudioError = requestError != null || playbackFailed
     val cardShape = RoundedCornerShape(24.dp)
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.extendedColors
     val levelColor = when (suggestion.level) {
-        VocabularySuggestionLevel.BASIC -> MaterialTheme.extendedColors.suggestionBasic
-        VocabularySuggestionLevel.INTERMEDIATE -> MaterialTheme.extendedColors.suggestionIntermediate
-        VocabularySuggestionLevel.ADVANCED -> MaterialTheme.extendedColors.suggestionAdvanced
+        VocabularySuggestionLevel.BASIC -> palette.accentBlue
+        VocabularySuggestionLevel.INTERMEDIATE -> palette.accentIndigo
+        VocabularySuggestionLevel.ADVANCED -> palette.accentViolet
     }
+    val labelColor = if (colors.surfaceContainer.luminance() > 0.5f) {
+        colors.onSurface.copy(alpha = 0.14f).compositeOver(levelColor)
+    } else levelColor
 
     Card(
         modifier = modifier
@@ -83,7 +91,7 @@ fun SuggestionCard(
             ),
         shape = cardShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = colors.surfaceContainer
         ),
         border = BorderStroke(
             4.dp,
@@ -109,7 +117,7 @@ fun SuggestionCard(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = colors.onSurface
                 )
 
                 if (onPlayAudio == null) {
@@ -117,7 +125,7 @@ fun SuggestionCard(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = colors.primary
                         )
                     }
                 } else if (isAudioLoading) {
@@ -133,7 +141,7 @@ fun SuggestionCard(
                         Icon(
                             imageVector = if (hasAudioError) Icons.Rounded.Refresh else Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = stringResource(if (hasAudioError) R.string.retry else R.string.pronunciation),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = colors.primary
                         )
                     }
                 }
@@ -147,7 +155,7 @@ fun SuggestionCard(
                         stringResource(R.string.practice_audio_playback_error)
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    color = colors.error
                 )
             }
 
@@ -163,47 +171,47 @@ fun SuggestionCard(
                     ),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = levelColor
+                    color = labelColor
                 )
             }
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = suggestion.meaning,
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                color = colors.onSurface
             )
             Spacer(modifier = Modifier.height(16.dp))
             HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant
+                color = colors.outlineVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "“${suggestion.example}”",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
                 fontStyle = FontStyle.Italic
             )
         }
     }
 }
 
+@Preview(name = "Suggestion card - Light", widthDp = 340, heightDp = 460, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Preview(name = "Suggestion card - Dark", widthDp = 340, heightDp = 460, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-@Preview(showBackground = true, showSystemUi = true)
-private fun SuggestionCardPreview(){
+private fun SuggestionCardPreview() {
     val suggestion = VocabularySuggestion(
         "1",
         "123",
         "document",
         VocabularySuggestionKind.WORD,
         "tài liệu",
-        "Ví dụ",
+        "I keep a copy of every important document.",
         VocabularySuggestionLevel.BASIC
     )
-    SpeproveTheme() {
-        SuggestionCard(
-            suggestion,
-            {}
-        )
+    SpeproveTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            SuggestionCard(suggestion, onPlayAudio = {}, modifier = Modifier.padding(16.dp))
+        }
     }
 }
 

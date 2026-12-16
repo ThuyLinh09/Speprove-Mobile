@@ -104,7 +104,7 @@ internal fun VoiceRoomLayout(
                             }
                         }
                         if (chat) {
-                            Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                            Surface(color = MaterialTheme.colorScheme.surfaceBright) {
                                 VoiceRoomChatComposer(state, onDraftChange, onSend)
                             }
                         }
@@ -114,7 +114,7 @@ internal fun VoiceRoomLayout(
             if (room != null) {
                 AudioNotices(state, onRetry, onOpenSettings)
                 if (!panelOpen) RoomTools(state.unreadChatCount, onSelectTab)
-                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                Surface(color = MaterialTheme.colorScheme.surfaceBright) {
                     VoiceRoomAudioControls(state, permissionPending, onMicrophoneClick, onAudioClick, onLeave)
                 }
             }
@@ -132,7 +132,7 @@ private fun RoomTools(unread: Int, onSelectTab: (VoiceRoomDetailTab) -> Unit) {
                 onClick = { onSelectTab(tab) },
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(16.dp),
-                color = colors.surfaceContainerLowest,
+                color = colors.surfaceBright,
                 shadowElevation = 1.dp
             ) {
                 Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 6.dp),
@@ -160,7 +160,7 @@ private fun RoomHeader(
 ) {
     val room = state.room
     val colors = MaterialTheme.colorScheme
-    Surface(color = colors.surfaceContainerLowest) {
+    Surface(color = colors.surfaceBright) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -317,7 +317,7 @@ private fun ParticipantTile(
     val isHost = participant.id == room.host.id
     val compact = state.selectedTab != VoiceRoomDetailTab.ROOM
     val avatar = room.members.firstOrNull { it.id == participant.id }?.avatar ?: room.host.avatar.takeIf { isHost }
-    Surface(modifier, shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest) {
+    Surface(modifier, shape = RoundedCornerShape(16.dp), color = colors.surfaceBright) {
         Box {
             Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 8.dp else 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -358,35 +358,37 @@ private fun ParticipantTile(
     }
 }
 
-@Preview(name = "Room · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Room · Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Room · Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun VoiceRoomDetailPreview() = RoomPanelPreview(VoiceRoomDetailTab.ROOM)
 
-@Preview(name = "Questions · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Questions · Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Questions · Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun VoiceRoomQuestionsPreview() = RoomPanelPreview(VoiceRoomDetailTab.QUESTIONS)
 
-@Preview(name = "Question list · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Question list · Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Question list · Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun VoiceRoomQuestionListPreview() = RoomPanelPreview(VoiceRoomDetailTab.QUESTIONS, showQuestions = true)
 
-@Preview(name = "Chat · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Chat · Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Chat · Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun VoiceRoomChatPreview() = RoomPanelPreview(VoiceRoomDetailTab.CHAT)
 
 @Composable
 private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = false) {
+    val firstQuestion = PinnedQuestion("home0", "Where is your hometown?", 1)
     val room = VoiceRoom(
         id = "1", title = "IELTS Speaking Club",
         topicType = VoiceRoomTopicType.PART_2, level = VoiceRoomLevel.INTERMEDIATE,
         maxParticipants = 4, isPrivate = false, host = VoiceRoomHost("host", "Nguyễn Minh", null),
         status = VoiceRoomStatus.ACTIVE, currentParticipants = 4, members = emptyList(),
         speakingPolicy = VoiceRoomPolicy.ALL, questionPinPolicy = VoiceRoomPolicy.HOST_ONLY,
-        pinnedQuestion = PinnedQuestion("q1", "Describe a place you would like to visit again.", 2),
+        pinnedQuestion = if (showQuestions) firstQuestion
+            else PinnedQuestion("q1", "Describe a place you would like to visit again.", 2),
         createdAt = "2026-12-03T08:00:00Z"
     )
     val state = VoiceRoomDetailUiState(
@@ -427,7 +429,7 @@ private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = f
                     forecastState = UiRequestState.Success,
                     topics = PagedListState(filter = "1", hasLoaded = true, items = topics),
                     questions = PagedListState(filter = selection, hasLoaded = true, items = listOf(
-                        "Where is your hometown?",
+                        firstQuestion.content,
                         "What do you enjoy most about living there?"
                     ).mapIndexed { i, text ->
                         Question("f$i", "home$i", text, part = 1, order = i + 1, prev = i, next = i + 2,

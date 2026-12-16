@@ -273,7 +273,8 @@ private fun <T> RoomFilterChip(
     }
 }
 
-@Preview(name = "Voice rooms · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Voice rooms · Light", widthDp = 393, heightDp = 780, showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Voice rooms · Dark", widthDp = 393, heightDp = 780, showSystemUi = true,
     uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Voice rooms · Narrow", widthDp = 320, heightDp = 700, fontScale = 1.2f, showBackground = true)
