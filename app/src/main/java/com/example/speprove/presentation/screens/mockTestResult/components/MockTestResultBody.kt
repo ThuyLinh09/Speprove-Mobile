@@ -35,6 +35,7 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
+import com.example.speprove.presentation.common.components.attempt.AttemptDetailState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.attempt.AttemptStatusBadge
 import com.example.speprove.presentation.common.components.attempt.OverallBand
@@ -55,6 +56,7 @@ internal fun MockTestResultTopBar(onBack: () -> Unit) {
 @Composable
 fun MockTestResultBody(
     state: MockTestResultUiState,
+    detailState: AttemptDetailState,
     audioState: AttemptAudioState,
     onAttemptItemClick: (String) -> Unit,
     onWordClick: (AttemptWordAssessment) -> Unit,
@@ -104,10 +106,10 @@ fun MockTestResultBody(
                     )
                 }
                 attempts.forEach { attempt ->
-                    val expanded = state.expandedId == attempt.id
+                    val expanded = detailState.expandedId == attempt.id
                     AttemptCard(
                         attempt = attempt,
-                        detailAttempt = state.selectedAttempt,
+                        detailAttempt = detailState.selectedAttempt,
                         isExpanded = expanded,
                         onClick = { onAttemptItemClick(attempt.id) },
                         onWordClick = onWordClick,
@@ -115,7 +117,7 @@ fun MockTestResultBody(
                         audioPlayerState = audioState.recording,
                         onAudioClick = onAudioClick,
                         onSeekTo = onSeekTo,
-                        detailState = state.attemptDetailState,
+                        detailState = detailState.request,
                         onRetryDetail = { onRetryAttempt(attempt.id) },
                         playbackErrorUrl = audioState.recordedPlaybackErrorUrl,
                         header = { QuestionHeader(attempt, expanded) }
@@ -288,10 +290,12 @@ private fun MockTestResultBodyPreview() {
                     audioState = AttemptAudioState(),
                     state = MockTestResultUiState(
                         resultState = UiRequestState.Success,
-                        session = session,
+                        session = session
+                    ),
+                    detailState = AttemptDetailState(
                         expandedId = expandedId,
                         selectedAttempt = session.attempts.firstOrNull { it.id == expandedId },
-                        attemptDetailState = if (expandedId == null) UiRequestState.Idle else UiRequestState.Success
+                        request = if (expandedId == null) UiRequestState.Idle else UiRequestState.Success
                     ),
                     onAttemptItemClick = { id -> expandedId = if (expandedId == id) null else id },
                     onWordClick = {},

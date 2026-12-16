@@ -31,12 +31,12 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
-import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryUiState
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.components.EmptyHistoryCard
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
+import com.example.speprove.presentation.common.components.attempt.AttemptDetailState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.audio.HistoryRecordingPlayback
 import com.example.speprove.presentation.ui.theme.HistoryItemSpacing
@@ -46,7 +46,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PracticeHistoryBody(
-    state: PracticeHistoryUiState,
+    detailState: AttemptDetailState,
     audioState: AttemptAudioState,
     history: PagedListState<Attempt, String>,
     onAttemptItemClick: (String) -> Unit,
@@ -107,15 +107,15 @@ fun PracticeHistoryBody(
             items(items = history.items, key = { it.id }) { result ->
                 AttemptCard(
                     attempt = result,
-                    detailAttempt = state.selectedAttempt,
-                    isExpanded = state.expandedId == result.id,
+                    detailAttempt = detailState.selectedAttempt,
+                    isExpanded = detailState.expandedId == result.id,
                     onClick = { onAttemptItemClick(result.id) },
                     onWordClick = onWordClick,
                     onIssueClick = onIssueClick,
                     audioPlayerState = audioState.recording,
                     onAudioClick = onAudioClick,
                     onSeekTo = onSeekTo,
-                    detailState = state.attemptDetailState,
+                    detailState = detailState.request,
                     onRetryDetail = { onRetryAttempt(result.id) },
                     playbackErrorUrl = audioState.recordedPlaybackErrorUrl
                 )

@@ -3,22 +3,16 @@ package com.example.speprove.presentation.screens.practiceHistory
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.useCases.AttemptUseCase
-import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioController
+import com.example.speprove.presentation.common.components.attempt.AttemptDetailController
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -27,8 +21,6 @@ class PracticeHistoryVM @Inject constructor(
     private val attemptUseCase: AttemptUseCase,
     audioFactory: AttemptAudioController.Factory
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(PracticeHistoryUiState())
-    val uiState: StateFlow<PracticeHistoryUiState> = _uiState.asStateFlow()
     private val historyPager = PagedListStateHolder<Attempt, String>(
         scope = viewModelScope,
         initialFilter = "",
@@ -39,23 +31,24 @@ class PracticeHistoryVM @Inject constructor(
         }
     )
     val history = historyPager.state
-    private var detailJob: Job? = null
-
-    val audio = audioFactory.create(viewModelScope) {
-        val state = _uiState.value
-        state.selectedAttempt?.takeIf { it.id == state.expandedId }
-    }
+    val detail = AttemptDetailController(
+        scope = viewModelScope,
+        attemptUseCase = attemptUseCase,
+        canReuse = { !it.isAwaitingGrade },
+        onLoaded = ::updateSummary
+    )
+    val audio = audioFactory.create(viewModelScope) { detail.currentAttempt }
 
     init {
         addCloseable(audio)
         viewModelScope.launch {
             history.collect { page ->
                 if (page.isLoading || page.error != null) return@collect
-                val state = _uiState.value
-                val detail = state.selectedAttempt?.takeIf { it.id == state.expandedId } ?: return@collect
-                val summary = page.items.firstOrNull { it.id == detail.id } ?: return@collect
-                if (detail.isAwaitingGrade && !summary.isAwaitingGrade && detailJob?.isActive != true) {
-                    loadAttemptDetail(detail.id, quietly = true)
+                val attempt = detail.currentAttempt ?: return@collect
+                if (!attempt.isAwaitingGrade) return@collect
+                val summary = page.items.firstOrNull { it.id == attempt.id } ?: return@collect
+                if (!summary.isAwaitingGrade) {
+                    detail.refreshQuietly(attempt.id)
                 }
             }
         }
@@ -63,11 +56,8 @@ class PracticeHistoryVM @Inject constructor(
 
     fun loadHistory(forecastQuestionId: String) {
         if (forecastQuestionId == history.value.filter) return
-        detailJob?.cancel()
+        detail.reset()
         audio.reset()
-        _uiState.update {
-            it.copy(selectedAttempt = null, expandedId = null, attemptDetailState = UiRequestState.Idle)
-        }
         historyPager.setFilter(forecastQuestionId)
     }
 
@@ -92,7 +82,8 @@ class PracticeHistoryVM @Inject constructor(
                     val gradeChanged = !attempt.isAwaitingGrade ||
                         (pending.isAwaitingGrade && attempt.status != pending.status)
                     if (gradeChanged && canPollAttempt(page.filter, pending.id)) {
-                        applyAttemptDetail(attempt)
+                        detail.updateIfExpanded(attempt)
+                        updateSummary(attempt)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -109,66 +100,18 @@ class PracticeHistoryVM @Inject constructor(
         val openPendingId = expandedPendingAttemptId()
         return page.filter == forecastQuestionId && !page.isLoading && !page.isLoadingMore &&
             page.items.any { it.id == id && (it.isAwaitingGrade || it.id == openPendingId) } &&
-            !(_uiState.value.expandedId == id && detailJob?.isActive == true)
+            !detail.isLoading(id)
     }
 
-    private fun expandedPendingAttemptId(): String? {
-        val state = _uiState.value
-        return state.selectedAttempt?.takeIf { it.id == state.expandedId && it.isAwaitingGrade }?.id
-    }
+    private fun expandedPendingAttemptId(): String? =
+        detail.currentAttempt?.takeIf { it.isAwaitingGrade }?.id
 
     fun expandItem(resultId: String) {
-        detailJob?.cancel()
         audio.reset()
-        val isCollapsing = _uiState.value.expandedId == resultId
-        _uiState.update { state ->
-            state.copy(
-                expandedId = if (isCollapsing) null else resultId,
-                attemptDetailState = if (isCollapsing) UiRequestState.Idle else state.attemptDetailState
-            )
-        }
-        if (!isCollapsing) getAttemptDetail(resultId)
+        detail.expandItem(resultId)
     }
 
-    fun getAttemptDetail(id: String) = loadAttemptDetail(id, quietly = false)
-
-    private fun loadAttemptDetail(id: String, quietly: Boolean) {
-        if (_uiState.value.expandedId != id) return
-        val cached = _uiState.value.selectedAttempt
-        if (!quietly && cached?.id == id && !cached.isAwaitingGrade) {
-            _uiState.update { it.copy(attemptDetailState = UiRequestState.Success) }
-            return
-        }
-        detailJob?.cancel()
-        if (!quietly) audio.reset()
-        detailJob = viewModelScope.launch {
-            if (!quietly) {
-                _uiState.update { it.copy(selectedAttempt = null, attemptDetailState = UiRequestState.Loading) }
-            }
-
-            try {
-                val attempt = attemptUseCase.getAttemptDetail(id)
-                ensureActive()
-                applyAttemptDetail(attempt)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ensureActive()
-                if (!quietly) {
-                    _uiState.update {
-                        it.copy(attemptDetailState = UiRequestState.Error(e as? AppException ?: AppException.Unknow))
-                    }
-                }
-            }
-        }
-    }
-
-    private fun applyAttemptDetail(attempt: Attempt) {
-        _uiState.update { state ->
-            if (state.expandedId == attempt.id) {
-                state.copy(selectedAttempt = attempt, attemptDetailState = UiRequestState.Success)
-            } else state
-        }
+    private fun updateSummary(attempt: Attempt) {
         historyPager.updateItem(attempt.id) { summary ->
             if (summary.updatedAt > attempt.updatedAt) summary else summary.copy(
                 status = attempt.status,

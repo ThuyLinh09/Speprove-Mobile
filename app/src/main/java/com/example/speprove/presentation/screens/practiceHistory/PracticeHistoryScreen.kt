@@ -38,6 +38,7 @@ import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
+import com.example.speprove.presentation.common.components.attempt.AttemptDetailState
 import com.example.speprove.presentation.common.components.attempt.IssueDetailPanel
 import com.example.speprove.presentation.screens.practiceHistory.components.PracticeHistoryBody
 import com.example.speprove.presentation.common.components.attempt.PronunciationDetailPanel
@@ -50,7 +51,7 @@ fun PracticeHistoryScreen(
     onBackClick: () -> Unit,
     practiceHistoryVM: PracticeHistoryVM = hiltViewModel()
 ) {
-    val uiState by practiceHistoryVM.uiState.collectAsStateWithLifecycle()
+    val detailState by practiceHistoryVM.detail.state.collectAsStateWithLifecycle()
     val history by practiceHistoryVM.history.collectAsStateWithLifecycle()
     val audio = practiceHistoryVM.audio
     val audioState by audio.state.collectAsStateWithLifecycle()
@@ -82,7 +83,7 @@ fun PracticeHistoryScreen(
     var selectedIssue by remember {
         mutableStateOf<AssessmentIssue?>(null)
     }
-    LaunchedEffect(uiState.expandedId) {
+    LaunchedEffect(detailState.expandedId) {
         selectedPronunciation = null
         selectedIssue = null
     }
@@ -94,12 +95,12 @@ fun PracticeHistoryScreen(
         ){
 
             PracticeHistoryBody(
-                state = uiState,
+                detailState = detailState,
                 audioState = audioState,
                 history = history,
-                onAttemptItemClick = practiceHistoryVM :: expandItem,
+                onAttemptItemClick = practiceHistoryVM::expandItem,
                 onWordClick = { assessment ->
-                    val attemptId = uiState.selectedAttempt?.id ?: return@PracticeHistoryBody
+                    val attemptId = detailState.selectedAttempt?.id ?: return@PracticeHistoryBody
                     selectedPronunciation = assessment
                     selectedIssue = null
                     audio.getWordAudio(attemptId, assessment.wordIndex)
@@ -113,7 +114,7 @@ fun PracticeHistoryScreen(
                 onSeekTo = audio::seekRecordedAudio,
                 onRefresh = practiceHistoryVM::refreshHistory,
                 onLoadMore = practiceHistoryVM::loadMoreHistory,
-                onRetryAttempt = practiceHistoryVM::getAttemptDetail,
+                onRetryAttempt = practiceHistoryVM.detail::retry,
             )
 
             AnimatedVisibility(
@@ -244,10 +245,10 @@ private fun PracticeHistoryScreenPreview() {
     )
     PracticeHistoryPreviewContent(
         attempts = attempts,
-        state = PracticeHistoryUiState(
+        detailState = AttemptDetailState(
             selectedAttempt = completed,
             expandedId = completed.id,
-            attemptDetailState = UiRequestState.Success
+            request = UiRequestState.Success
         ),
         audioState = AttemptAudioState(recording = AudioPlayerState(url = recordingUrl, error = true))
     )
@@ -263,20 +264,20 @@ private fun PracticeHistoryScreenPreview() {
 )
 @Composable
 private fun EmptyPracticeHistoryScreenPreview() {
-    PracticeHistoryPreviewContent(attempts = emptyList(), state = PracticeHistoryUiState())
+    PracticeHistoryPreviewContent(attempts = emptyList(), detailState = AttemptDetailState())
 }
 
 @Composable
 private fun PracticeHistoryPreviewContent(
     attempts: List<Attempt>,
-    state: PracticeHistoryUiState,
+    detailState: AttemptDetailState,
     audioState: AttemptAudioState = AttemptAudioState()
 ) {
     SpeproveTheme {
         PracticeHistoryScaffold(onBackClick = {}) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 PracticeHistoryBody(
-                    state = state,
+                    detailState = detailState,
                     audioState = audioState,
                     history = PagedListState(
                         items = attempts,
