@@ -15,6 +15,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PagedListState
@@ -123,7 +124,7 @@ private fun MockTestHistoryBodyPreview() {
         userId = "user",
         forecastId = "forecast",
         voiceId = null,
-        type = "full_test",
+        type = SpeakingSessionType.FULL_TEST,
         status = SpeakingSessionStatus.COMPLETED,
         result = SpeakingSessionResult(
             fluency = 7.0, lexical = 8.0, grammar = 7.5, pronunciation = 7.5, overall = 7.5
@@ -137,11 +138,11 @@ private fun MockTestHistoryBodyPreview() {
     val pending = session.copy(result = null, finishedAt = null)
     val sessions = listOf(
         session,
-        pending.copy(id = "2", type = "mock_p1", status = SpeakingSessionStatus.IN_PROGRESS, startedAt = "2026-10-30T09:00:00Z"),
-        pending.copy(id = "3", type = "mock_p2", status = SpeakingSessionStatus.PROCESSING, startedAt = "2026-10-29T09:15:00Z"),
-        pending.copy(id = "4", type = "mock_p3", status = SpeakingSessionStatus.FAILED, startedAt = "2026-10-28T09:00:00Z"),
+        pending.copy(id = "2", type = SpeakingSessionType.MOCK_PART_1, status = SpeakingSessionStatus.IN_PROGRESS, startedAt = "2026-10-30T09:00:00Z"),
+        pending.copy(id = "3", type = SpeakingSessionType.MOCK_PART_2, status = SpeakingSessionStatus.PROCESSING, startedAt = "2026-10-29T09:15:00Z"),
+        pending.copy(id = "4", type = SpeakingSessionType.MOCK_PART_3, status = SpeakingSessionStatus.FAILED, startedAt = "2026-10-28T09:00:00Z"),
         pending.copy(id = "5", status = SpeakingSessionStatus.FAILED, startedAt = "2026-10-27T09:00:00Z", refundedAt = "2026-10-27T09:30:00Z"),
-        pending.copy(id = "6", type = "mock_p2", status = SpeakingSessionStatus.NOT_STARTED, startedAt = null)
+        pending.copy(id = "6", type = SpeakingSessionType.MOCK_PART_2, status = SpeakingSessionStatus.NOT_STARTED, startedAt = null)
     )
 
     SpeproveTheme {

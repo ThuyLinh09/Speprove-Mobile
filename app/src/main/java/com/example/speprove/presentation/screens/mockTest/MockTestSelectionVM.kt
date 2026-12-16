@@ -87,8 +87,6 @@ class MockTestSelectionVM @Inject constructor(
         }
     }
 
-    private fun SpeakingSession.toRecentMockTest(action: SessionAction): RecentMockTest? {
-        val mode = SpeakingSessionType.entries.firstOrNull { it.value == type } ?: return null
-        return RecentMockTest(id, mode, action, result?.overall)
-    }
+    private fun SpeakingSession.toRecentMockTest(action: SessionAction): RecentMockTest? =
+        type?.let { mode -> RecentMockTest(id, mode, action, result?.overall) }
 }

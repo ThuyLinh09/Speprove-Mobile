@@ -24,7 +24,7 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.NOT_STARTED
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.PROCESSING
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.UNKNOWN
-import com.example.speprove.presentation.common.config.mockTestModeConfigs
+import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
@@ -38,7 +38,7 @@ fun MockTestHistoryCard(
     isRetrying: Boolean,
     canRetry: Boolean
 ) {
-    val type = mockTestModeConfigs.firstOrNull { it.type.value == session.type }
+    val mode = session.type?.let(::getMockTestModeInfo)
     val date = remember(session.startedAt) {
         session.startedAt?.takeIf { it.isNotBlank() }?.toDisplayDateTime()
     }
@@ -55,7 +55,7 @@ fun MockTestHistoryCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    type?.partLabel ?: session.type,
+                    mode?.partLabel ?: stringResource(R.string.attempt_status_unknown),
                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp),
                     style = MaterialTheme.typography.titleMedium
                 )
@@ -73,7 +73,7 @@ fun MockTestHistoryCard(
                     color = colors.onSurfaceVariant
                 )
                 when (session.status) {
-                    NOT_STARTED, IN_PROGRESS -> HistoryAction(
+                    NOT_STARTED, IN_PROGRESS -> if (mode != null) HistoryAction(
                         stringResource(
                             if (session.status == NOT_STARTED) R.string.mock_test_history_start
                             else R.string.mock_test_history_resume

@@ -7,7 +7,7 @@ data class SpeakingSession(
     val userId: String,
     val forecastId: String,
     val voiceId: String?,
-    val type: String,
+    val type: SpeakingSessionType?,
     val status: SpeakingSessionStatus,
     val result: SpeakingSessionResult?,
     val startedAt: String?,

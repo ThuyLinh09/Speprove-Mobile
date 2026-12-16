@@ -325,7 +325,7 @@ fun AppNavController(tokenStorage: TokenStorage) {
             MockTestHistoryScreen(
                 onBack = { navController.popBackStack() },
                 onResume = { session ->
-                    SpeakingSessionType.entries.firstOrNull { it.value == session.type }?.let { part ->
+                    session.type?.let { part ->
                         navController.navigateFrom(entry, ScreenName.resumeMockTest(session.id, part))
                     }
                 },

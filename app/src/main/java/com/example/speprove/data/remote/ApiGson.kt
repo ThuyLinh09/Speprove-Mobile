@@ -9,6 +9,12 @@ import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomLevel
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomPolicy
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomStatus
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomTopicType
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializer
@@ -24,6 +30,12 @@ internal fun createApiGson(): Gson = GsonBuilder()
     .registerEnumValues(SpeakingSessionStatus::value)
     .registerEnumValues(SpeakingSessionType::value)
     .registerEnumValues(PaymentStatus::value, exact = true)
+    .registerEnumValues(VocabularySuggestionKind::value, exact = true)
+    .registerEnumValues(VocabularySuggestionLevel::value, exact = true)
+    .registerEnumValues(VoiceRoomLevel::value, exact = true)
+    .registerEnumValues(VoiceRoomPolicy::value, exact = true)
+    .registerEnumValues(VoiceRoomStatus::value, exact = true)
+    .registerEnumValues(VoiceRoomTopicType::value, exact = true)
     .create()
 
 private inline fun <reified E : Enum<E>> GsonBuilder.registerEnumValues(

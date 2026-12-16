@@ -34,6 +34,7 @@ import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
@@ -42,7 +43,7 @@ import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.attempt.AttemptStatusBadge
 import com.example.speprove.presentation.common.components.attempt.OverallBand
 import com.example.speprove.presentation.common.components.attempt.bandColors
-import com.example.speprove.presentation.common.config.mockTestModeConfigs
+import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
@@ -133,7 +134,7 @@ fun MockTestResultBody(
 private fun OverallResultCard(session: SpeakingSession) {
     val score = session.result?.overall
     val (track, accent) = bandColors(score)
-    val mode = mockTestModeConfigs.firstOrNull { it.type.value == session.type }
+    val mode = session.type?.let(::getMockTestModeInfo)
     val date = remember(session.startedAt) {
         session.startedAt?.takeIf { it.isNotBlank() }?.toDisplayDateTime()
     }
@@ -165,7 +166,10 @@ private fun OverallResultCard(session: SpeakingSession) {
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(mode?.partLabel ?: session.type, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    mode?.partLabel ?: stringResource(R.string.attempt_status_unknown),
+                    style = MaterialTheme.typography.titleMedium
+                )
                 if (session.attempts.isNotEmpty()) {
                     Text(
                         stringResource(R.string.mock_selection_questions, session.attempts.size),
@@ -348,7 +352,7 @@ private fun mockTestResultPreviewSession(): SpeakingSession {
         userId = "user",
         forecastId = "forecast",
         voiceId = null,
-        type = "full_test",
+        type = SpeakingSessionType.FULL_TEST,
         status = SpeakingSessionStatus.COMPLETED,
         result = SpeakingSessionResult(
             overall = 6.5, fluency = 6.5, lexical = 7.0, grammar = 7.0, pronunciation = 5.5

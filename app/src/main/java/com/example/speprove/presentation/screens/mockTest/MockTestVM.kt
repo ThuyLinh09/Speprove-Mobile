@@ -374,7 +374,7 @@ class MockTestVM @Inject constructor(
     private suspend fun findSessionCreationRecovery(part: SpeakingSessionType): SessionCreationRecovery {
         return try {
             val session = mockTestUseCase.getActiveSpeakingSession()
-                ?.takeIf { it.type == part.value && it.id.isNotBlank() }
+                ?.takeIf { it.type == part && it.id.isNotBlank() }
             currentCoroutineContext().ensureActive()
             if (session == null) SessionCreationRecovery.NoMatchingSession
             else SessionCreationRecovery.Resume(session.id)
