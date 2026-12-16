@@ -24,14 +24,20 @@ data class VerifyUiState(
     val alreadyVerified: Boolean
         get() = type == OtpType.REGISTER && error == AppException.Conflict
 
+    val registrationClosed: Boolean
+        get() = registrationExpired || alreadyVerified
+
+    val verificationLocked: Boolean
+        get() = verifySeconds > 0
+
     val canEdit: Boolean
-        get() = email.isNotBlank() && !registrationExpired && !alreadyVerified &&
+        get() = email.isNotBlank() && !registrationClosed &&
             requestState != UiRequestState.Loading && requestState != UiRequestState.Success
 
     val canVerify: Boolean
-        get() = canEdit && verifySeconds == 0 && otpText.length == OTP_LENGTH &&
+        get() = canEdit && !verificationLocked && otpText.length == OTP_LENGTH &&
             otpText.all { it in '0'..'9' }
 
     val canResend: Boolean
-        get() = canEdit && resendSeconds == 0
+        get() = canEdit && !verificationLocked && resendSeconds == 0
 }

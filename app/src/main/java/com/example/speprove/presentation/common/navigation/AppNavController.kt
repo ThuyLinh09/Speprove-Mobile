@@ -28,6 +28,7 @@ import com.example.speprove.presentation.screens.mockTestResult.MockTestResultSc
 import com.example.speprove.presentation.screens.mockTest.MockTestScreen
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
+import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordVM
 import com.example.speprove.presentation.screens.login.LoginScreen
 import com.example.speprove.presentation.screens.login.LoginVM
 import com.example.speprove.presentation.screens.main.MainScreen
@@ -35,6 +36,7 @@ import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistory
 import com.example.speprove.presentation.screens.practice.PracticeScreen
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryScreen
 import com.example.speprove.presentation.screens.register.RegisterScreen
+import com.example.speprove.presentation.screens.register.RegisterVM
 import com.example.speprove.presentation.screens.resetPassword.ResetPasswordScreen
 import com.example.speprove.presentation.screens.splash.SplashScreen
 import com.example.speprove.presentation.screens.verify.VerifyScreen
@@ -107,8 +109,12 @@ fun AppNavController(tokenStorage: TokenStorage) {
             )
         }
 
-        composable(route = ScreenName.REGISTER_SCREEN) {
+        composable(route = ScreenName.REGISTER_SCREEN) { entry ->
+            val loginState = remember(entry) {
+                navController.getBackStackEntry(ScreenName.LOGIN_SCREEN).savedStateHandle
+            }
             RegisterScreen(
+                registerVM = hiltViewModel<RegisterVM, RegisterVM.Factory> { it.create(loginState) },
                 onGoogleLoginSuccess = onSignedIn,
                 onRegisterSuccess = { email, resendAvailableAt ->
                     navController.navigate("verify_register_screen/${Uri.encode(email)}?resendAvailableAt=$resendAvailableAt") {
@@ -157,8 +163,12 @@ fun AppNavController(tokenStorage: TokenStorage) {
             startDestination = ScreenName.FORGOT_PASSWORD_SCREEN,
             route = ScreenName.PASSWORD_RECOVERY_GRAPH
         ) {
-            composable(route = ScreenName.FORGOT_PASSWORD_SCREEN) {
+            composable(route = ScreenName.FORGOT_PASSWORD_SCREEN) { entry ->
+                val loginState = remember(entry) {
+                    navController.getBackStackEntry(ScreenName.LOGIN_SCREEN).savedStateHandle
+                }
                 ForgotPasswordScreen(
+                    forgotPasswordVM = hiltViewModel<ForgotPasswordVM, ForgotPasswordVM.Factory> { it.create(loginState) },
                     onSendSuccess = { email, resendAvailableAt ->
                         navController.navigate("verify_forgot_password_screen/${Uri.encode(email)}?resendAvailableAt=$resendAvailableAt") {
                             popUpTo(ScreenName.FORGOT_PASSWORD_SCREEN) { inclusive = true }

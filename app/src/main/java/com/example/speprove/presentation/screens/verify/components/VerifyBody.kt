@@ -52,6 +52,9 @@ fun VerifyBody(
     val message = when {
         state.registrationExpired -> stringResource(R.string.register_session_expired)
         state.alreadyVerified -> stringResource(R.string.register_already_verified)
+        state.verificationLocked -> stringResource(
+            R.string.otp_verify_countdown, state.verifySeconds / 60, state.verifySeconds % 60
+        )
         error != null -> stringResource(ErrorMessageProvider.get(error))
         state.otpResent -> stringResource(R.string.otp_resent)
         else -> null
@@ -87,30 +90,31 @@ fun VerifyBody(
             OtpInputField(
                 value = state.otpText,
                 onValueChange = onOtpChange,
+                enabled = !state.registrationClosed,
                 modifier = Modifier.focusRequester(focusRequester)
             )
             if (message != null) {
                 Text(
                     text = message,
                     style = typography.bodySmall,
-                    color = if (error != null && !state.alreadyVerified) colors.error else colors.onSurfaceVariant,
+                    color = if (state.verificationLocked || (error != null && !state.alreadyVerified)) {
+                        colors.error
+                    } else colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }
             Spacer(Modifier.height(24.dp))
-            val verifySeconds = state.verifySeconds
             AppButton(
                 title = when {
                     state.registrationExpired -> stringResource(R.string.register_again)
                     state.alreadyVerified -> stringResource(R.string.login)
-                    verifySeconds > 0 -> stringResource(R.string.otp_verify_countdown, verifySeconds / 60, verifySeconds % 60)
                     else -> stringResource(R.string.verify)
                 },
                 onClick = onVerify,
-                onEnabled = state.canVerify || state.registrationExpired || state.alreadyVerified
+                onEnabled = state.canVerify || state.registrationClosed
             )
-            if (!state.registrationExpired && !state.alreadyVerified) {
+            if (!state.registrationClosed) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     horizontalArrangement = Arrangement.Center
@@ -124,7 +128,7 @@ fun VerifyBody(
                     TextButton(onClick = onResend, enabled = state.canResend) {
                         val seconds = state.resendSeconds
                         Text(
-                            text = if (seconds > 0) {
+                            text = if (seconds > 0 && !state.verificationLocked) {
                                 stringResource(R.string.otp_resend_countdown, seconds / 60, seconds % 60)
                             } else stringResource(R.string.resend),
                             style = typography.labelMedium,

@@ -1,18 +1,22 @@
 package com.example.speprove.presentation.screens.register
 
 import android.util.Log
-import android.os.SystemClock
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.OtpType
 import com.example.speprove.domain.params.auth.RegisterParams
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
+import com.example.speprove.presentation.common.EmailRetryCountdown
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.countDownRetry
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,17 +24,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 private const val MAX_FULL_NAME_LENGTH = 56
 
-@HiltViewModel
-class RegisterVM @Inject constructor(
-    private val authUseCase: AuthUseCase
-): ViewModel() {
+@HiltViewModel(assistedFactory = RegisterVM.Factory::class)
+class RegisterVM @AssistedInject constructor(
+    private val authUseCase: AuthUseCase,
+    @Assisted loginState: SavedStateHandle
+) : ViewModel() {
+    @AssistedFactory
+    interface Factory {
+        fun create(loginState: SavedStateHandle): RegisterVM
+    }
+
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
-    private val retrySecondsByEmail = mutableMapOf<String, Int>()
+    private val retry = EmailRetryCountdown(loginState, OtpType.REGISTER, viewModelScope) { seconds ->
+        _uiState.update { it.copy(retrySeconds = seconds) }
+    }
 
     private fun RegisterUiState.clearRequestError(): RegisterUiState =
         if (registerState is UiRequestState.Error) {
@@ -45,7 +56,7 @@ class RegisterVM @Inject constructor(
     }
 
     fun onEmailChange(email: String) {
-        val remaining = retrySecondsByEmail[EmailValidator.normalize(email)] ?: 0
+        val remaining = retry.watch(EmailValidator.normalize(email))
         _uiState.update { state ->
             state.copy(email = email, retrySeconds = remaining).clearRequestError()
         }
@@ -89,10 +100,10 @@ class RegisterVM @Inject constructor(
             confirmPassword = state.confirmPassword
         )
         submitRegistration(params.email) {
-            val cooldown = authUseCase.register(params).coerceAtLeast(0)
+            val cooldown = authUseCase.register(params)
             state.copy(
                 email = params.email,
-                otpResendAvailableAt = SystemClock.elapsedRealtime() + cooldown * 1_000L
+                otpResendAvailableAt = retry.saveDeadline(params.email, cooldown)
             )
         }
     }
@@ -124,14 +135,11 @@ class RegisterVM @Inject constructor(
             } catch (e: AppException) {
                 val seconds = (e as? AppException.TooManyRequests)?.retryAfterSeconds ?: 0
                 if (email != null && seconds > 0) {
-                    retrySecondsByEmail[email] = seconds
+                    retry.saveDeadline(email, seconds)
+                    val remaining = retry.watch(uiState.value.normalizedEmail)
                     _uiState.update {
-                        it.copy(
-                            registerState = UiRequestState.Idle,
-                            retrySeconds = retrySecondsByEmail[it.normalizedEmail] ?: 0
-                        )
+                        it.copy(registerState = UiRequestState.Idle, retrySeconds = remaining)
                     }
-                    countDownRetry(seconds) { remaining -> updateRetryTime(email, remaining) }
                 } else {
                     _uiState.update { it.copy(registerState = UiRequestState.Error(e)) }
                 }
@@ -139,14 +147,6 @@ class RegisterVM @Inject constructor(
                 Log.e("RegisterVM", "Authentication request failed", e)
                 _uiState.update { it.copy(registerState = UiRequestState.Error(AppException.Unknow)) }
             }
-        }
-    }
-
-    private fun updateRetryTime(email: String, remaining: Int) {
-        if (remaining == 0) retrySecondsByEmail.remove(email)
-        else retrySecondsByEmail[email] = remaining
-        _uiState.update {
-            if (it.normalizedEmail == email) it.copy(retrySeconds = remaining) else it
         }
     }
 

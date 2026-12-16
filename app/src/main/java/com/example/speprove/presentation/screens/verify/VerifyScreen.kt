@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +33,7 @@ fun VerifyScreen(
 ) {
     val state by verifyVM.uiState.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
 
@@ -43,7 +45,10 @@ fun VerifyScreen(
         }
     }
     LaunchedEffect(state.requestState) {
-        if (state.requestState == UiRequestState.Success) {
+        if (state.registrationClosed) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        } else if (state.requestState == UiRequestState.Success) {
             if (type == OtpType.REGISTER) {
                 Toast.makeText(context, R.string.register_success, Toast.LENGTH_SHORT).show()
             }

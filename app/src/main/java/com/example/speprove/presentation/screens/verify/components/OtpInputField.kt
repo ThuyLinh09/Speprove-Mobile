@@ -36,6 +36,7 @@ import com.example.speprove.presentation.screens.verify.OTP_LENGTH
 internal fun OtpInputField(
     value: String,
     onValueChange: (String) -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -49,6 +50,7 @@ internal fun OtpInputField(
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused },
         value = TextFieldValue(value, selection = TextRange(value.length)),
+        enabled = enabled,
         onValueChange = {
             if (it.text.length <= OTP_LENGTH && it.text.all { digit -> digit in '0'..'9' }) {
                 onValueChange(it.text)
@@ -68,7 +70,7 @@ internal fun OtpInputField(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     repeat(OTP_LENGTH) { index ->
-                        val active = focused && index == value.length
+                        val active = enabled && focused && index == value.length
                         Box(
                             modifier = Modifier
                                 .weight(1f)

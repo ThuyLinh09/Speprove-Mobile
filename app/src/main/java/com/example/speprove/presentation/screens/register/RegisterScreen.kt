@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
@@ -22,7 +21,7 @@ import com.example.speprove.presentation.screens.register.components.RegisterBod
 
 @Composable
 fun RegisterScreen(
-    registerVM: RegisterVM = hiltViewModel(),
+    registerVM: RegisterVM,
     onRegisterSuccess: (String, Long) -> Unit,
     onGoogleLoginSuccess: () -> Unit,
     onNavigateToLogin: () -> Unit

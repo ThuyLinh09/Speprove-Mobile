@@ -12,11 +12,15 @@ sealed interface UiRequestState {
 }
 
 internal suspend inline fun countDownRetry(seconds: Int, onTick: (Int) -> Unit) {
-    val deadline = SystemClock.elapsedRealtime() + seconds * 1_000L
-    var remaining = seconds * 1_000L
+    countDownUntil(SystemClock.elapsedRealtime() + seconds * 1_000L, onTick)
+}
+
+internal suspend inline fun countDownUntil(deadline: Long, onTick: (Int) -> Unit) {
+    var remaining = deadline - SystemClock.elapsedRealtime()
     while (remaining > 0L) {
         delay((remaining - 1) % 1_000 + 1)
-        remaining = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-        onTick(((remaining + 999) / 1_000).toInt())
+        remaining = deadline - SystemClock.elapsedRealtime()
+        if (remaining > 0L) onTick(((remaining + 999) / 1_000).toInt())
     }
+    onTick(0)
 }
