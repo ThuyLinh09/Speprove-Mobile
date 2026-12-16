@@ -24,9 +24,11 @@ class PendingMockTestAnswers @Inject constructor(
     private val accountId: String? get() = tokens.getAccountIdForSession(generation)
 
     fun pendingSessionIds(): List<String> = accountDirectory()?.listFiles().orEmpty().mapNotNull { directory ->
-        if (!directory.isDirectory || !directory.name.startsWith(SESSION_PREFIX) ||
-            answerNames(directory).none()
-        ) return@mapNotNull null
+        if (!directory.isDirectory || !directory.name.startsWith(SESSION_PREFIX)) return@mapNotNull null
+        if (answerNames(directory).none()) {
+            deleteIfEmpty(directory)
+            return@mapNotNull null
+        }
         Uri.decode(directory.name.removePrefix(SESSION_PREFIX)).takeIf { it.isNotBlank() }
     }
 
@@ -45,16 +47,21 @@ class PendingMockTestAnswers @Inject constructor(
         return PendingMockTestAnswer(questionIdFrom(audioName), audio, uploadedId)
     }
 
-    fun save(sessionId: String, questionId: String, audio: File): File {
+    fun save(sessionId: String, questionId: String, audio: File): File = synchronized(directoryLock) {
         val destination = nextRecordingFile(sessionId, questionId)
         // Renaming inside app storage publishes the completed recording without copying it.
         if (destination.exists() || !audio.renameTo(destination)) {
             throw IOException("Unable to move pending recording")
         }
-        return destination
+        destination
     }
 
-    fun saveUploadedId(sessionId: String, questionId: String, audio: File, uploadedId: String) {
+    fun saveUploadedId(
+        sessionId: String,
+        questionId: String,
+        audio: File,
+        uploadedId: String
+    ) = synchronized(directoryLock) {
         val savedAudio = if (isStored(sessionId, audio) && questionIdFrom(audio.name) == questionId) audio
         else nextRecordingFile(sessionId, questionId)
         val metadata = uploadMetadata(savedAudio)
@@ -101,6 +108,11 @@ class PendingMockTestAnswers @Inject constructor(
     private fun deleteStoredAudio(audio: File) {
         uploadMetadata(audio).delete()
         audio.delete()
+        audio.parentFile?.let(::deleteIfEmpty)
+    }
+
+    private fun deleteIfEmpty(directory: File) = synchronized(directoryLock) {
+        if (directory.list()?.isEmpty() == true) directory.delete()
     }
 
     private fun nextRecordingFile(sessionId: String, questionId: String): File {
@@ -135,6 +147,7 @@ class PendingMockTestAnswers @Inject constructor(
     private fun uploadMetadata(audio: File) = AtomicFile(File(audio.path + UPLOAD_SUFFIX))
 
     private companion object {
+        val directoryLock = Any()
         const val SESSION_PREFIX = "session_"
         const val ANSWER_PREFIX = "answer_"
         const val AUDIO_SUFFIX = ".m4a"
