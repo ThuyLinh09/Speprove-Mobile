@@ -70,7 +70,6 @@ fun PracticeHistoryBody(
         }
     }
 
-    val loadMoreError = history.loadMoreError?.let { stringResource(ErrorMessageProvider.get(it)) }
     PullToRefreshBox(
         modifier = Modifier.fillMaxSize(),
         isRefreshing = history.hasLoaded && history.isLoading,
@@ -124,7 +123,7 @@ fun PracticeHistoryBody(
                 hasNext = false,
                 onLoadMore = onLoadMore,
                 isLoading = history.isLoadingMore,
-                errorMessage = loadMoreError
+                error = history.loadMoreError
             )
         }
     }

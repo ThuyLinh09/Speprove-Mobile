@@ -65,7 +65,7 @@ import com.example.speprove.data.local.PracticeBookmark
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
+import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
@@ -198,17 +198,15 @@ fun ForecastsBody(
                     ForecastItem(forecast, onClick = { onForecastClick(forecast) })
                 }
             }
-            if (state.forecastState == UiRequestState.Success &&
-                (state.hasNext || state.loadingMore || state.loadMoreError != null)
-            ) {
-                item(key = "pagination") {
-                    AutoLoadMoreFooter(
-                        hasNext = state.hasNext,
-                        isLoading = state.loadingMore,
-                        errorMessage = state.loadMoreError?.let { stringResource(ErrorMessageProvider.get(it)) },
-                        onLoadMore = onLoadMore
-                    )
-                }
+            if (state.forecastState == UiRequestState.Success) {
+                loadMoreFooter(
+                    hasNext = state.hasNext,
+                    isLoading = state.loadingMore,
+                    error = state.loadMoreError,
+                    onLoadMore = onLoadMore,
+                    key = "pagination",
+                    autoLoad = true
+                )
             }
         }
     }

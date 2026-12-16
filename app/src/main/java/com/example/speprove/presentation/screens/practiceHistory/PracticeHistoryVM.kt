@@ -41,8 +41,7 @@ class PracticeHistoryVM @Inject constructor(
         pageSize = 12,
         loadPage = { request ->
             val result = attemptUseCase.getListAttempt(request.filter, request.page, request.limit)
-            val pagination = result.pagination
-            PageResult(result.items, pagination.page, pagination.total, pagination.hasNext)
+            PageResult(result.items, result.pagination)
         }
     )
     val history = historyPager.state

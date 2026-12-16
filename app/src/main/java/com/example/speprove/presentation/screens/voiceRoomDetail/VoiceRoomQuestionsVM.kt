@@ -33,7 +33,7 @@ class VoiceRoomQuestionsVM @Inject constructor(
         scope = viewModelScope, initialFilter = "", itemKey = { it.id }, pageSize = 12,
         loadPage = { request ->
             val page = forecastUseCase.getListForecastTopic(request.filter, request.page, request.limit, request.search)
-            PageResult(page.items, page.pagination.page, page.pagination.total, page.pagination.hasNext)
+            PageResult(page.items, page.pagination)
         }
     )
     private val questions = PagedListStateHolder<Question, VoiceRoomQuestionSelection>(
@@ -44,7 +44,7 @@ class VoiceRoomQuestionsVM @Inject constructor(
                 requireNotNull(filter.forecast).id, filter.part, filter.topic?.id, filter.category?.value,
                 request.page, request.limit, request.search
             )
-            PageResult(page.items, page.pagination.page, page.pagination.total, page.pagination.hasNext)
+            PageResult(page.items, page.pagination)
         }
     )
     val uiState = combine(selection, forecastState, topics.state, questions.state) { selected, request, t, q ->

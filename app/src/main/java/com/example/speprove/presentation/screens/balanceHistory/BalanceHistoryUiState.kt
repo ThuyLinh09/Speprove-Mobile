@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.screens.balanceHistory
 
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.credit.CreditLogFilter
 import com.example.speprove.domain.models.credit.CreditLog
 import com.example.speprove.presentation.common.UiRequestState
@@ -12,6 +13,6 @@ data class BalanceHistoryUiState(
     val balanceHasNext: Boolean = false,
     val balanceTotal: Int = 0,
     val balanceLoadingMore: Boolean = false,
-    val balanceLoadMoreError: String? = null,
+    val balanceLoadMoreError: AppException? = null,
     val balanceState: UiRequestState = UiRequestState.Idle,
 )

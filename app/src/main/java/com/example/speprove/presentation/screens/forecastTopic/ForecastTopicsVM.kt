@@ -30,7 +30,7 @@ class ForecastTopicsVM @Inject constructor(
             val result = forecastUseCase.getListForecastTopic(
                 request.filter, request.page, request.limit, request.search
             )
-            PageResult(result.items, result.pagination.page, result.pagination.total, result.pagination.hasNext)
+            PageResult(result.items, result.pagination)
         }
     )
 
@@ -43,12 +43,7 @@ class ForecastTopicsVM @Inject constructor(
                     hasNext = page.hasNext,
                     loadingMore = page.isLoadingMore,
                     loadMoreError = page.loadMoreError,
-                    forecastTopicState = when {
-                        page.isLoading -> UiRequestState.Loading
-                        page.error != null -> UiRequestState.Error(page.error)
-                        page.hasLoaded -> UiRequestState.Success
-                        else -> UiRequestState.Idle
-                    }
+                    forecastTopicState = page.requestState
                 )
                 _uiState.value = state
                 if (page.search.isEmpty() &&

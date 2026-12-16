@@ -13,10 +13,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.forecast.ForecastTopic
-import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppSearchField
-import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
+import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiState
 import com.example.speprove.presentation.ui.theme.screenListPadding
@@ -57,17 +56,15 @@ internal fun AllPart1TopicsBody(
                 )
             }
             part1TopicItems(state, onTopicClick, onRetry, onClearSearch = { updateSearch("") })
-            if (state.forecastTopicState == UiRequestState.Success &&
-                (state.hasNext || state.loadingMore || state.loadMoreError != null)
-            ) {
-                item(key = "pagination") {
-                    AutoLoadMoreFooter(
-                        hasNext = state.hasNext,
-                        isLoading = state.loadingMore,
-                        errorMessage = state.loadMoreError?.let { stringResource(ErrorMessageProvider.get(it)) },
-                        onLoadMore = onLoadMore
-                    )
-                }
+            if (state.forecastTopicState == UiRequestState.Success) {
+                loadMoreFooter(
+                    hasNext = state.hasNext,
+                    isLoading = state.loadingMore,
+                    error = state.loadMoreError,
+                    onLoadMore = onLoadMore,
+                    key = "pagination",
+                    autoLoad = true
+                )
             }
         }
     }

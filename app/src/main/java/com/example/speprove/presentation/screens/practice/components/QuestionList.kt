@@ -266,9 +266,6 @@ private fun QuestionListContent(
             .first { index -> index != null && index >= prefetchIndex }
         loadMore()
     }
-    val loadMoreError = (loadMoreState as? UiRequestState.Error)?.let {
-        stringResource(ErrorMessageProvider.get(it.exception))
-    }
     LazyColumn(
         modifier = modifier,
         state = listState,
@@ -295,7 +292,7 @@ private fun QuestionListContent(
         loadMoreFooter(
             hasNext = false,
             isLoading = loadMoreState == UiRequestState.Loading,
-            errorMessage = loadMoreError,
+            error = (loadMoreState as? UiRequestState.Error)?.exception,
             onLoadMore = onLoadMore
         )
     }

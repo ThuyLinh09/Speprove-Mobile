@@ -56,7 +56,7 @@ import com.example.speprove.domain.models.voiceRoom.VoiceRoomTopicType
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppSearchField
-import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
+import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.FilterOption
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SkeletonCard
@@ -222,17 +222,15 @@ fun VoiceRoomBody(
             items(state.rooms, key = { "room-${it.id}" }) { room ->
                 VoiceRoomCard(room, enabled = !state.isBusy, onClick = { onJoinRoom(room) })
             }
-            if (state.roomsState == UiRequestState.Success &&
-                (state.hasNext || state.loadingMore || state.loadMoreError != null)
-            ) {
-                item(key = "pagination") {
-                    AutoLoadMoreFooter(
-                        hasNext = state.hasNext,
-                        isLoading = state.loadingMore,
-                        errorMessage = state.loadMoreError?.let { stringResource(ErrorMessageProvider.get(it)) },
-                        onLoadMore = onLoadMore
-                    )
-                }
+            if (state.roomsState == UiRequestState.Success) {
+                loadMoreFooter(
+                    hasNext = state.hasNext,
+                    isLoading = state.loadingMore,
+                    error = state.loadMoreError,
+                    onLoadMore = onLoadMore,
+                    key = "pagination",
+                    autoLoad = true
+                )
             }
         }
         val joiningFromList = state.joinState == UiRequestState.Loading &&

@@ -310,17 +310,14 @@ fun PracticeBody(
                     }
                 }
 
-                    if (pagination?.hasNext == true && questionIndex == activeQuestions.lastIndex) {
-                        val loadMoreError = (loadMoreState as? UiRequestState.Error)?.let {
-                            stringResource(ErrorMessageProvider.get(it.exception))
-                        }
-                        LoadMoreFooter(
-                            hasNext = false,
-                            onLoadMore = onLoadMoreQuestions,
-                            isLoading = loadMoreState == UiRequestState.Loading,
-                            errorMessage = loadMoreError
-                        )
-                    }
+                if (pagination?.hasNext == true && questionIndex == activeQuestions.lastIndex) {
+                    LoadMoreFooter(
+                        hasNext = false,
+                        onLoadMore = onLoadMoreQuestions,
+                        isLoading = loadMoreState == UiRequestState.Loading,
+                        error = (loadMoreState as? UiRequestState.Error)?.exception
+                    )
+                }
                 if (state.recordedAudio == null && submitErrorMessage != null) {
                     Text(submitErrorMessage, color = MaterialTheme.colorScheme.error)
                 }

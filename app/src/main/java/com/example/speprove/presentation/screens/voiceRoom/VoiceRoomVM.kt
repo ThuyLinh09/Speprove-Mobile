@@ -76,7 +76,7 @@ class VoiceRoomVM @Inject constructor(
                     room
                 }
             }
-            PageResult(rooms, result.pagination.page, result.pagination.total, result.pagination.hasNext)
+            PageResult(rooms, result.pagination)
         }
     )
 
@@ -94,12 +94,7 @@ class VoiceRoomVM @Inject constructor(
                         hasNext = page.hasNext,
                         loadingMore = page.isLoadingMore,
                         loadMoreError = page.loadMoreError,
-                        roomsState = when {
-                            page.isLoading -> UiRequestState.Loading
-                            page.error != null -> UiRequestState.Error(page.error)
-                            page.hasLoaded -> UiRequestState.Success
-                            else -> UiRequestState.Idle
-                        }
+                        roomsState = page.requestState
                     )
                 }
                 if (!page.isLoading && !page.isLoadingMore) {

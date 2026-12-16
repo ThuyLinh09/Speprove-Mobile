@@ -2,6 +2,8 @@ package com.example.speprove.presentation.common.pagination
 
 import android.util.Log
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.pagination.Pagination
+import com.example.speprove.presentation.common.UiRequestState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -16,7 +18,7 @@ import kotlinx.coroutines.launch
 
 data class PageRequest<F>(val page: Int, val limit: Int, val search: String, val filter: F)
 
-data class PageResult<T>(val items: List<T>, val page: Int, val total: Int, val hasNext: Boolean)
+data class PageResult<T>(val items: List<T>, val pagination: Pagination)
 
 data class PagedListState<T, F>(
     val items: List<T> = emptyList(),
@@ -30,7 +32,15 @@ data class PagedListState<T, F>(
     val isLoadingMore: Boolean = false,
     val error: AppException? = null,
     val loadMoreError: AppException? = null
-)
+) {
+    val requestState: UiRequestState
+        get() = when {
+            isLoading -> UiRequestState.Loading
+            error != null -> UiRequestState.Error(error)
+            hasLoaded -> UiRequestState.Success
+            else -> UiRequestState.Idle
+        }
+}
 
 class PagedListStateHolder<T, F>(
     private val scope: CoroutineScope,
@@ -66,9 +76,11 @@ class PagedListStateHolder<T, F>(
     fun refreshLoadedPages() = fetch(refresh = true, preservePages = true)
 
     fun updateItem(key: Any, transform: (T) -> T) {
-        _state.update { state -> state.copy(items = state.items.map { item ->
-            if (itemKey(item) == key) transform(item) else item
-        }) }
+        _state.update { state ->
+            state.copy(items = state.items.map { item ->
+                if (itemKey(item) == key) transform(item) else item
+            })
+        }
     }
 
     fun loadMore() {
@@ -97,7 +109,7 @@ class PagedListStateHolder<T, F>(
                     val items = result.items.toMutableList()
                     val lastPage = current.page.coerceAtLeast(1)
                     for (page in 2..lastPage) {
-                        if (!result.hasNext) break
+                        if (!result.pagination.hasNext) break
                         ensureActive()
                         result = loadPage(request.copy(page = page))
                         items.addAll(result.items)
@@ -108,9 +120,9 @@ class PagedListStateHolder<T, F>(
                 _state.update {
                     it.copy(
                         items = (if (refresh) result.items else it.items + result.items).distinctBy(itemKey),
-                        page = result.page,
-                        total = result.total,
-                        hasNext = result.hasNext,
+                        page = result.pagination.page,
+                        total = result.pagination.total,
+                        hasNext = result.pagination.hasNext,
                         hasLoaded = true,
                         isLoading = false,
                         isLoadingMore = false,

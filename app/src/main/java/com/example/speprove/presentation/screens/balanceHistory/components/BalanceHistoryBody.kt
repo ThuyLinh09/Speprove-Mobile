@@ -53,7 +53,6 @@ fun BalanceHistoryBody(
     val loading = state.balanceState == UiRequestState.Loading
     val filtered = state.creditLogFilter != CreditLogFilter.ALL
     val showCount = state.balanceState == UiRequestState.Success || state.creditLogs.isNotEmpty()
-    val loadMoreLabel = stringResource(R.string.balance_history_load_more)
     Scaffold(
         topBar = {
             ToolBarComponent(title = stringResource(R.string.settings_balance_history), onBackPress = onBack)
@@ -150,9 +149,9 @@ fun BalanceHistoryBody(
                         hasNext = state.balanceHasNext && state.balanceState == UiRequestState.Success,
                         onLoadMore = onLoadMore,
                         isLoading = state.balanceLoadingMore,
-                        errorMessage = state.balanceLoadMoreError,
+                        error = state.balanceLoadMoreError,
                         key = "balance-pagination",
-                        loadMoreLabel = loadMoreLabel
+                        loadMoreLabel = R.string.balance_history_load_more
                     )
                 }
             }

@@ -1,6 +1,5 @@
 package com.example.speprove.presentation.screens.mockTestHistory
 
-import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,13 +7,11 @@ import com.example.speprove.data.remote.socket.MockTestSocketClient
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.useCases.MockTestUseCase
-import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import com.example.speprove.presentation.screens.mockTest.MockTestAnswerCleanup
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -38,8 +35,7 @@ class MockTestHistoryVM @Inject constructor(
     private val mockTestUseCase: MockTestUseCase,
     private val socket: MockTestSocketClient,
     private val answerCleanup: MockTestAnswerCleanup,
-    @ApplicationContext private val context: Context,
-): ViewModel() {
+) : ViewModel() {
     private val _uiState = MutableStateFlow(MockTestHistoryUiState())
     val uiState: StateFlow<MockTestHistoryUiState> = _uiState.asStateFlow()
     private var sessionToRefresh: String? = null
@@ -50,7 +46,7 @@ class MockTestHistoryVM @Inject constructor(
         itemKey = { it.id },
         loadPage = { request ->
             val result = mockTestUseCase.getSpeakingSessions(request.page, request.limit)
-            PageResult(result.items, result.pagination.page, result.pagination.total, result.pagination.hasNext)
+            PageResult(result.items, result.pagination)
         }
     )
 
@@ -63,15 +59,8 @@ class MockTestHistoryVM @Inject constructor(
                         mockTestHistoryTotal = page.total,
                         mockTestHistoryHasNext = page.hasNext,
                         mockTestHistoryLoadingMore = page.isLoadingMore,
-                        mockTestHistoryLoadMoreError = page.loadMoreError?.let { error ->
-                            context.getString(ErrorMessageProvider.get(error))
-                        },
-                        mockTestHistoryState = when {
-                            page.isLoading -> UiRequestState.Loading
-                            page.error != null -> UiRequestState.Error(page.error)
-                            page.hasLoaded -> UiRequestState.Success
-                            else -> UiRequestState.Idle
-                        }
+                        mockTestHistoryLoadMoreError = page.loadMoreError,
+                        mockTestHistoryState = page.requestState
                     )
                 }
             }

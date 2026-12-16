@@ -41,7 +41,6 @@ fun MockTestHistoryBody(
     val loading = state.mockTestHistoryState == UiRequestState.Loading
     val retrying = state.retryState == UiRequestState.Loading
     val error = (state.mockTestHistoryState as? UiRequestState.Error)?.exception ?: state.sessionRefreshError
-    val loadMoreLabel = stringResource(R.string.load_more)
     val showCount = sessions.isNotEmpty() || state.mockTestHistoryState == UiRequestState.Success
 
     Scaffold(
@@ -104,9 +103,8 @@ fun MockTestHistoryBody(
                     hasNext = state.mockTestHistoryHasNext && state.mockTestHistoryState == UiRequestState.Success,
                     onLoadMore = onLoadMore,
                     isLoading = state.mockTestHistoryLoadingMore,
-                    errorMessage = state.mockTestHistoryLoadMoreError,
-                    key = "mock-test-pagination",
-                    loadMoreLabel = loadMoreLabel
+                    error = state.mockTestHistoryLoadMoreError,
+                    key = "mock-test-pagination"
                 )
             }
         }
