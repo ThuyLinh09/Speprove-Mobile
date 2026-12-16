@@ -10,13 +10,10 @@ class VoiceUseCase @Inject constructor(
 ) {
     suspend fun getPreferredVoiceId(): String = repository.getPreferredVoiceId()
 
-    suspend fun getListVoice(): List<Voice> {
-        return repository.getListVoice()
-    }
+    suspend fun getListVoice(): List<Voice> = repository.getListVoice()
 
     suspend fun getSampleAudioUrl(voiceId: String): String = repository.getSampleAudioUrl(voiceId)
 
-    suspend fun updateSelectedVoice(params: UpdateSelectedVoiceParams) {
-        return repository.updateSelectedVoice(params)
-    }
+    suspend fun updateSelectedVoice(params: UpdateSelectedVoiceParams) =
+        repository.updateSelectedVoice(params)
 }

@@ -6,20 +6,13 @@ import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.repository.CreditRepository
 import javax.inject.Inject
 
-class GetCreditLogsUseCase @Inject constructor(
+class CreditUseCase @Inject constructor(
     private val repository: CreditRepository
 ) {
-    suspend fun getCreditLog(
+    suspend fun getCreditLogs(
         page: Int,
         limit: Int,
         filter: CreditLogFilter,
         search: String
-    ): Page<CreditLog> {
-        return repository.getListCreditLog(
-            page = page,
-            limit = limit,
-            filter = filter,
-            search = search
-        )
-    }
+    ): Page<CreditLog> = repository.getListCreditLog(page, limit, filter, search)
 }

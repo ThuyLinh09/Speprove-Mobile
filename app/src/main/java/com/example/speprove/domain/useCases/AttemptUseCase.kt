@@ -24,10 +24,8 @@ class AttemptUseCase @Inject constructor(
         limit: Int
     ): Page<Attempt> = attemptRepository.getListAttempt(forecastQuestionId, page, limit)
 
-    suspend fun getAttemptDetail(id: String): Attempt {
-        return attemptRepository.getAttemptDetail(id)
-    }
-    suspend fun getWordAudio(id: String, wordIndex: Int, voiceId: String): String {
-        return attemptRepository.getWordAudio(id, wordIndex, voiceId)
-    }
+    suspend fun getAttemptDetail(id: String): Attempt = attemptRepository.getAttemptDetail(id)
+
+    suspend fun getWordAudio(id: String, wordIndex: Int, voiceId: String): String =
+        attemptRepository.getWordAudio(id, wordIndex, voiceId)
 }

@@ -572,7 +572,7 @@ class PracticeVM @Inject constructor(
         }
         suggestionListJob = viewModelScope.launch {
             try {
-                val vocabularySuggestions = vocabularySuggestionsUseCase(questionId = questionId)
+                val vocabularySuggestions = vocabularySuggestionsUseCase.getSuggestions(questionId)
                 ensureActive()
                 _uiState.update {
                     it.copy(

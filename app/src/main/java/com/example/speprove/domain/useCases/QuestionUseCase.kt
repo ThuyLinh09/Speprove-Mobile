@@ -17,7 +17,6 @@ class QuestionUseCase @Inject constructor(
     suspend fun getPracticeQuestionGroup(forecastQuestionId: String): PracticeQuestionGroup =
         repository.getPracticeQuestionGroup(forecastQuestionId)
 
-    suspend fun getAudioQuestion(questionId: String, voiceId: String): String {
-        return repository.getAudioUrl(questionId, voiceId)
-    }
+    suspend fun getAudioQuestion(questionId: String, voiceId: String): String =
+        repository.getAudioUrl(questionId, voiceId)
 }
