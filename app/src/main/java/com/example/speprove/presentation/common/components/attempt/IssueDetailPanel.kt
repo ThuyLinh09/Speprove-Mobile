@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.speprove.domain.models.attempt.AlignmentStatus
 import com.example.speprove.domain.models.attempt.AssessmentIssue
+import com.example.speprove.domain.models.attempt.IssueSeverity
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -177,7 +178,7 @@ private fun IssueDetailPanelPreview() {
                 spanText = "he go to school",
                 suggestion = "He goes to school.",
                 reason = "Động từ chưa được chia đúng theo chủ ngữ ở thì hiện tại đơn.",
-                severity = "major",
+                severity = IssueSeverity.MAJOR,
                 startWordIndex = 1,
                 endWordIndex = 4,
                 alignmentStatus = AlignmentStatus.ALIGNED,

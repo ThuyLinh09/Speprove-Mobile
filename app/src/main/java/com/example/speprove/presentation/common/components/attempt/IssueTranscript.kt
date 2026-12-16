@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -24,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.attempt.AlignmentStatus
 import com.example.speprove.domain.models.attempt.AssessmentIssue
+import com.example.speprove.domain.models.attempt.IssueSeverity
 import com.example.speprove.presentation.common.utils.toTranscriptWords
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
@@ -97,10 +97,10 @@ fun IssueTranscript(
                     .sumOf { it.text.length } +
                         words.take(endWordIndex).size
 
-                val textColor = when (issue.severity?.lowercase()) {
-                    "major" -> issueMajorText
-                    "minor" -> issueMinorText
-                    else -> MaterialTheme.colorScheme.onSurface
+                val textColor = when (issue.severity) {
+                    IssueSeverity.MAJOR -> issueMajorText
+                    IssueSeverity.MINOR -> issueMinorText
+                    null -> MaterialTheme.colorScheme.onSurface
                 }
 
                 addStyle(
@@ -122,6 +122,11 @@ fun IssueTranscript(
                 val layout = textLayoutResult ?: return@drawBehind
 
                 issues.forEach { issue ->
+                    val backgroundColor = when (issue.severity) {
+                        IssueSeverity.MAJOR -> issueMajorBackground
+                        IssueSeverity.MINOR -> issueMinorBackground
+                        null -> return@forEach
+                    }
                     val startWordIndex = issue.startWordIndex ?: return@forEach
                     val endWordIndex = issue.endWordIndex ?: return@forEach
 
@@ -136,12 +141,6 @@ fun IssueTranscript(
 
                     val startLine = layout.getLineForOffset(startOffset)
                     val endLine = layout.getLineForOffset(endOffset)
-
-                    val backgroundColor = when (issue.severity.lowercase()) {
-                        "major" -> issueMajorBackground
-                        "minor" -> issueMinorBackground
-                        else -> Color.Transparent
-                    }
 
                     for (line in startLine..endLine) {
                         val lineStart = layout.getLineStart(line)
@@ -208,7 +207,7 @@ private fun IssueTranscriptPreview() {
             spanText = "people should have",
             suggestion = "people should be given",
             reason = "This expression is not grammatically natural in this context.",
-            severity = "MAJOR",
+            severity = IssueSeverity.MAJOR,
             startWordIndex = 2,
             endWordIndex = 4,
             alignmentStatus = AlignmentStatus.ALIGNED,
@@ -218,7 +217,7 @@ private fun IssueTranscriptPreview() {
             spanText = "learn new things",
             suggestion = "gain new experiences",
             reason = "This vocabulary choice is understandable but could be more precise.",
-            severity = "MINOR",
+            severity = IssueSeverity.MINOR,
             startWordIndex = 11,
             endWordIndex = 13,
             alignmentStatus = AlignmentStatus.ALIGNED,

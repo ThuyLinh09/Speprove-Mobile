@@ -4,6 +4,7 @@ import com.example.speprove.domain.models.attempt.AlignmentStatus
 import com.example.speprove.domain.models.attempt.AnalysisProfile
 import com.example.speprove.domain.models.attempt.AnalysisStage
 import com.example.speprove.domain.models.attempt.AttemptStatus
+import com.example.speprove.domain.models.attempt.IssueSeverity
 import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
@@ -18,6 +19,7 @@ internal fun createApiGson(): Gson = GsonBuilder()
     .registerEnumValues(AnalysisStage::value)
     .registerEnumValues(AlignmentStatus::value)
     .registerEnumValues(AttemptStatus::value)
+    .registerEnumValues(IssueSeverity::value)
     .registerEnumValues(SpeakingSessionMode::value)
     .registerEnumValues(SpeakingSessionStatus::value)
     .registerEnumValues(SpeakingSessionType::value)

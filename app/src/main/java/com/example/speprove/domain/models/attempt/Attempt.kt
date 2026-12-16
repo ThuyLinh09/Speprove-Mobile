@@ -17,8 +17,7 @@ data class Attempt(
     val transcript: String?,
     val evaluation: Evaluation?,
     val fluencyMetrics: FluencyMetrics?,
-//    val pronunciationScores: String?,
-    val wordAssessments: List<AttemptWordAssessment> ?,
+    val wordAssessments: List<AttemptWordAssessment>?,
     val forecastQuestionId: String? = null,
     val questionContent: String? = null
 ) {

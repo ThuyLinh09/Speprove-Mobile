@@ -24,7 +24,6 @@ object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
             transcript = response.transcript,
             evaluation = response.evaluation,
             fluencyMetrics = response.fluencyMetrics,
-//            pronunciationScores = response.pronunciationScores,
             wordAssessments = response.wordAssessments,
             forecastQuestionId = response.forecastQuestionId,
             questionContent = response.question?.content?.trim()?.takeIf { it.isNotEmpty() }
