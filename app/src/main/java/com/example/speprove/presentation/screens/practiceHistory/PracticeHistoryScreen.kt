@@ -37,6 +37,7 @@ import com.example.speprove.domain.models.attempt.Evaluation
 import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
 import com.example.speprove.presentation.common.components.attempt.IssueDetailPanel
 import com.example.speprove.presentation.screens.practiceHistory.components.PracticeHistoryBody
 import com.example.speprove.presentation.common.components.attempt.PronunciationDetailPanel
@@ -51,18 +52,20 @@ fun PracticeHistoryScreen(
 ) {
     val uiState by practiceHistoryVM.uiState.collectAsStateWithLifecycle()
     val history by practiceHistoryVM.history.collectAsStateWithLifecycle()
-    val wordAudioPlayerState by practiceHistoryVM.wordAudioPlayerState.collectAsStateWithLifecycle()
+    val audio = practiceHistoryVM.audio
+    val audioState by audio.state.collectAsStateWithLifecycle()
+    val wordAudioPlayerState by audio.wordAudioPlayerState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, practiceHistoryVM) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
-                practiceHistoryVM.stopAllAudio(clearWordSelection = false)
+                audio.stopPlayback()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            practiceHistoryVM.stopAllAudio()
+            audio.reset()
         }
     }
     LaunchedEffect(forecastQuestionId, lifecycleOwner, practiceHistoryVM) {
@@ -92,21 +95,22 @@ fun PracticeHistoryScreen(
 
             PracticeHistoryBody(
                 state = uiState,
+                audioState = audioState,
                 history = history,
                 onAttemptItemClick = practiceHistoryVM :: expandItem,
                 onWordClick = { assessment ->
                     val attemptId = uiState.selectedAttempt?.id ?: return@PracticeHistoryBody
                     selectedPronunciation = assessment
                     selectedIssue = null
-                    practiceHistoryVM.getWordAudio(attemptId, assessment.wordIndex)
+                    audio.getWordAudio(attemptId, assessment.wordIndex)
                 },
                 onIssueClick = {issue ->
                     selectedIssue = issue
                     selectedPronunciation = null
-                    practiceHistoryVM.stopWordAudio()
+                    audio.stopWordAudio()
                 },
-                onAudioClick = practiceHistoryVM :: toggleRecordedAudio,
-                onSeekTo = practiceHistoryVM :: seekRecordedAudio,
+                onAudioClick = audio::toggleRecordedAudio,
+                onSeekTo = audio::seekRecordedAudio,
                 onRefresh = practiceHistoryVM::refreshHistory,
                 onLoadMore = practiceHistoryVM::loadMoreHistory,
                 onRetryAttempt = practiceHistoryVM::getAttemptDetail,
@@ -126,15 +130,15 @@ fun PracticeHistoryScreen(
                         assessment = assessment,
                         onDismiss = {
                             selectedPronunciation = null
-                            practiceHistoryVM.stopWordAudio()
+                            audio.stopWordAudio()
                         },
-                        onPlayExpectedAudio = practiceHistoryVM :: playExpectedAudio,
-                        onPlaySpokenAudio = practiceHistoryVM :: playSpokenAudio,
-                        expectedAudioState = uiState.expectedAudioState,
-                        spokenAudioState = uiState.spokenAudioState,
-                        expectedAudioUrl = uiState.expectedAudioUrl,
+                        onPlayExpectedAudio = audio::playExpectedAudio,
+                        onPlaySpokenAudio = audio::playSpokenAudio,
+                        expectedAudioState = audioState.expectedAudioState,
+                        spokenAudioState = audioState.spokenAudioState,
+                        expectedAudioUrl = audioState.expectedAudioUrl,
                         audioPlayerState = wordAudioPlayerState,
-                        onRetryExpectedAudio = practiceHistoryVM::retryExpectedAudio
+                        onRetryExpectedAudio = audio::retryExpectedAudio
                     )
 
                 }
@@ -243,9 +247,9 @@ private fun PracticeHistoryScreenPreview() {
         state = PracticeHistoryUiState(
             selectedAttempt = completed,
             expandedId = completed.id,
-            attemptDetailState = UiRequestState.Success,
-            audioPlayerState = AudioPlayerState(url = recordingUrl, error = true)
-        )
+            attemptDetailState = UiRequestState.Success
+        ),
+        audioState = AttemptAudioState(recording = AudioPlayerState(url = recordingUrl, error = true))
     )
 }
 
@@ -263,12 +267,17 @@ private fun EmptyPracticeHistoryScreenPreview() {
 }
 
 @Composable
-private fun PracticeHistoryPreviewContent(attempts: List<Attempt>, state: PracticeHistoryUiState) {
+private fun PracticeHistoryPreviewContent(
+    attempts: List<Attempt>,
+    state: PracticeHistoryUiState,
+    audioState: AttemptAudioState = AttemptAudioState()
+) {
     SpeproveTheme {
         PracticeHistoryScaffold(onBackClick = {}) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 PracticeHistoryBody(
                     state = state,
+                    audioState = audioState,
                     history = PagedListState(
                         items = attempts,
                         filter = "preview-question",

@@ -34,6 +34,7 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.attempt.AttemptStatusBadge
 import com.example.speprove.presentation.common.components.attempt.OverallBand
@@ -54,6 +55,7 @@ internal fun MockTestResultTopBar(onBack: () -> Unit) {
 @Composable
 fun MockTestResultBody(
     state: MockTestResultUiState,
+    audioState: AttemptAudioState,
     onAttemptItemClick: (String) -> Unit,
     onWordClick: (AttemptWordAssessment) -> Unit,
     onIssueClick: (AssessmentIssue) -> Unit,
@@ -110,12 +112,12 @@ fun MockTestResultBody(
                         onClick = { onAttemptItemClick(attempt.id) },
                         onWordClick = onWordClick,
                         onIssueClick = onIssueClick,
-                        audioPlayerState = state.audioPlayerState,
+                        audioPlayerState = audioState.recording,
                         onAudioClick = onAudioClick,
                         onSeekTo = onSeekTo,
                         detailState = state.attemptDetailState,
                         onRetryDetail = { onRetryAttempt(attempt.id) },
-                        playbackErrorUrl = state.recordedPlaybackErrorUrl,
+                        playbackErrorUrl = audioState.recordedPlaybackErrorUrl,
                         header = { QuestionHeader(attempt, expanded) }
                     )
                 }
@@ -283,6 +285,7 @@ private fun MockTestResultBodyPreview() {
         Scaffold(topBar = { MockTestResultTopBar(onBack = {}) }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 MockTestResultBody(
+                    audioState = AttemptAudioState(),
                     state = MockTestResultUiState(
                         resultState = UiRequestState.Success,
                         session = session,

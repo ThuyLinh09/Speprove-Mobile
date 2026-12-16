@@ -3,12 +3,11 @@ package com.example.speprove.presentation.screens.practiceHistory
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.useCases.AttemptUseCase
-import com.example.speprove.domain.useCases.VoiceUseCase
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.attempt.AttemptAudioController
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -26,13 +25,10 @@ import javax.inject.Inject
 @HiltViewModel
 class PracticeHistoryVM @Inject constructor(
     private val attemptUseCase: AttemptUseCase,
-    private val voiceUseCase: VoiceUseCase,
-    private val mainAudioPlayer: AudioPlayer,
-    private val wordAudioPlayer: AudioPlayer
-    ): ViewModel() {
+    audioFactory: AttemptAudioController.Factory
+) : ViewModel() {
     private val _uiState = MutableStateFlow(PracticeHistoryUiState())
     val uiState: StateFlow<PracticeHistoryUiState> = _uiState.asStateFlow()
-    val wordAudioPlayerState = wordAudioPlayer.state
     private val historyPager = PagedListStateHolder<Attempt, String>(
         scope = viewModelScope,
         initialFilter = "",
@@ -44,20 +40,14 @@ class PracticeHistoryVM @Inject constructor(
     )
     val history = historyPager.state
     private var detailJob: Job? = null
-    private var wordAudioJob: Job? = null
-    private var selectedWord: Pair<String, Int>? = null
+
+    val audio = audioFactory.create(viewModelScope) {
+        val state = _uiState.value
+        state.selectedAttempt?.takeIf { it.id == state.expandedId }
+    }
+
     init {
-        viewModelScope.launch {
-            mainAudioPlayer.state.collect { audioPlayerState ->
-                _uiState.update {
-                    it.copy(
-                        audioPlayerState = audioPlayerState,
-                        recordedPlaybackErrorUrl = audioPlayerState.url.takeIf { audioPlayerState.error }
-                            ?: it.recordedPlaybackErrorUrl
-                    )
-                }
-            }
-        }
+        addCloseable(audio)
         viewModelScope.launch {
             history.collect { page ->
                 if (page.isLoading || page.error != null) return@collect
@@ -74,7 +64,7 @@ class PracticeHistoryVM @Inject constructor(
     fun loadHistory(forecastQuestionId: String) {
         if (forecastQuestionId == history.value.filter) return
         detailJob?.cancel()
-        stopAllAudio()
+        audio.reset()
         _uiState.update {
             it.copy(selectedAttempt = null, expandedId = null, attemptDetailState = UiRequestState.Idle)
         }
@@ -129,7 +119,7 @@ class PracticeHistoryVM @Inject constructor(
 
     fun expandItem(resultId: String) {
         detailJob?.cancel()
-        stopAllAudio()
+        audio.reset()
         val isCollapsing = _uiState.value.expandedId == resultId
         _uiState.update { state ->
             state.copy(
@@ -150,7 +140,7 @@ class PracticeHistoryVM @Inject constructor(
             return
         }
         detailJob?.cancel()
-        if (!quietly) stopAllAudio()
+        if (!quietly) audio.reset()
         detailJob = viewModelScope.launch {
             if (!quietly) {
                 _uiState.update { it.copy(selectedAttempt = null, attemptDetailState = UiRequestState.Loading) }
@@ -187,161 +177,6 @@ class PracticeHistoryVM @Inject constructor(
                 updatedAt = attempt.updatedAt
             )
         }
-    }
-
-    fun toggleRecordedAudio() {
-        val audioUrl = selectedRecordingUrl() ?: return
-        val playerState = mainAudioPlayer.state.value
-        val isCurrent = playerState.url == audioUrl
-        if (isCurrent && playerState.isLoading) return
-
-        runRecordedAudioAction(audioUrl) {
-            when {
-                !isCurrent || playerState.error || _uiState.value.recordedPlaybackErrorUrl == audioUrl -> {
-                    playRecording(audioUrl)
-                }
-                playerState.isPlaying -> mainAudioPlayer.pause()
-                playerState.currentPosition < playerState.duration -> mainAudioPlayer.resume()
-                else -> playRecording(audioUrl)
-            }
-        }
-    }
-
-    private fun playRecording(audioUrl: String) {
-        _uiState.update { it.copy(recordedPlaybackErrorUrl = null) }
-        wordAudioPlayer.release()
-        mainAudioPlayer.play(path = audioUrl)
-    }
-
-    fun seekRecordedAudio(position: Int) {
-        val audioUrl = selectedRecordingUrl() ?: return
-        if (mainAudioPlayer.state.value.url != audioUrl) return
-        runRecordedAudioAction(audioUrl) { mainAudioPlayer.seekTo(position) }
-    }
-
-    private fun selectedRecordingUrl(): String? {
-        val state = _uiState.value
-        return state.selectedAttempt?.takeIf { it.id == state.expandedId }?.audioUrl?.takeIf { it.isNotBlank() }
-    }
-
-    private inline fun runRecordedAudioAction(audioUrl: String, action: () -> Unit) {
-        try {
-            action()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e("PracticeHistoryVM", "Recording playback failed", e)
-            mainAudioPlayer.release()
-            _uiState.update {
-                it.copy(recordedPlaybackErrorUrl = audioUrl)
-            }
-        }
-    }
-
-    override fun onCleared() {
-        mainAudioPlayer.release()
-        wordAudioPlayer.release()
-        super.onCleared()
-    }
-
-    fun getWordAudio(id: String, wordIndex: Int){
-        if (_uiState.value.selectedAttempt?.id != id || _uiState.value.expandedId != id) return
-        val key = id to wordIndex
-        if (selectedWord == key &&
-            (wordAudioJob?.isActive == true || _uiState.value.expectedAudioState == UiRequestState.Success)
-        ) return
-        wordAudioJob?.cancel()
-        wordAudioPlayer.release()
-        selectedWord = key
-        _uiState.update {
-            it.copy(expectedAudioUrl = null, expectedAudioState = UiRequestState.Loading, spokenAudioState = UiRequestState.Idle)
-        }
-        wordAudioJob = viewModelScope.launch {
-            try {
-                val audioUrl = attemptUseCase.getWordAudio(id, wordIndex, voiceUseCase.getPreferredVoiceId())
-                ensureActive()
-                _uiState.update {
-                    it.copy(
-                        expectedAudioUrl = audioUrl,
-                        expectedAudioState = UiRequestState.Success
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ensureActive()
-                Log.e("PracticeHistoryVM", "Word audio request failed", e)
-                _uiState.update {
-                    it.copy(expectedAudioState = UiRequestState.Error(e as? AppException ?: AppException.Unknow))
-                }
-            }
-        }
-    }
-
-    fun playExpectedAudio(){
-        val url = _uiState.value.expectedAudioUrl ?: return
-        try {
-            pauseMainAudio()
-            wordAudioPlayer.release()
-            wordAudioPlayer.play(path = url)
-            _uiState.update { it.copy(expectedAudioState = UiRequestState.Success) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            wordAudioPlayer.release()
-            Log.e("PracticeHistoryVM", "Expected audio playback failed", e)
-            _uiState.update { it.copy(expectedAudioState = UiRequestState.Error(AppException.Unknow)) }
-        }
-    }
-
-    fun playSpokenAudio(
-        startTime: Double,
-        endTime: Double
-    ) {
-        if (startTime < 0 || endTime <= startTime) return
-        val audioUrl = _uiState.value.selectedAttempt?.audioUrl ?: return
-        try {
-            pauseMainAudio()
-            wordAudioPlayer.release()
-            wordAudioPlayer.playSegment(path = audioUrl, startTime = startTime, endTime = endTime)
-            _uiState.update { it.copy(spokenAudioState = UiRequestState.Success) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            wordAudioPlayer.release()
-            Log.e("PracticeHistoryVM", "Spoken audio playback failed", e)
-            _uiState.update { it.copy(spokenAudioState = UiRequestState.Error(AppException.Unknow)) }
-        }
-    }
-
-    fun retryExpectedAudio() {
-        if (_uiState.value.expectedAudioUrl != null) playExpectedAudio()
-        else selectedWord?.let { (id, index) -> getWordAudio(id, index) }
-    }
-
-    fun stopWordAudio() {
-        wordAudioJob?.cancel()
-        selectedWord = null
-        wordAudioPlayer.release()
-        _uiState.update {
-            it.copy(expectedAudioUrl = null, expectedAudioState = UiRequestState.Idle, spokenAudioState = UiRequestState.Idle)
-        }
-    }
-
-    fun stopAllAudio(clearWordSelection: Boolean = true) {
-        mainAudioPlayer.release()
-        if (clearWordSelection) {
-            stopWordAudio()
-            _uiState.update { it.copy(recordedPlaybackErrorUrl = null) }
-        } else {
-            wordAudioPlayer.release()
-        }
-    }
-
-    private fun pauseMainAudio() {
-        val state = mainAudioPlayer.state.value
-        if (state.isLoading || state.error) mainAudioPlayer.release()
-        else if (state.isPlaying) mainAudioPlayer.pause()
     }
 }
 

@@ -36,6 +36,7 @@ import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.components.EmptyHistoryCard
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.loadMoreFooter
+import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.audio.HistoryRecordingPlayback
 import com.example.speprove.presentation.ui.theme.HistoryItemSpacing
@@ -46,6 +47,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @Composable
 fun PracticeHistoryBody(
     state: PracticeHistoryUiState,
+    audioState: AttemptAudioState,
     history: PagedListState<Attempt, String>,
     onAttemptItemClick: (String) -> Unit,
     onWordClick: (AttemptWordAssessment) -> Unit,
@@ -110,12 +112,12 @@ fun PracticeHistoryBody(
                     onClick = { onAttemptItemClick(result.id) },
                     onWordClick = onWordClick,
                     onIssueClick = onIssueClick,
-                    audioPlayerState = state.audioPlayerState,
+                    audioPlayerState = audioState.recording,
                     onAudioClick = onAudioClick,
                     onSeekTo = onSeekTo,
                     detailState = state.attemptDetailState,
                     onRetryDetail = { onRetryAttempt(result.id) },
-                    playbackErrorUrl = state.recordedPlaybackErrorUrl
+                    playbackErrorUrl = audioState.recordedPlaybackErrorUrl
                 )
             }
 
