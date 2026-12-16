@@ -17,12 +17,12 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppSearchField
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.ToolBarComponent
-import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiState
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.ui.theme.screenListPadding
 
 @Composable
 internal fun AllPart1TopicsBody(
-    state: ForecastTopicsUiState,
+    state: PagedListState<ForecastTopic, String>,
     onBackClick: () -> Unit,
     onTopicClick: (ForecastTopic) -> Unit,
     onSearch: (String) -> Unit,
@@ -56,10 +56,10 @@ internal fun AllPart1TopicsBody(
                 )
             }
             part1TopicItems(state, onTopicClick, onRetry, onClearSearch = { updateSearch("") })
-            if (state.forecastTopicState == UiRequestState.Success) {
+            if (state.requestState == UiRequestState.Success) {
                 loadMoreFooter(
                     hasNext = state.hasNext,
-                    isLoading = state.loadingMore,
+                    isLoading = state.isLoadingMore,
                     error = state.loadMoreError,
                     onLoadMore = onLoadMore,
                     key = "pagination",

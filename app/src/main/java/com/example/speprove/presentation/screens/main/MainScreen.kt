@@ -37,7 +37,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.speprove.R
 import com.example.speprove.domain.models.forecast.Forecast
-import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppBrand
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
@@ -45,7 +44,7 @@ import com.example.speprove.presentation.common.navigation.ScreenName
 import com.example.speprove.presentation.screens.account.AccountScreen
 import com.example.speprove.presentation.screens.account.AccountVM
 import com.example.speprove.presentation.screens.forecast.ForecastsScreen
-import com.example.speprove.presentation.screens.forecast.ForecastsUiState
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
 import com.example.speprove.presentation.screens.mockTest.MockTestSelectionScreen
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomScreen
@@ -198,9 +197,10 @@ private fun MainScreenPreview() {
     SpeproveTheme {
         MainBody(currentRoute = AppDestinations.FORECAST.route, onSelect = {}) {
             ForecastsBody(
-                state = ForecastsUiState(
-                    forecasts = listOf(Forecast("1", stringResource(R.string.forecast_short_name, 3, 2026), null)),
-                    forecastState = UiRequestState.Success
+                state = PagedListState(
+                    filter = Unit,
+                    items = listOf(Forecast("1", stringResource(R.string.forecast_short_name, 3, 2026), null)),
+                    hasLoaded = true
                 ),
                 onForecastClick = {}
             )

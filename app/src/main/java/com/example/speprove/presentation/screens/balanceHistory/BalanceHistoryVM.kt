@@ -7,23 +7,12 @@ import com.example.speprove.domain.models.credit.CreditLog
 import com.example.speprove.domain.useCases.GetCreditLogsUseCase
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class BalanceHistoryVM @Inject constructor(
     private val getCreditLogs: GetCreditLogsUseCase,
 ) : ViewModel() {
-
-    private val _uiState = MutableStateFlow(
-        BalanceHistoryUiState()
-    )
-    val uiState: StateFlow<BalanceHistoryUiState> = _uiState.asStateFlow()
-
     private val balancePager = PagedListStateHolder<CreditLog, CreditLogFilter>(
         scope = viewModelScope,
         initialFilter = CreditLogFilter.ALL,
@@ -35,25 +24,10 @@ class BalanceHistoryVM @Inject constructor(
         }
     )
 
+    val uiState = balancePager.state
+
     init {
         balancePager.refresh()
-        viewModelScope.launch {
-            balancePager.state.collect { page ->
-                _uiState.update {
-                    it.copy(
-                        creditLogs = page.items,
-                        balanceSearch = page.search,
-                        creditLogFilter = page.filter,
-                        balancePage = page.page,
-                        balanceTotal = page.total,
-                        balanceHasNext = page.hasNext,
-                        balanceLoadingMore = page.isLoadingMore,
-                        balanceLoadMoreError = page.loadMoreError,
-                        balanceState = page.requestState
-                    )
-                }
-            }
-        }
     }
 
     fun setBalanceSearch(search: String) = balancePager.search(search)

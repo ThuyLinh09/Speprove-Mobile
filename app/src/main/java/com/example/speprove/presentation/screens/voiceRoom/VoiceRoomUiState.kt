@@ -1,10 +1,10 @@
 package com.example.speprove.presentation.screens.voiceRoom
 
-import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomLevel
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomTopicType
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.pagination.PagedListState
 
 data class VoiceRoomFilter(
     val topicType: VoiceRoomTopicType? = null,
@@ -12,14 +12,7 @@ data class VoiceRoomFilter(
 )
 
 data class VoiceRoomUiState(
-    val rooms: List<VoiceRoom> = emptyList(),
-    val search: String = "",
-    val filter: VoiceRoomFilter = VoiceRoomFilter(),
-    val total: Int = 0,
-    val hasNext: Boolean = false,
-    val loadingMore: Boolean = false,
-    val loadMoreError: AppException? = null,
-    val roomsState: UiRequestState = UiRequestState.Idle,
+    val rooms: PagedListState<VoiceRoom, VoiceRoomFilter> = PagedListState(filter = VoiceRoomFilter()),
     val realtimeState: UiRequestState = UiRequestState.Idle,
     val showCreateDialog: Boolean = false,
     val showExistingRoomDialog: Boolean = false,

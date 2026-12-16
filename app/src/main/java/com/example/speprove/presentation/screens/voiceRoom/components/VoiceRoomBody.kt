@@ -55,6 +55,7 @@ import com.example.speprove.domain.models.voiceRoom.VoiceRoomStatus
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomTopicType
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.components.AppSearchField
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.FilterOption
@@ -90,8 +91,9 @@ fun VoiceRoomBody(
             scope.launch { listState.scrollToItem(1) }
         }
     }
-    val refreshing = state.roomsState == UiRequestState.Loading
-    val filtered = state.search.isNotBlank() || state.filter != VoiceRoomFilter()
+    val rooms = state.rooms
+    val refreshing = rooms.isLoading
+    val filtered = rooms.search.isNotBlank() || rooms.filter != VoiceRoomFilter()
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val topicOptions = listOf(FilterOption<VoiceRoomTopicType?>(null, stringResource(R.string.voice_room_all_topics))) +
@@ -131,7 +133,7 @@ fun VoiceRoomBody(
             item(key = "filters") {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         AppSearchField(
-                            query = state.search,
+                            query = rooms.search,
                             onQueryChange = {
                                 resetResultsScroll()
                                 onSearch(it)
@@ -141,8 +143,8 @@ fun VoiceRoomBody(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RoomFilterChip(
                                 options = topicOptions,
-                                selected = state.filter.topicType,
-                                label = state.filter.topicType?.let { stringResource(it.labelRes()) }
+                                selected = rooms.filter.topicType,
+                                label = rooms.filter.topicType?.let { stringResource(it.labelRes()) }
                                     ?: stringResource(R.string.voice_room_topic_label),
                                 onSelected = {
                                     resetResultsScroll()
@@ -151,8 +153,8 @@ fun VoiceRoomBody(
                             )
                             RoomFilterChip(
                                 options = levelOptions,
-                                selected = state.filter.level,
-                                label = state.filter.level?.let { stringResource(it.labelRes()) }
+                                selected = rooms.filter.level,
+                                label = rooms.filter.level?.let { stringResource(it.labelRes()) }
                                     ?: stringResource(R.string.voice_room_level_label),
                                 onSelected = {
                                     resetResultsScroll()
@@ -182,34 +184,34 @@ fun VoiceRoomBody(
                         style = typography.titleMedium,
                         modifier = Modifier.weight(1f).semantics { heading() }
                     )
-                    if (state.roomsState == UiRequestState.Success) {
+                    if (rooms.requestState == UiRequestState.Success) {
                         Text(
-                            text = stringResource(R.string.voice_room_count, state.total),
+                            text = stringResource(R.string.voice_room_count, rooms.total),
                             style = typography.bodySmall,
                             color = colors.onSurfaceVariant
                         )
                     }
-                    IconButton(onClick = onRefresh, enabled = !refreshing && !state.loadingMore) {
+                    IconButton(onClick = onRefresh, enabled = !refreshing && !rooms.isLoadingMore) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
                     }
                 }
             }
-            if (state.rooms.isEmpty() && (refreshing || state.roomsState == UiRequestState.Idle)) {
+            if (rooms.items.isEmpty() && (refreshing || rooms.requestState == UiRequestState.Idle)) {
                 items(4, key = { "skeleton-$it" }) { SkeletonCard(height = 156.dp, showLeading = true) }
             }
-            val error = state.roomsState as? UiRequestState.Error
+            val error = rooms.error
             if (error != null) {
                 item(key = "error") {
                     ListStateMessage(
-                        message = stringResource(ErrorMessageProvider.get(error.exception)),
+                        message = stringResource(ErrorMessageProvider.get(error)),
                         actionLabel = stringResource(R.string.retry),
                         onAction = onRefresh,
                         isError = true
                     )
                 }
             }
-            if (state.roomsState == UiRequestState.Success && state.rooms.isEmpty() &&
-                !state.hasNext && !state.loadingMore
+            if (rooms.requestState == UiRequestState.Success && rooms.items.isEmpty() &&
+                !rooms.hasNext && !rooms.isLoadingMore
             ) {
                 item(key = "empty") {
                     ListStateMessage(
@@ -219,14 +221,14 @@ fun VoiceRoomBody(
                     )
                 }
             }
-            items(state.rooms, key = { "room-${it.id}" }) { room ->
+            items(rooms.items, key = { "room-${it.id}" }) { room ->
                 VoiceRoomCard(room, enabled = !state.isBusy, onClick = { onJoinRoom(room) })
             }
-            if (state.roomsState == UiRequestState.Success) {
+            if (rooms.requestState == UiRequestState.Success) {
                 loadMoreFooter(
-                    hasNext = state.hasNext,
-                    isLoading = state.loadingMore,
-                    error = state.loadMoreError,
+                    hasNext = rooms.hasNext,
+                    isLoading = rooms.isLoadingMore,
+                    error = rooms.loadMoreError,
                     onLoadMore = onLoadMore,
                     key = "pagination",
                     autoLoad = true
@@ -235,7 +237,7 @@ fun VoiceRoomBody(
         }
         val joiningFromList = state.joinState == UiRequestState.Loading &&
             !state.showCreateDialog && !state.showExistingRoomDialog && state.pinRoom == null
-        if ((refreshing && state.rooms.isNotEmpty()) || joiningFromList) {
+        if ((refreshing && rooms.items.isNotEmpty()) || joiningFromList) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
         }
     }
@@ -296,10 +298,16 @@ private fun VoiceRoomBodyPreview() {
             Box(Modifier.fillMaxSize().padding(padding)) {
                 VoiceRoomBody(
                     state = VoiceRoomUiState(
-                        roomsState = UiRequestState.Success,
-                        total = 2,
-                        rooms = listOf(room, room.copy(id = "2", title = "Trò chuyện cuối ngày", isPrivate = true,
-                            topicType = VoiceRoomTopicType.FREE_TALK, currentParticipants = 4))
+                        rooms = PagedListState(
+                            filter = VoiceRoomFilter(),
+                            hasLoaded = true,
+                            total = 2,
+                            items = listOf(
+                                room,
+                                room.copy(id = "2", title = "Trò chuyện cuối ngày", isPrivate = true,
+                                    topicType = VoiceRoomTopicType.FREE_TALK, currentParticipants = 4)
+                            )
+                        )
                     )
                 )
                 BottomNavigationBar(currentRoute = AppDestinations.VOICE_ROOM.route, onSelect = {})

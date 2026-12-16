@@ -16,6 +16,7 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.components.EmptyHistoryCard
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.ToolBarComponent
@@ -37,11 +38,12 @@ fun MockTestHistoryBody(
     onViewResult: (SpeakingSession) -> Unit,
     onRetrySession: (String) -> Unit
 ) {
-    val sessions = state.mockTestHistory
-    val loading = state.mockTestHistoryState == UiRequestState.Loading
+    val history = state.history
+    val sessions = history.items
+    val loading = history.isLoading
     val retrying = state.retryState == UiRequestState.Loading
-    val error = (state.mockTestHistoryState as? UiRequestState.Error)?.exception ?: state.sessionRefreshError
-    val showCount = sessions.isNotEmpty() || state.mockTestHistoryState == UiRequestState.Success
+    val error = history.error ?: state.sessionRefreshError
+    val showCount = sessions.isNotEmpty() || history.requestState == UiRequestState.Success
 
     Scaffold(
         topBar = {
@@ -51,7 +53,7 @@ fun MockTestHistoryBody(
         PullToRefreshBox(
             isRefreshing = loading && sessions.isNotEmpty(),
             onRefresh = {
-                if (!loading && !retrying && !state.mockTestHistoryLoadingMore) onRefresh()
+                if (!loading && !retrying && !history.isLoadingMore) onRefresh()
             },
             modifier = Modifier.fillMaxSize().padding(padding)
         ) {
@@ -63,14 +65,14 @@ fun MockTestHistoryBody(
                 if (showCount) {
                     item("count") {
                         Text(
-                            stringResource(R.string.mock_test_history_count, state.mockTestHistoryTotal),
+                            stringResource(R.string.mock_test_history_count, history.total),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
                 when {
-                    sessions.isEmpty() && (loading || state.mockTestHistoryState == UiRequestState.Idle) -> {
+                    sessions.isEmpty() && (loading || history.requestState == UiRequestState.Idle) -> {
                         items(4, key = { "skeleton-$it" }) { SkeletonCard(height = 106.dp, showLeading = false) }
                     }
                     error != null -> item("error") {
@@ -96,14 +98,14 @@ fun MockTestHistoryBody(
                         onViewResult = { onViewResult(session) },
                         onRetry = { onRetrySession(session.id) },
                         isRetrying = retrying && state.retryingSessionId == session.id,
-                        canRetry = !retrying && state.mockTestHistoryState == UiRequestState.Success
+                        canRetry = !retrying && history.requestState == UiRequestState.Success
                     )
                 }
                 loadMoreFooter(
-                    hasNext = state.mockTestHistoryHasNext && state.mockTestHistoryState == UiRequestState.Success,
+                    hasNext = history.hasNext && history.requestState == UiRequestState.Success,
                     onLoadMore = onLoadMore,
-                    isLoading = state.mockTestHistoryLoadingMore,
-                    error = state.mockTestHistoryLoadMoreError,
+                    isLoading = history.isLoadingMore,
+                    error = history.loadMoreError,
                     key = "mock-test-pagination"
                 )
             }
@@ -145,9 +147,7 @@ private fun MockTestHistoryBodyPreview() {
     SpeproveTheme {
         MockTestHistoryBody(
             state = MockTestHistoryUiState(
-                mockTestHistoryState = UiRequestState.Success,
-                mockTestHistory = sessions,
-                mockTestHistoryTotal = sessions.size
+                history = PagedListState(filter = Unit, items = sessions, total = sessions.size, hasLoaded = true)
             ),
             onBack = {},
             onRefresh = {},

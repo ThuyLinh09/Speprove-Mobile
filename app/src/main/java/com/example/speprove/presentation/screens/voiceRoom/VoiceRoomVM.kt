@@ -82,20 +82,12 @@ class VoiceRoomVM @Inject constructor(
     init {
         viewModelScope.launch {
             pager.state.collect { page ->
-                _uiState.update {
-                    it.copy(
-                        rooms = page.items.map { room ->
-                            participantCounts[room.id]?.let { room.copy(currentParticipants = it.second) } ?: room
-                        },
-                        search = page.search,
-                        filter = page.filter,
-                        total = page.total,
-                        hasNext = page.hasNext,
-                        loadingMore = page.isLoadingMore,
-                        loadMoreError = page.loadMoreError,
-                        roomsState = page.requestState
-                    )
-                }
+                val rooms = if (participantCounts.isEmpty()) page else page.copy(
+                    items = page.items.map { room ->
+                        participantCounts[room.id]?.let { room.copy(currentParticipants = it.second) } ?: room
+                    }
+                )
+                _uiState.update { it.copy(rooms = rooms) }
                 if (!page.isLoading && !page.isLoadingMore) {
                     participantCounts.keys.retainAll(page.items.map { it.id }.toSet())
                     if (realtimeDirty) scheduleRealtimeRefresh()

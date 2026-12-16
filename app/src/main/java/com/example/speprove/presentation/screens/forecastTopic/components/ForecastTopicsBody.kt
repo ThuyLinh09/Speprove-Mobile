@@ -25,7 +25,7 @@ import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Topic
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
-import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiState
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.ui.theme.screenListPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
@@ -33,8 +33,8 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 internal fun ForecastTopicsBody(
     forecastId: String,
     forecastName: String?,
-    overviewState: ForecastTopicsUiState,
-    allPart1State: ForecastTopicsUiState,
+    overviewState: PagedListState<ForecastTopic, String>,
+    allPart1State: PagedListState<ForecastTopic, String>,
     onBackClick: () -> Unit,
     onPart1TopicClick: (ForecastTopic) -> Unit,
     onPart2CategoryClick: (String) -> Unit,
@@ -73,7 +73,7 @@ internal fun ForecastTopicsBody(
 
 @Composable
 private fun ForecastTopicsOverview(
-    state: ForecastTopicsUiState,
+    state: PagedListState<ForecastTopic, String>,
     forecastName: String?,
     onBackClick: () -> Unit,
     onPart1TopicClick: (ForecastTopic) -> Unit,
@@ -104,7 +104,7 @@ private fun ForecastTopicsOverview(
                 onTopicClick = onPart1TopicClick,
                 onRetry = onRetry
             )
-            if (state.forecastTopicState == UiRequestState.Success && state.forecastTopics.isNotEmpty()) {
+            if (state.requestState == UiRequestState.Success && state.items.isNotEmpty()) {
                 item(key = "part1-view-all") {
                     TextButton(onClick = onViewAll, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.forecast_topics_view_all))
@@ -122,9 +122,10 @@ private fun ForecastTopicsOverview(
     }
 }
 
-private val previewTopics = ForecastTopicsUiState(
-    forecastTopicState = UiRequestState.Success,
-    forecastTopics = listOf(
+private val previewTopics = PagedListState(
+    filter = "",
+    hasLoaded = true,
+    items = listOf(
         ForecastTopic("1", 1, Topic("1", "Hometown", "hometown")),
         ForecastTopic("2", 2, Topic("2", "Work or study", "work")),
         ForecastTopic("3", 3, Topic("3", "A subject you enjoy learning", "subject")),

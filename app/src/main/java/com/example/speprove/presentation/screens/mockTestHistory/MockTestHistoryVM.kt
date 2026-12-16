@@ -51,16 +51,7 @@ class MockTestHistoryVM @Inject constructor(
     init {
         viewModelScope.launch {
             mockTestHistoryPager.state.collect { page ->
-                _uiState.update {
-                    it.copy(
-                        mockTestHistory = page.items,
-                        mockTestHistoryTotal = page.total,
-                        mockTestHistoryHasNext = page.hasNext,
-                        mockTestHistoryLoadingMore = page.isLoadingMore,
-                        mockTestHistoryLoadMoreError = page.loadMoreError,
-                        mockTestHistoryState = page.requestState
-                    )
-                }
+                _uiState.update { it.copy(history = page) }
             }
         }
         loadMockTestHistory()

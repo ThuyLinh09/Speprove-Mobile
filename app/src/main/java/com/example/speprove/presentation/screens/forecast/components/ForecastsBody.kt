@@ -69,7 +69,7 @@ import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
-import com.example.speprove.presentation.screens.forecast.ForecastsUiState
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.CardPadding
@@ -77,7 +77,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun ForecastsBody(
-    state: ForecastsUiState,
+    state: PagedListState<Forecast, Unit>,
     onForecastClick: (Forecast) -> Unit,
     bookmark: PracticeBookmark? = null,
     onResumePractice: (PracticeBookmark) -> Unit = {},
@@ -160,25 +160,25 @@ fun ForecastsBody(
                     }
                 }
             }
-            if (state.forecasts.isEmpty() &&
-                (state.forecastState == UiRequestState.Loading || state.forecastState == UiRequestState.Idle)
+            if (state.items.isEmpty() &&
+                (state.isLoading || state.requestState == UiRequestState.Idle)
             ) {
                 items(4, key = { "skeleton-$it" }) {
                     SkeletonCard(modifier = Modifier.padding(vertical = 4.dp), height = 100.dp)
                 }
             }
-            val error = state.forecastState as? UiRequestState.Error
+            val error = state.error
             if (error != null) {
                 item(key = "error") {
                     ListStateMessage(
-                        message = stringResource(ErrorMessageProvider.get(error.exception)),
+                        message = stringResource(ErrorMessageProvider.get(error)),
                         actionLabel = stringResource(R.string.retry),
                         onAction = onRetry,
                         isError = true
                     )
                 }
             }
-            if (state.forecastState == UiRequestState.Success && state.forecasts.isEmpty()) {
+            if (state.requestState == UiRequestState.Success && state.items.isEmpty()) {
                 item(key = "empty") {
                     ListStateMessage(
                         message = stringResource(if (state.search.isBlank()) R.string.forecast_empty else R.string.forecast_search_empty),
@@ -187,9 +187,9 @@ fun ForecastsBody(
                     )
                 }
             }
-            itemsIndexed(state.forecasts, key = { _, forecast -> "forecast-${forecast.id}" }) { index, forecast ->
+            itemsIndexed(state.items, key = { _, forecast -> "forecast-${forecast.id}" }) { index, forecast ->
                 val topRadius = if (index == 0) 16.dp else 0.dp
-                val bottomRadius = if (index == state.forecasts.lastIndex) 16.dp else 0.dp
+                val bottomRadius = if (index == state.items.lastIndex) 16.dp else 0.dp
                 Box(
                     Modifier.padding(top = if (index == 0) 0.dp else 2.dp)
                         .clip(RoundedCornerShape(topRadius, topRadius, bottomRadius, bottomRadius))
@@ -198,10 +198,10 @@ fun ForecastsBody(
                     ForecastItem(forecast, onClick = { onForecastClick(forecast) })
                 }
             }
-            if (state.forecastState == UiRequestState.Success) {
+            if (state.requestState == UiRequestState.Success) {
                 loadMoreFooter(
                     hasNext = state.hasNext,
-                    isLoading = state.loadingMore,
+                    isLoading = state.isLoadingMore,
                     error = state.loadMoreError,
                     onLoadMore = onLoadMore,
                     key = "pagination",
@@ -334,10 +334,11 @@ private fun ForecastLibraryPreview(bookmark: PracticeBookmark?, initialQuery: St
                 MainTopBar()
                 ForecastsBody(
                     bookmark = bookmark,
-                    state = ForecastsUiState(
-                        forecastState = UiRequestState.Success,
+                    state = PagedListState(
+                        filter = Unit,
+                        hasLoaded = true,
                         search = query,
-                        forecasts = forecasts.filter { it.name.contains(query, ignoreCase = true) }
+                        items = forecasts.filter { it.name.contains(query, ignoreCase = true) }
                     ),
                     onSearch = { query = it },
                     onForecastClick = {}

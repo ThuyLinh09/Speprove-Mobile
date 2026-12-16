@@ -7,10 +7,6 @@ import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -18,9 +14,6 @@ class ForecastsVM @Inject constructor(
     private val forecastUseCase: ForecastUseCase,
     private val progress: PracticeProgressStore
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(ForecastsUiState())
-    val uiState = _uiState.asStateFlow()
-    fun lastPractice() = progress.read()
     private val pager = PagedListStateHolder<Forecast, Unit>(
         scope = viewModelScope,
         initialFilter = Unit,
@@ -31,23 +24,13 @@ class ForecastsVM @Inject constructor(
         }
     )
 
+    val uiState = pager.state
+
     init {
-        viewModelScope.launch {
-            pager.state.collect { page ->
-                _uiState.update {
-                    it.copy(
-                        forecasts = page.items,
-                        search = page.search,
-                        hasNext = page.hasNext,
-                        loadingMore = page.isLoadingMore,
-                        loadMoreError = page.loadMoreError,
-                        forecastState = page.requestState
-                    )
-                }
-            }
-        }
         pager.refresh()
     }
+
+    fun lastPractice() = progress.read()
 
     fun search(value: String) = pager.search(value)
 

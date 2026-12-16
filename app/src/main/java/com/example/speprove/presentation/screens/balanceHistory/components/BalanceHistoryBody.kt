@@ -30,7 +30,7 @@ import com.example.speprove.presentation.common.components.EmptyHistoryCard
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.loadMoreFooter
-import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryUiState
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.ui.theme.HistoryItemSpacing
 import com.example.speprove.presentation.ui.theme.screenListPadding
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
@@ -39,7 +39,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BalanceHistoryBody(
-    state: BalanceHistoryUiState,
+    state: PagedListState<CreditLog, CreditLogFilter>,
     onBack: () -> Unit = {},
     onFilter: (CreditLogFilter) -> Unit = {},
     onSearch: (String) -> Unit = {},
@@ -50,9 +50,9 @@ fun BalanceHistoryBody(
     val config = LocalConfiguration.current
     val shortHint = config.screenWidthDp < 340 || config.fontScale > 1.2f
     val focus = LocalFocusManager.current
-    val loading = state.balanceState == UiRequestState.Loading
-    val filtered = state.creditLogFilter != CreditLogFilter.ALL
-    val showCount = state.balanceState == UiRequestState.Success || state.creditLogs.isNotEmpty()
+    val loading = state.isLoading
+    val filtered = state.filter != CreditLogFilter.ALL
+    val showCount = state.requestState == UiRequestState.Success || state.items.isNotEmpty()
     Scaffold(
         topBar = {
             ToolBarComponent(title = stringResource(R.string.settings_balance_history), onBackPress = onBack)
@@ -65,7 +65,7 @@ fun BalanceHistoryBody(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AppSearchField(
-                    query = state.balanceSearch,
+                    query = state.search,
                     onQueryChange = {
                         listState.requestScrollToItem(0)
                         onSearch(it)
@@ -73,15 +73,15 @@ fun BalanceHistoryBody(
                     modifier = Modifier.weight(1f),
                     placeholder = stringResource(if (shortHint) R.string.search else R.string.balance_history_search)
                 )
-                TransactionFilter(state.creditLogFilter) {
+                TransactionFilter(state.filter) {
                     listState.requestScrollToItem(0)
                     onFilter(it)
                 }
             }
             PullToRefreshBox(
-                isRefreshing = loading && state.balancePage > 0,
+                isRefreshing = loading && state.page > 0,
                 onRefresh = {
-                    if (!loading && !state.balanceLoadingMore) {
+                    if (!loading && !state.isLoadingMore) {
                         focus.clearFocus()
                         onRefresh()
                     }
@@ -98,7 +98,7 @@ fun BalanceHistoryBody(
                         item("summary") {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    if (showCount) stringResource(R.string.balance_history_count, state.balanceTotal) else "",
+                                    if (showCount) stringResource(R.string.balance_history_count, state.total) else "",
                                     modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -110,7 +110,7 @@ fun BalanceHistoryBody(
                                             focus.clearFocus()
                                             onFilter(CreditLogFilter.ALL)
                                         },
-                                        label = { Text(stringResource(state.creditLogFilter.labelRes())) },
+                                        label = { Text(stringResource(state.filter.labelRes())) },
                                         trailingIcon = {
                                             Icon(Icons.Default.Close, stringResource(R.string.balance_history_clear_filter), Modifier.size(18.dp))
                                         }
@@ -119,8 +119,8 @@ fun BalanceHistoryBody(
                             }
                         }
                     }
-                    when (val request = state.balanceState) {
-                        UiRequestState.Loading, UiRequestState.Idle -> if (state.creditLogs.isEmpty()) {
+                    when (val request = state.requestState) {
+                        UiRequestState.Loading, UiRequestState.Idle -> if (state.items.isEmpty()) {
                             items(4, key = { "skeleton-$it" }) { SkeletonCard(height = 112.dp, showLeading = false) }
                         }
                         is UiRequestState.Error -> item("error") {
@@ -133,23 +133,23 @@ fun BalanceHistoryBody(
                                 TextButton(onClick = onRefresh) { Text(stringResource(R.string.retry)) }
                             }
                         }
-                        UiRequestState.Success -> if (state.creditLogs.isEmpty()) {
+                        UiRequestState.Success -> if (state.items.isEmpty()) {
                             item("empty") {
                                 EmptyHistoryCard(
                                     stringResource(
-                                        if (filtered || state.balanceSearch.isNotBlank()) R.string.balance_history_empty_filter
+                                        if (filtered || state.search.isNotBlank()) R.string.balance_history_empty_filter
                                         else R.string.balance_history_empty
                                     )
                                 )
                             }
                         }
                     }
-                    items(state.creditLogs, key = { "transaction-${it.id}" }) { BalanceTransactionCard(it) }
+                    items(state.items, key = { "transaction-${it.id}" }) { BalanceTransactionCard(it) }
                     loadMoreFooter(
-                        hasNext = state.balanceHasNext && state.balanceState == UiRequestState.Success,
+                        hasNext = state.hasNext && state.requestState == UiRequestState.Success,
                         onLoadMore = onLoadMore,
-                        isLoading = state.balanceLoadingMore,
-                        error = state.balanceLoadMoreError,
+                        isLoading = state.isLoadingMore,
+                        error = state.loadMoreError,
                         key = "balance-pagination",
                         loadMoreLabel = R.string.balance_history_load_more
                     )
@@ -204,11 +204,12 @@ internal fun CreditLogFilter.labelRes(): Int = when (this) {
     CreditLogFilter.MANUAL -> R.string.balance_history_manual
 }
 
-private val historyPreview = BalanceHistoryUiState(
-    balanceState = UiRequestState.Success,
-    balancePage = 1,
-    balanceTotal = 4,
-    creditLogs = listOf(
+private val historyPreview = PagedListState(
+    filter = CreditLogFilter.ALL,
+    hasLoaded = true,
+    page = 1,
+    total = 4,
+    items = listOf(
         CreditLog("1", "IELTS Speaking · Full Test", -100, 1140, "2026-10-29T03:00:00Z", 1240, "usage"),
         CreditLog("2", "Gói 1.200 credit", 1200, 1240, "2026-10-28T03:00:00Z", 40, "payment"),
         CreditLog("3", "Hoàn credit do lỗi chấm bài luyện tập Speaking Part 2", 20, 40, "2026-10-27T03:00:00Z", 20, "refund"),
@@ -231,10 +232,10 @@ private fun FilteredHistoryPreview() {
     SpeproveTheme {
         BalanceHistoryBody(
             historyPreview.copy(
-                balanceSearch = "Speaking",
-                creditLogFilter = CreditLogFilter.REFUND,
-                balanceTotal = 1,
-                creditLogs = historyPreview.creditLogs.filter { it.refType == "refund" }
+                search = "Speaking",
+                filter = CreditLogFilter.REFUND,
+                total = 1,
+                items = historyPreview.items.filter { it.refType == "refund" }
             )
         )
     }
@@ -245,6 +246,6 @@ private fun FilteredHistoryPreview() {
 @Composable
 private fun EmptyHistoryPreview() {
     SpeproveTheme {
-        BalanceHistoryBody(historyPreview.copy(balanceTotal = 0, creditLogs = emptyList()))
+        BalanceHistoryBody(historyPreview.copy(total = 0, items = emptyList()))
     }
 }
