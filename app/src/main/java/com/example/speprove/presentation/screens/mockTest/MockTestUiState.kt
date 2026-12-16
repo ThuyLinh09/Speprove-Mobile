@@ -2,7 +2,6 @@ package com.example.speprove.presentation.screens.mockTest
 
 import com.example.speprove.domain.models.speakingSession.MockTestQuestion
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
-import java.io.File
 import com.example.speprove.presentation.common.UiRequestState
 
 enum class MockTestPhase {
@@ -42,9 +41,6 @@ data class MockTestUiState(
     val notes: String = "",
     val isRecording: Boolean = false,
     val answerExpired: Boolean = false,
-    val pendingAudio: File? = null,
-    val uploadedAudioFileId: String? = null,
-    val uploadedAudioIdSaved: Boolean = false,
     val recordingStatus: MockTestRecordingStatus = MockTestRecordingStatus.UNAVAILABLE,
     val errorMessage: String? = null,
     val submitError: String? = null,
