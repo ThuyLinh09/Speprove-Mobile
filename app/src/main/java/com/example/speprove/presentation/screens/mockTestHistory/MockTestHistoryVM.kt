@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.remote.socket.MockTestSocketClient
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
@@ -82,7 +83,7 @@ class MockTestHistoryVM @Inject constructor(
 
     fun observeResults() = viewModelScope.launch {
         mockTestHistoryPager.state
-            .map { page -> !page.isLoading && page.items.any { it.status == HistorySessionStatus.PROCESSING } }
+            .map { page -> !page.isLoading && page.items.any { it.status == SpeakingSessionStatus.PROCESSING } }
             .distinctUntilChanged()
             .collectLatest { hasPending ->
                 if (hasPending) watchPendingResults()
@@ -96,7 +97,7 @@ class MockTestHistoryVM @Inject constructor(
             if (event?.isClosed == true) break
             val id = (event?.getOrNull() as? MockTestSocketClient.Update.Session)?.id
             for (session in mockTestHistoryPager.state.value.items) {
-                if (session.status == HistorySessionStatus.PROCESSING && (id == null || session.id == id)) {
+                if (session.status == SpeakingSessionStatus.PROCESSING && (id == null || session.id == id)) {
                     refreshSession(session.id, showError = false)
                 }
             }
@@ -130,14 +131,14 @@ class MockTestHistoryVM @Inject constructor(
         val page = mockTestHistoryPager.state.value
         if (sessionId.isBlank() || page.isLoading || _uiState.value.retryState == UiRequestState.Loading) return
         val session = page.items.firstOrNull { it.id == sessionId } ?: return
-        if (session.status != HistorySessionStatus.FAILED || session.refundedAt != null) return
+        if (session.status != SpeakingSessionStatus.FAILED || session.refundedAt != null) return
         _uiState.update { it.copy(retryingSessionId = sessionId, retryState = UiRequestState.Loading) }
         viewModelScope.launch {
             try {
                 mockTestUseCase.retrySpeakingSession(sessionId)
                 ensureActive()
                 mockTestHistoryPager.updateItem(sessionId) {
-                    it.copy(status = HistorySessionStatus.PROCESSING, finishedAt = null, scoringQueuedAt = null)
+                    it.copy(status = SpeakingSessionStatus.PROCESSING, finishedAt = null, scoringQueuedAt = null)
                 }
                 _uiState.update { it.copy(retryingSessionId = null, retryState = UiRequestState.Idle) }
             } catch (error: CancellationException) {

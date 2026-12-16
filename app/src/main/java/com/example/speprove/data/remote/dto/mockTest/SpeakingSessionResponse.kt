@@ -2,6 +2,7 @@ package com.example.speprove.data.remote.dto.mockTest
 
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.google.gson.annotations.SerializedName
 
 data class SpeakingSessionResponse(
@@ -10,7 +11,7 @@ data class SpeakingSessionResponse(
     val forecastId: String,
     val voiceId: String?,
     val type: String,
-    val status: Int,
+    val status: SpeakingSessionStatus?,
     val result: SpeakingSessionResult?,
     val startedAt: String?,
     val finishedAt: String?,

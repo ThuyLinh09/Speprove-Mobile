@@ -8,7 +8,7 @@ data class SpeakingSession(
     val forecastId: String,
     val voiceId: String?,
     val type: String,
-    val status: Int,
+    val status: SpeakingSessionStatus,
     val result: SpeakingSessionResult?,
     val startedAt: String?,
     val finishedAt: String?,
@@ -16,4 +16,18 @@ data class SpeakingSession(
     val scoringQueuedAt: String?,
     val retryCount: Int?,
     val attempts: List<Attempt> = emptyList()
-)
+) {
+    val hasFinishedAnswering: Boolean
+        get() = status == SpeakingSessionStatus.PROCESSING ||
+            status == SpeakingSessionStatus.COMPLETED ||
+            status == SpeakingSessionStatus.FAILED
+}
+
+enum class SpeakingSessionStatus(val value: Int) {
+    NOT_STARTED(0),
+    IN_PROGRESS(1),
+    PROCESSING(2),
+    COMPLETED(3),
+    FAILED(4),
+    UNKNOWN(-1)
+}

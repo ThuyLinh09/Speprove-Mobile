@@ -26,12 +26,14 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptScores
+import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.domain.models.attempt.Evaluation
 import com.example.speprove.domain.models.attempt.IssueCriterionEvaluation
 import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
@@ -42,7 +44,6 @@ import com.example.speprove.presentation.common.components.attempt.OverallBand
 import com.example.speprove.presentation.common.components.attempt.bandColors
 import com.example.speprove.presentation.common.config.mockTestModeConfigs
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
-import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.CardPadding
@@ -224,7 +225,7 @@ private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (attempt.status == 2) {
+            if (attempt.status == AttemptStatus.DONE) {
                 OverallBand(attempt.scores?.overall)
             } else {
                 AttemptStatusBadge(attempt.status)
@@ -251,10 +252,10 @@ private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
 private fun ResultStatusContent(session: SpeakingSession?, onReloadResult: () -> Unit) {
     val message = when {
         session?.refundedAt != null -> R.string.mock_test_history_refunded
-        session?.status == HistorySessionStatus.FAILED -> R.string.mock_test_history_failed
-        session?.status == HistorySessionStatus.PROCESSING -> R.string.mock_test_result_processing
-        session?.status == HistorySessionStatus.IN_PROGRESS -> R.string.mock_test_history_in_progress
-        session?.status == HistorySessionStatus.NOT_STARTED -> R.string.mock_test_history_not_started
+        session?.status == SpeakingSessionStatus.FAILED -> R.string.mock_test_history_failed
+        session?.status == SpeakingSessionStatus.PROCESSING -> R.string.mock_test_result_processing
+        session?.status == SpeakingSessionStatus.IN_PROGRESS -> R.string.mock_test_history_in_progress
+        session?.status == SpeakingSessionStatus.NOT_STARTED -> R.string.mock_test_history_not_started
         else -> R.string.mock_test_result_pending
     }
     Column(
@@ -348,7 +349,7 @@ private fun mockTestResultPreviewSession(): SpeakingSession {
         forecastId = "forecast",
         voiceId = null,
         type = "full_test",
-        status = 3,
+        status = SpeakingSessionStatus.COMPLETED,
         result = SpeakingSessionResult(
             overall = 6.5, fluency = 6.5, lexical = 7.0, grammar = 7.0, pronunciation = 5.5
         ),
@@ -370,7 +371,7 @@ private fun mockTestResultPreviewSession(): SpeakingSession {
                 questionContent = prompt,
                 audioUrl = null,
                 isPublic = false,
-                status = 2,
+                status = AttemptStatus.DONE,
                 analysisProfile = null,
                 transcriptPreview = null,
                 scores = scores,

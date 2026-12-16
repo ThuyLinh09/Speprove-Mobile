@@ -4,6 +4,7 @@ import com.example.speprove.data.remote.dto.question.QuestionResponse
 import com.example.speprove.domain.models.attempt.AnalysisMeta
 import com.example.speprove.domain.models.attempt.AnalysisProfile
 import com.example.speprove.domain.models.attempt.AttemptScores
+import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.domain.models.attempt.Evaluation
 import com.example.speprove.domain.models.attempt.FluencyMetrics
@@ -17,7 +18,7 @@ data class AttemptResponse(
     val duration: Int?,
     val part: Int,
     val order: Int,
-    val status: Int,
+    val status: AttemptStatus?,
     val isPublic : Boolean,
     val analysisProfile: AnalysisProfile?,
     val analysisVersion: String?,

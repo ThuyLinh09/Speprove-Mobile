@@ -6,7 +6,7 @@ data class Attempt(
     val order: Int,
     val audioUrl: String?,
     val isPublic : Boolean,
-    val status: Int,
+    val status: AttemptStatus,
     val analysisProfile: AnalysisProfile?,
     val transcriptPreview: String?,
     val scores: AttemptScores?,
@@ -21,4 +21,15 @@ data class Attempt(
     val wordAssessments: List<AttemptWordAssessment> ?,
     val forecastQuestionId: String? = null,
     val questionContent: String? = null
-)
+) {
+    val isAwaitingGrade: Boolean
+        get() = status == AttemptStatus.PENDING || status == AttemptStatus.PROCESSING
+}
+
+enum class AttemptStatus(val value: Int) {
+    PENDING(0),
+    PROCESSING(1),
+    DONE(2),
+    FAILED(3),
+    UNKNOWN(-1)
+}

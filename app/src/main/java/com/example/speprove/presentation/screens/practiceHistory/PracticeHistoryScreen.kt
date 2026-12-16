@@ -32,6 +32,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptScores
+import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.domain.models.attempt.Evaluation
 import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
@@ -202,7 +203,7 @@ private fun PracticeHistoryScreenPreview() {
         order = 1,
         audioUrl = recordingUrl,
         isPublic = false,
-        status = 2,
+        status = AttemptStatus.DONE,
         analysisProfile = null,
         transcriptPreview = transcript,
         scores = AttemptScores(overall = 6.5, fluency = 6.5, pronunciation = 6.5, lexical = 6.0, grammar = 6.5),
@@ -229,7 +230,7 @@ private fun PracticeHistoryScreenPreview() {
     )
     val processing = completed.copy(
         id = "attempt-3",
-        status = 1,
+        status = AttemptStatus.PROCESSING,
         scores = null,
         createdAt = "2026-12-12T09:20:00Z",
         updatedAt = "2026-12-12T09:20:00Z",
@@ -240,8 +241,8 @@ private fun PracticeHistoryScreenPreview() {
     val attempts = listOf(
         processing,
         completed,
-        processing.copy(id = "attempt-1", status = 0, createdAt = "2026-12-12T09:00:00Z"),
-        processing.copy(id = "attempt-0", status = 3, createdAt = "2026-12-12T08:55:00Z")
+        processing.copy(id = "attempt-1", status = AttemptStatus.PENDING, createdAt = "2026-12-12T09:00:00Z"),
+        processing.copy(id = "attempt-0", status = AttemptStatus.FAILED, createdAt = "2026-12-12T08:55:00Z")
     )
     PracticeHistoryPreviewContent(
         attempts = attempts,

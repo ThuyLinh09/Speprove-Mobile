@@ -122,5 +122,3 @@ class PracticeHistoryVM @Inject constructor(
         }
     }
 }
-
-private val Attempt.isAwaitingGrade: Boolean get() = status == 0 || status == 1
