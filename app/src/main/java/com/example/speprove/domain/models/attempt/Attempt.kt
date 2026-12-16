@@ -1,7 +1,5 @@
 package com.example.speprove.domain.models.attempt
 
-import com.example.speprove.domain.models.pagination.Pagination
-
 data class Attempt(
     val id: String,
     val part: Int,
@@ -24,5 +22,3 @@ data class Attempt(
     val forecastQuestionId: String? = null,
     val questionContent: String? = null
 )
-
-data class AttemptPage(val items: List<Attempt>, val pagination: Pagination)

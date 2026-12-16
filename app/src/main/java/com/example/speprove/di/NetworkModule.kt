@@ -7,7 +7,6 @@ import com.example.speprove.data.remote.AuthInterceptor
 import com.example.speprove.data.remote.RefreshApiInterface
 import com.example.speprove.data.remote.StorageUploadApi
 import com.example.speprove.data.remote.TokenAuthenticator
-import com.example.speprove.data.remote.BASE_URL
 import com.example.speprove.data.remote.CHANGE_PASSWORD
 import com.example.speprove.data.remote.LOGOUT
 import com.example.speprove.data.remote.SET_PASSWORD
@@ -29,13 +28,7 @@ object NetworkModule {
 
     @Singleton
     @Provides
-    @Named("base_url")
-    fun getBaseUrl():String = BASE_URL
-
-    @Singleton
-    @Provides
     fun getRetrofitClient(
-        @Named("base_url") baseUrl:String,
         @Named("main_client") client: OkHttpClient
     ): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.BASE_URL)
@@ -47,7 +40,6 @@ object NetworkModule {
     @Provides
     @Named("refresh_retrofit")
     fun getRefreshRetrofit(
-        @Named("base_url") baseUrl: String,
         @Named("refresh_client") client: OkHttpClient
     ): Retrofit {
         return Retrofit.Builder()

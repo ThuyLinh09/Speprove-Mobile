@@ -1,11 +1,11 @@
 package com.example.speprove.domain.useCases
 
+import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import kotlinx.coroutines.flow.Flow
-import com.example.speprove.domain.models.voiceRoom.VoiceRoomPage
 import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
@@ -31,7 +31,7 @@ class VoiceRoomUseCase @Inject constructor(private val repository: VoiceRoomRepo
         repository.sendMessage(id, params.copy(text = text))
     }
 
-    suspend fun getActiveRooms(params: GetVoiceRoomsParams = GetVoiceRoomsParams()): VoiceRoomPage =
+    suspend fun getActiveRooms(params: GetVoiceRoomsParams = GetVoiceRoomsParams()): Page<VoiceRoom> =
         repository.getActiveRooms(params)
 
     suspend fun getRoom(id: String): VoiceRoom = repository.getRoom(id)

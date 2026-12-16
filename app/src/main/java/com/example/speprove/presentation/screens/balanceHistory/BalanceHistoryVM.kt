@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.models.credit.CreditLogFilter
 import com.example.speprove.domain.models.credit.CreditLog
 import com.example.speprove.domain.useCases.GetCreditLogsUseCase
-import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,10 +29,9 @@ class BalanceHistoryVM @Inject constructor(
         initialFilter = CreditLogFilter.ALL,
         itemKey = { it.id },
         loadPage = { request ->
-            val result = getCreditLogs.getCreditLog(
+            getCreditLogs.getCreditLog(
                 page = request.page, limit = request.limit, filter = request.filter, search = request.search
             )
-            PageResult(result.items, result.pagination)
         }
     )
 

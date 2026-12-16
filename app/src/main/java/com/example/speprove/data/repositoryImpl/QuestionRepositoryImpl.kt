@@ -1,15 +1,14 @@
 package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.error.ApiRequest
-import com.example.speprove.data.mapper.pagination.PaginationMapper
 import com.example.speprove.data.mapper.question.QuestionsMapper
 import com.example.speprove.data.mapper.question.VocabularySuggestionMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.data.remote.query.SortOrder
-import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.question.PracticeQuestionGroup
-import com.example.speprove.domain.models.question.QuestionPage
+import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.repository.QuestionRepository
 import javax.inject.Inject
@@ -20,7 +19,7 @@ class QuestionRepositoryImpl @Inject constructor(
     override suspend fun getQuestionPage(
         forecastId: String, part: Int, topicId: String?, category: String?,
         page: Int, limit: Int, search: String
-    ): QuestionPage {
+    ): Page<Question> {
         val query = ListQuery(
             page, limit, search, "order", SortOrder.ASC
         ).toQueryMap().toMutableMap().apply {
@@ -30,12 +29,9 @@ class QuestionRepositoryImpl @Inject constructor(
             topicId?.let { put("forecastTopicId", it) }
             category?.let { put("category", it) }
         }
-        val body = ApiRequest.requireBody { apiInterface.getForecastQuestions(query) }
-        val data = body.data ?: throw AppException.InvalidServerResponse
-        val meta = body.meta ?: throw AppException.InvalidServerResponse
-        return QuestionPage(
-            QuestionsMapper.mapList(data), PaginationMapper.toDomain(meta)
-        )
+        return ApiRequest.requirePage(QuestionsMapper) {
+            apiInterface.getForecastQuestions(query)
+        }
     }
 
     override suspend fun getPracticeQuestionGroup(forecastQuestionId: String): PracticeQuestionGroup {

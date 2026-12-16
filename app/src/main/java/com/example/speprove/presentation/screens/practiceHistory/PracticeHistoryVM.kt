@@ -9,7 +9,6 @@ import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -40,8 +39,7 @@ class PracticeHistoryVM @Inject constructor(
         itemKey = Attempt::id,
         pageSize = 12,
         loadPage = { request ->
-            val result = attemptUseCase.getListAttempt(request.filter, request.page, request.limit)
-            PageResult(result.items, result.pagination)
+            attemptUseCase.getListAttempt(request.filter, request.page, request.limit)
         }
     )
     val history = historyPager.state

@@ -1,7 +1,6 @@
 package com.example.speprove.domain.models.speakingSession
 
 import com.example.speprove.domain.models.attempt.Attempt
-import com.example.speprove.domain.models.pagination.Pagination
 
 data class SpeakingSession(
     val id: String,
@@ -17,9 +16,4 @@ data class SpeakingSession(
     val scoringQueuedAt: String?,
     val retryCount: Int?,
     val attempts: List<Attempt> = emptyList()
-)
-
-data class SpeakingSessionHistoryPage(
-    val items: List<SpeakingSession>,
-    val pagination: Pagination
 )

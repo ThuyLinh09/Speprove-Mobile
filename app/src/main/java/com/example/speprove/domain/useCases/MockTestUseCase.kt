@@ -1,8 +1,8 @@
 package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.models.file.AudioPurpose
+import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
@@ -26,13 +26,13 @@ class MockTestUseCase @Inject constructor(
         return mockTestRepository.getCurrentQuestion(sessionId)
     }
 
-    suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage =
+    suspend fun getSpeakingSessions(page: Int, limit: Int): Page<SpeakingSession> =
         mockTestRepository.getSpeakingSessions(page, limit)
 
     suspend fun getActiveSpeakingSession(): SpeakingSession? =
         mockTestRepository.getActiveSpeakingSession()
 
-    suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): SpeakingSessionHistoryPage =
+    suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): Page<SpeakingSession> =
         mockTestRepository.getSpeakingSessionsByFinishedAt(page, limit)
 
     suspend fun getSpeakingSession(id: String): SpeakingSession =

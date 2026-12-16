@@ -10,7 +10,6 @@ import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PagedListState
-import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -32,19 +31,17 @@ class VoiceRoomQuestionsVM @Inject constructor(
     private val topics = PagedListStateHolder<ForecastTopic, String>(
         scope = viewModelScope, initialFilter = "", itemKey = { it.id }, pageSize = 12,
         loadPage = { request ->
-            val page = forecastUseCase.getListForecastTopic(request.filter, request.page, request.limit, request.search)
-            PageResult(page.items, page.pagination)
+            forecastUseCase.getListForecastTopic(request.filter, request.page, request.limit, request.search)
         }
     )
     private val questions = PagedListStateHolder<Question, VoiceRoomQuestionSelection>(
         scope = viewModelScope, initialFilter = VoiceRoomQuestionSelection(), itemKey = { it.id }, pageSize = 12,
         loadPage = { request ->
             val filter = request.filter
-            val page = questionUseCase.getQuestionPage(
+            questionUseCase.getQuestionPage(
                 requireNotNull(filter.forecast).id, filter.part, filter.topic?.id, filter.category?.value,
                 request.page, request.limit, request.search
             )
-            PageResult(page.items, page.pagination)
         }
     )
     val uiState = combine(selection, forecastState, topics.state, questions.state) { selected, request, t, q ->

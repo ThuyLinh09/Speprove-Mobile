@@ -2,7 +2,7 @@ package com.example.speprove.presentation.common.pagination
 
 import android.util.Log
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.models.pagination.Pagination
+import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.presentation.common.UiRequestState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,8 +17,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class PageRequest<F>(val page: Int, val limit: Int, val search: String, val filter: F)
-
-data class PageResult<T>(val items: List<T>, val pagination: Pagination)
 
 data class PagedListState<T, F>(
     val items: List<T> = emptyList(),
@@ -46,7 +44,7 @@ class PagedListStateHolder<T, F>(
     private val scope: CoroutineScope,
     initialFilter: F,
     private val itemKey: (T) -> Any,
-    private val loadPage: suspend (PageRequest<F>) -> PageResult<T>,
+    private val loadPage: suspend (PageRequest<F>) -> Page<T>,
     private val pageSize: Int = 10,
     private val searchDebounceMillis: Long = 350L
 ) {

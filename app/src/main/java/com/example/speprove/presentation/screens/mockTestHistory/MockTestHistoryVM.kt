@@ -8,7 +8,6 @@ import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import com.example.speprove.presentation.screens.mockTest.MockTestAnswerCleanup
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,8 +44,7 @@ class MockTestHistoryVM @Inject constructor(
         initialFilter = Unit,
         itemKey = { it.id },
         loadPage = { request ->
-            val result = mockTestUseCase.getSpeakingSessions(request.page, request.limit)
-            PageResult(result.items, result.pagination)
+            mockTestUseCase.getSpeakingSessions(request.page, request.limit)
         }
     )
 

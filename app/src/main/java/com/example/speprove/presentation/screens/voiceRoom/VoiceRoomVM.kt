@@ -20,7 +20,6 @@ import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
 import com.example.speprove.domain.useCases.VoiceRoomUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.navigation.VoiceRoomNavigationState
-import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -76,7 +75,7 @@ class VoiceRoomVM @Inject constructor(
                     room
                 }
             }
-            PageResult(rooms, result.pagination)
+            result.copy(items = rooms)
         }
     )
 

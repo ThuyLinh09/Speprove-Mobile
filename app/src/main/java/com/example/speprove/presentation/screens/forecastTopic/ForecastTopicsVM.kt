@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,10 +26,9 @@ class ForecastTopicsVM @Inject constructor(
         itemKey = { it.id },
         pageSize = 12,
         loadPage = { request ->
-            val result = forecastUseCase.getListForecastTopic(
+            forecastUseCase.getListForecastTopic(
                 request.filter, request.page, request.limit, request.search
             )
-            PageResult(result.items, result.pagination)
         }
     )
 
