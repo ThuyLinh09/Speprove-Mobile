@@ -38,6 +38,7 @@ import com.example.speprove.presentation.screens.practiceHistory.PracticeHistory
 import com.example.speprove.presentation.screens.register.RegisterScreen
 import com.example.speprove.presentation.screens.register.RegisterVM
 import com.example.speprove.presentation.screens.resetPassword.ResetPasswordScreen
+import com.example.speprove.presentation.screens.resetPassword.ResetPasswordVM
 import com.example.speprove.presentation.screens.splash.SplashScreen
 import com.example.speprove.presentation.screens.verify.VerifyScreen
 import com.example.speprove.presentation.screens.verify.VerifyVM
@@ -214,9 +215,18 @@ fun AppNavController(tokenStorage: TokenStorage) {
                 BackHandler(onBack = exitRecovery)
                 ResetPasswordScreen(
                     recoveryVM = recoveryVM,
-                    onRestartRecovery = exitRecovery,
+                    resetPasswordVM = hiltViewModel<ResetPasswordVM, ResetPasswordVM.Factory> {
+                        it.create(loginEntry.savedStateHandle)
+                    },
+                    onRestartRecovery = {
+                        recoveryVM.clearResetToken()
+                        navController.navigate(ScreenName.PASSWORD_RECOVERY_GRAPH) {
+                            popUpTo(ScreenName.PASSWORD_RECOVERY_GRAPH) { inclusive = true }
+                        }
+                    },
                     onResetPasswordSuccess = {
-                        loginVM.resetForm()
+                        loginVM.resetForm(recoveryVM.uiState.value.email)
+                        Toast.makeText(context, R.string.reset_password_success, Toast.LENGTH_SHORT).show()
                         exitRecovery()
                     }
                 )

@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val RESET_TOKEN_LIFETIME_MS = 5 * 60_000L
+
 @HiltViewModel
 class VerifyVM @Inject constructor(
     private val authUseCase: AuthUseCase,
@@ -36,9 +38,12 @@ class VerifyVM @Inject constructor(
 
     var resetToken: String? = null
         private set
+    var resetTokenExpiresAt: Long = 0L
+        private set
 
     fun clearResetToken() {
         resetToken = null
+        resetTokenExpiresAt = 0L
     }
 
     fun initialize(email: String, type: OtpType, resendAvailableAt: Long) {
@@ -62,7 +67,10 @@ class VerifyVM @Inject constructor(
             val params = VerifyParams(email = state.email, otp = state.otpText)
             when (state.type) {
                 OtpType.REGISTER -> authUseCase.verifyRegister(params)
-                OtpType.FORGOT_PASSWORD -> resetToken = authUseCase.verifyForgotPassword(params)
+                OtpType.FORGOT_PASSWORD -> {
+                    resetToken = authUseCase.verifyForgotPassword(params)
+                    resetTokenExpiresAt = SystemClock.elapsedRealtime() + RESET_TOKEN_LIFETIME_MS
+                }
             }
             _uiState.update { it.copy(otpText = "", requestState = UiRequestState.Success) }
         }

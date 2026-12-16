@@ -99,7 +99,11 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun resetPassword(params: ResetPasswordParams) {
-        ApiRequest.requireSuccess {
+        ApiRequest.requireSuccess(mapHttpError = { status, message ->
+            if (status == 400 && message == "Reset token is invalid or has expired") {
+                AppException.InvalidToken
+            } else null
+        }) {
             apiInterface.resetPassword(params)
         }
     }
