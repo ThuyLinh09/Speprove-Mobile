@@ -5,8 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayer
-import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
+import com.example.speprove.data.audio.RecordingPlayback
+import com.example.speprove.data.audio.isUsableRecording
+import com.example.speprove.data.audio.seekRecording
+import com.example.speprove.data.audio.toggleRecording
 import com.example.speprove.data.local.PracticeBookmark
 import com.example.speprove.data.local.PracticeProgressStore
 import com.example.speprove.domain.exception.AppException
@@ -28,11 +31,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -60,11 +61,6 @@ class PracticeVM @Inject constructor(
     )
 
     val audioPlayerState = audioPlayer.state
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = AudioPlayerState()
-        )
 
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
@@ -249,25 +245,12 @@ class PracticeVM @Inject constructor(
     fun toggleRecordedAudio() {
         if (!screenActive || recordingActive || isSubmissionBusy()) return
         val file = playableRecording() ?: return
-        val player = audioPlayer.state.value
-        if (player.url == file.absolutePath && player.isLoading) return
         try {
-            when {
-                player.url == file.absolutePath && player.isPlaying -> {
-                    audioPlayer.pause()
-                    _uiState.update { it.copy(audioState = AudioState.PAUSED_RECORD) }
-                }
-                player.url == file.absolutePath && !player.error && player.duration > 0 &&
-                    player.currentPosition < player.duration -> {
-                    audioPlayer.resume()
-                    _uiState.update {
-                        it.copy(audioState = AudioState.PLAYING_RECORD, recordedPlaybackError = null)
-                    }
-                }
-                else -> {
-                    audioPlayer.play(path = file.absolutePath)
+            when (audioPlayer.toggleRecording(file)) {
+                RecordingPlayback.LOADING -> return
+                RecordingPlayback.PAUSED -> _uiState.update { it.copy(audioState = AudioState.PAUSED_RECORD) }
+                RecordingPlayback.STARTED, RecordingPlayback.RESUMED ->
                     _uiState.update { it.copy(audioState = AudioState.PLAYING_RECORD, recordedPlaybackError = null) }
-                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -278,11 +261,8 @@ class PracticeVM @Inject constructor(
 
     fun seekRecordedAudio(position: Int) {
         if (!screenActive || recordingActive || isSubmissionBusy()) return
-        val path = _uiState.value.recordedAudio?.absolutePath ?: return
-        val player = audioPlayer.state.value
-        if (player.url != path || player.isLoading || player.error || player.duration <= 0) return
         try {
-            audioPlayer.seekTo(position.coerceIn(0, player.duration))
+            audioPlayer.seekRecording(_uiState.value.recordedAudio, position)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -292,7 +272,7 @@ class PracticeVM @Inject constructor(
 
     private fun playableRecording(): File? {
         val file = _uiState.value.recordedAudio
-        if (file == null || !file.isFile || !file.canRead() || file.length() == 0L) {
+        if (file == null || !file.isUsableRecording()) {
             audioPlayer.release()
             _uiState.update {
                 it.copy(audioState = AudioState.IDLE, recordedPlaybackError = R.string.practice_recording_unavailable)
@@ -357,7 +337,7 @@ class PracticeVM @Inject constructor(
         recordingActive = false
         try {
             val file = audioRecorder.stopRecording()
-            if (file == null || !file.isFile || !file.canRead() || file.length() == 0L) {
+            if (file == null || !file.isUsableRecording()) {
                 file?.delete()
                 _uiState.update {
                     it.copy(
@@ -454,7 +434,7 @@ class PracticeVM @Inject constructor(
             return
         }
         val audioFile = _uiState.value.recordedAudio
-        if (audioFile == null || !audioFile.isFile || !audioFile.canRead() || audioFile.length() == 0L) {
+        if (audioFile == null || !audioFile.isUsableRecording()) {
             reportSubmitValidationError(R.string.practice_recording_unavailable)
             return
         }

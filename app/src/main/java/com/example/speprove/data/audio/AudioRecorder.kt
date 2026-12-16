@@ -3,11 +3,14 @@ package com.example.speprove.data.audio
 import android.content.Context
 import android.media.MediaRecorder
 import android.util.Log
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class AudioRecorder @Inject constructor(
-    private val context: Context
+    @param:ApplicationContext private val context: Context
 ) {
     private var mediaRecorder: MediaRecorder? = null
     private var outputFile: File? = null
@@ -81,11 +84,5 @@ class AudioRecorder @Inject constructor(
         outputFile = null
     }
 
-    fun release() {
-        mediaRecorder?.release()
-        mediaRecorder = null
-    }
-    fun getMaxAmplitude(): Int {
-        return mediaRecorder?.maxAmplitude ?: 0
-    }
+    fun getMaxAmplitude(): Int = mediaRecorder?.maxAmplitude ?: 0
 }

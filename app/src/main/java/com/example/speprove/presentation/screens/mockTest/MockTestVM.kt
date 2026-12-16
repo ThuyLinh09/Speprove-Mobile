@@ -6,8 +6,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayer
-import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
+import com.example.speprove.data.audio.RecordingPlayback
+import com.example.speprove.data.audio.isUsableRecording
+import com.example.speprove.data.audio.seekRecording
+import com.example.speprove.data.audio.toggleRecording
 import com.example.speprove.data.local.PendingMockTestAnswers
 import com.example.speprove.data.local.PendingMockTestCreations
 import com.example.speprove.domain.exception.AppException
@@ -30,12 +33,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -60,11 +61,6 @@ class MockTestVM @Inject constructor(
     val lobbyState = _lobbyState.asStateFlow()
 
     val audioPlayerState = audioPlayer.state
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = AudioPlayerState()
-        )
 
     private val _micLevel = MutableStateFlow(0f)
     val micLevel = _micLevel.asStateFlow()
@@ -197,7 +193,7 @@ class MockTestVM @Inject constructor(
                     delay(100)
                 }
                 val file = audioRecorder.stopRecording()
-                if (file == null || !file.isFile || !file.canRead() || file.length() == 0L) {
+                if (file == null || !file.isUsableRecording()) {
                     file?.delete()
                     throw IllegalStateException("Empty microphone test recording")
                 }
@@ -227,10 +223,8 @@ class MockTestVM @Inject constructor(
         if (!canUseLobbyAudio()) return
         val file = _lobbyState.value.recordedAudio ?: return
         stopVoiceSample()
-        val player = audioPlayer.state.value
-        val path = file.absolutePath
-        if (!file.isFile || !file.canRead() || file.length() == 0L) {
-            if (player.url == path) audioPlayer.release()
+        if (!file.isUsableRecording()) {
+            if (audioPlayer.state.value.url == file.absolutePath) audioPlayer.release()
             discardMicTestRecording()
             reportLobbyDeviceError(
                 LobbyDeviceAction.TEST_MICROPHONE,
@@ -238,16 +232,9 @@ class MockTestVM @Inject constructor(
             )
             return
         }
-        if (player.url == path && player.isLoading) return
         try {
-            when {
-                player.url == path && player.isPlaying -> audioPlayer.pause()
-                player.url == path && player.currentPosition < player.duration && !player.error ->
-                    audioPlayer.resume()
-                else -> {
-                    audioPlayer.play(path)
-                    _lobbyState.update { it.copy(deviceError = null) }
-                }
+            if (audioPlayer.toggleRecording(file) == RecordingPlayback.STARTED) {
+                _lobbyState.update { it.copy(deviceError = null) }
             }
         } catch (e: CancellationException) {
             throw e
@@ -266,10 +253,7 @@ class MockTestVM @Inject constructor(
 
     fun seekRecordedAudio(position: Int) {
         if (!canUseLobbyAudio()) return
-        val path = _lobbyState.value.recordedAudio?.absolutePath ?: return
-        val player = audioPlayer.state.value
-        if (player.url != path || player.isLoading || player.duration <= 0 || player.error) return
-        audioPlayer.seekTo(position)
+        audioPlayer.seekRecording(_lobbyState.value.recordedAudio, position)
     }
 
     fun createNewSession(part: SpeakingSessionType) {

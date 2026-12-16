@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.screens.mockTest
 
 import android.util.Log
+import com.example.speprove.data.audio.isUsableRecording
 import com.example.speprove.data.local.PendingMockTestAnswers
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
@@ -39,7 +40,7 @@ internal class MockTestPendingAnswerController(
     }
 
     private fun Recording.recordingStatus(): MockTestRecordingStatus {
-        val hasFile = file.isUsable()
+        val hasFile = file.isUsableRecording()
         val hasId = !uploadedId.isNullOrBlank()
         return when {
             hasFile && key != null && store.isStored(key.sessionId, file) -> MockTestRecordingStatus.SAVED
@@ -61,7 +62,7 @@ internal class MockTestPendingAnswerController(
         val key = if (sessionId != null && questionId != null) AnswerKey(sessionId, questionId) else null
         val previous = pending
         pending = withContext(NonCancellable + Dispatchers.IO) {
-            if (!audio.isUsable()) {
+            if (!audio.isUsableRecording()) {
                 audio.delete()
                 return@withContext null
             }
@@ -92,7 +93,7 @@ internal class MockTestPendingAnswerController(
         val key = answer.key ?: return false
         if (verifyBeforeSend && recoverSubmittedAnswer()) return true
         val audioId = answer.uploadedId ?: run {
-            if (!withContext(Dispatchers.IO) { answer.file.isUsable() }) return false
+            if (!withContext(Dispatchers.IO) { answer.file.isUsableRecording() }) return false
             mockTests.uploadAnswerAudio(answer.file)
                 .takeIf { it.isNotBlank() } ?: throw AppException.InvalidServerResponse
         }
@@ -152,8 +153,6 @@ internal class MockTestPendingAnswerController(
         pending = null
         onSubmitted(response)
     }
-
-    private fun File.isUsable(): Boolean = isFile && canRead() && length() > 0L
 
     private companion object {
         const val TAG = "MockTestPendingAnswer"
