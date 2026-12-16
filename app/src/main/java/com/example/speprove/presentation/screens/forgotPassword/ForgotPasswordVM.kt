@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
-import com.example.speprove.domain.params.auth.OtpType
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.presentation.common.EmailRetryCountdown
@@ -35,7 +34,7 @@ class ForgotPasswordVM @AssistedInject constructor(
 
     private val _uiState = MutableStateFlow(ForgotPasswordUiState())
     val uiState: StateFlow<ForgotPasswordUiState> = _uiState.asStateFlow()
-    private val retry = EmailRetryCountdown(loginState, OtpType.FORGOT_PASSWORD, viewModelScope) { seconds ->
+    private val retry = EmailRetryCountdown(loginState, EmailRetryCountdown.Action.FORGOT_PASSWORD, viewModelScope) { seconds ->
         _uiState.update { it.copy(retrySeconds = seconds) }
     }
 

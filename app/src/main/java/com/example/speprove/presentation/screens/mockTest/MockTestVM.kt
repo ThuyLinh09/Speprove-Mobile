@@ -455,7 +455,10 @@ class MockTestVM @Inject constructor(
 
     fun onScreenPaused() {
         screenResumed.value = false
-        if (_uiState.value.phase == MockTestPhase.LOBBY) stopVoiceSample()
+        if (_uiState.value.phase == MockTestPhase.LOBBY) {
+            stopVoiceSample()
+            stopMicrophoneTest()
+        }
         timerJob?.cancel()
         if (isExaminerSpeaking()) audioPlayer.pause()
         pauseAnswerRecording()
@@ -763,13 +766,15 @@ class MockTestVM @Inject constructor(
     fun stopAndSubmit() {
         val current = _uiState.value
         if (!screenResumed.value || current.phase != MockTestPhase.USER_SPEAKING) return
-        if (current.answerExpired ||
+        val now = SystemClock.elapsedRealtime()
+        val timing = answerTiming
+        if (timing != null && now >= timing.speakingEndsAt) {
+            finishAnswer(timeExpired = true, confirmSubmission = false)
+        } else if (current.answerExpired ||
             (!current.isRecording && !recordingPaused && current.recordingStatus.canSubmit)
         ) {
             resubmit()
-        } else if (recordingStartedAt != null &&
-            recordedSeconds(SystemClock.elapsedRealtime()) >= MIN_MOCK_TEST_RECORDING_SECONDS
-        ) {
+        } else if (recordingStartedAt != null && recordedSeconds(now) >= MIN_MOCK_TEST_RECORDING_SECONDS) {
             finishAnswer(timeExpired = false, confirmSubmission = false)
         }
     }
@@ -794,6 +799,7 @@ class MockTestVM @Inject constructor(
         if (newAudio != null) {
             _uiState.update {
                 it.copy(
+                    answerExpired = timeExpired,
                     pendingAudio = newAudio,
                     uploadedAudioFileId = null,
                     uploadedAudioIdSaved = false
@@ -1076,9 +1082,14 @@ class MockTestVM @Inject constructor(
 
     private fun stopLobbyAudio() {
         stopVoiceSample()
-        micTestJob?.cancel()
-        if (_lobbyState.value.isMicTesting) audioRecorder.cancelRecording()
+        stopMicrophoneTest()
         audioPlayer.release()
+    }
+
+    private fun stopMicrophoneTest() {
+        if (!_lobbyState.value.isMicTesting) return
+        micTestJob?.cancel()
+        audioRecorder.cancelRecording()
         _micLevel.value = 0f
         _lobbyState.update { it.copy(isMicTesting = false) }
     }

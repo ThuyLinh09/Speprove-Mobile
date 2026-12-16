@@ -379,9 +379,11 @@ class PracticeVM @Inject constructor(
             )
         }
     }
-    fun playQuestion(){
+    fun playQuestion() {
         val state = _uiState.value
-        if (!screenActive || recordingActive || state.recordedAudio != null || isSubmissionBusy()) {
+        if (!screenActive || state.showSuggestionDialog || recordingActive ||
+            state.recordedAudio != null || isSubmissionBusy()
+        ) {
             return
         }
         val audioUrl = state.audioUrl

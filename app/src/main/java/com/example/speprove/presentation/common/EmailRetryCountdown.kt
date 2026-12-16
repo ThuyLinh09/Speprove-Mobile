@@ -3,18 +3,19 @@ package com.example.speprove.presentation.common
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
-import com.example.speprove.domain.params.auth.OtpType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 internal class EmailRetryCountdown(
     private val loginState: SavedStateHandle,
-    type: OtpType,
+    action: Action,
     private val scope: CoroutineScope,
     private val onTick: (Int) -> Unit
 ) {
-    private val key = "emailRetry.${type.name}"
+    enum class Action { LOGIN, REGISTER, FORGOT_PASSWORD }
+
+    private val key = "emailRetry.${action.name}"
     private var timer: Job? = null
 
     fun saveDeadline(email: String, seconds: Int): Long {

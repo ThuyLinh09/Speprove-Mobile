@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.params.auth.GoogleLoginParams
-import com.example.speprove.domain.params.auth.OtpType
 import com.example.speprove.domain.params.auth.RegisterParams
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
@@ -39,7 +38,7 @@ class RegisterVM @AssistedInject constructor(
 
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
-    private val retry = EmailRetryCountdown(loginState, OtpType.REGISTER, viewModelScope) { seconds ->
+    private val retry = EmailRetryCountdown(loginState, EmailRetryCountdown.Action.REGISTER, viewModelScope) { seconds ->
         _uiState.update { it.copy(retrySeconds = seconds) }
     }
 

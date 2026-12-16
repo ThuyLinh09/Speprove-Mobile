@@ -42,11 +42,11 @@ fun LoginBody(
         isRegistration = false,
         submitEnabled = state.isLoginEnable,
         errorMessage = when {
-            error == null -> null
+            error != null -> stringResource(ErrorMessageProvider.get(error.exception))
             state.retrySeconds > 0 -> stringResource(
                 R.string.login_retry_after, state.retrySeconds / 60, state.retrySeconds % 60
             )
-            else -> stringResource(ErrorMessageProvider.get(error.exception))
+            else -> null
         },
         onSubmit = onLogin,
         onGoogleLogin = onGoogleLogin,

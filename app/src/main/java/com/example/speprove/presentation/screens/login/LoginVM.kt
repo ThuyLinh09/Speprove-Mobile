@@ -1,15 +1,17 @@
 package com.example.speprove.presentation.screens.login
 
 import android.util.Log
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.domain.useCases.AuthUseCase
+import com.example.speprove.domain.validation.EmailValidator
+import com.example.speprove.presentation.common.EmailRetryCountdown
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.countDownRetry
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -21,20 +23,25 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class LoginVM @Inject constructor(
-    private val authUseCase: AuthUseCase
+    private val authUseCase: AuthUseCase,
+    savedStateHandle: SavedStateHandle
 ): ViewModel(){
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+    private val retry = EmailRetryCountdown(savedStateHandle, EmailRetryCountdown.Action.LOGIN, viewModelScope) { seconds ->
+        _uiState.update { it.copy(retrySeconds = seconds) }
+    }
 
     fun resetForm(email: String = uiState.value.email) {
-        _uiState.value = LoginUiState(email = email)
+        _uiState.value = LoginUiState(email = email, retrySeconds = retry.watch(EmailValidator.normalize(email)))
     }
 
     fun onEmailChange(email: String){
+        val remaining = retry.watch(EmailValidator.normalize(email))
         _uiState.update {
             it.copy(
                 email = email,
-                retrySeconds = 0,
+                retrySeconds = remaining,
                 loginState = if (it.loginState is UiRequestState.Error) UiRequestState.Idle else it.loginState
             )
         }
@@ -47,9 +54,7 @@ class LoginVM @Inject constructor(
         _uiState.update {
             it.copy(
                 password = password,
-                loginState = if (it.retrySeconds == 0 && it.loginState is UiRequestState.Error) {
-                    UiRequestState.Idle
-                } else it.loginState
+                loginState = if (it.loginState is UiRequestState.Error) UiRequestState.Idle else it.loginState
             )
         }
         if(uiState.value.passwordError != null){
@@ -64,17 +69,17 @@ class LoginVM @Inject constructor(
         if (!state.isLoginEnable) return
 
         val params = LoginParams(email = state.normalizedEmail, password = state.password)
-        submitLogin(showRetryTime = true) { authUseCase.login(params) }
+        submitLogin(params.email) { authUseCase.login(params) }
     }
 
     fun loginWithGoogle(idToken: String) {
         submitLogin { authUseCase.loginWithGoogle(GoogleLoginParams(idToken)) }
     }
 
-    private fun submitLogin(showRetryTime: Boolean = false, action: suspend () -> Unit) {
+    private fun submitLogin(email: String? = null, action: suspend () -> Unit) {
         val state = uiState.value.loginState
         if (state == UiRequestState.Loading || state == UiRequestState.Success) return
-        _uiState.update { it.copy(loginState = UiRequestState.Loading, retrySeconds = 0) }
+        _uiState.update { it.copy(loginState = UiRequestState.Loading) }
         viewModelScope.launch {
             try {
                 action()
@@ -83,9 +88,11 @@ class LoginVM @Inject constructor(
                 _uiState.update { it.copy(loginState = UiRequestState.Idle) }
                 throw e
             } catch (e: AppException) {
-                val seconds = (e as? AppException.TooManyRequests)?.retryAfterSeconds
-                if (showRetryTime && seconds != null && seconds > 0) {
-                    showRetryCountdown(e, seconds)
+                val seconds = (e as? AppException.TooManyRequests)?.retryAfterSeconds ?: 0
+                if (email != null && seconds > 0) {
+                    retry.saveDeadline(email, seconds)
+                    val remaining = retry.watch(uiState.value.normalizedEmail)
+                    _uiState.update { it.copy(loginState = UiRequestState.Idle, retrySeconds = remaining) }
                 } else {
                     _uiState.update { it.copy(loginState = UiRequestState.Error(e)) }
                 }
@@ -96,21 +103,10 @@ class LoginVM @Inject constructor(
         }
     }
 
-    private suspend fun showRetryCountdown(error: AppException, seconds: Int) {
-        val failure = UiRequestState.Error(error)
-        _uiState.update { it.copy(loginState = failure, retrySeconds = seconds) }
-        countDownRetry(seconds) { remaining ->
-            _uiState.update {
-                if (it.loginState !== failure) return
-                it.copy(loginState = if (remaining == 0) UiRequestState.Idle else failure, retrySeconds = remaining)
-            }
-        }
-    }
-
     fun googleSignInFailed() {
         _uiState.update {
             if (it.loginState == UiRequestState.Loading || it.loginState == UiRequestState.Success) it
-            else it.copy(loginState = UiRequestState.Error(AppException.ExternalService), retrySeconds = 0)
+            else it.copy(loginState = UiRequestState.Error(AppException.ExternalService))
         }
     }
 
