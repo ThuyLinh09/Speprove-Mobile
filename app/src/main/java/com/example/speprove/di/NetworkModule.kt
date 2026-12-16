@@ -10,6 +10,7 @@ import com.example.speprove.data.remote.TokenAuthenticator
 import com.example.speprove.data.remote.CHANGE_PASSWORD
 import com.example.speprove.data.remote.LOGOUT
 import com.example.speprove.data.remote.SET_PASSWORD
+import com.example.speprove.data.remote.createApiGson
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -33,7 +34,7 @@ object NetworkModule {
     ): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.BASE_URL)
         .client(client)
-        .addConverterFactory(GsonConverterFactory.create())
+        .addConverterFactory(GsonConverterFactory.create(createApiGson()))
         .build()
 
     @Singleton
