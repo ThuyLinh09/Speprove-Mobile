@@ -2,6 +2,7 @@ package com.example.speprove.presentation.common.navigation
 
 import android.net.Uri
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
+import com.example.speprove.domain.params.auth.OtpType
 
 object ScreenName {
     const val ACCOUNT_MOCK_TEST_HISTORY = "account/mock-test-history"
@@ -19,9 +20,26 @@ object ScreenName {
     const val VOICE_ROOM_SCREEN = "voice-room/{roomId}"
     const val MAIN_SCREEN = "main_screen"
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}?name={name}"
-    fun forecastTopics(forecastId: String, name: String): String =
-        "forecast_topics_screen/${Uri.encode(forecastId)}?name=${Uri.encode(name)}"
     const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}"
+    const val ATTEMPT_SCREEN = "attempt_screen/{forecastQuestionId}"
+    const val MOCK_TEST_SCREEN = "mock-test/{part}"
+    const val MOCK_TEST_RESUME_SCREEN = "mock-test/resume/{sessionId}/{part}"
+    const val MOCK_TEST_RESULT_SCREEN = "mock-test/{speakingSessionId}/result"
+
+    fun verifyOtp(type: OtpType, email: String, resendAvailableAt: Long): String {
+        val route = when (type) {
+            OtpType.REGISTER -> VERIFY_REGISTER_SCREEN
+            OtpType.FORGOT_PASSWORD -> VERIFY_FORGOT_PASSWORD_SCREEN
+        }
+        return route.replace("{email}", Uri.encode(email))
+            .replace("{resendAvailableAt}", resendAvailableAt.toString())
+    }
+
+    fun voiceRoom(id: String) = VOICE_ROOM_SCREEN.replace("{roomId}", Uri.encode(id))
+
+    fun forecastTopics(forecastId: String, name: String) =
+        FORECAST_TOPIC_SCREEN.replace("{forecastId}", Uri.encode(forecastId))
+            .replace("{name}", Uri.encode(name))
 
     fun practice(
         forecastId: String,
@@ -31,19 +49,26 @@ object ScreenName {
         questionId: String? = null,
         topicName: String? = null
     ): String {
-        val path = "practice_screen/${Uri.encode(forecastId)}/${Uri.encode(topicId)}/$part/${Uri.encode(category)}"
+        val path = PRACTICE_SCREEN.substringBefore('?')
+            .replace("{forecastId}", Uri.encode(forecastId))
+            .replace("{forecastTopicId}", Uri.encode(topicId))
+            .replace("{part}", part.toString())
+            .replace("{category}", Uri.encode(category))
         val query = listOfNotNull(
             questionId?.let { "question=${Uri.encode(it)}" },
             topicName?.let { "topicName=${Uri.encode(it)}" }
         )
         return if (query.isEmpty()) path else "$path?${query.joinToString("&")}"
     }
-    const val ATTEMPT_SCREEN = "attempt_screen/{forecastQuestionId}"
-    const val MOCK_TEST_SCREEN = "mock-test/{part}"
-    const val MOCK_TEST_RESUME_SCREEN = "mock-test/resume/{sessionId}/{part}"
-    const val MOCK_TEST_RESULT_SCREEN = "mock-test/{speakingSessionId}/result"
 
-    fun resumeMockTest(id: String, mode: SpeakingSessionType) = "mock-test/resume/${Uri.encode(id)}/${mode.name}"
-    fun mockTestResult(id: String) = "mock-test/${Uri.encode(id)}/result"
+    fun practiceHistory(questionId: String) =
+        ATTEMPT_SCREEN.replace("{forecastQuestionId}", Uri.encode(questionId))
 
+    fun mockTest(mode: SpeakingSessionType) = MOCK_TEST_SCREEN.replace("{part}", mode.name)
+
+    fun resumeMockTest(id: String, mode: SpeakingSessionType) =
+        MOCK_TEST_RESUME_SCREEN.replace("{sessionId}", Uri.encode(id)).replace("{part}", mode.name)
+
+    fun mockTestResult(id: String) =
+        MOCK_TEST_RESULT_SCREEN.replace("{speakingSessionId}", Uri.encode(id))
 }

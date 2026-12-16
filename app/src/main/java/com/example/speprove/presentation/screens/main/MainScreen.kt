@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.screens.main
 
 import android.content.res.Configuration
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -129,14 +128,14 @@ private fun MainNavHost(navController: NavHostController, rootNavController: Nav
                 },
                 onResult = { openDetail(ScreenName.mockTestResult(it)) },
                 onPartClick = { part ->
-                    openDetail(ScreenName.MOCK_TEST_SCREEN.replace("{part}", part.name))
+                    openDetail(ScreenName.mockTest(part))
                 }
             )
         }
         composable(AppDestinations.VOICE_ROOM.route) {
             VoiceRoomScreen(
                 onNavigateToRoom = { roomId ->
-                    rootNavController.navigate(ScreenName.VOICE_ROOM_SCREEN.replace("{roomId}", Uri.encode(roomId))) {
+                    rootNavController.navigate(ScreenName.voiceRoom(roomId)) {
                         launchSingleTop = true
                     }
                 }
