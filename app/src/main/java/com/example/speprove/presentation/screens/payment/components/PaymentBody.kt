@@ -210,15 +210,15 @@ private fun PaymentMethods(
         )
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PaymentMethod.entries.forEach { method ->
+                val (icon, labelRes) = when (method) {
+                    PaymentMethod.BANK_TRANSFER -> Icons.Outlined.AccountBalance to R.string.payment_bank_transfer
+                }
                 PaymentOptionRow(
                     selected = selected == method,
                     enabled = enabled,
                     compact = compact,
                     onClick = { onSelect(method) },
                     leading = {
-                        val icon = when (method) {
-                            PaymentMethod.BANK_TRANSFER -> Icons.Outlined.AccountBalance
-                        }
                         if (compact) {
                             Icon(icon, null, tint = colors.primary)
                         } else {
@@ -228,7 +228,7 @@ private fun PaymentMethods(
                         }
                     }
                 ) {
-                    Text(stringResource(method.displayName), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

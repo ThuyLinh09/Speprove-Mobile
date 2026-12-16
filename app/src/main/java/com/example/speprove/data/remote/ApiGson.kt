@@ -3,6 +3,7 @@ package com.example.speprove.data.remote
 import com.example.speprove.domain.models.attempt.AlignmentStatus
 import com.example.speprove.domain.models.attempt.AnalysisProfile
 import com.example.speprove.domain.models.attempt.AnalysisStage
+import com.example.speprove.domain.models.payment.PaymentStatus
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializer
@@ -11,6 +12,7 @@ internal fun createApiGson(): Gson = GsonBuilder()
     .registerEnumValues(AnalysisProfile::value)
     .registerEnumValues(AnalysisStage::value)
     .registerEnumValues(AlignmentStatus::value)
+    .registerEnumValues(PaymentStatus::value, exact = true)
     .create()
 
 private inline fun <reified E : Enum<E>> GsonBuilder.registerEnumValues(
