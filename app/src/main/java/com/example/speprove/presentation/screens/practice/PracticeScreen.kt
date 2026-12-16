@@ -62,6 +62,8 @@ fun PracticeScreen(
     topicName: String? = null
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
+    val questionPager = practiceVM.questionPager
+    val questionList by questionPager.state.collectAsStateWithLifecycle()
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
     var showInsufficientBalance by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -152,13 +154,13 @@ fun PracticeScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             practiceVM.onScreenStopped()
-            practiceVM.cancelQuestionLoading()
+            questionPager.cancel()
         }
     }
 
 
     LaunchedEffect(practiceVM, forecastId, part1TopicId, part2Category, part, targetId) {
-        practiceVM.loadQuestions(
+        questionPager.load(
             forecastId = forecastId,
             part = part?.toIntOrNull(),
             forecastTopicId = part1TopicId,
@@ -212,23 +214,24 @@ fun PracticeScreen(
                 .padding(paddingValues)
         ) {
 
-            if (uiState.practiceState != UiRequestState.Success || uiState.selectedQuestion == null) {
+            if (questionList.requestState != UiRequestState.Success || uiState.selectedQuestion == null) {
                 QuestionBody(
-                    requestState = uiState.practiceState,
-                    questions = uiState.questions,
+                    requestState = questionList.requestState,
+                    questions = questionList.questions,
                     listState = questionListState,
                     heading = stringResource(
                         if (part == "2") R.string.practice_part2_list_title else R.string.practice_part1_list_title
                     ),
                     onQuestionSelected = practiceVM::selectQuestion,
-                    onRetry = practiceVM::retryQuestionList,
-                    pagination = uiState.questionPagination,
-                    loadMoreState = uiState.loadMoreQuestionsState,
-                    onLoadMore = practiceVM::loadMoreQuestions
+                    onRetry = questionPager::retry,
+                    pagination = questionList.pagination,
+                    loadMoreState = questionList.loadMoreState,
+                    onLoadMore = questionPager::loadMore
                 )
             } else {
                 PracticeBody(
                     state = uiState,
+                    questionList = questionList,
                     audioPlayerState = audioPlayerState,
                     onQuestionSelected = practiceVM::selectQuestion,
                     onAudioClick = practiceVM::playQuestion,
@@ -253,7 +256,7 @@ fun PracticeScreen(
                     onHistoryClick = onHistoryClick,
                     onSwitchPart = practiceVM::switchPart,
                     onSwitchPart3Index = practiceVM::switchPart3Index,
-                    onLoadMoreQuestions = practiceVM::loadMoreQuestions
+                    onLoadMoreQuestions = questionPager::loadMore
                 )
             }
         }

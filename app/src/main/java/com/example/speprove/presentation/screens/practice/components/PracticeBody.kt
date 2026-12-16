@@ -64,6 +64,7 @@ import com.example.speprove.presentation.common.components.LoadMoreFooter
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
+import com.example.speprove.presentation.screens.practice.PracticeQuestionListState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.ui.theme.BottomSheetShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -72,6 +73,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @OptIn(ExperimentalMaterial3Api::class)
 fun PracticeBody(
     state: PracticeUiState,
+    questionList: PracticeQuestionListState,
     audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
     onQuestionSelected: (Question) -> Unit,
@@ -103,13 +105,13 @@ fun PracticeBody(
 ){
     val selectedQuestion = state.selectedQuestion ?: return
     val inPart3 = state.part == 3
-    val activeQuestions = if (inPart3) selectedQuestion.childPart3.orEmpty() else state.questions
+    val activeQuestions = if (inPart3) selectedQuestion.childPart3.orEmpty() else questionList.questions
     val currentQuestion = if (inPart3) {
         activeQuestions.getOrNull(state.selectedPart3Index) ?: return
     } else selectedQuestion
     val questionIndex = activeQuestions.indexOfFirst { it.id == currentQuestion.id }
-    val pagination = state.questionPagination.takeUnless { inPart3 }
-    val loadMoreState = if (inPart3) UiRequestState.Idle else state.loadMoreQuestionsState
+    val pagination = questionList.pagination.takeUnless { inPart3 }
+    val loadMoreState = if (inPart3) UiRequestState.Idle else questionList.loadMoreState
     val totalQuestions = maxOf(activeQuestions.size, pagination?.total ?: 0)
     val isRecording = state.audioState == AudioState.RECORDING
     val scrollState = rememberScrollState()
@@ -560,9 +562,9 @@ private fun Part1PracticePreviewContent(
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 PracticeBody(
+                    questionList = PracticeQuestionListState(questions = questions),
                     state = PracticeUiState(
                         part = 1,
-                        questions = questions,
                         selectedQuestion = questions.first(),
                         isQuestionVisible = true,
                         questionAudioState = UiRequestState.Success,
@@ -676,8 +678,9 @@ private fun Part23PracticePreview(part: Int, recording: Boolean = false) {
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 PracticeBody(
+                    questionList = PracticeQuestionListState(questions = listOf(cueCard)),
                     state = PracticeUiState(
-                        part = selectedPart, questions = listOf(cueCard), selectedQuestion = cueCard,
+                        part = selectedPart, selectedQuestion = cueCard,
                         audioState = if (isRecording) AudioState.RECORDING else AudioState.IDLE,
                         isQuestionVisible = true, questionAudioState = UiRequestState.Success
                     ),

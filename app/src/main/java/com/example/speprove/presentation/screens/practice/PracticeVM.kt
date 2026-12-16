@@ -11,7 +11,6 @@ import com.example.speprove.data.local.PracticeBookmark
 import com.example.speprove.data.local.PracticeProgressStore
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.AudioPurpose
-import com.example.speprove.domain.models.question.PracticeQuestionGroup
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
@@ -39,8 +38,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import java.io.File
 
-private const val QUESTION_PAGE_SIZE = 20
-
 @HiltViewModel
 class PracticeVM @Inject constructor(
     private val questionUseCase: QuestionUseCase,
@@ -53,6 +50,14 @@ class PracticeVM @Inject constructor(
 ): ViewModel() {
     private val _uiState = MutableStateFlow(PracticeUiState())
     val uiState: StateFlow<PracticeUiState> = _uiState.asStateFlow()
+
+    internal val questionPager: PracticeQuestionPager = PracticeQuestionPager(
+        scope = viewModelScope,
+        questionUseCase = questionUseCase,
+        onReset = ::clearQuestionSelection,
+        onTargetFound = ::openQuestion,
+        onTargetMissing = progress::forgetIfMissing
+    )
 
     val audioPlayerState = audioPlayer.state
         .stateIn(
@@ -67,9 +72,6 @@ class PracticeVM @Inject constructor(
     private var questionAudioJob: Job? = null
     private var recordingActive = false
     private var screenActive = false
-    private var questionListJob: Job? = null
-    private var questionListRequest: QuestionListRequest? = null
-    private var questionGroup: PracticeQuestionGroup? = null
     private var submitJob: Job? = null
     private var uploadedRecording: UploadedRecording? = null
     private var suggestionListJob: Job? = null
@@ -136,13 +138,16 @@ class PracticeVM @Inject constructor(
     fun canChangeQuestion(): Boolean = checkRecording() && _uiState.value.recordedAudio == null
 
     fun closeQuestion() {
-        if (!canChangeQuestion()) return
+        if (canChangeQuestion()) clearQuestionSelection()
+    }
+
+    private fun clearQuestionSelection() {
         resetQuestionState()
         _uiState.update {
             it.copy(
                 selectedQuestion = null,
                 selectedPart3Index = 0,
-                part = questionListRequest?.part
+                part = questionPager.part
             )
         }
     }
@@ -164,181 +169,9 @@ class PracticeVM @Inject constructor(
     }
     private fun onQuestionChanged() {
         val question = currentQuestion() ?: return
-        val forecastId = questionListRequest?.forecastId ?: return
+        val forecastId = questionPager.forecastId ?: return
         progress.save(PracticeBookmark(forecastId, question.id, question.part, question.content))
         loadQuestionAudio()
-    }
-
-    fun loadQuestions(forecastId: String, part: Int?, forecastTopicId: String?, category: String?, targetId: String?) {
-        loadQuestionList(
-            QuestionListRequest(
-                forecastId = forecastId,
-                part = part,
-                forecastTopicId = if (part == 1) forecastTopicId else null,
-                category = if (part == 2) category else null,
-                targetId = targetId
-            )
-        )
-    }
-
-    fun retryQuestionList() {
-        val request = questionListRequest ?: return
-        val state = _uiState.value
-        if (questionListJob?.isActive == true || state.practiceState == UiRequestState.Loading) return
-
-        val error = state.practiceState as? UiRequestState.Error
-        if (request.targetId != null && questionGroup != null &&
-            error != null && error.exception != AppException.NotFound
-        ) {
-            val nextPage = (state.questionPagination?.page ?: 0) + 1
-            fetchQuestionPages(request, startPage = nextPage)
-        } else {
-            loadQuestionList(request, force = true)
-        }
-    }
-
-    fun loadMoreQuestions() {
-        val request = questionListRequest ?: return
-        val state = _uiState.value
-        val pagination = state.questionPagination ?: return
-        if (state.practiceState != UiRequestState.Success || !pagination.hasNext ||
-            questionListJob?.isActive == true
-        ) return
-        fetchQuestionPages(request, startPage = pagination.page + 1, appending = true)
-    }
-
-    private fun loadQuestionList(request: QuestionListRequest, force: Boolean = false) {
-        if (questionListRequest == request) {
-            if (questionListJob?.isActive == true || _uiState.value.practiceState == UiRequestState.Loading) return
-            if (!force && _uiState.value.practiceState != UiRequestState.Idle) return
-        }
-        cancelQuestionLoading()
-        questionListRequest = request
-        questionGroup = null
-        resetQuestionState()
-        _uiState.update {
-            it.copy(
-                practiceState = UiRequestState.Loading,
-                questions = emptyList(),
-                questionPagination = null,
-                loadMoreQuestionsState = UiRequestState.Idle,
-                selectedQuestion = null,
-                selectedPart3Index = 0,
-                part = request.part
-            )
-        }
-        if (!request.isValid) {
-            _uiState.update { it.copy(practiceState = UiRequestState.Error(AppException.BadRequest)) }
-            return
-        }
-        fetchQuestionPages(request, startPage = 1)
-    }
-
-    private fun fetchQuestionPages(request: QuestionListRequest, startPage: Int, appending: Boolean = false) {
-        _uiState.update {
-            if (appending) it.copy(loadMoreQuestionsState = UiRequestState.Loading)
-            else it.copy(practiceState = UiRequestState.Loading)
-        }
-        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
-            var page = startPage
-            try {
-                val group = questionGroup ?: if (request.targetId != null) {
-                    questionUseCase.getPracticeQuestionGroup(request.targetId)
-                } else {
-                    PracticeQuestionGroup(
-                        part = request.part ?: throw AppException.BadRequest,
-                        topicId = request.forecastTopicId,
-                        category = request.category
-                    )
-                }
-                ensureActive()
-                questionGroup = group
-                val targetId = request.targetId.takeUnless { appending }
-                var loadNextPage: Boolean
-                do {
-                    val result = questionUseCase.getQuestionPage(
-                        forecastId = request.forecastId,
-                        part = group.part,
-                        topicId = group.topicId,
-                        category = group.category,
-                        page = page,
-                        limit = QUESTION_PAGE_SIZE,
-                        search = ""
-                    )
-                    ensureActive()
-                    val targetQuestion = targetId?.let { id ->
-                        result.items.firstOrNull { it.containsForecastQuestion(id) }
-                    }
-                    val needsMoreQuestions = if (targetId == null) result.items.isEmpty() else targetQuestion == null
-                    loadNextPage = result.pagination.hasNext && needsMoreQuestions
-                    if (!loadNextPage && targetId != null) {
-                        openQuestion(targetQuestion ?: throw AppException.NotFound, targetId)
-                    }
-                    _uiState.update {
-                        it.copy(
-                            practiceState = if (loadNextPage && !appending) UiRequestState.Loading else UiRequestState.Success,
-                            questions = (it.questions + result.items).distinctBy { question -> question.id },
-                            questionPagination = result.pagination,
-                            loadMoreQuestionsState = if (loadNextPage && appending) UiRequestState.Loading else UiRequestState.Idle
-                        )
-                    }
-                    page++
-                } while (loadNextPage)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ensureActive()
-                val error = e as? AppException ?: AppException.Unknow
-                if (!appending && error == AppException.NotFound && request.targetId != null) {
-                    progress.forgetIfMissing(request.targetId)
-                }
-                if (e !is AppException) Log.e("PracticeVM", "Failed to load practice questions at page $page", e)
-                _uiState.update {
-                    if (appending) it.copy(loadMoreQuestionsState = UiRequestState.Error(error))
-                    else it.copy(practiceState = UiRequestState.Error(error))
-                }
-            }
-        }
-        questionListJob = job
-        job.invokeOnCompletion {
-            if (questionListJob === job) {
-                questionListJob = null
-                clearQuestionLoadingState()
-            }
-        }
-        job.start()
-    }
-
-    fun cancelQuestionLoading() {
-        val job = questionListJob
-        questionListJob = null
-        job?.cancel()
-        clearQuestionLoadingState()
-    }
-
-    private fun clearQuestionLoadingState() {
-        _uiState.update {
-            when {
-                it.practiceState == UiRequestState.Loading -> it.copy(practiceState = UiRequestState.Idle)
-                it.loadMoreQuestionsState == UiRequestState.Loading -> it.copy(loadMoreQuestionsState = UiRequestState.Idle)
-                else -> it
-            }
-        }
-    }
-
-    private data class QuestionListRequest(
-        val forecastId: String,
-        val part: Int?,
-        val forecastTopicId: String?,
-        val category: String?,
-        val targetId: String?
-    ) {
-        val isValid: Boolean
-            get() = forecastId.isNotBlank() && (!targetId.isNullOrBlank() || when (part) {
-                1 -> !forecastTopicId.isNullOrBlank()
-                2 -> !category.isNullOrBlank()
-                else -> false
-            })
     }
 
     private fun loadQuestionAudio() {
@@ -479,7 +312,7 @@ class PracticeVM @Inject constructor(
 
     override fun onCleared() {
         onScreenStopped()
-        cancelQuestionLoading()
+        questionPager.cancel()
         cancelSubmission()
         Log.d("PracticeVM", "CLEARED ${hashCode()}")
         super.onCleared()
@@ -516,7 +349,7 @@ class PracticeVM @Inject constructor(
     }
 
     fun canStartRecording(): Boolean = !recordingActive && !isSubmissionBusy() &&
-        _uiState.value.practiceState == UiRequestState.Success &&
+        questionPager.state.value.requestState == UiRequestState.Success &&
         currentQuestion()?.id?.isNotBlank() == true && _uiState.value.recordedAudio == null
 
     fun stopRecording() {
