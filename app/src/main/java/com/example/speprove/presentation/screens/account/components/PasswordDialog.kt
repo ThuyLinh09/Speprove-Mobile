@@ -31,8 +31,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.screens.account.accountPasswordError
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -70,8 +70,8 @@ private fun PasswordDialogBody(
         if (error != null && (currentField || error != AppException.InvalidCurrentPassword)) onClearError()
     }
 
-    val currentError = if (hasPassword) accountPasswordError(currentPassword) else null
-    val newError = accountPasswordError(newPassword)
+    val currentError = if (hasPassword) ErrorMessageProvider.passwordError(currentPassword) else null
+    val newError = ErrorMessageProvider.passwordError(newPassword)
     val isValid = currentError == null && newError == null && newPassword == confirmPassword
 
     AccountFormBody(

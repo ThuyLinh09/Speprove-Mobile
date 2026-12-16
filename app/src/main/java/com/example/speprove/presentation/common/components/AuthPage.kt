@@ -12,10 +12,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun AuthPage(content: @Composable ColumnScope.() -> Unit) {
+fun AuthPage(
+    logoSize: Dp = 20.dp,
+    brandWeight: FontWeight = FontWeight.SemiBold,
+    horizontalPadding: Dp = 24.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -24,15 +31,16 @@ fun AuthPage(content: @Composable ColumnScope.() -> Unit) {
     ) {
         AppBrand(
             modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
-            logoSize = 20.dp,
-            compact = true
+            logoSize = logoSize,
+            compact = true,
+            compactNameWeight = brandWeight
         )
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 24.dp),
+                .padding(horizontal = horizontalPadding, vertical = 24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

@@ -1,6 +1,14 @@
 package com.example.speprove.presentation.common.navigation
 
 import android.net.Uri
+import android.widget.Toast
+import com.example.speprove.R
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.speprove.data.local.TokenStorage
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryScreen
 import com.example.speprove.presentation.screens.payment.PaymentScreen
 import androidx.compose.runtime.Composable
@@ -15,25 +23,53 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
+import com.example.speprove.domain.params.auth.OtpType
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultScreen
 import com.example.speprove.presentation.screens.mockTest.MockTestScreen
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
+import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordVM
 import com.example.speprove.presentation.screens.login.LoginScreen
+import com.example.speprove.presentation.screens.login.LoginVM
 import com.example.speprove.presentation.screens.main.MainScreen
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryScreen
 import com.example.speprove.presentation.screens.practice.PracticeScreen
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryScreen
 import com.example.speprove.presentation.screens.register.RegisterScreen
+import com.example.speprove.presentation.screens.register.RegisterVM
 import com.example.speprove.presentation.screens.resetPassword.ResetPasswordScreen
+import com.example.speprove.presentation.screens.resetPassword.ResetPasswordVM
 import com.example.speprove.presentation.screens.splash.SplashScreen
-import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordScreen
-import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordVM
-import com.example.speprove.presentation.screens.verify.VerifyRegisterScreen
+import com.example.speprove.presentation.screens.verify.VerifyScreen
+import com.example.speprove.presentation.screens.verify.VerifyVM
+import kotlinx.coroutines.flow.filterNotNull
+
+private const val REGISTERED_EMAIL = "registeredEmail"
 
 @Composable
-fun AppNavController(){
+fun AppNavController(tokenStorage: TokenStorage) {
     val navController = rememberNavController()
+    val onSignedIn: () -> Unit = {
+        navController.navigate(ScreenName.MAIN_SCREEN) {
+            popUpTo(ScreenName.LOGIN_SCREEN) { inclusive = true }
+            launchSingleTop = true
+        }
+    }
+    val context = LocalContext.current
+    val sessionFailure by tokenStorage.sessionFailure.collectAsStateWithLifecycle()
+    LaunchedEffect(sessionFailure) {
+        val error = sessionFailure ?: return@LaunchedEffect
+        if (!tokenStorage.consumeSessionFailure(error)) return@LaunchedEffect
+        Toast.makeText(context, ErrorMessageProvider.get(error), Toast.LENGTH_SHORT).show()
+        when (navController.currentDestination?.route) {
+            ScreenName.SPLASH_SCREEN, ScreenName.LOGIN_SCREEN -> Unit
+            else -> navController.navigate(ScreenName.LOGIN_SCREEN) {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
     NavHost(navController = navController, startDestination = ScreenName.SPLASH_SCREEN) {
         composable(route = ScreenName.SPLASH_SCREEN) {
             SplashScreen(
@@ -53,15 +89,18 @@ fun AppNavController(){
                 }
             )
         }
-        composable(route = ScreenName.LOGIN_SCREEN) {
+        composable(route = ScreenName.LOGIN_SCREEN) { entry ->
+            val loginVM: LoginVM = hiltViewModel(entry)
+            LaunchedEffect(entry) {
+                val handle = entry.savedStateHandle
+                handle.getStateFlow<String?>(REGISTERED_EMAIL, null).filterNotNull().collect { email ->
+                    handle[REGISTERED_EMAIL] = null
+                    loginVM.resetForm(email)
+                }
+            }
             LoginScreen(
-                onLoginSuccess = {
-                    navController.navigate(ScreenName.MAIN_SCREEN) {
-                        popUpTo(ScreenName.LOGIN_SCREEN) {
-                            inclusive = true
-                        }
-                    }
-                },
+                loginVM = loginVM,
+                onLoginSuccess = onSignedIn,
                 onNavigateToRegister = {
                     navController.navigate(ScreenName.REGISTER_SCREEN)
                 },
@@ -71,8 +110,13 @@ fun AppNavController(){
             )
         }
 
-        composable(route = ScreenName.REGISTER_SCREEN) {
+        composable(route = ScreenName.REGISTER_SCREEN) { entry ->
+            val loginState = remember(entry) {
+                navController.getBackStackEntry(ScreenName.LOGIN_SCREEN).savedStateHandle
+            }
             RegisterScreen(
+                registerVM = hiltViewModel<RegisterVM, RegisterVM.Factory> { it.create(loginState) },
+                onGoogleLoginSuccess = onSignedIn,
                 onRegisterSuccess = { email, resendAvailableAt ->
                     navController.navigate("verify_register_screen/${Uri.encode(email)}?resendAvailableAt=$resendAvailableAt") {
                         popUpTo(ScreenName.REGISTER_SCREEN) {
@@ -86,28 +130,27 @@ fun AppNavController(){
             )
         }
 
-        composable(route = ScreenName.VERIFY_REGISTER_SCREEN,
-            arguments = listOf(
-                navArgument("email") {
-                    type = NavType.StringType
-                },
-                navArgument("resendAvailableAt") {
-                    type = NavType.LongType
-                    defaultValue = 0L
-                }
-            )
-        ) { backStackEntry ->
+        val otpArguments = listOf(
+            navArgument("email") { type = NavType.StringType },
+            navArgument("resendAvailableAt") {
+                type = NavType.LongType
+                defaultValue = 0L
+            }
+        )
+        composable(ScreenName.VERIFY_REGISTER_SCREEN, arguments = otpArguments) { backStackEntry ->
             val email = backStackEntry.arguments?.getString("email") ?: ""
-            VerifyRegisterScreen(
+            VerifyScreen(
+                type = OtpType.REGISTER,
                 email = email,
                 resendAvailableAt = backStackEntry.arguments?.getLong("resendAvailableAt") ?: 0L,
-                onVerifyRegisterSuccess = {
+                onContinue = {
                     if (!navController.popBackStack(ScreenName.LOGIN_SCREEN, inclusive = false)) {
                         navController.navigate(ScreenName.LOGIN_SCREEN) {
                             popUpTo(ScreenName.VERIFY_REGISTER_SCREEN) { inclusive = true }
                             launchSingleTop = true
                         }
                     }
+                    navController.currentBackStackEntry?.savedStateHandle?.set(REGISTERED_EMAIL, email)
                 },
                 onRestartRegistration = {
                     navController.navigate(ScreenName.REGISTER_SCREEN) {
@@ -121,10 +164,14 @@ fun AppNavController(){
             startDestination = ScreenName.FORGOT_PASSWORD_SCREEN,
             route = ScreenName.PASSWORD_RECOVERY_GRAPH
         ) {
-            composable(route = ScreenName.FORGOT_PASSWORD_SCREEN) {
+            composable(route = ScreenName.FORGOT_PASSWORD_SCREEN) { entry ->
+                val loginState = remember(entry) {
+                    navController.getBackStackEntry(ScreenName.LOGIN_SCREEN).savedStateHandle
+                }
                 ForgotPasswordScreen(
-                    onSendSuccess = { email ->
-                        navController.navigate("verify_forgot_password_screen/${Uri.encode(email)}") {
+                    forgotPasswordVM = hiltViewModel<ForgotPasswordVM, ForgotPasswordVM.Factory> { it.create(loginState) },
+                    onSendSuccess = { email, resendAvailableAt ->
+                        navController.navigate("verify_forgot_password_screen/${Uri.encode(email)}?resendAvailableAt=$resendAvailableAt") {
                             popUpTo(ScreenName.FORGOT_PASSWORD_SCREEN) { inclusive = true }
                         }
                     },
@@ -136,25 +183,31 @@ fun AppNavController(){
 
             composable(
                 route = ScreenName.VERIFY_FORGOT_PASSWORD_SCREEN,
-                arguments = listOf(navArgument("email") { type = NavType.StringType })
+                arguments = otpArguments
             ) { backStackEntry ->
                 val recoveryEntry = remember(backStackEntry) {
                     navController.getBackStackEntry(ScreenName.PASSWORD_RECOVERY_GRAPH)
                 }
-                VerifyForgotPasswordScreen(
+                VerifyScreen(
+                    type = OtpType.FORGOT_PASSWORD,
+                    resendAvailableAt = backStackEntry.arguments?.getLong("resendAvailableAt") ?: 0L,
                     email = backStackEntry.arguments?.getString("email").orEmpty(),
-                    verifyForgotPasswordVM = hiltViewModel(recoveryEntry),
-                    onVerifySuccess = {
+                    verifyVM = hiltViewModel(recoveryEntry),
+                    onContinue = {
                         navController.navigate(ScreenName.RESET_PASSWORD_SCREEN) { launchSingleTop = true }
                     }
                 )
             }
 
             composable(route = ScreenName.RESET_PASSWORD_SCREEN) { backStackEntry ->
+                val loginEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(ScreenName.LOGIN_SCREEN)
+                }
+                val loginVM: LoginVM = hiltViewModel(loginEntry)
                 val recoveryEntry = remember(backStackEntry) {
                     navController.getBackStackEntry(ScreenName.PASSWORD_RECOVERY_GRAPH)
                 }
-                val recoveryVM: VerifyForgotPasswordVM = hiltViewModel(recoveryEntry)
+                val recoveryVM: VerifyVM = hiltViewModel(recoveryEntry)
                 val exitRecovery: () -> Unit = {
                     recoveryVM.clearResetToken()
                     navController.popBackStack(ScreenName.PASSWORD_RECOVERY_GRAPH, inclusive = true)
@@ -162,8 +215,20 @@ fun AppNavController(){
                 BackHandler(onBack = exitRecovery)
                 ResetPasswordScreen(
                     recoveryVM = recoveryVM,
-                    onRestartRecovery = exitRecovery,
-                    onResetPasswordSuccess = exitRecovery
+                    resetPasswordVM = hiltViewModel<ResetPasswordVM, ResetPasswordVM.Factory> {
+                        it.create(loginEntry.savedStateHandle)
+                    },
+                    onRestartRecovery = {
+                        recoveryVM.clearResetToken()
+                        navController.navigate(ScreenName.PASSWORD_RECOVERY_GRAPH) {
+                            popUpTo(ScreenName.PASSWORD_RECOVERY_GRAPH) { inclusive = true }
+                        }
+                    },
+                    onResetPasswordSuccess = {
+                        loginVM.resetForm(recoveryVM.uiState.value.email)
+                        Toast.makeText(context, R.string.reset_password_success, Toast.LENGTH_SHORT).show()
+                        exitRecovery()
+                    }
                 )
             }
         }

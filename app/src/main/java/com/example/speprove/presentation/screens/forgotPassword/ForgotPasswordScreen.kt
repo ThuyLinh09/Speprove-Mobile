@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
@@ -21,8 +20,8 @@ import com.example.speprove.presentation.screens.forgotPassword.components.Forgo
 
 @Composable
 fun ForgotPasswordScreen(
-    onSendSuccess: (String) -> Unit,
-    forgotPasswordVM: ForgotPasswordVM = hiltViewModel(),
+    onSendSuccess: (String, Long) -> Unit,
+    forgotPasswordVM: ForgotPasswordVM,
     onNavigateToLogin: () -> Unit
 ) {
     val uiState by forgotPasswordVM.uiState.collectAsStateWithLifecycle()
@@ -31,7 +30,7 @@ fun ForgotPasswordScreen(
 
     LaunchedEffect(uiState.forgotPasswordState) {
         if(uiState.forgotPasswordState is UiRequestState.Success){
-            onSendSuccess(uiState.email)
+            onSendSuccess(uiState.email, uiState.otpResendAvailableAt)
         }
     }
     Scaffold(

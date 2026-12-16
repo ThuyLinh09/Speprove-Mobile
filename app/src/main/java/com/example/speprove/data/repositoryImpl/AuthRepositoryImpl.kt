@@ -13,7 +13,7 @@ import com.example.speprove.data.remote.dto.auth.LoginResponse
 import com.example.speprove.data.remote.dto.auth.RefreshTokenRequest
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
-import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
+import com.example.speprove.domain.params.auth.ResendOtpParams
 import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.domain.params.auth.VerifyParams
@@ -78,8 +78,8 @@ class AuthRepositoryImpl @Inject constructor(
         }.data?.cooldownSeconds ?: 0
     }
 
-    override suspend fun resendRegisterOtp(params: ResendRegisterOtpParams): Int {
-        return ApiRequest.requireData { apiInterface.resendRegisterOtp(params) }.cooldownSeconds
+    override suspend fun resendOtp(params: ResendOtpParams): Int {
+        return ApiRequest.requireData { apiInterface.resendOtp(params) }.cooldownSeconds
     }
 
     override suspend fun verifyRegister(params: VerifyParams) {
@@ -88,10 +88,8 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun forgotPassword(params: ForgotPasswordParams) {
-        ApiRequest.requireSuccess {
-            apiInterface.forgotPassword(params)
-        }
+    override suspend fun forgotPassword(params: ForgotPasswordParams): Int {
+        return ApiRequest.requireBody { apiInterface.forgotPassword(params) }.data?.cooldownSeconds ?: 0
     }
 
     override suspend fun verifyForgotPassword(params: VerifyParams): String {
@@ -101,36 +99,16 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun resetPassword(params: ResetPasswordParams) {
-        ApiRequest.requireSuccess {
+        ApiRequest.requireSuccess(mapHttpError = { status, message ->
+            if (status == 400 && message == "Reset token is invalid or has expired") {
+                AppException.InvalidToken
+            } else null
+        }) {
             apiInterface.resetPassword(params)
         }
     }
 
-    override suspend fun getAuthData(): AuthData? {
-        if (tokenStorage.hasPendingPasswordCheck()) {
-            val generation = tokenStorage.accountSessionGeneration() ?: return null
-            try {
-                refreshSession()
-            } catch (error: AppException) {
-                if (!error.endsSession()) throw error
-                if (tokenStorage.clearSessionIfCurrent(generation)) return null
-            }
-        }
-
-        val accessToken = tokenStorage.getAccessToken()
-        val refreshToken = tokenStorage.getRefreshToken()
-        val refreshTokenExpires = tokenStorage.getRefreshTokenExpired()
-
-        if(
-            accessToken == null ||
-            refreshToken == null ||
-            refreshTokenExpires == null
-        ){
-            return null
-        }
-
-        return AuthData(accessToken, refreshToken, refreshTokenExpires)
-    }
+    override suspend fun getAuthData(): AuthData? = tokenStorage.getAuthData()
 
     override suspend fun changePassword(params: ChangePasswordParams) {
         val auth = PasswordAuthAttempt()
@@ -160,7 +138,7 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun refreshSession() {
         val generation = tokenStorage.accountSessionGeneration() ?: throw AppException.TokenMissing
-        tokenAuthenticator.refreshAccessToken()
+        tokenAuthenticator.refreshAccessToken(generation)
         currentCoroutineContext().ensureActive()
         tokenStorage.clearPendingPasswordCheck(generation)
     }

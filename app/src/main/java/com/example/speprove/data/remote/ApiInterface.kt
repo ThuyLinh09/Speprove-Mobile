@@ -15,7 +15,7 @@ import com.example.speprove.data.remote.dto.auth.LoginResponse
 import com.example.speprove.data.remote.dto.auth.RefreshTokenRequest
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
-import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
+import com.example.speprove.domain.params.auth.ResendOtpParams
 import com.example.speprove.data.remote.dto.auth.OtpDeliveryResponse
 import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
@@ -92,8 +92,8 @@ interface ApiInterface {
     ): Response<ApiResponse<OtpDeliveryResponse>>
 
     @POST(RESEND_OTP)
-    suspend fun resendRegisterOtp(
-        @Body params: ResendRegisterOtpParams
+    suspend fun resendOtp(
+        @Body params: ResendOtpParams
     ): Response<ApiResponse<OtpDeliveryResponse>>
 
     @POST(VERIFY_REGISTER)
@@ -104,7 +104,7 @@ interface ApiInterface {
     @POST(FORGOT_PASSWORD)
     suspend fun forgotPassword(
         @Body params: ForgotPasswordParams
-    ): Response<ApiResponse<Unit>>
+    ): Response<ApiResponse<OtpDeliveryResponse>>
 
     @POST(VERIFY_FORGOT_PASSWORD)
     suspend fun verifyForgotPassword(

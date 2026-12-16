@@ -1,17 +1,22 @@
 package com.example.speprove.presentation.screens.register
 
-import com.example.speprove.domain.params.auth.RegisterParams
 import android.util.Log
-import android.os.SystemClock
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.params.auth.GoogleLoginParams
+import com.example.speprove.domain.params.auth.OtpType
+import com.example.speprove.domain.params.auth.RegisterParams
 import com.example.speprove.domain.useCases.AuthUseCase
-import com.example.speprove.domain.validation.ConfirmPasswordValidator
 import com.example.speprove.domain.validation.EmailValidator
-import com.example.speprove.domain.validation.PasswordValidator
+import com.example.speprove.presentation.common.EmailRetryCountdown
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,56 +24,68 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 private const val MAX_FULL_NAME_LENGTH = 56
-private const val MAX_PASSWORD_BYTES = 72
 
-@HiltViewModel
-class RegisterVM @Inject constructor(
-    private val authUseCase: AuthUseCase
-): ViewModel() {
+@HiltViewModel(assistedFactory = RegisterVM.Factory::class)
+class RegisterVM @AssistedInject constructor(
+    private val authUseCase: AuthUseCase,
+    @Assisted loginState: SavedStateHandle
+) : ViewModel() {
+    @AssistedFactory
+    interface Factory {
+        fun create(loginState: SavedStateHandle): RegisterVM
+    }
+
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
+    private val retry = EmailRetryCountdown(loginState, OtpType.REGISTER, viewModelScope) { seconds ->
+        _uiState.update { it.copy(retrySeconds = seconds) }
+    }
+
+    private fun RegisterUiState.clearRequestError(): RegisterUiState =
+        if (registerState is UiRequestState.Error) {
+            copy(registerState = UiRequestState.Idle)
+        } else this
 
     fun onFullNameChange(fullName: String) {
-        _uiState.update { it.copy(fullName = fullName) }
+        _uiState.update { it.copy(fullName = fullName).clearRequestError() }
         if (uiState.value.fullNameError != null) {
             validateFullName()
         }
     }
 
-    fun onEmailChange(email: String){
-        _uiState.update {
-            it.copy(email = email)
+    fun onEmailChange(email: String) {
+        val remaining = retry.watch(EmailValidator.normalize(email))
+        _uiState.update { state ->
+            state.copy(email = email, retrySeconds = remaining).clearRequestError()
         }
         if(uiState.value.emailError != null){
             validateEmail()
         }
     }
-    fun onPasswordChange(password: String){
-        _uiState.update {
-            it.copy(password = password)
-        }
+
+    fun onPasswordChange(password: String) {
+        _uiState.update { it.copy(password = password).clearRequestError() }
         if(uiState.value.passwordError != null){
             validatePassword()
         }
-        if (uiState.value.confirmPasswordError != null) {
+        if (uiState.value.confirmPassword.isNotEmpty()) {
             validateConfirmPassword()
         }
     }
-    fun onConfirmPasswordChange(confirmPassword: String){
-        _uiState.update {
-            it.copy(confirmPassword = confirmPassword)
-        }
-        if(uiState.value.confirmPasswordError != null){
-            validateConfirmPassword()
-        }
-    }
-    fun register() {
-        val requestState = uiState.value.registerState
-        if (requestState == UiRequestState.Loading || requestState == UiRequestState.Success) return
 
+    fun onConfirmPasswordChange(confirmPassword: String) {
+        val state = uiState.value
+        _uiState.update { it.copy(confirmPassword = confirmPassword).clearRequestError() }
+        if (state.confirmPasswordError != null ||
+            (state.confirmPassword.isNotEmpty() && state.confirmPassword == state.password)
+        ) {
+            validateConfirmPassword()
+        }
+    }
+
+    fun register() {
         validateFullName()
         validateEmail()
         validatePassword()
@@ -77,36 +94,55 @@ class RegisterVM @Inject constructor(
         if (!state.isRegisterEnable) return
 
         val params = RegisterParams(
-            email = state.email.trim(),
+            email = state.normalizedEmail,
             fullName = state.fullName.trim(),
             password = state.password,
             confirmPassword = state.confirmPassword
         )
+        submitRegistration(params.email) {
+            val cooldown = authUseCase.register(params)
+            state.copy(
+                email = params.email,
+                otpResendAvailableAt = retry.saveDeadline(params.email, cooldown)
+            )
+        }
+    }
+
+    fun loginWithGoogle(idToken: String) {
+        submitRegistration {
+            authUseCase.loginWithGoogle(GoogleLoginParams(idToken))
+            uiState.value.copy(signedInWithGoogle = true)
+        }
+    }
+
+    fun googleSignInFailed() {
+        _uiState.update {
+            if (it.registerState == UiRequestState.Loading || it.registerState == UiRequestState.Success) it
+            else it.copy(registerState = UiRequestState.Error(AppException.ExternalService))
+        }
+    }
+
+    private fun submitRegistration(email: String? = null, action: suspend () -> RegisterUiState) {
+        val state = uiState.value.registerState
+        if (state == UiRequestState.Loading || state == UiRequestState.Success) return
         _uiState.update { it.copy(registerState = UiRequestState.Loading) }
         viewModelScope.launch {
             try {
-                val cooldownSeconds = authUseCase.register(params).coerceAtLeast(0)
-
-                _uiState.update {
-                    it.copy(
-                        email = params.email,
-                        otpResendAvailableAt = SystemClock.elapsedRealtime() + cooldownSeconds * 1_000L,
-                        registerState = UiRequestState.Success
-                    )
-                }
-            }
-            catch (e: CancellationException) {
+                _uiState.value = action().copy(registerState = UiRequestState.Success)
+            } catch (e: CancellationException) {
                 _uiState.update { it.copy(registerState = UiRequestState.Idle) }
                 throw e
             } catch (e: AppException) {
-                Log.d("VM", "exception = ${e::class.simpleName}")
-
-                _uiState.update {
-                    it.copy(
-                        registerState = UiRequestState.Error(e)
-                    )
+                val seconds = (e as? AppException.TooManyRequests)?.retryAfterSeconds ?: 0
+                if (email != null && seconds > 0) {
+                    retry.saveDeadline(email, seconds)
+                    val remaining = retry.watch(uiState.value.normalizedEmail)
+                    _uiState.update {
+                        it.copy(registerState = UiRequestState.Idle, retrySeconds = remaining)
+                    }
+                } else {
+                    _uiState.update { it.copy(registerState = UiRequestState.Error(e)) }
                 }
-
             } catch (e: Exception) {
                 Log.e("RegisterVM", "Authentication request failed", e)
                 _uiState.update { it.copy(registerState = UiRequestState.Error(AppException.Unknow)) }
@@ -126,28 +162,21 @@ class RegisterVM @Inject constructor(
         }
     }
 
-    fun validateEmail(){
-        val error = EmailValidator().validate(uiState.value.email.trim())
+    fun validateEmail() {
         _uiState.update {
-            it.copy(emailError = error)
+            it.copy(emailError = ErrorMessageProvider.emailError(it.normalizedEmail))
         }
     }
 
     fun validatePassword(){
-        val password = uiState.value.password
-        val error = PasswordValidator().validate(password)
-            ?: if (password.toByteArray(Charsets.UTF_8).size > MAX_PASSWORD_BYTES) {
-                "Mật khẩu không được vượt quá 72 byte UTF-8"
-            } else null
         _uiState.update {
-            it.copy(passwordError = error)
+            it.copy(passwordError = ErrorMessageProvider.passwordError(it.password))
         }
     }
 
-    fun validateConfirmPassword(){
-        val error = ConfirmPasswordValidator().validate(uiState.value.password, uiState.value.confirmPassword)
+    fun validateConfirmPassword() {
         _uiState.update {
-            it.copy(confirmPasswordError = error)
+            it.copy(confirmPasswordError = ErrorMessageProvider.confirmPasswordError(it.password, it.confirmPassword))
         }
     }
 }

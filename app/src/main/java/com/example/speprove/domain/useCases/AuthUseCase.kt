@@ -1,12 +1,13 @@
 package com.example.speprove.domain.useCases
 
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.domain.params.auth.RegisterParams
-import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
+import com.example.speprove.domain.params.auth.ResendOtpParams
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.domain.repository.AuthRepository
@@ -23,10 +24,8 @@ class AuthUseCase @Inject constructor(
     private val repository: AuthRepository
 ) {
     suspend fun checkAuth(): Boolean {
+        val authData = repository.getAuthData() ?: return false
         currentCoroutineContext().ensureActive()
-        val authData = repository.getAuthData()
-        currentCoroutineContext().ensureActive()
-        if (authData == null || authData.accessToken.isBlank() || authData.refreshToken.isBlank()) return false
 
         val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
@@ -34,7 +33,18 @@ class AuthUseCase @Inject constructor(
         }
         val position = ParsePosition(0)
         val expiresAt = format.parse(authData.refreshTokenExpires, position) ?: return false
-        return position.index == authData.refreshTokenExpires.length && expiresAt.after(Date())
+        if (position.index != authData.refreshTokenExpires.length || !expiresAt.after(Date())) return false
+        if (!authData.requiresRefresh) return true
+        return try {
+            repository.refreshSession()
+            true
+        } catch (error: AppException) {
+            if (error.endsSession() || error == AppException.AccountLocked || error == AppException.TokenMissing) {
+                false
+            } else {
+                throw error
+            }
+        }
     }
 
     suspend fun login(params: LoginParams) {
@@ -47,16 +57,13 @@ class AuthUseCase @Inject constructor(
 
     suspend fun register(params: RegisterParams): Int = repository.register(params)
 
-    suspend fun resendRegisterOtp(email: String): Int =
-        repository.resendRegisterOtp(ResendRegisterOtpParams(email))
+    suspend fun resendOtp(params: ResendOtpParams): Int = repository.resendOtp(params)
 
     suspend fun verifyRegister(params: VerifyParams) {
         repository.verifyRegister(params)
     }
 
-    suspend fun forgotPassword(params: ForgotPasswordParams) {
-        repository.forgotPassword(params)
-    }
+    suspend fun forgotPassword(params: ForgotPasswordParams): Int = repository.forgotPassword(params)
 
     suspend fun verifyForgotPassword(params: VerifyParams): String {
         return repository.verifyForgotPassword(params)

@@ -1,18 +1,9 @@
 package com.example.speprove.domain.validation
 
-import android.util.Patterns
-import javax.inject.Inject
+object EmailValidator {
+    private val pattern = Regex("""\S+@\S+\.\S+""")
 
-class EmailValidator {
-    fun validate(email: String) : String?{
-        if(email.isBlank()){
-            return "Email không được để trống"
-        }
+    fun normalize(email: String): String = email.trim().lowercase()
 
-        if(!Patterns.EMAIL_ADDRESS.matcher(email).matches()){
-            return "Email không hợp lệ"
-        }
-
-        return null
-    }
+    fun isValid(email: String): Boolean = pattern.matches(email)
 }

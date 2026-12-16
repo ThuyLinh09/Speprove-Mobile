@@ -50,7 +50,7 @@
     <string name="error_account_locked">Tài khoản của bạn đã bị khóa.</string>
     <string name="error_invalid_credentials">Email hoặc mật khẩu không chính xác.</string>
     <string name="error_invalid_current_password">Mật khẩu hiện tại không chính xác.</string>
-    <string name="error_otp_invalid">Mã OTP không chính xác.</string>
+    <string name="error_otp_invalid">Mã OTP không chính xác hoặc đã hết hạn.</string>
     <string name="error_otp_expired">Mã OTP đã hết hạn.</string>
 
     <!-- BUSINESS -->
@@ -73,37 +73,58 @@
 
     <!-- Auth -->
     <string name="login">Đăng Nhập</string>
+    <string name="login_with_google">Đăng nhập với Google</string>
+    <string name="login_email_required">Email không được để trống</string>
+    <string name="login_email_invalid">Email không hợp lệ</string>
+    <string name="login_password_required">Mật khẩu không được để trống</string>
+    <string name="login_retry_after">Vui lòng thử lại sau %1$02d:%2$02d.</string>
     <string name="logout">Đăng Xuất</string>
     <string name="logout_title">Đăng xuất tài khoản</string>
     <string name="logout_message">Bạn có muốn đăng xuất khỏi Speprove trên thiết bị này?</string>
 
     <string name="email">Email</string>
     <string name="ex_email">example@gmail.com</string>
-    <string name="return_login_page">Quay lại trang đăng nhập</string>
+    <string name="return_login_page">Quay lại đăng nhập</string>
     <string name="password">Mật Khẩu</string>
     <string name="enter_password">Nhập mật khẩu</string>
 
     <string name="register">Đăng Ký</string>
+    <string name="register_with_google">Đăng ký với Google</string>
+    <string name="register_email_exists">Email này đã được đăng ký. Vui lòng đăng nhập.</string>
+    <string name="register_success">Đăng ký thành công. Vui lòng đăng nhập.</string>
     <string name="register_full_name">Họ Và Tên</string>
     <string name="register_full_name_placeholder">Nhập họ và tên</string>
-    <string name="register_otp_resent">Đã gửi mã mới đến email của bạn</string>
+    <string name="register_already_verified">Tài khoản này đã được xác minh. Vui lòng đăng nhập.</string>
+    <string name="otp_resent">Đã gửi mã mới đến email của bạn</string>
     <string name="register_session_expired">Phiên đăng ký đã hết hạn. Vui lòng đăng ký lại để nhận mã mới.</string>
     <string name="register_again">Đăng Ký Lại</string>
-    <string name="register_otp_resend_countdown">Gửi lại sau %1$d giây</string>
+    <string name="otp_verify_countdown">Bạn đã xác minh quá nhiều lần. Vui lòng thử lại sau %1$02d:%2$02d.</string>
+    <string name="otp_resend_countdown">Gửi lại (%1$02d:%2$02d)</string>
     <string name="register_full_name_required">Vui lòng nhập họ và tên</string>
     <string name="register_full_name_too_long">Họ và tên chỉ được tối đa 56 ký tự</string>
     <string name="create_account">Tạo Tài Khoản</string>
-    <string name="verify_otp">Xác thực tài khoản</string>
-    <string name="verify">Xác minh</string>
-    <string name="send">Gửi</string>
-    <string name="enter_otp_to_complete_registration">Nhập mã OTP để hoàn tất đăng ký</string>
-    <string name="send_otp_to_email">Chúng tôi sẽ gửi mã OTP đến email của bạn</string>
+    <string name="verify_otp">Xác minh OTP</string>
+    <string name="verify">Xác Minh</string>
+    <string name="send_otp">Gửi Mã</string>
+    <string name="otp_instruction">Nhập mã gồm %1$d chữ số đã gửi đến</string>
+    <string name="send_otp_to_email">Nhập email đã đăng ký để nhận mã đặt lại mật khẩu.</string>
+    <string name="forgot_password_email_not_found">Không tìm thấy tài khoản với email này. Vui lòng kiểm tra lại.</string>
+    <string name="forgot_password_retry_after">Bạn có thể yêu cầu mã mới sau %1$02d:%2$02d.</string>
 
     <string name="forgot_password">Quên Mật Khẩu</string>
-    <string name="enter_new_password">Nhập mật khẩu mới của bạn</string>
+    <string name="enter_new_password">Tạo mật khẩu mới cho tài khoản của bạn.</string>
+    <string name="reset_password_new_password">Mật Khẩu Mới</string>
+    <string name="reset_password_success">Đặt lại mật khẩu thành công. Vui lòng đăng nhập.</string>
+    <string name="reset_password_expired">Phiên đặt lại mật khẩu không còn hiệu lực. Vui lòng yêu cầu mã xác minh mới.</string>
+    <string name="reset_password_unconfirmed">Chưa nhận được kết quả đặt lại mật khẩu. Hãy kiểm tra kết nối rồi thử đăng nhập bằng mật khẩu mới trước khi gửi lại.</string>
+    <string name="reset_password_unconfirmed_expired">Phiên này không còn hiệu lực. Mật khẩu có thể đã được đổi ở lần gửi trước. Hãy quay lại đăng nhập bằng mật khẩu mới trước khi yêu cầu mã khác.</string>
+    <string name="reset_password_restart">Yêu Cầu Mã Mới</string>
+    <string name="reset_password_retry_after">Bạn đã thử quá nhiều lần. Vui lòng thử lại sau %1$02d:%2$02d.</string>
+    <string name="reset_password_retry_expired">Bạn đã thử quá nhiều lần. Phiên này sẽ hết hạn trước khi bạn có thể thử lại. Vui lòng yêu cầu mã mới sau %1$02d:%2$02d.</string>
 
     <string name="reset_password">Đặt Lại Mật Khẩu</string>
     <string name="confirm_password">Xác Nhận Mật Khẩu</string>
+    <string name="confirm_password_required">Vui lòng nhập mật khẩu xác nhận</string>
     <string name="confirm">Xác Nhận</string>
     <string name="cancel">Hủy</string>
 
