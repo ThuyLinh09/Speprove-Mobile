@@ -7,8 +7,6 @@ object ScreenName {
     const val ACCOUNT_MOCK_TEST_HISTORY = "account/mock-test-history"
     const val ACCOUNT_BALANCE_HISTORY = "account/balance-history"
     const val PAYMENT = "account/payment_screen"
-    const val FORECAST_SCREEN = "forecastScreen"
-    const val PROFILE_SCREEN = "ProfileScreen"
 
     const val SPLASH_SCREEN = "splash_screen"
     const val LOGIN_SCREEN = "login_screen"

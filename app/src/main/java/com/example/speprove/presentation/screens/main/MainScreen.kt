@@ -1,11 +1,12 @@
 package com.example.speprove.presentation.screens.main
 
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,116 +19,152 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.example.speprove.presentation.screens.account.AccountVM
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.speprove.R
+import com.example.speprove.domain.models.forecast.Forecast
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppBrand
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.ScreenName
 import com.example.speprove.presentation.screens.account.AccountScreen
+import com.example.speprove.presentation.screens.account.AccountVM
 import com.example.speprove.presentation.screens.forecast.ForecastsScreen
+import com.example.speprove.presentation.screens.forecast.ForecastsUiState
+import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
 import com.example.speprove.presentation.screens.mockTest.MockTestSelectionScreen
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomScreen
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
-fun MainScreen(rootNavController: NavController){
+fun MainScreen(rootNavController: NavController) {
     val navController = rememberNavController()
-    val context = LocalContext.current
+    MainBody(
+        currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route,
+        onSelect = { destination ->
+            navController.navigate(destination.route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    ) {
+        MainNavHost(navController, rootNavController)
+    }
+}
 
+@Composable
+private fun MainBody(
+    currentRoute: String?,
+    onSelect: (AppDestinations) -> Unit,
+    content: @Composable () -> Unit
+) {
     Scaffold(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        topBar = {
-            MainTopBar(brandWeight = FontWeight.Medium)
-        },
-    ) { contentPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
-        ) {
-            NavHost(
-                navController = navController,
-                startDestination = AppDestinations.FORECAST.route,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                composable(AppDestinations.FORECAST.route) {
-                    ForecastsScreen(
-                        onResumePractice = { bookmark ->
-                            rootNavController.navigate(ScreenName.practice(bookmark.forecastId,
-                                part = bookmark.part, questionId = bookmark.forecastQuestionId))
-                        },
-                        onForecastClick = { forecast ->
-                            val title = if (forecast.quarter != null && forecast.year != null) {
-                                context.getString(R.string.forecast_short_name, forecast.quarter, forecast.year)
-                            } else {
-                                forecast.name
-                            }
-                            rootNavController.navigate(ScreenName.forecastTopics(forecast.id, title))
+        topBar = { MainTopBar() }
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            content()
+            BottomNavigationBar(currentRoute, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun MainNavHost(navController: NavHostController, rootNavController: NavController) {
+    val context = LocalContext.current
+
+    fun openDetail(route: String) {
+        if (rootNavController.currentDestination?.route != ScreenName.MAIN_SCREEN) return
+        rootNavController.navigate(route)
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = AppDestinations.FORECAST.route,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        composable(AppDestinations.FORECAST.route) {
+            ForecastsScreen(
+                onResumePractice = { bookmark ->
+                    openDetail(
+                        ScreenName.practice(
+                            bookmark.forecastId,
+                            part = bookmark.part,
+                            questionId = bookmark.forecastQuestionId
+                        )
+                    )
+                },
+                onForecastClick = { forecast ->
+                    val title = if (forecast.quarter != null && forecast.year != null) {
+                        context.getString(R.string.forecast_short_name, forecast.quarter, forecast.year)
+                    } else {
+                        forecast.name
+                    }
+                    openDetail(ScreenName.forecastTopics(forecast.id, title))
+                }
+            )
+        }
+        composable(AppDestinations.MOCK_TEST.route) {
+            MockTestSelectionScreen(
+                onHistory = { openDetail(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
+                onResume = { sessionId, mode ->
+                    openDetail(ScreenName.resumeMockTest(sessionId, mode))
+                },
+                onResult = { openDetail(ScreenName.mockTestResult(it)) },
+                onPartClick = { part ->
+                    openDetail(ScreenName.MOCK_TEST_SCREEN.replace("{part}", part.name))
+                }
+            )
+        }
+        composable(AppDestinations.VOICE_ROOM.route) {
+            VoiceRoomScreen(
+                onNavigateToRoom = { roomId ->
+                    rootNavController.navigate(ScreenName.VOICE_ROOM_SCREEN.replace("{roomId}", Uri.encode(roomId))) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+        composable(AppDestinations.PROFILE.route) { entry ->
+            val accountOwner = remember(entry) { rootNavController.getBackStackEntry(ScreenName.MAIN_SCREEN) }
+            val accountVM: AccountVM = hiltViewModel(accountOwner)
+            AccountScreen(
+                accountVM = accountVM,
+                onMockTestHistory = { openDetail(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
+                onBalanceHistory = { openDetail(ScreenName.ACCOUNT_BALANCE_HISTORY) },
+                onPayment = { openDetail(ScreenName.PAYMENT) },
+                onLogout = {
+                    rootNavController.navigate(ScreenName.LOGIN_SCREEN) {
+                        popUpTo(ScreenName.MAIN_SCREEN) {
+                            inclusive = true
                         }
-                    )
-                }
-                composable(AppDestinations.MOCK_TEST.route) {
-                    MockTestSelectionScreen(
-                        onHistory = { rootNavController.navigate(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
-                        onResume = { sessionId, mode ->
-                            rootNavController.navigate(ScreenName.resumeMockTest(sessionId, mode))
-                        },
-                        onResult = { rootNavController.navigate(ScreenName.mockTestResult(it)) },
-                        onPartClick = { part ->
-                            rootNavController.navigate(ScreenName.MOCK_TEST_SCREEN.replace("{part}", part.name))
-                        }
-                    )
-                }
-                composable(AppDestinations.VOICE_ROOM.route) {
-                    VoiceRoomScreen(
-                        onNavigateToRoom = { roomId ->
-                            rootNavController.navigate(ScreenName.VOICE_ROOM_SCREEN.replace("{roomId}", Uri.encode(roomId))) {
-                                launchSingleTop = true
-                            }
-                        }
-                    )
-                }
-                composable(AppDestinations.PROFILE.route) { entry ->
-                    val accountOwner = remember(entry) { rootNavController.getBackStackEntry(ScreenName.MAIN_SCREEN) }
-                    val accountVM: AccountVM = hiltViewModel(accountOwner)
-                    AccountScreen(
-                        accountVM = accountVM,
-                        onMockTestHistory = { rootNavController.navigate(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
-                        onBalanceHistory = { rootNavController.navigate(ScreenName.ACCOUNT_BALANCE_HISTORY) },
-                        onPayment = { rootNavController.navigate(ScreenName.PAYMENT) },
-                        onLogout = {
-                            rootNavController.navigate(ScreenName.LOGIN_SCREEN) {
-                                popUpTo(ScreenName.MAIN_SCREEN) {
-                                    inclusive = true
-                                }
-                            }
-                        },
-                    )
-                }
-            }
-            BottomNavigationBar(navController)
+                    }
+                },
+            )
         }
     }
 }
 
 @Composable
 fun MainTopBar(
-    brandWeight: FontWeight = FontWeight.SemiBold,
+    brandWeight: FontWeight = FontWeight.Medium,
     hasUnreadNotifications: Boolean = false,
     onNotificationClick: () -> Unit = {},
 ) {
@@ -155,11 +192,19 @@ fun MainTopBar(
     }
 }
 
+@Preview(name = "Main · Light", showSystemUi = true)
+@Preview(name = "Main · Dark", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-@Preview(showBackground = true, showSystemUi = true)
-fun MainScreenPreview(){
-    val navController = rememberNavController()
-    SpeproveTheme() {
-        MainScreen(rootNavController = rememberNavController())
+private fun MainScreenPreview() {
+    SpeproveTheme {
+        MainBody(currentRoute = AppDestinations.FORECAST.route, onSelect = {}) {
+            ForecastsBody(
+                state = ForecastsUiState(
+                    forecasts = listOf(Forecast("1", stringResource(R.string.forecast_short_name, 3, 2026), null)),
+                    forecastState = UiRequestState.Success
+                ),
+                onForecastClick = {}
+            )
+        }
     }
 }

@@ -331,7 +331,7 @@ private fun ForecastLibraryPreview(bookmark: PracticeBookmark?, initialQuery: St
     SpeproveTheme {
         Surface {
             Column {
-                MainTopBar(brandWeight = FontWeight.Medium)
+                MainTopBar()
                 ForecastsBody(
                     bookmark = bookmark,
                     state = ForecastsUiState(

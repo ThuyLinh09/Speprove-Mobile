@@ -48,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
@@ -368,7 +367,7 @@ private fun AccountScreenPreview() {
     SpeproveTheme {
         Scaffold(
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
-            topBar = { MainTopBar(brandWeight = FontWeight.Medium) }
+            topBar = { MainTopBar() }
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 AccountBody(

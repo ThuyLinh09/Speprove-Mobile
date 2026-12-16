@@ -21,12 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 private val BarHeight = 54.dp
@@ -34,109 +31,63 @@ private val BarBottomMargin = 12.dp
 internal val MainTabBottomPadding = BarHeight + BarBottomMargin + 24.dp
 
 @Composable
-fun BottomNavigationBar(
-    navHostController: NavHostController
-){
-    val currentRoute = navHostController.currentBackStackEntryAsState().value?.destination?.route
-    BottomNavigationBar(currentRoute = currentRoute) { destination ->
-        navHostController.navigate(destination.route) {
-            popUpTo(navHostController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
-}
-
-@Composable
 internal fun BottomNavigationBar(currentRoute: String?, onSelect: (AppDestinations) -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                start = 16.dp,
-                end = 16.dp,
-                bottom = BarBottomMargin
-            ),
+            .padding(start = 16.dp, end = 16.dp, bottom = BarBottomMargin),
         contentAlignment = Alignment.BottomCenter
-    ){
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(BarHeight)
                 .clip(RoundedCornerShape(24.dp))
-                .background(
-                    MaterialTheme.colorScheme.inverseSurface
-                ),
+                .background(colors.inverseSurface),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppDestinations.entries.forEach { destinations ->
-                val selected = currentRoute == destinations.route
-
+            AppDestinations.entries.forEach { destination ->
+                val selected = currentRoute == destination.route
                 NavigationBarItem(
                     selected = selected,
-                    onClick = {
-                        if (!selected) onSelect(destinations)
-                    },
-
+                    onClick = { if (!selected) onSelect(destination) },
                     icon = {
-                        var alphaShadow = 0f
-                        alphaShadow = if(selected) 0.3f
-                        else 0f
                         Box(
                             modifier = Modifier
                                 .size(46.dp)
                                 .clip(RoundedCornerShape(23.dp))
-                                .background(
-                                    if (selected) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        Color.Transparent
-                                    }
-                                )
+                                .background(if (selected) colors.primaryContainer else Color.Transparent)
                                 .dropShadow(
                                     shape = RoundedCornerShape(40.dp),
                                     shadow = Shadow(
                                         radius = 5.dp,
                                         spread = 2.dp,
-                                        color = MaterialTheme.colorScheme.primaryFixed.copy(alpha = alphaShadow),
+                                        color = colors.primaryFixed.copy(alpha = if (selected) 0.3f else 0f)
                                     )
                                 ),
                             contentAlignment = Alignment.Center
-                        ){
-
+                        ) {
                             Icon(
-                                imageVector = destinations.icon,
-                                contentDescription = destinations.label,
-
-                                tint =
-                                    if(selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.65f),
-                                modifier = Modifier
-                                    .size(36.dp)
+                                imageVector = destination.icon,
+                                contentDescription = stringResource(destination.labelRes),
+                                tint = if (selected) colors.onPrimaryContainer else colors.inverseOnSurface.copy(alpha = 0.65f),
+                                modifier = Modifier.size(36.dp)
                             )
                         }
                     },
-
-                    colors = NavigationBarItemDefaults.colors(
-                        indicatorColor = Color.Transparent
-                    )
+                    colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent)
                 )
             }
         }
     }
-
 }
 
-@Composable
 @Preview(showBackground = true, showSystemUi = true)
-fun BottomNavigationBarReview(){
-    SpeproveTheme() {
-
-        val navController = rememberNavController()
-
-        BottomNavigationBar(navController)
+@Composable
+private fun BottomNavigationBarPreview() {
+    SpeproveTheme {
+        BottomNavigationBar(currentRoute = AppDestinations.FORECAST.route, onSelect = {})
     }
 }

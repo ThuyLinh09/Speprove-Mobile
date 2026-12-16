@@ -1,6 +1,7 @@
 <resources>
     <!-- App -->
     <string name="app_name">Speprove</string>
+    <string name="tab_forecast">Forecast</string>
     <string name="notifications">Thông báo</string>
     <string name="notifications_unread">Thông báo, có thông báo chưa đọc</string>
     <string name="brand_tagline">Luyện IELTS Speaking mỗi ngày</string>
