@@ -54,7 +54,7 @@ class MockTestUseCase @Inject constructor(
             speakingSessionId = speakingSessionId,
             forecastQuestionId = forecastQuestionId,
             audioFileId = audioFileId,
-            mode = SpeakingSessionMode.MOCK_TEST.value
+            mode = SpeakingSessionMode.MOCK_TEST
         )
     )
 }

@@ -478,7 +478,7 @@ class PracticeVM @Inject constructor(
                     CreateAttemptParams(
                         forecastQuestionId = questionId,
                         audioFileId = audioFileId,
-                        mode = SpeakingSessionMode.PRACTICE.value
+                        mode = SpeakingSessionMode.PRACTICE
                     )
                 )
 

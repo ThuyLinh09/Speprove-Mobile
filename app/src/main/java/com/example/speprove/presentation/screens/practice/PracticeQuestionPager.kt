@@ -5,6 +5,7 @@ import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.pagination.Pagination
 import com.example.speprove.domain.models.question.PracticeQuestionGroup
 import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.params.question.GetQuestionsParams
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import kotlinx.coroutines.CancellationException
@@ -99,13 +100,14 @@ internal class PracticeQuestionPager(
                 group = resolvedGroup
                 while (true) {
                     val result = questionUseCase.getQuestionPage(
-                        forecastId = current.forecastId,
-                        part = resolvedGroup.part,
-                        topicId = resolvedGroup.topicId,
-                        category = resolvedGroup.category,
-                        page = page,
-                        limit = QUESTION_PAGE_SIZE,
-                        search = ""
+                        GetQuestionsParams(
+                            forecastId = current.forecastId,
+                            part = resolvedGroup.part,
+                            page = page,
+                            limit = QUESTION_PAGE_SIZE,
+                            topicId = resolvedGroup.topicId,
+                            category = resolvedGroup.category
+                        )
                     )
                     ensureActive()
                     val target = targetId?.let { id ->

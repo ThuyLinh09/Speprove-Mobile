@@ -6,6 +6,7 @@ import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Part2Category
 import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.params.question.GetQuestionsParams
 import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.presentation.common.UiRequestState
@@ -39,8 +40,15 @@ class VoiceRoomQuestionsVM @Inject constructor(
         loadPage = { request ->
             val filter = request.filter
             questionUseCase.getQuestionPage(
-                requireNotNull(filter.forecast).id, filter.part, filter.topic?.id, filter.category?.value,
-                request.page, request.limit, request.search
+                GetQuestionsParams(
+                    forecastId = requireNotNull(filter.forecast).id,
+                    part = filter.part,
+                    page = request.page,
+                    limit = request.limit,
+                    topicId = filter.topic?.id,
+                    category = filter.category?.value,
+                    search = request.search
+                )
             )
         }
     )

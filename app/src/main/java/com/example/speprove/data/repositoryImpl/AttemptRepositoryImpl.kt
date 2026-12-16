@@ -16,7 +16,7 @@ class AttemptRepositoryImpl @Inject constructor(
 ): AttemptRepository {
     override suspend fun createAttempt(params: CreateAttemptParams): String {
         val data = ApiRequest.requireData(mapHttpError = { statusCode, _ ->
-            if (statusCode == 409 && params.mode == SpeakingSessionMode.MOCK_TEST.value) {
+            if (statusCode == 409 && params.mode == SpeakingSessionMode.MOCK_TEST) {
                 AppException.Conflict
             } else null
         }) {

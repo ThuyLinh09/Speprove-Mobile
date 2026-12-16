@@ -4,12 +4,10 @@ import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.question.PracticeQuestionGroup
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
+import com.example.speprove.domain.params.question.GetQuestionsParams
 
 interface QuestionRepository {
-    suspend fun getQuestionPage(
-        forecastId: String, part: Int, topicId: String?, category: String?,
-        page: Int, limit: Int, search: String
-    ): Page<Question>
+    suspend fun getQuestionPage(params: GetQuestionsParams): Page<Question>
 
     suspend fun getPracticeQuestionGroup(forecastQuestionId: String): PracticeQuestionGroup
 

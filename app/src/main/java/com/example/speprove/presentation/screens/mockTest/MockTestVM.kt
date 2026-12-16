@@ -317,7 +317,7 @@ class MockTestVM @Inject constructor(
                 val session = mockTestUseCase.createNewSession(
                     CreateNewSessionParams(
                         voiceId = lobbyState.value.selectedVoiceId,
-                        type = part.value
+                        type = part
                     )
                 )
                 ensureActive()
