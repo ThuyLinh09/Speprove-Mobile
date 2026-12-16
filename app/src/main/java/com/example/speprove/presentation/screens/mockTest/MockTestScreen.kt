@@ -1,15 +1,8 @@
 package com.example.speprove.presentation.screens.mockTest
 
-import android.Manifest
-import android.content.Intent
 import android.content.res.Configuration
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,8 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -81,6 +72,10 @@ import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
+import com.example.speprove.presentation.common.utils.hasMicrophonePermission
+import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
+import com.example.speprove.presentation.common.utils.openMicrophoneSettings
+import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
 import com.example.speprove.presentation.screens.mockTest.components.MockTestLobby
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
@@ -102,25 +97,19 @@ fun MockTestScreen(
     val activity = LocalActivity.current
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val microphonePermission = Manifest.permission.RECORD_AUDIO
-    fun hasMicrophonePermission() =
-        ContextCompat.checkSelfPermission(context, microphonePermission) == PackageManager.PERMISSION_GRANTED
-
-    var microphoneGranted by remember(context) { mutableStateOf(hasMicrophonePermission()) }
+    var microphoneGranted by remember(context) { mutableStateOf(context.hasMicrophonePermission()) }
     var microphonePermissionRequested by rememberSaveable { mutableStateOf(false) }
     var microphonePermissionBlocked by rememberSaveable { mutableStateOf(false) }
     var retryRecordingAfterGrant by rememberSaveable { mutableStateOf(false) }
-    val microphoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val launchMicrophonePermission = rememberMicrophonePermissionLauncher { granted ->
         microphonePermissionRequested = false
         microphoneGranted = granted
-        microphonePermissionBlocked = !granted && activity?.let {
-            !ActivityCompat.shouldShowRequestPermissionRationale(it, microphonePermission)
-        } == true
+        microphonePermissionBlocked = !granted && activity.isMicrophoneBlockedAfterDenial()
         if (!granted) retryRecordingAfterGrant = false
     }
     val requestMicrophone = {
         if (!microphonePermissionRequested) {
-            microphoneGranted = hasMicrophonePermission()
+            microphoneGranted = context.hasMicrophonePermission()
             val isSpeaking = uiState.phase == MockTestPhase.USER_SPEAKING
             retryRecordingAfterGrant = !microphoneGranted && isSpeaking
             when {
@@ -128,12 +117,10 @@ fun MockTestScreen(
                     microphonePermissionBlocked = false
                     if (isSpeaking) mockTestVM.retryRecording()
                 }
-                microphonePermissionBlocked -> context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-                )
+                microphonePermissionBlocked -> context.openMicrophoneSettings()
                 else -> {
                     microphonePermissionRequested = true
-                    microphoneLauncher.launch(microphonePermission)
+                    launchMicrophonePermission()
                 }
             }
         }
@@ -167,7 +154,7 @@ fun MockTestScreen(
     BackHandler(enabled = uiState.phase == MockTestPhase.LOBBY || isCreatingSession, onBack = goBack)
     LifecycleResumeEffect(mockTestVM) {
         mockTestVM.onScreenResumed()
-        microphoneGranted = hasMicrophonePermission()
+        microphoneGranted = context.hasMicrophonePermission()
         if (microphoneGranted) microphonePermissionBlocked = false
         onPauseOrDispose { mockTestVM.onScreenPaused() }
     }

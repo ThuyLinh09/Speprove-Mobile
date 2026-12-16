@@ -1,10 +1,6 @@
 package com.example.speprove.presentation.screens.mockTest.components
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.content.res.Configuration
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -61,7 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
@@ -71,6 +66,8 @@ import com.example.speprove.presentation.common.components.audio.AudioPlayback
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.models.MockTestModeInfo
+import com.example.speprove.presentation.common.utils.hasMicrophonePermission
+import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
 import com.example.speprove.presentation.screens.mockTest.LobbyDeviceAction
 import com.example.speprove.presentation.screens.mockTest.MOCK_TEST_MIC_TEST_SECONDS
 import com.example.speprove.presentation.screens.mockTest.MockTestLobbyUiState
@@ -116,29 +113,21 @@ fun MockTestLobby(
         }
     }
 
-    val microphonePermissionLauncher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission()
-        ) { granted ->
-            val action = pendingPermissionAction ?: return@rememberLauncherForActivityResult
-            pendingPermissionAction = null
-            permissionDenied = !granted
-            if (granted) runMicrophoneAction(action)
-        }
+    val launchMicrophonePermission = rememberMicrophonePermissionLauncher { granted ->
+        val action = pendingPermissionAction ?: return@rememberMicrophonePermissionLauncher
+        pendingPermissionAction = null
+        permissionDenied = !granted
+        if (granted) runMicrophoneAction(action)
+    }
 
     fun requestMicrophonePermission(action: MicrophonePermissionAction) {
         if (pendingPermissionAction != null) return
         permissionDenied = false
-        val hasPermission = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
-
-        if (hasPermission) {
+        if (context.hasMicrophonePermission()) {
             runMicrophoneAction(action)
         } else {
             pendingPermissionAction = action
-            microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            launchMicrophonePermission()
         }
     }
     val requestMicrophoneTest = { requestMicrophonePermission(MicrophonePermissionAction.TEST_MICROPHONE) }

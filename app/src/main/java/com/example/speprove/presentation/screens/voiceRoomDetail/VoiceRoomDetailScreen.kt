@@ -1,16 +1,7 @@
 package com.example.speprove.presentation.screens.voiceRoomDetail
 
-import android.Manifest
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,9 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.core.app.ActivityCompat
 import androidx.core.app.PictureInPictureModeChangedInfo
-import androidx.core.content.ContextCompat
 import androidx.core.util.Consumer
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -35,6 +24,10 @@ import com.example.speprove.R
 import com.example.speprove.data.audio.VoiceRoomAudioStatus
 import com.example.speprove.presentation.MainActivity
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.utils.hasMicrophonePermission
+import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
+import com.example.speprove.presentation.common.utils.openMicrophoneSettings
+import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
 import com.example.speprove.presentation.screens.voiceRoom.components.JoinVoiceRoomDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomPictureInPictureContent
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomQuestionsPanel
@@ -66,7 +59,8 @@ fun VoiceRoomDetailScreen(
         if (state.selectedTab == VoiceRoomDetailTab.QUESTIONS) voiceRoomQuestionsVM.load()
     }
     val context = LocalContext.current
-    val activity = context.findActivity() as? MainActivity
+    val currentActivity = LocalActivity.current
+    val activity = currentActivity as? MainActivity
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -96,11 +90,9 @@ fun VoiceRoomDetailScreen(
         onSetMicrophone = voiceRoomDetailVM::setMicrophoneEnabled,
         onRequestExit = requestExit
     )
-    val microphoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val launchMicrophonePermission = rememberMicrophonePermissionLauncher { granted ->
         permissionPending = false
-        permissionBlocked = !granted && context.findActivity()?.let {
-            !ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.RECORD_AUDIO)
-        } == true
+        permissionBlocked = !granted && currentActivity.isMicrophoneBlockedAfterDenial()
         voiceRoomDetailVM.setMicrophonePermission(granted)
         if (granted && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             voiceRoomDetailVM.toggleMicrophone()
@@ -109,14 +101,13 @@ fun VoiceRoomDetailScreen(
     val openSettings = {
         openingSettings = true
         activity?.setVoiceRoomPictureInPictureEnabled(false)
-        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.openMicrophoneSettings(newTask = true)
     }
     val onMicrophoneClick = {
         when {
             permissionPending -> Unit
             state.audio.microphoneEnabled -> voiceRoomDetailVM.toggleMicrophone()
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> {
+            context.hasMicrophonePermission() -> {
                 permissionBlocked = false
                 voiceRoomDetailVM.setMicrophonePermission(true)
                 voiceRoomDetailVM.toggleMicrophone()
@@ -125,15 +116,15 @@ fun VoiceRoomDetailScreen(
             else -> {
                 permissionPending = true
                 activity?.setVoiceRoomPictureInPictureEnabled(false)
-                microphoneLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                launchMicrophonePermission()
             }
         }
     }
-    DisposableEffect(voiceRoomDetailVM, lifecycleOwner, context) {
+    DisposableEffect(voiceRoomDetailVM, lifecycleOwner, context, currentActivity) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
-                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                    val granted = context.hasMicrophonePermission()
                     if (granted) permissionBlocked = false
                     voiceRoomDetailVM.setMicrophonePermission(granted)
                     voiceRoomDetailVM.onScreenStarted()
@@ -141,7 +132,7 @@ fun VoiceRoomDetailScreen(
                 Lifecycle.Event.ON_RESUME -> openingSettings = false
                 Lifecycle.Event.ON_STOP -> {
                     // A visible PiP window keeps the room started. Stop audio when it is no longer visible.
-                    if (context.findActivity()?.isChangingConfigurations != true) voiceRoomDetailVM.onScreenStopped()
+                    if (currentActivity?.isChangingConfigurations != true) voiceRoomDetailVM.onScreenStopped()
                 }
                 else -> Unit
             }
@@ -277,12 +268,3 @@ fun VoiceRoomDetailScreen(
 }
 
 private const val PIP_EXIT_MESSAGE_DURATION_MS = 4_000L
-
-private fun Context.findActivity(): Activity? {
-    var current = this
-    while (current is ContextWrapper) {
-        if (current is Activity) return current
-        current = current.baseContext
-    }
-    return current as? Activity
-}
