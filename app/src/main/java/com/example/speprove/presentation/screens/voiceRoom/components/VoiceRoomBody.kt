@@ -64,6 +64,7 @@ import com.example.speprove.presentation.common.components.SearchFilterBar
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
+import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomFilter
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomUiState
@@ -103,7 +104,7 @@ fun VoiceRoomBody(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 90.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = MainTabBottomPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "title") {

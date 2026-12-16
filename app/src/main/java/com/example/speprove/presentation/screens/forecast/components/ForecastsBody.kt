@@ -68,6 +68,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.screens.forecast.ForecastsUiState
 import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -123,7 +124,7 @@ fun ForecastsBody(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)
+            contentPadding = PaddingValues(top = 12.dp, bottom = MainTabBottomPadding)
         ) {
             if (bookmark != null) {
                 item(key = "resume") {

@@ -29,6 +29,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
+private val BarHeight = 54.dp
+private val BarBottomMargin = 12.dp
+internal val MainTabBottomPadding = BarHeight + BarBottomMargin + 24.dp
+
 @Composable
 fun BottomNavigationBar(
     navHostController: NavHostController
@@ -53,14 +57,14 @@ internal fun BottomNavigationBar(currentRoute: String?, onSelect: (AppDestinatio
             .padding(
                 start = 16.dp,
                 end = 16.dp,
-                bottom = 12.dp
+                bottom = BarBottomMargin
             ),
         contentAlignment = Alignment.BottomCenter
     ){
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp)
+                .height(BarHeight)
                 .clip(RoundedCornerShape(24.dp))
                 .background(
                     MaterialTheme.colorScheme.inverseSurface
