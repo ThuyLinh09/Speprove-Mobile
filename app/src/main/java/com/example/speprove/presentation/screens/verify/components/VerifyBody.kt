@@ -112,7 +112,7 @@ fun VerifyBody(
                     else -> stringResource(R.string.verify)
                 },
                 onClick = onVerify,
-                onEnabled = state.canVerify || state.registrationClosed
+                enabled = state.canVerify || state.registrationClosed
             )
             if (!state.registrationClosed) {
                 FlowRow(

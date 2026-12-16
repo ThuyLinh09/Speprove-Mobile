@@ -87,7 +87,7 @@ internal fun AuthForm(
             AppButton(
                 title = stringResource(if (isRegistration) R.string.register else R.string.login),
                 onClick = onSubmit,
-                onEnabled = submitEnabled
+                enabled = submitEnabled
             )
             GoogleAuthButton(
                 label = stringResource(if (isRegistration) R.string.register_with_google else R.string.login_with_google),

@@ -546,7 +546,7 @@ private fun Part1PracticePreviewContent(
     SpeproveTheme {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            topBar = { ToolBarComponent(showBackButton = true, title = "Hometown") }
+            topBar = { ToolBarComponent(title = "Hometown", onBackPress = {}) }
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 PracticeBody(
@@ -651,7 +651,7 @@ private fun Part23PracticePreview(part: Int) {
     SpeproveTheme {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            topBar = { ToolBarComponent(showBackButton = true, title = "Places") }
+            topBar = { ToolBarComponent(title = "Places", onBackPress = {}) }
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 PracticeBody(

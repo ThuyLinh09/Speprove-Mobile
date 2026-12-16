@@ -97,7 +97,7 @@ fun ForgotPasswordBody(
             AppButton(
                 title = stringResource(R.string.send_otp),
                 onClick = onSend,
-                onEnabled = state.canSend
+                enabled = state.canSend
             )
             TextButton(
                 onClick = onNavigateToLogin,

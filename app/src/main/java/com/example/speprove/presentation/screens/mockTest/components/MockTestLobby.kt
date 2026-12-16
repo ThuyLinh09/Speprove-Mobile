@@ -197,7 +197,7 @@ fun MockTestLobby(
                 else -> "Bắt Đầu Thi"
             },
             onClick = { requestMicrophonePermission(MicrophonePermissionAction.START_TEST) },
-            onEnabled = !isCreatingSession && !uiState.isMicTesting
+            enabled = !isCreatingSession && !uiState.isMicTesting
         )
     }
 }
@@ -665,8 +665,8 @@ private fun MockTestLobbyPreviewContent(isMicTesting: Boolean) {
         Scaffold(
             topBar = {
                 ToolBarComponent(
-                    showBackButton = true,
-                    title = stringResource(R.string.mock_test_lobby_title)
+                    title = stringResource(R.string.mock_test_lobby_title),
+                    onBackPress = {}
                 )
             }
         ) { padding ->

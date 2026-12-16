@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.*
@@ -35,6 +34,7 @@ import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.attempt.AttemptStatusBadge
 import com.example.speprove.presentation.common.components.attempt.OverallBand
@@ -45,24 +45,9 @@ import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionS
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MockTestResultTopBar(onBack: () -> Unit) {
-    CenterAlignedTopAppBar(
-        title = {
-            Text(
-                stringResource(R.string.mock_test_result_title),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-            }
-        }
-    )
+    ToolBarComponent(title = stringResource(R.string.mock_test_result_title), onBackPress = onBack)
 }
 
 @Composable

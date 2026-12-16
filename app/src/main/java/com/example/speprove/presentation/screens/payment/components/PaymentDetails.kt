@@ -73,7 +73,7 @@ fun PaymentDetails(
         AppButton(
             title = stringResource(if (paid) R.string.payment_complete else R.string.payment_choose_again),
             onClick = if (paid) onDone else onClosePayment,
-            onEnabled = true,
+            enabled = true,
             compactShadow = true
         )
     }

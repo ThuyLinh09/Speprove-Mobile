@@ -139,7 +139,7 @@ private fun QuestionBodyPreview() {
     SpeproveTheme {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            topBar = { ToolBarComponent(showBackButton = true, title = "Hometown") }
+            topBar = { ToolBarComponent(title = "Hometown", onBackPress = {}) }
         ) { padding ->
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 QuestionBody(

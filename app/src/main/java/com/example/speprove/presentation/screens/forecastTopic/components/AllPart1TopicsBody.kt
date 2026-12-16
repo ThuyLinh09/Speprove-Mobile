@@ -3,7 +3,6 @@ package com.example.speprove.presentation.screens.forecastTopic.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -17,8 +16,8 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.AppSearchField
 import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
-import com.example.speprove.presentation.common.components.SearchFilterBar
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiState
 
@@ -41,7 +40,7 @@ internal fun AllPart1TopicsBody(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            ToolBarComponent(showBackButton = true, title = stringResource(R.string.forecast_topics_part1), onBackPress = onBackClick)
+            ToolBarComponent(title = stringResource(R.string.forecast_topics_part1), onBackPress = onBackClick)
         }
     ) { padding ->
         LazyColumn(
@@ -51,9 +50,11 @@ internal fun AllPart1TopicsBody(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "search") {
-                SearchFilterBar(query = state.search, onQueryChange = updateSearch, options = emptyList(),
-                    selectedFilter = Unit, onFilterChange = {},
-                    placeholder = stringResource(R.string.forecast_topic_search), modifier = Modifier.fillMaxWidth())
+                AppSearchField(
+                    query = state.search,
+                    onQueryChange = updateSearch,
+                    placeholder = stringResource(R.string.forecast_topic_search)
+                )
             }
             part1TopicItems(state, onTopicClick, onRetry, onClearSearch = { updateSearch("") })
             if (state.forecastTopicState == UiRequestState.Success &&

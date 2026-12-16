@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
@@ -19,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
@@ -27,9 +25,10 @@ import com.example.speprove.domain.models.credit.CreditLog
 import com.example.speprove.domain.models.credit.CreditLogFilter
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.AppSearchField
 import com.example.speprove.presentation.common.components.EmptyHistoryCard
-import com.example.speprove.presentation.common.components.SearchFilterBar
 import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -54,20 +53,7 @@ fun BalanceHistoryBody(
     val loadMoreLabel = stringResource(R.string.balance_history_load_more)
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.settings_balance_history),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
-                }
-            )
+            ToolBarComponent(title = stringResource(R.string.settings_balance_history), onBackPress = onBack)
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
@@ -76,15 +62,12 @@ fun BalanceHistoryBody(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SearchFilterBar(
+                AppSearchField(
                     query = state.balanceSearch,
                     onQueryChange = {
                         listState.requestScrollToItem(0)
                         onSearch(it)
                     },
-                    options = emptyList(),
-                    selectedFilter = Unit,
-                    onFilterChange = {},
                     modifier = Modifier.weight(1f),
                     placeholder = stringResource(if (shortHint) R.string.search else R.string.balance_history_search)
                 )

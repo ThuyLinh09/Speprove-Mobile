@@ -197,22 +197,22 @@ fun MockTestScreen(
 
     Scaffold(
         topBar = {
+            val showBackButton = waitingForMicrophone ||
+                (screenPhase == MockTestPhase.LOBBY && !isCreatingSession) ||
+                uiState.phase == MockTestPhase.DONE ||
+                (uiState.phase == MockTestPhase.USER_SPEAKING &&
+                    uiState.answerExpired && !canSubmitRecording) ||
+                (uiState.phase == MockTestPhase.SUBMITTING &&
+                    uiState.submitState != UiRequestState.Loading && !canSubmitRecording && !canRecordAgain) ||
+                (uiState.phase == MockTestPhase.FETCHING &&
+                    (uiState.questionState is UiRequestState.Error || uiState.questionState == UiRequestState.Idle))
             ToolBarComponent(
-                showBackButton = waitingForMicrophone ||
-                        (screenPhase == MockTestPhase.LOBBY && !isCreatingSession) ||
-                        uiState.phase == MockTestPhase.DONE ||
-                        (uiState.phase == MockTestPhase.USER_SPEAKING &&
-                                uiState.answerExpired && !canSubmitRecording) ||
-                        (uiState.phase == MockTestPhase.SUBMITTING &&
-                                uiState.submitState != UiRequestState.Loading && !canSubmitRecording && !canRecordAgain) ||
-                        (uiState.phase == MockTestPhase.FETCHING &&
-                                (uiState.questionState is UiRequestState.Error || uiState.questionState == UiRequestState.Idle)),
                 title = when (screenPhase) {
                     MockTestPhase.LOBBY -> stringResource(R.string.mock_test_lobby_title)
-                    MockTestPhase.DONE -> "Hoàn thành bài thi"
+                    MockTestPhase.DONE -> stringResource(R.string.mock_test_done_title)
                     else -> stringResource(R.string.mock_selection_title)
                 },
-                onBackPress = goBack,
+                onBackPress = if (showBackButton) goBack else null
             )
         }
     ) { padding ->
@@ -578,7 +578,7 @@ private fun MockTestAnswerBody(
                             else -> stringResource(R.string.mock_test_stop_and_submit)
                         },
                         onClick = onSubmit,
-                        onEnabled = state.answerExpired || canSubmitPrevious ||
+                        enabled = state.answerExpired || canSubmitPrevious ||
                             (state.isRecording && state.elapsedSeconds >= MIN_MOCK_TEST_RECORDING_SECONDS)
                     )
                 }
@@ -791,7 +791,7 @@ private fun MockTestPart3Preview() {
 private fun MockTestListeningPreview() {
     val dark = (androidx.compose.ui.platform.LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     SpeproveTheme(darkTheme = dark) {
-        Scaffold(topBar = { ToolBarComponent(showBackButton = false, title = stringResource(R.string.mock_selection_title), onBackPress = {}) }) { padding ->
+        Scaffold(topBar = { ToolBarComponent(title = stringResource(R.string.mock_selection_title)) }) { padding ->
             ExaminerContent(
                 state = MockTestUiState(response = SpeakingSessionQuestion(false, null, null, 1, 12,
                     MockTestQuestion("preview", "preview", 1, "", emptyList(), null))),
@@ -821,7 +821,7 @@ private fun MockTestAnswerPreview(part: Int, preparing: Boolean, longCueCard: Bo
         audioUrl = null
     )
     SpeproveTheme(darkTheme = dark) {
-        Scaffold(topBar = { ToolBarComponent(showBackButton = false, title = stringResource(R.string.mock_selection_title), onBackPress = {}) }) { padding ->
+        Scaffold(topBar = { ToolBarComponent(title = stringResource(R.string.mock_selection_title)) }) { padding ->
             MockTestAnswerBody(
                 state = MockTestUiState(
                     phase = if (preparing) MockTestPhase.PREP else MockTestPhase.USER_SPEAKING,

@@ -4,15 +4,11 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
@@ -22,6 +18,7 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.EmptyHistoryCard
 import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryUiState
@@ -47,25 +44,7 @@ fun MockTestHistoryBody(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.mock_test_history_title),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
-                    }
-                }
-            )
+            ToolBarComponent(title = stringResource(R.string.mock_test_history_title), onBackPress = onBack)
         }
     ) { padding ->
         PullToRefreshBox(

@@ -10,7 +10,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -34,12 +33,12 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.payment.PaymentUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import java.text.NumberFormat
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaymentBody(
     state: PaymentUiState,
@@ -56,18 +55,9 @@ fun PaymentBody(
     val payment = state.payment
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        stringResource(if (payment == null) R.string.payment_top_up else R.string.payment_title),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = if (payment == null) onBack else onClosePayment) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
-                }
+            ToolBarComponent(
+                title = stringResource(if (payment == null) R.string.payment_top_up else R.string.payment_title),
+                onBackPress = if (payment == null) onBack else onClosePayment
             )
         }
     ) { padding ->
@@ -193,7 +183,7 @@ private fun PackageSelection(
                             else -> stringResource(R.string.payment_create_qr)
                         },
                         onClick = onCreate,
-                        onEnabled = !creating,
+                        enabled = !creating,
                         compactShadow = true
                     )
                 }

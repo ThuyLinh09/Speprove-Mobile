@@ -56,10 +56,10 @@ import com.example.speprove.domain.models.voiceRoom.VoiceRoomStatus
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomTopicType
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.AppSearchField
 import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
 import com.example.speprove.presentation.common.components.FilterOption
 import com.example.speprove.presentation.common.components.ListStateMessage
-import com.example.speprove.presentation.common.components.SearchFilterBar
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
@@ -129,15 +129,12 @@ fun VoiceRoomBody(
             }
             item(key = "filters") {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        SearchFilterBar(
+                        AppSearchField(
                             query = state.search,
                             onQueryChange = {
                                 resetResultsScroll()
                                 onSearch(it)
                             },
-                            options = emptyList(),
-                            selectedFilter = Unit,
-                            onFilterChange = {},
                             placeholder = stringResource(R.string.voice_room_search)
                         )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

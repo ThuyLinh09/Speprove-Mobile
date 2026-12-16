@@ -195,7 +195,6 @@ fun PracticeScreen(
         topBar = {
             val categoryName = Part2Category.entries.firstOrNull { it.value == part2Category }?.label
             ToolBarComponent(
-                showBackButton = true,
                 title = topicName?.takeIf { it.isNotBlank() } ?: categoryName ?: stringResource(R.string.practice_screen_title),
                 onBackPress = closePractice,
             )

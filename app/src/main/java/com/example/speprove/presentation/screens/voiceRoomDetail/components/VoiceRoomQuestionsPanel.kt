@@ -28,8 +28,8 @@ import com.example.speprove.domain.models.forecast.Part2Category
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.AppSearchField
 import com.example.speprove.presentation.common.components.ListStateMessage
-import com.example.speprove.presentation.common.components.SearchFilterBar
 import com.example.speprove.presentation.screens.forecastTopic.components.Part2CategoryItems
 import com.example.speprove.presentation.screens.forecastTopic.components.TopicChoiceCard
 import com.example.speprove.presentation.common.pagination.PagedListState
@@ -105,9 +105,9 @@ fun VoiceRoomQuestionsPanel(
         }
         if (selection.part == 1 || selection.showingQuestions) {
             item {
-                SearchFilterBar(
+                AppSearchField(
                     query = if (selection.showingQuestions) state.questions.search else state.topics.search,
-                    onQueryChange = onSearch, options = emptyList(), selectedFilter = Unit, onFilterChange = {},
+                    onQueryChange = onSearch,
                     placeholder = stringResource(if (selection.showingQuestions) R.string.voice_room_question_search
                         else R.string.forecast_topic_search)
                 )

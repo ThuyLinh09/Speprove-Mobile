@@ -115,13 +115,13 @@ fun ResetPasswordBody(
                 AppButton(
                     title = stringResource(R.string.reset_password_restart),
                     onClick = onRestartRecovery,
-                    onEnabled = seconds == 0
+                    enabled = seconds == 0
                 )
             } else {
                 AppButton(
                     title = stringResource(R.string.confirm),
                     onClick = onResetPassword,
-                    onEnabled = state.canSubmit
+                    enabled = state.canSubmit
                 )
             }
         }

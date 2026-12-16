@@ -85,7 +85,6 @@ private fun ForecastTopicsOverview(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             ToolBarComponent(
-                showBackButton = true,
                 title = forecastName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.forecast_topics_title),
                 onBackPress = onBackClick
             )
