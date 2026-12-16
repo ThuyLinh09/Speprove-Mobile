@@ -15,14 +15,12 @@ class AttemptRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface
 ): AttemptRepository {
     override suspend fun createAttempt(params: CreateAttemptParams): String {
-        val data = ApiRequest.requireData {
-            val response = apiInterface.createAttempt(params)
-            // Duplicate mock answers can carry a generic error code in the response body.
-            if (params.mode == SpeakingSessionMode.MOCK_TEST.value && response.code() == 409) {
-                response.errorBody()?.close()
-                throw AppException.Conflict
-            }
-            response
+        val data = ApiRequest.requireData(mapHttpError = { statusCode, _ ->
+            if (statusCode == 409 && params.mode == SpeakingSessionMode.MOCK_TEST.value) {
+                AppException.Conflict
+            } else null
+        }) {
+            apiInterface.createAttempt(params)
         }
         if (data.id.isNullOrBlank()) throw AppException.InvalidServerResponse
         return data.id
@@ -44,7 +42,6 @@ class AttemptRepositoryImpl @Inject constructor(
         wordIndex: Int,
         voiceId: String
     ): String {
-        val data = ApiRequest.requireData { apiInterface.getWordAudio(id, wordIndex, voiceId) }
-        return data.audioUrl
+        return ApiRequest.requireAudioUrl { apiInterface.getWordAudio(id, wordIndex, voiceId) }
     }
 }

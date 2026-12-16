@@ -260,7 +260,6 @@ class PracticeHistoryVM @Inject constructor(
             try {
                 val audioUrl = attemptUseCase.getWordAudio(id, wordIndex, voiceUseCase.getPreferredVoiceId())
                 ensureActive()
-                if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse
                 _uiState.update {
                     it.copy(
                         expectedAudioUrl = audioUrl,

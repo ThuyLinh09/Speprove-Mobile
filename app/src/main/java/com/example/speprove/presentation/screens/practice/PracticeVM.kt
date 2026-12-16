@@ -351,7 +351,6 @@ class PracticeVM @Inject constructor(
             try {
                 val audioUrl = questionUseCase.getAudioQuestion(questionId, voiceUseCase.getPreferredVoiceId())
                 ensureActive()
-                if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse
                 _uiState.update {
                     it.copy(
                         audioUrl = audioUrl,
@@ -827,7 +826,6 @@ class PracticeVM @Inject constructor(
                     voiceId = voiceUseCase.getPreferredVoiceId()
                 )
                 ensureActive()
-                if (audioUrl.isNullOrBlank()) throw AppException.InvalidServerResponse
                 _uiState.update { state ->
 
                     val currentIndex = state.vocabularySuggestions

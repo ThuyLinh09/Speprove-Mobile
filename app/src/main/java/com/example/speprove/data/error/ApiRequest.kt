@@ -3,6 +3,7 @@ package com.example.speprove.data.error
 import com.example.speprove.data.mapper.BaseMapper
 import com.example.speprove.data.mapper.pagination.PaginationMapper
 import com.example.speprove.data.remote.dto.ApiResponse
+import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.pagination.Page
 import com.google.gson.Gson
@@ -31,6 +32,14 @@ internal object ApiRequest {
         request: suspend () -> Response<ApiResponse<T>>
     ): T {
         return execute(request, mapHttpError = mapHttpError)?.data ?: throw AppException.InvalidServerResponse
+    }
+
+    suspend fun requireAudioUrl(
+        request: suspend () -> Response<ApiResponse<AudioUrlResponse>>
+    ): String {
+        val url = requireData(request = request).audioUrl
+        if (url.isNullOrBlank()) throw AppException.InvalidServerResponse
+        return url
     }
 
     suspend fun <T, R> requirePage(

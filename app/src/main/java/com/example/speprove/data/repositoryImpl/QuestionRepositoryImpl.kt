@@ -44,8 +44,7 @@ class QuestionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getAudioUrl(questionId: String, voiceId: String): String {
-        val data = ApiRequest.requireData { apiInterface.getUrlAudio(questionId, voiceId) }
-        return data.audioUrl
+        return ApiRequest.requireAudioUrl { apiInterface.getUrlAudio(questionId, voiceId) }
     }
 
     override suspend fun getListVocabularySuggestion(questionId: String): List<VocabularySuggestion> {
@@ -57,7 +56,6 @@ class QuestionRepositoryImpl @Inject constructor(
         suggestionId: String,
         voiceId: String
     ): String {
-        val data = ApiRequest.requireData { apiInterface.getSuggestionAudio(suggestionId, voiceId) }
-        return data.audioUrl
+        return ApiRequest.requireAudioUrl { apiInterface.getSuggestionAudio(suggestionId, voiceId) }
     }
 }

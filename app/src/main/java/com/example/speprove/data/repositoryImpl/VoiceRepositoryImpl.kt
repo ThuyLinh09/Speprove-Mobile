@@ -41,9 +41,7 @@ class VoiceRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getSampleAudioUrl(voiceId: String): String {
-        val url = ApiRequest.requireData { apiInterface.getVoiceSample(voiceId) }.audioUrl
-        if (url.isNullOrBlank()) throw AppException.InvalidServerResponse
-        return url
+        return ApiRequest.requireAudioUrl { apiInterface.getVoiceSample(voiceId) }
     }
 
     override suspend fun updateSelectedVoice(params: UpdateSelectedVoiceParams) {
