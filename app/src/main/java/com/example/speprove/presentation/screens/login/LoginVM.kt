@@ -88,14 +88,8 @@ class LoginVM @Inject constructor(
                 _uiState.update { it.copy(loginState = UiRequestState.Idle) }
                 throw e
             } catch (e: AppException) {
-                val seconds = (e as? AppException.TooManyRequests)?.retryAfterSeconds ?: 0
-                if (email != null && seconds > 0) {
-                    retry.saveDeadline(email, seconds)
-                    val remaining = retry.watch(uiState.value.normalizedEmail)
-                    _uiState.update { it.copy(loginState = UiRequestState.Idle, retrySeconds = remaining) }
-                } else {
-                    _uiState.update { it.copy(loginState = UiRequestState.Error(e)) }
-                }
+                val requestState = retry.handleFailure(e, email, uiState.value.normalizedEmail)
+                _uiState.update { it.copy(loginState = requestState) }
             } catch (e: Exception) {
                 Log.e("LoginVM", "Unexpected login failure", e)
                 _uiState.update { it.copy(loginState = UiRequestState.Error(AppException.Unknow)) }

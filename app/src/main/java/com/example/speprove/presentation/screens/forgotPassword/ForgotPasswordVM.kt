@@ -80,14 +80,8 @@ class ForgotPasswordVM @AssistedInject constructor(
                 _uiState.update { it.copy(forgotPasswordState = UiRequestState.Idle) }
                 throw e
             } catch (e: AppException) {
-                val seconds = (e as? AppException.TooManyRequests)?.retryAfterSeconds ?: 0
-                if (seconds > 0) {
-                    retry.saveDeadline(email, seconds)
-                    val remaining = retry.watch(email)
-                    _uiState.update { it.copy(forgotPasswordState = UiRequestState.Idle, retrySeconds = remaining) }
-                } else {
-                    _uiState.update { it.copy(forgotPasswordState = UiRequestState.Error(e)) }
-                }
+                val requestState = retry.handleFailure(e, email, uiState.value.normalizedEmail)
+                _uiState.update { it.copy(forgotPasswordState = requestState) }
             } catch (e: Exception) {
                 Log.e("ForgotPasswordVM", "Authentication request failed", e)
                 _uiState.update { it.copy(forgotPasswordState = UiRequestState.Error(AppException.Unknow)) }

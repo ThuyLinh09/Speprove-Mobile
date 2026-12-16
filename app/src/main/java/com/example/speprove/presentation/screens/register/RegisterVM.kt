@@ -132,16 +132,8 @@ class RegisterVM @AssistedInject constructor(
                 _uiState.update { it.copy(registerState = UiRequestState.Idle) }
                 throw e
             } catch (e: AppException) {
-                val seconds = (e as? AppException.TooManyRequests)?.retryAfterSeconds ?: 0
-                if (email != null && seconds > 0) {
-                    retry.saveDeadline(email, seconds)
-                    val remaining = retry.watch(uiState.value.normalizedEmail)
-                    _uiState.update {
-                        it.copy(registerState = UiRequestState.Idle, retrySeconds = remaining)
-                    }
-                } else {
-                    _uiState.update { it.copy(registerState = UiRequestState.Error(e)) }
-                }
+                val requestState = retry.handleFailure(e, email, uiState.value.normalizedEmail)
+                _uiState.update { it.copy(registerState = requestState) }
             } catch (e: Exception) {
                 Log.e("RegisterVM", "Authentication request failed", e)
                 _uiState.update { it.copy(registerState = UiRequestState.Error(AppException.Unknow)) }
