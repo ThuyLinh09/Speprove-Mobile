@@ -5,8 +5,11 @@ import com.example.speprove.data.local.PendingMockTestAnswers
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
 import com.example.speprove.domain.useCases.MockTestUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
@@ -18,59 +21,62 @@ internal class MockTestPendingAnswerController(
 ) {
     private data class AnswerKey(val sessionId: String, val questionId: String)
 
-    private class Recording(
+    private data class Recording(
         val key: AnswerKey?,
         val file: File,
-        var uploadedId: String? = null
-    ) {
-        var uploadedIdSaved = uploadedId != null
-    }
+        val uploadedId: String? = null,
+        val uploadedIdSaved: Boolean = uploadedId != null
+    )
 
     private var pending: Recording? = null
 
     val hasPending: Boolean get() = pending != null
     val hasTarget: Boolean get() = pending?.key != null
 
-    val status: MockTestRecordingStatus
-        get() {
-            val answer = pending ?: return MockTestRecordingStatus.UNAVAILABLE
-            val hasFile = answer.file.isUsable()
-            val hasId = !answer.uploadedId.isNullOrBlank()
-            return when {
-                hasFile && answer.key != null && store.isStored(answer.key.sessionId, answer.file) ->
-                    MockTestRecordingStatus.SAVED
-                hasId && answer.uploadedIdSaved -> MockTestRecordingStatus.UPLOADED_AND_SAVED
-                hasFile -> MockTestRecordingStatus.TEMPORARY
-                hasId -> MockTestRecordingStatus.UPLOADED
-                else -> MockTestRecordingStatus.UNAVAILABLE
-            }
-        }
+    suspend fun status(): MockTestRecordingStatus {
+        val answer = pending ?: return MockTestRecordingStatus.UNAVAILABLE
+        return withContext(Dispatchers.IO) { answer.recordingStatus() }
+    }
 
-    fun restore(sessionId: String): Boolean {
-        pending = store.load(sessionId)?.let {
+    private fun Recording.recordingStatus(): MockTestRecordingStatus {
+        val hasFile = file.isUsable()
+        val hasId = !uploadedId.isNullOrBlank()
+        return when {
+            hasFile && key != null && store.isStored(key.sessionId, file) -> MockTestRecordingStatus.SAVED
+            hasId && uploadedIdSaved -> MockTestRecordingStatus.UPLOADED_AND_SAVED
+            hasFile -> MockTestRecordingStatus.TEMPORARY
+            hasId -> MockTestRecordingStatus.UPLOADED
+            else -> MockTestRecordingStatus.UNAVAILABLE
+        }
+    }
+
+    suspend fun restore(sessionId: String): Boolean {
+        pending = withContext(Dispatchers.IO) { store.load(sessionId) }?.let {
             Recording(AnswerKey(sessionId, it.questionId), it.audioFile, it.uploadedAudioFileId)
         }
         return hasPending
     }
 
-    fun save(sessionId: String?, questionId: String?, audio: File): Boolean {
-        if (!audio.isUsable()) {
-            audio.delete()
-            return false
-        }
+    suspend fun save(sessionId: String?, questionId: String?, audio: File): Boolean {
         val key = if (sessionId != null && questionId != null) AnswerKey(sessionId, questionId) else null
-        val saved = key?.let { saveRecording(it, audio) }
-        if (saved == null && status.canSubmit) {
-            audio.delete()
-            return false
-        }
         val previous = pending
-        val file = saved ?: audio
-        pending = Recording(key, file)
-        if (previous != null && previous.file != file) store.discard(previous.key?.sessionId, previous.file)
-        if (key != null && saved != null) {
-            store.discardQuestions(key.sessionId, setOf(key.questionId), keepAudio = saved)
-        }
+        pending = withContext(NonCancellable + Dispatchers.IO) {
+            if (!audio.isUsable()) {
+                audio.delete()
+                return@withContext null
+            }
+            val saved = key?.let { saveRecording(it, audio) }
+            if (saved == null && previous?.recordingStatus()?.canSubmit == true) {
+                audio.delete()
+                return@withContext null
+            }
+            val file = saved ?: audio
+            if (previous != null && previous.file != file) store.discard(previous.key?.sessionId, previous.file)
+            if (key != null && saved != null) {
+                store.discardQuestions(key.sessionId, setOf(key.questionId), keepAudio = saved)
+            }
+            Recording(key, file)
+        } ?: return false
         return true
     }
 
@@ -86,21 +92,24 @@ internal class MockTestPendingAnswerController(
         val key = answer.key ?: return false
         if (verifyBeforeSend && recoverSubmittedAnswer()) return true
         val audioId = answer.uploadedId ?: run {
-            if (!answer.file.isUsable()) return false
+            if (!withContext(Dispatchers.IO) { answer.file.isUsable() }) return false
             mockTests.uploadAnswerAudio(answer.file)
                 .takeIf { it.isNotBlank() } ?: throw AppException.InvalidServerResponse
         }
         if (!answer.uploadedIdSaved) {
-            try {
-                store.saveUploadedId(key.sessionId, key.questionId, answer.file, audioId)
-                answer.uploadedIdSaved = true
+            val saved = try {
+                withContext(NonCancellable + Dispatchers.IO) {
+                    store.saveUploadedId(key.sessionId, key.questionId, answer.file, audioId)
+                }
+                true
             } catch (error: IOException) {
                 Log.w(TAG, "Could not keep the uploaded audio ID", error)
+                false
             }
+            pending = answer.copy(uploadedId = audioId, uploadedIdSaved = saved)
         }
-        answer.uploadedId = audioId
         currentCoroutineContext().ensureActive()
-        onUploaded(status)
+        onUploaded(status())
         try {
             mockTests.submitAnswer(key.sessionId, key.questionId, audioId)
         } catch (conflict: AppException.Conflict) {
@@ -135,9 +144,11 @@ internal class MockTestPendingAnswerController(
         return session.id == key.sessionId && session.attempts.any { it.forecastQuestionId == key.questionId }
     }
 
-    private fun complete(key: AnswerKey, file: File, response: SpeakingSessionQuestion? = null) {
-        store.discard(key.sessionId, file)
-        store.discardQuestions(key.sessionId, setOf(key.questionId))
+    private suspend fun complete(key: AnswerKey, file: File, response: SpeakingSessionQuestion? = null) {
+        withContext(Dispatchers.IO) {
+            store.discard(key.sessionId, file)
+            store.discardQuestions(key.sessionId, setOf(key.questionId))
+        }
         pending = null
         onSubmitted(response)
     }
