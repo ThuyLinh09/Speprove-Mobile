@@ -54,6 +54,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
 import com.example.speprove.R
+import com.example.speprove.presentation.ui.theme.DialogMargin
 import com.example.speprove.presentation.ui.theme.DialogShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
@@ -150,7 +151,7 @@ private fun AvatarAction(icon: ImageVector, label: String, onClick: () -> Unit, 
 internal fun AvatarViewer(avatar: Any, displayName: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            modifier = Modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+            modifier = Modifier.padding(DialogMargin).widthIn(max = 560.dp).fillMaxWidth(),
             shape = DialogShape,
             color = MaterialTheme.colorScheme.surfaceBright,
             contentColor = MaterialTheme.colorScheme.onSurface

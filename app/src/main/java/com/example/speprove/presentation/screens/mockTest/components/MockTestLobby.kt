@@ -74,6 +74,7 @@ import com.example.speprove.presentation.common.models.MockTestModeInfo
 import com.example.speprove.presentation.screens.mockTest.LobbyDeviceAction
 import com.example.speprove.presentation.screens.mockTest.MOCK_TEST_MIC_TEST_SECONDS
 import com.example.speprove.presentation.screens.mockTest.MockTestLobbyUiState
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import java.io.File
 
@@ -213,7 +214,7 @@ private fun SelectedModeCard(modeInfo: MockTestModeInfo) {
         contentColor = colors.onSurface
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(CardPadding),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
@@ -281,7 +282,7 @@ private fun GeneralExamGuidelines() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(CardPadding),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -378,7 +379,7 @@ private fun DeviceSetupCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(CardPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(

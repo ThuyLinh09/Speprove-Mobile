@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.screens.forecastTopic.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +19,7 @@ import com.example.speprove.presentation.common.components.AppSearchField
 import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiState
+import com.example.speprove.presentation.ui.theme.screenListPadding
 
 @Composable
 internal fun AllPart1TopicsBody(
@@ -46,7 +46,7 @@ internal fun AllPart1TopicsBody(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             state = listState,
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
+            contentPadding = screenListPadding(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "search") {

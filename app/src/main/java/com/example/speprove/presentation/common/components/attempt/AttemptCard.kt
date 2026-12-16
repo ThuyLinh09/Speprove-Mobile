@@ -18,7 +18,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.example.speprove.R
@@ -28,6 +27,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.presentation.ui.theme.CardPadding
 
 @Composable
 fun AttemptCard(
@@ -47,8 +47,6 @@ fun AttemptCard(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     showProcessingStatusInBandSlot: Boolean = false,
-    detailHorizontalPadding: Dp = 10.dp,
-    headerHorizontalPadding: Dp = 20.dp,
     header: (@Composable () -> Unit)? = null,
 ) {
     Card(
@@ -71,7 +69,6 @@ fun AttemptCard(
                     isExpanded = isExpanded,
                     onClick = onClick,
                     showProcessingStatusInBandSlot = showProcessingStatusInBandSlot,
-                    horizontalPadding = headerHorizontalPadding
                 )
             }
 
@@ -84,7 +81,7 @@ fun AttemptCard(
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                     }
                     detailState is UiRequestState.Error -> Column(
-                        modifier = Modifier.padding(horizontal = maxOf(12.dp, detailHorizontalPadding), vertical = 12.dp)
+                        modifier = Modifier.padding(CardPadding)
                     ) {
                         Text(
                             text = stringResource(ErrorMessageProvider.get(detailState.exception)),
@@ -101,8 +98,7 @@ fun AttemptCard(
                             audioPlayerState = audioPlayerState,
                             onAudioClick = onAudioClick,
                             onSeekTo = onSeekTo,
-                            playbackErrorUrl = playbackErrorUrl,
-                            horizontalPadding = detailHorizontalPadding
+                            playbackErrorUrl = playbackErrorUrl
                         )
                     }
                     else -> Unit

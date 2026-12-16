@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
@@ -34,6 +33,7 @@ import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.common.components.audio.HistoryRecordingPlayback
+import com.example.speprove.presentation.ui.theme.CardPadding
 
 @Composable
 fun DetailAttemptItem(
@@ -44,8 +44,7 @@ fun DetailAttemptItem(
     audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
-    playbackErrorUrl: String?,
-    horizontalPadding: Dp = 10.dp,
+    playbackErrorUrl: String?
 ) {
     var selectedTab by rememberSaveable(
         attempt.id
@@ -55,7 +54,7 @@ fun DetailAttemptItem(
 
     Column(
         modifier = Modifier.fillMaxWidth()
-            .padding(horizontal = horizontalPadding, vertical = 10.dp),
+            .padding(horizontal = CardPadding, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
 

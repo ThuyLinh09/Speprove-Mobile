@@ -38,6 +38,8 @@ import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.audio.HistoryRecordingPlayback
+import com.example.speprove.presentation.ui.theme.HistoryItemSpacing
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,7 +56,6 @@ fun PracticeHistoryBody(
     onLoadMore: () -> Unit,
     onRetryAttempt: (String) -> Unit,
 ) {
-    val horizontalPadding = 12.dp
     val listState = rememberLazyListState()
     val loadMore by rememberUpdatedState(onLoadMore)
     val canLoadMore = history.hasNext && !history.isLoading && !history.isLoadingMore &&
@@ -78,8 +79,8 @@ fun PracticeHistoryBody(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = ScreenHorizontalPadding, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(HistoryItemSpacing)
         ) {
             if (!history.hasLoaded && history.error == null) {
                 items(3) {
@@ -119,8 +120,6 @@ fun PracticeHistoryBody(
                     containerColor = MaterialTheme.colorScheme.surfaceBright,
                     border = null,
                     showProcessingStatusInBandSlot = true,
-                    detailHorizontalPadding = horizontalPadding,
-                    headerHorizontalPadding = horizontalPadding
                 )
             }
 

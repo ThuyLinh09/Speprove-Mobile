@@ -20,6 +20,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.credit.CreditLog
 import com.example.speprove.domain.models.credit.CreditLogFilter
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
 import java.text.NumberFormat
 
@@ -41,7 +42,7 @@ fun BalanceTransactionCard(transaction: CreditLog) {
         shape = MaterialTheme.shapes.large,
         color = colors.surfaceBright
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),

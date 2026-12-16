@@ -42,6 +42,8 @@ import com.example.speprove.presentation.common.config.mockTestModeConfigs
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -63,7 +65,7 @@ fun MockTestResultBody(
     Column(
         modifier = Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 16.dp),
+            .padding(horizontal = ScreenHorizontalPadding, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         val session = state.session
@@ -116,7 +118,6 @@ fun MockTestResultBody(
                         playbackErrorUrl = state.recordedPlaybackErrorUrl,
                         containerColor = MaterialTheme.colorScheme.surfaceBright,
                         border = null,
-                        detailHorizontalPadding = 12.dp,
                         header = { QuestionHeader(attempt, expanded) }
                     )
                 }
@@ -135,7 +136,7 @@ private fun OverallResultCard(session: SpeakingSession) {
     }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(CardPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -183,7 +184,7 @@ private fun scoreProgress(score: Double?) = ((score ?: 0.0) / 9.0).toFloat().coe
 @Composable
 private fun CriteriaScoreSection(result: SpeakingSessionResult) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(CardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.mock_test_result_criteria), style = MaterialTheme.typography.titleMedium)
             CriterionRow(stringResource(R.string.fluency), result.fluency)
             CriterionRow(stringResource(R.string.pronunciation), result.pronunciation)
@@ -213,7 +214,7 @@ private fun CriterionRow(title: String, score: Double?) {
 
 @Composable
 private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.mock_test_result_question, attempt.order + 1),

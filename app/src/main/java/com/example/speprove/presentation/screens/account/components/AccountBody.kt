@@ -65,6 +65,8 @@ import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.screens.account.AccountUiState
 import com.example.speprove.presentation.screens.main.MainTopBar
+import com.example.speprove.presentation.ui.theme.screenListPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import java.text.NumberFormat
 
@@ -89,7 +91,7 @@ fun AccountBody(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = MainTabBottomPadding),
+            contentPadding = screenListPadding(top = 20.dp, bottom = MainTabBottomPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
@@ -107,7 +109,7 @@ fun AccountBody(
                 item {
                     SettingsGroup {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            modifier = Modifier.fillMaxWidth().padding(start = CardPadding, end = 4.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -176,7 +178,7 @@ private fun ProfileCard(account: Account, onEdit: () -> Unit, onPayment: () -> U
     val name = account.fullName.ifBlank { account.email.substringBefore('@') }
     SettingsGroup {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 16.dp, bottom = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = CardPadding, end = 4.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -288,7 +290,7 @@ private fun SettingsRow(
             .fillMaxWidth()
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 56.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = CardPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -326,7 +328,7 @@ private fun AccountLoading() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsGroup {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CardPadding, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {

@@ -62,6 +62,7 @@ import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.screens.main.MainTopBar
+import com.example.speprove.presentation.ui.theme.screenListPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 
@@ -97,7 +98,7 @@ private fun MockTestSelectionBody(
     val typography = MaterialTheme.typography
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = MainTabBottomPadding),
+        contentPadding = screenListPadding(bottom = MainTabBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

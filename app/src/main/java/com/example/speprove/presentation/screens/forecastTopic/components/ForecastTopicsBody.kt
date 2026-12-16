@@ -3,7 +3,6 @@ package com.example.speprove.presentation.screens.forecastTopic.components
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +26,7 @@ import com.example.speprove.domain.models.forecast.Topic
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsUiState
+import com.example.speprove.presentation.ui.theme.screenListPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -92,7 +92,7 @@ private fun ForecastTopicsOverview(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
+            contentPadding = screenListPadding(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "part1-heading") {

@@ -49,9 +49,11 @@ import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetail
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomMemberAction
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionSelection
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionsUiState
+import com.example.speprove.presentation.ui.theme.DialogMargin
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
-internal val VoiceRoomDialogModifier = Modifier.padding(horizontal = 12.dp).widthIn(max = 560.dp).fillMaxWidth()
+internal val VoiceRoomDialogModifier = Modifier.padding(horizontal = DialogMargin).widthIn(max = 560.dp).fillMaxWidth()
 
 @Composable
 internal fun VoiceRoomLayout(
@@ -94,7 +96,7 @@ internal fun VoiceRoomLayout(
                         onDismiss = { onSelectTab(VoiceRoomDetailTab.ROOM) }
                     ) {
                         if (room.pinnedQuestion != null) {
-                            VoiceRoomPinnedQuestion(state, onUnpin, Modifier.padding(horizontal = 12.dp))
+                            VoiceRoomPinnedQuestion(state, onUnpin, Modifier.padding(horizontal = ScreenHorizontalPadding))
                         }
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             savedPanels.SaveableStateProvider(state.selectedTab.name) {
@@ -124,7 +126,7 @@ internal fun VoiceRoomLayout(
 @Composable
 private fun RoomTools(unread: Int, onSelectTab: (VoiceRoomDetailTab) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = ScreenHorizontalPadding, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(VoiceRoomDetailTab.QUESTIONS, VoiceRoomDetailTab.CHAT).forEach { tab ->
             val chat = tab == VoiceRoomDetailTab.CHAT
             Surface(
@@ -193,7 +195,7 @@ private fun AudioNotices(state: VoiceRoomDetailUiState, onRetry: () -> Unit, onO
     val connected = audio.status == VoiceRoomAudioStatus.CONNECTED
     if (connected && state.canUseMicrophone && !audio.playbackFailed && state.microphoneErrorRes == null) return
     Column(Modifier.fillMaxWidth().heightIn(max = 124.dp).verticalScroll(rememberScrollState())
-        .padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        .padding(horizontal = ScreenHorizontalPadding, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (!connected && audio.status != VoiceRoomAudioStatus.DISCONNECTED && state.leaveState != UiRequestState.Loading) {
             Text(stringResource(if (audio.status == VoiceRoomAudioStatus.RECONNECTING)
                 R.string.voice_room_reconnecting else R.string.voice_room_connecting),
@@ -247,7 +249,7 @@ private fun VoiceRoomDetailBody(
     if (state.selectedTab != VoiceRoomDetailTab.ROOM) {
         val members = audio.participants
         val visible = if (members.size <= 3) members else members.sortedByDescending { it.isSpeaking }.take(3)
-        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+        Row(Modifier.fillMaxSize().padding(horizontal = ScreenHorizontalPadding, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             visible.forEach { member ->
@@ -259,7 +261,7 @@ private fun VoiceRoomDetailBody(
         }
         return
     }
-    Column(Modifier.fillMaxSize().verticalScroll(roomScroll).padding(12.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(roomScroll).padding(horizontal = ScreenHorizontalPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (state.hostBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.hostMessageRes?.let {

@@ -14,6 +14,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.ui.theme.DialogMargin
 import com.example.speprove.presentation.ui.theme.DialogShape
 
 @Composable
@@ -48,7 +49,7 @@ internal fun AccountFormBody(
     val focus = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.padding(12.dp).widthIn(max = 480.dp).fillMaxWidth(),
+        modifier = Modifier.padding(DialogMargin).widthIn(max = 480.dp).fillMaxWidth(),
         shape = DialogShape,
         color = colors.surfaceBright,
         contentColor = colors.onSurface

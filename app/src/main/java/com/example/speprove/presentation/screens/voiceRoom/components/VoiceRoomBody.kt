@@ -66,6 +66,7 @@ import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomFilter
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomUiState
+import com.example.speprove.presentation.ui.theme.screenListPadding
 import com.example.speprove.presentation.ui.theme.AppButtonShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import kotlinx.coroutines.launch
@@ -103,7 +104,7 @@ fun VoiceRoomBody(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = MainTabBottomPadding),
+            contentPadding = screenListPadding(bottom = MainTabBottomPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "title") {

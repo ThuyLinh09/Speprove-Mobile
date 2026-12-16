@@ -22,6 +22,8 @@ import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryUiState
+import com.example.speprove.presentation.ui.theme.HistoryItemSpacing
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,8 +58,8 @@ fun MockTestHistoryBody(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = ScreenHorizontalPadding, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(HistoryItemSpacing)
             ) {
                 if (showCount) {
                     item("count") {

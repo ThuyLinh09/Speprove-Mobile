@@ -34,6 +34,7 @@ import com.example.speprove.presentation.screens.forecastTopic.components.TopicC
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionsUiState
+import com.example.speprove.presentation.ui.theme.CardPadding
 
 @Composable
 fun VoiceRoomQuestionsPanel(
@@ -132,7 +133,7 @@ fun VoiceRoomQuestionsPanel(
                     shape = MaterialTheme.shapes.large,
                     color = if (pinned) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surfaceBright) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                    Row(Modifier.fillMaxWidth().padding(CardPadding), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(question.content, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
                             maxLines = 3, overflow = TextOverflow.Ellipsis)

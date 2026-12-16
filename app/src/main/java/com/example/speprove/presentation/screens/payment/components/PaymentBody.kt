@@ -35,6 +35,8 @@ import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.payment.PaymentUiState
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import java.text.NumberFormat
 import java.util.Locale
@@ -96,7 +98,7 @@ private fun PackageSelection(
     Column(modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth().selectableGroup(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = if (compact) 8.dp else 16.dp),
+            contentPadding = PaddingValues(horizontal = ScreenHorizontalPadding, vertical = if (compact) 8.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(gap)
         ) {
             item {
@@ -151,7 +153,7 @@ private fun PackageSelection(
                 color = colors.surfaceBright,
                 shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
             ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -237,7 +239,7 @@ private fun PaymentMethods(
 private fun PackageMessage(message: String, error: Boolean, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceBright) {
-        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(CardPadding), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 message,
                 style = MaterialTheme.typography.bodyMedium,
@@ -310,7 +312,7 @@ private fun PaymentOptionRow(
             modifier = Modifier.fillMaxWidth()
                 .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
                 .heightIn(min = if (compact) 52.dp else 76.dp)
-                .padding(horizontal = 12.dp, vertical = gap),
+                .padding(horizontal = CardPadding, vertical = gap),
             horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically
         ) {

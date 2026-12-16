@@ -20,11 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
@@ -33,7 +33,6 @@ fun HeaderAttemptItem(
     isExpanded: Boolean,
     onClick: () -> Unit,
     showProcessingStatusInBandSlot: Boolean = false,
-    horizontalPadding: Dp = 20.dp,
 ) {
     val showProcessingBadge = showProcessingStatusInBandSlot && attempt.status == 1
     Row(
@@ -41,7 +40,7 @@ fun HeaderAttemptItem(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(
-                horizontal = horizontalPadding,
+                horizontal = CardPadding,
                 vertical = 18.dp
             ),
         verticalAlignment = Alignment.CenterVertically

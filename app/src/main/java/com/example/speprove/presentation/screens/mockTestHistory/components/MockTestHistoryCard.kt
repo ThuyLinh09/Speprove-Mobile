@@ -24,6 +24,7 @@ import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionS
 import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus.IN_PROGRESS
 import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus.NOT_STARTED
 import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus.PROCESSING
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
@@ -45,7 +46,7 @@ fun MockTestHistoryCard(
         shape = MaterialTheme.shapes.large,
         color = colors.surfaceBright
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

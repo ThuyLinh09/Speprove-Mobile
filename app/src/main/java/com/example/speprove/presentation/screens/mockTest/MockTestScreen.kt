@@ -83,6 +83,7 @@ import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
 import com.example.speprove.presentation.screens.mockTest.components.MockTestLobby
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -493,7 +494,7 @@ private fun MockTestAnswerBody(
     val isAnswering = state.phase == MockTestPhase.USER_SPEAKING
     val isPart2 = state.question?.part == 2
     Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 12.dp)
+        modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = ScreenHorizontalPadding)
     ) {
         ExamProgress(state)
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -627,7 +628,7 @@ private fun ExaminerContent(
     modifier: Modifier = Modifier,
     animation: @Composable () -> Unit
 ) {
-    Column(modifier = modifier.padding(horizontal = 12.dp)) {
+    Column(modifier = modifier.padding(horizontal = ScreenHorizontalPadding)) {
         ExamProgress(state)
         AudioStatusContent(
             title = title,

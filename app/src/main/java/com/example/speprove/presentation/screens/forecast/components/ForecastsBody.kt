@@ -71,6 +71,8 @@ import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.screens.forecast.ForecastsUiState
 import com.example.speprove.presentation.screens.main.MainTopBar
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -113,7 +115,7 @@ fun ForecastsBody(
                     })
                 }
             }
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = ScreenHorizontalPadding)
     ) {
         Text(
             text = stringResource(R.string.forecast_collection),
@@ -276,7 +278,7 @@ private fun ResumePracticeRow(bookmark: PracticeBookmark, onClick: () -> Unit) {
             .clip(MaterialTheme.shapes.large)
             .background(colors.primary.copy(alpha = 0.12f).compositeOver(colors.surface))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = CardPadding, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

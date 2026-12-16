@@ -40,6 +40,7 @@ import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.FilterOption
+import com.example.speprove.presentation.ui.theme.DialogMargin
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -69,7 +70,7 @@ internal fun CreateVoiceRoomDialog(
     val canRetryCreation = creationUncertain && creationCheckMessageRes == R.string.voice_room_creation_not_found
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        modifier = Modifier.padding(horizontal = 12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+        modifier = Modifier.padding(horizontal = DialogMargin).widthIn(max = 560.dp).fillMaxWidth(),
         properties = DialogProperties(
             dismissOnBackPress = !busy,
             dismissOnClickOutside = !busy,

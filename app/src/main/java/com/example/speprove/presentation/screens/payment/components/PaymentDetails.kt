@@ -30,6 +30,8 @@ import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -50,7 +52,7 @@ fun PaymentDetails(
 ) {
     val pending = payment.status == PaymentStatus.PENDING
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenHorizontalPadding, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(
             12.dp,
@@ -94,7 +96,7 @@ private fun PaymentOutcome(payment: PaymentResult) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 28.dp),
+            modifier = Modifier.padding(horizontal = CardPadding, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -155,7 +157,7 @@ private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRet
         color = colors.surfaceBright
     ) {
         Column(
-            Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+            Modifier.padding(horizontal = CardPadding, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {

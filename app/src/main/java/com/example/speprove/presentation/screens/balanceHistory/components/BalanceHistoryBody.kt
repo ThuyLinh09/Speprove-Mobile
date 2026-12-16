@@ -31,6 +31,9 @@ import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryUiState
+import com.example.speprove.presentation.ui.theme.HistoryItemSpacing
+import com.example.speprove.presentation.ui.theme.screenListPadding
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,7 +61,7 @@ fun BalanceHistoryBody(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = ScreenHorizontalPadding, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -89,8 +92,8 @@ fun BalanceHistoryBody(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = screenListPadding(top = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(HistoryItemSpacing)
                 ) {
                     if (filtered || showCount) {
                         item("summary") {
