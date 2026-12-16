@@ -7,7 +7,7 @@ import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.domain.params.auth.RegisterParams
-import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
+import com.example.speprove.domain.params.auth.ResendOtpParams
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.domain.repository.AuthRepository
@@ -57,16 +57,13 @@ class AuthUseCase @Inject constructor(
 
     suspend fun register(params: RegisterParams): Int = repository.register(params)
 
-    suspend fun resendRegisterOtp(email: String): Int =
-        repository.resendRegisterOtp(ResendRegisterOtpParams(email))
+    suspend fun resendOtp(params: ResendOtpParams): Int = repository.resendOtp(params)
 
     suspend fun verifyRegister(params: VerifyParams) {
         repository.verifyRegister(params)
     }
 
-    suspend fun forgotPassword(params: ForgotPasswordParams) {
-        repository.forgotPassword(params)
-    }
+    suspend fun forgotPassword(params: ForgotPasswordParams): Int = repository.forgotPassword(params)
 
     suspend fun verifyForgotPassword(params: VerifyParams): String {
         return repository.verifyForgotPassword(params)

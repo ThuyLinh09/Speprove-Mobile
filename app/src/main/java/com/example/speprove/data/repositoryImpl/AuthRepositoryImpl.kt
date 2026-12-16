@@ -13,7 +13,7 @@ import com.example.speprove.data.remote.dto.auth.LoginResponse
 import com.example.speprove.data.remote.dto.auth.RefreshTokenRequest
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
-import com.example.speprove.domain.params.auth.ResendRegisterOtpParams
+import com.example.speprove.domain.params.auth.ResendOtpParams
 import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.domain.params.auth.VerifyParams
@@ -78,8 +78,8 @@ class AuthRepositoryImpl @Inject constructor(
         }.data?.cooldownSeconds ?: 0
     }
 
-    override suspend fun resendRegisterOtp(params: ResendRegisterOtpParams): Int {
-        return ApiRequest.requireData { apiInterface.resendRegisterOtp(params) }.cooldownSeconds
+    override suspend fun resendOtp(params: ResendOtpParams): Int {
+        return ApiRequest.requireData { apiInterface.resendOtp(params) }.cooldownSeconds
     }
 
     override suspend fun verifyRegister(params: VerifyParams) {
@@ -88,10 +88,8 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun forgotPassword(params: ForgotPasswordParams) {
-        ApiRequest.requireSuccess {
-            apiInterface.forgotPassword(params)
-        }
+    override suspend fun forgotPassword(params: ForgotPasswordParams): Int {
+        return ApiRequest.requireBody { apiInterface.forgotPassword(params) }.data?.cooldownSeconds ?: 0
     }
 
     override suspend fun verifyForgotPassword(params: VerifyParams): String {

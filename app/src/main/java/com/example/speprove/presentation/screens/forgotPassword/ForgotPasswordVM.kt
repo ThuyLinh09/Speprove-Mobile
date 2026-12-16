@@ -1,10 +1,11 @@
 package com.example.speprove.presentation.screens.forgotPassword
 
-import com.example.speprove.domain.params.auth.ForgotPasswordParams
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.presentation.common.UiRequestState
@@ -33,18 +34,20 @@ class ForgotPasswordVM @Inject constructor(
         }
     }
 
-    fun send(){
-        if (_uiState.value.forgotPasswordState == UiRequestState.Loading) return
+    fun send() {
+        val state = uiState.value
+        if (!state.isSendEnable || state.forgotPasswordState == UiRequestState.Loading ||
+            state.forgotPasswordState == UiRequestState.Success
+        ) return
+        val email = EmailValidator.normalize(state.email)
         _uiState.update { it.copy(forgotPasswordState = UiRequestState.Loading) }
         viewModelScope.launch {
             try {
-                authUseCase.forgotPassword(
-                    ForgotPasswordParams(
-                        email = uiState.value.email
-                    )
-                )
+                val seconds = authUseCase.forgotPassword(ForgotPasswordParams(email)).coerceAtLeast(0)
                 _uiState.update {
                     it.copy(
+                        email = email,
+                        otpResendAvailableAt = SystemClock.elapsedRealtime() + seconds * 1_000L,
                         forgotPasswordState = UiRequestState.Success
                     )
                 }

@@ -18,11 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.resetPassword.components.ResetPasswordBody
-import com.example.speprove.presentation.screens.verify.VerifyForgotPasswordVM
+import com.example.speprove.presentation.screens.verify.VerifyVM
 
 @Composable
 fun ResetPasswordScreen(
-    recoveryVM: VerifyForgotPasswordVM,
+    recoveryVM: VerifyVM,
     resetPasswordVM: ResetPasswordVM = hiltViewModel(),
     onRestartRecovery: () -> Unit,
     onResetPasswordSuccess: () -> Unit

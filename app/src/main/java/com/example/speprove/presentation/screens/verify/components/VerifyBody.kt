@@ -1,132 +1,156 @@
 package com.example.speprove.presentation.screens.verify.components
 
-import androidx.compose.foundation.clickable
-import com.example.speprove.R
-import com.example.speprove.domain.exception.AppException
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
-import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.common.components.AuthPage
+import com.example.speprove.presentation.screens.verify.OTP_LENGTH
 import com.example.speprove.presentation.screens.verify.VerifyUiState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
-import com.example.speprove.presentation.common.components.AuthPage
 
 @Composable
-fun VerifyRegisterBody(
+fun VerifyBody(
     state: VerifyUiState,
     focusRequester: FocusRequester,
     onOtpChange: (String) -> Unit,
     onVerify: () -> Unit,
-    onResend: (() -> Unit)? = null,
-    onRestartRegistration: (() -> Unit)? = null
-){
-    AuthPage {
+    onResend: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val error = state.error
+    val message = when {
+        state.registrationExpired -> stringResource(R.string.register_session_expired)
+        state.alreadyVerified -> stringResource(R.string.register_already_verified)
+        error != null -> stringResource(ErrorMessageProvider.get(error))
+        state.otpResent -> stringResource(R.string.otp_resent)
+        else -> null
+    }
 
-        Text(
-            text = stringResource(id = R.string.verify_otp),
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.headlineLarge
-        )
-        Spacer(Modifier.height(18.dp))
-        Text(
-            text = stringResource(R.string.enter_otp_to_complete_registration),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelSmall
-        )
-        Spacer(Modifier.height(72.dp))
-
-        OtpInputField(
-            state = state,
-            modifier = Modifier
-                .focusRequester(focusRequester),
-            shouldCursorBlink = false,
-            onOtpModified = onOtpChange
-        )
-
-        Spacer(Modifier.height(72.dp))
-        val error = state.verifyState as? UiRequestState.Error
-            ?: state.resendState as? UiRequestState.Error
-        val registrationExpired = onRestartRegistration != null && error?.exception == AppException.NotFound
-        val message = when {
-            registrationExpired -> stringResource(R.string.register_session_expired)
-            error != null -> stringResource(ErrorMessageProvider.get(error.exception))
-            state.resendState == UiRequestState.Success -> stringResource(R.string.register_otp_resent)
-            else -> ""
-        }
-        Text(
-            text = message,
-            color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            textAlign = TextAlign.Center
-        )
-        if (registrationExpired && onRestartRegistration != null) {
-            AppButton(
-                title = stringResource(R.string.register_again),
-                onClick = onRestartRegistration,
-                onEnabled = true
+    AuthPage(logoSize = 32.dp, brandWeight = FontWeight.Medium, horizontalPadding = 20.dp) {
+        Column(
+            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = stringResource(R.string.verify_otp),
+                style = typography.headlineSmall,
+                color = colors.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() }
             )
-        } else {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.otp_instruction, OTP_LENGTH),
+                style = typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = state.email,
+                style = typography.labelMedium,
+                color = colors.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Spacer(Modifier.height(24.dp))
+            OtpInputField(
+                value = state.otpText,
+                onValueChange = onOtpChange,
+                modifier = Modifier.focusRequester(focusRequester)
+            )
+            if (message != null) {
+                Text(
+                    text = message,
+                    style = typography.bodySmall,
+                    color = if (error != null && !state.alreadyVerified) colors.error else colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+            val verifySeconds = state.verifySeconds
             AppButton(
-                title = stringResource(id = R.string.verify),
+                title = when {
+                    state.registrationExpired -> stringResource(R.string.register_again)
+                    state.alreadyVerified -> stringResource(R.string.login)
+                    verifySeconds > 0 -> stringResource(R.string.otp_verify_countdown, verifySeconds / 60, verifySeconds % 60)
+                    else -> stringResource(R.string.verify)
+                },
                 onClick = onVerify,
-                onEnabled = state.canVerify
+                onEnabled = state.canVerify || state.registrationExpired || state.alreadyVerified
             )
-        }
-        Spacer(Modifier.height(24.dp))
-        if (onResend != null && !registrationExpired) Row {
-            Text(
-                text = stringResource(R.string.didnt_receive_code) + " ",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Text(
-                text = if (state.resendSeconds > 0) {
-                    stringResource(R.string.register_otp_resend_countdown, state.resendSeconds)
-                } else stringResource(R.string.resend),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (state.canResend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier.clickable(enabled = state.canResend, onClick = onResend)
-            )
+            if (!state.registrationExpired && !state.alreadyVerified) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.didnt_receive_code),
+                        style = typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
+                    TextButton(onClick = onResend, enabled = state.canResend) {
+                        val seconds = state.resendSeconds
+                        Text(
+                            text = if (seconds > 0) {
+                                stringResource(R.string.otp_resend_countdown, seconds / 60, seconds % 60)
+                            } else stringResource(R.string.resend),
+                            style = typography.labelMedium,
+                            color = if (state.canResend) colors.primary else colors.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-@Preview (showBackground = true, showSystemUi = true)
+@Preview(name = "OTP - Light", widthDp = 393, heightDp = 852)
+@Preview(name = "OTP - Dark", widthDp = 393, heightDp = 852, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-fun OtpBodyReview(){
-    val focusRequester = remember { FocusRequester() }
+private fun VerifyBodyPreview() {
+    var otp by remember { mutableStateOf("123456") }
     SpeproveTheme {
-        VerifyRegisterBody(
-            state = VerifyUiState(email = "linh@example.com", otpText = "123456"),
-            focusRequester = focusRequester,
-            onOtpChange = {},
-            onVerify = {},
-            onResend = {}
-        )
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            VerifyBody(
+                state = VerifyUiState(email = "linh@example.com", otpText = otp, resendSeconds = 45),
+                focusRequester = remember { FocusRequester() },
+                onOtpChange = { otp = it },
+                onVerify = {},
+                onResend = {}
+            )
+        }
     }
 }

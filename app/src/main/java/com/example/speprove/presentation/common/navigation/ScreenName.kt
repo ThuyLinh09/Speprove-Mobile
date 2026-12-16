@@ -15,7 +15,7 @@ object ScreenName {
     const val REGISTER_SCREEN = "register_screen"
     const val VERIFY_REGISTER_SCREEN = "verify_register_screen/{email}?resendAvailableAt={resendAvailableAt}"
     const val FORGOT_PASSWORD_SCREEN = "forgot_password_screen"
-    const val VERIFY_FORGOT_PASSWORD_SCREEN = "verify_forgot_password_screen/{email}"
+    const val VERIFY_FORGOT_PASSWORD_SCREEN = "verify_forgot_password_screen/{email}?resendAvailableAt={resendAvailableAt}"
     const val RESET_PASSWORD_SCREEN = "reset_password_screen"
     const val PASSWORD_RECOVERY_GRAPH = "password_recovery"
     const val VOICE_ROOM_SCREEN = "voice-room/{roomId}"

@@ -1,26 +1,37 @@
 package com.example.speprove.presentation.screens.verify
 
+import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.params.auth.OtpType
 import com.example.speprove.presentation.common.UiRequestState
 
 internal const val OTP_LENGTH = 6
 
 data class VerifyUiState(
     val email: String = "",
+    val type: OtpType = OtpType.REGISTER,
     val otpText: String = "",
-
-    val verifyState: UiRequestState = UiRequestState.Idle,
-    val resendState: UiRequestState = UiRequestState.Idle,
-    val resendSeconds: Int = 0
+    val requestState: UiRequestState = UiRequestState.Idle,
+    val otpResent: Boolean = false,
+    val resendSeconds: Int = 0,
+    val verifySeconds: Int = 0
 ) {
+    val error: AppException?
+        get() = (requestState as? UiRequestState.Error)?.exception
+
+    val registrationExpired: Boolean
+        get() = type == OtpType.REGISTER && error == AppException.NotFound
+
+    val alreadyVerified: Boolean
+        get() = type == OtpType.REGISTER && error == AppException.Conflict
+
+    val canEdit: Boolean
+        get() = email.isNotBlank() && !registrationExpired && !alreadyVerified &&
+            requestState != UiRequestState.Loading && requestState != UiRequestState.Success
+
     val canVerify: Boolean
-        get() = email.isNotBlank() && otpText.length == OTP_LENGTH &&
-            otpText.all { it in '0'..'9' } &&
-            verifyState != UiRequestState.Loading && shouldAllowResendOrVerify
+        get() = canEdit && verifySeconds == 0 && otpText.length == OTP_LENGTH &&
+            otpText.all { it in '0'..'9' }
 
     val canResend: Boolean
-        get() = email.isNotBlank() && resendSeconds == 0 &&
-            verifyState != UiRequestState.Loading && shouldAllowResendOrVerify
-
-    private val shouldAllowResendOrVerify: Boolean
-        get() = verifyState != UiRequestState.Success && resendState != UiRequestState.Loading
+        get() = canEdit && resendSeconds == 0
 }

@@ -21,7 +21,7 @@ import com.example.speprove.presentation.screens.forgotPassword.components.Forgo
 
 @Composable
 fun ForgotPasswordScreen(
-    onSendSuccess: (String) -> Unit,
+    onSendSuccess: (String, Long) -> Unit,
     forgotPasswordVM: ForgotPasswordVM = hiltViewModel(),
     onNavigateToLogin: () -> Unit
 ) {
@@ -31,7 +31,7 @@ fun ForgotPasswordScreen(
 
     LaunchedEffect(uiState.forgotPasswordState) {
         if(uiState.forgotPasswordState is UiRequestState.Success){
-            onSendSuccess(uiState.email)
+            onSendSuccess(uiState.email, uiState.otpResendAvailableAt)
         }
     }
     Scaffold(
