@@ -55,9 +55,9 @@ class TokenStorage @Inject constructor(
         accountId: String?
     ): SharedPreferences.Editor =
         prefs.edit()
-            .putString("access_token", accessToken)
-            .putString("refresh_token", refreshToken)
-            .putString("refresh_token_expires", refreshTokenExpiresAt)
+            .putString(ACCESS_TOKEN, accessToken)
+            .putString(REFRESH_TOKEN, refreshToken)
+            .putString(REFRESH_TOKEN_EXPIRES, refreshTokenExpiresAt)
             .putString(ACCOUNT_ID_KEY, accountId)
 
     fun hasPendingPasswordCheck(): Boolean = prefs.getBoolean(PENDING_PASSWORD_CHECK, false)
@@ -76,9 +76,7 @@ class TokenStorage @Inject constructor(
         if (generation == accountSessionGeneration()) prefs.edit().remove(PENDING_PASSWORD_CHECK).apply()
     }
 
-    fun getAccessToken(): String? {
-        return prefs.getString("access_token", null)
-    }
+    fun getAccessToken(): String? = prefs.getString(ACCESS_TOKEN, null)
 
     @Synchronized
     fun getAccountId(): String? {
@@ -117,15 +115,13 @@ class TokenStorage @Inject constructor(
             ?: (claims.opt("_id") as? String)?.takeIf { it.isNotBlank() }
     }
 
-    fun getRefreshToken(): String? {
-        return prefs.getString("refresh_token", null)
-    }
+    fun getRefreshToken(): String? = prefs.getString(REFRESH_TOKEN, null)
 
     @Synchronized
     fun getAuthData(): AuthData? {
         val token = getAccessToken()?.takeIf { it.isNotBlank() } ?: return null
         if (getRefreshToken().isNullOrBlank()) return null
-        val refreshExpires = prefs.getString("refresh_token_expires", null) ?: return null
+        val refreshExpires = prefs.getString(REFRESH_TOKEN_EXPIRES, null) ?: return null
         val accessExpires = readClaims(token)?.optLong("exp", 0L) ?: 0L
         return AuthData(
             refreshTokenExpires = refreshExpires,
@@ -164,6 +160,9 @@ class TokenStorage @Inject constructor(
     }
 
     private companion object {
+        const val ACCESS_TOKEN = "access_token"
+        const val REFRESH_TOKEN = "refresh_token"
+        const val REFRESH_TOKEN_EXPIRES = "refresh_token_expires"
         const val SELECTED_VOICE_ID = "selected_voice_id"
         const val ACCOUNT_ID_KEY = "account_id"
         const val PENDING_PASSWORD_CHECK = "pending_password_session_check"
