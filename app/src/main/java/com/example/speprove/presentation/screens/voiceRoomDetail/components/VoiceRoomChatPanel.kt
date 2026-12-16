@@ -137,7 +137,7 @@ private fun ChatMessageItem(message: VoiceRoomChatMessage, isMine: Boolean) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.voice_room_chat_system), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                 SelectionContainer {
                     Text(message.text, Modifier.padding(10.dp), style = MaterialTheme.typography.bodySmall)
                 }

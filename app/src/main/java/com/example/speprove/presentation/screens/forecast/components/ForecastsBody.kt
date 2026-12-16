@@ -273,7 +273,7 @@ private fun ResumePracticeRow(bookmark: PracticeBookmark, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.large)
             .background(colors.primary.copy(alpha = 0.12f).compositeOver(colors.surface))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),

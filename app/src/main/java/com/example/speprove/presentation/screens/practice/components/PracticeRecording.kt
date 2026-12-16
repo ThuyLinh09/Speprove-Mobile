@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -55,6 +54,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
 import com.example.speprove.presentation.common.components.audio.AudioPlayback
+import com.example.speprove.presentation.ui.theme.DialogShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -211,7 +211,7 @@ fun RecordedAudioDialog(
         Card(
             modifier = Modifier
                 .fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp)
+            shape = DialogShape
         ){
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)

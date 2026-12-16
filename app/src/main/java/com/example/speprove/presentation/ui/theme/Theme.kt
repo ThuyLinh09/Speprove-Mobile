@@ -121,6 +121,7 @@ fun SpeproveTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
+            shapes = SpeproveShapes,
             content = content
         )
     }

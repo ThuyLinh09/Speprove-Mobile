@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -131,7 +130,7 @@ private fun RoomTools(unread: Int, onSelectTab: (VoiceRoomDetailTab) -> Unit) {
             Surface(
                 onClick = { onSelectTab(tab) },
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 color = colors.surfaceBright,
                 shadowElevation = 1.dp
             ) {
@@ -317,7 +316,7 @@ private fun ParticipantTile(
     val isHost = participant.id == room.host.id
     val compact = state.selectedTab != VoiceRoomDetailTab.ROOM
     val avatar = room.members.firstOrNull { it.id == participant.id }?.avatar ?: room.host.avatar.takeIf { isHost }
-    Surface(modifier, shape = RoundedCornerShape(16.dp), color = colors.surfaceBright) {
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = colors.surfaceBright) {
         Box {
             Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 8.dp else 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -49,6 +49,7 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.ui.theme.DialogShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 
@@ -160,7 +161,7 @@ fun SuggestionCard(
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = levelColor.copy(alpha = 0.12f)
             ) {
                 Text(
@@ -222,7 +223,7 @@ fun RestartCard(
 ) {
     Card(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = DialogShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer

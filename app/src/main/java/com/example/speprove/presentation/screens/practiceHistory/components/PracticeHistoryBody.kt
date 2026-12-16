@@ -24,7 +24,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
@@ -117,7 +116,6 @@ fun PracticeHistoryBody(
                     detailState = state.attemptDetailState,
                     onRetryDetail = { onRetryAttempt(result.id) },
                     playbackErrorUrl = state.recordedPlaybackErrorUrl,
-                    shape = RoundedCornerShape(16.dp),
                     containerColor = MaterialTheme.colorScheme.surfaceBright,
                     border = null,
                     showProcessingStatusInBandSlot = true,

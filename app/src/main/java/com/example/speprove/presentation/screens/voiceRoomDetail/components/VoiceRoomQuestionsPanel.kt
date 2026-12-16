@@ -3,7 +3,6 @@ package com.example.speprove.presentation.screens.voiceRoomDetail.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -130,7 +129,7 @@ fun VoiceRoomQuestionsPanel(
                 val pinned = question.questionId == pinnedId ||
                     question.childPart3.orEmpty().any { it.questionId == pinnedId }
                 Surface(onClick = { focus.clearFocus(); selectedQuestion = question },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = if (pinned) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surfaceBright) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,

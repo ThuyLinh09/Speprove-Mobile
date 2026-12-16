@@ -2,7 +2,6 @@ package com.example.speprove.presentation.screens.balanceHistory.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.Replay
@@ -39,7 +38,7 @@ fun BalanceTransactionCard(transaction: CreditLog) {
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = colors.surfaceBright
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -49,7 +48,7 @@ fun BalanceTransactionCard(transaction: CreditLog) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(36.dp).background(iconBackground, RoundedCornerShape(12.dp)),
+                    modifier = Modifier.size(36.dp).background(iconBackground, MaterialTheme.shapes.medium),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

@@ -220,7 +220,7 @@ private fun PaymentMethods(
                         if (compact) {
                             Icon(icon, null, tint = colors.primary)
                         } else {
-                            Surface(shape = RoundedCornerShape(12.dp), color = colors.primaryContainer) {
+                            Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
                                 Icon(icon, null, Modifier.padding(8.dp), tint = colors.onPrimaryContainer)
                             }
                         }
@@ -236,7 +236,7 @@ private fun PaymentMethods(
 @Composable
 private fun PackageMessage(message: String, error: Boolean, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceBright) {
+    Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceBright) {
         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 message,
@@ -302,7 +302,7 @@ private fun PaymentOptionRow(
     val colors = MaterialTheme.colorScheme
     val gap = if (compact) 8.dp else 12.dp
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = if (highlight) colors.primaryContainer else colors.surfaceBright,
         border = if (highlight) BorderStroke(1.dp, colors.primary) else null
     ) {

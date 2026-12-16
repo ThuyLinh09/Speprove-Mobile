@@ -208,7 +208,7 @@ private fun SelectedModeCard(modeInfo: MockTestModeInfo) {
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = colors.surfaceBright,
         contentColor = colors.onSurface
     ) {
@@ -266,7 +266,7 @@ private fun GeneralExamGuidelines() {
     )
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = colors.surfaceContainerLow
         ),
@@ -363,7 +363,7 @@ private fun DeviceSetupCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = colors.surfaceContainerLow
         ),

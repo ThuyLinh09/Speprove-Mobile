@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.presentation.ui.theme.AppButtonShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -29,7 +29,6 @@ fun AppButton(
     enabled: Boolean = false,
     compactShadow: Boolean = false
 ) {
-    val shape = RoundedCornerShape(20.dp)
     val baseModifier = Modifier.fillMaxWidth()
     val colors = MaterialTheme.colorScheme
 
@@ -38,7 +37,7 @@ fun AppButton(
         enabled = enabled,
         modifier = if (enabled) {
             baseModifier.dropShadow(
-                shape = shape,
+                shape = AppButtonShape,
                 shadow = Shadow(
                     radius = if (compactShadow) 6.dp else 14.dp,
                     spread = if (compactShadow) 0.dp else 2.dp,
@@ -47,7 +46,7 @@ fun AppButton(
                 )
             )
         } else baseModifier,
-        shape = shape,
+        shape = AppButtonShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primary,
             disabledContainerColor = colors.surfaceContainerHighest,

@@ -29,6 +29,7 @@ import com.example.speprove.R
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.example.speprove.presentation.ui.theme.BottomSheetShape
 
 internal const val RoomPreviewFraction = 0.35f
 
@@ -87,7 +88,7 @@ internal fun VoiceRoomSheet(
                 layout(panel.width, bounds.maxHeight) { panel.placeRelative(0, top) }
             },
             color = MaterialTheme.colorScheme.background,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            shape = BottomSheetShape,
             shadowElevation = 6.dp
         ) {
             Column {

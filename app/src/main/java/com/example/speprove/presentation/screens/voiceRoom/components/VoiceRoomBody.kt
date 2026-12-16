@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
@@ -67,6 +66,7 @@ import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomFilter
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomUiState
+import com.example.speprove.presentation.ui.theme.AppButtonShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import kotlinx.coroutines.launch
 
@@ -119,7 +119,7 @@ fun VoiceRoomBody(
                     Button(
                         onClick = onCreateRoom,
                         enabled = !state.isBusy,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = AppButtonShape,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))

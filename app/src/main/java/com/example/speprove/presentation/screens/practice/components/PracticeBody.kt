@@ -65,6 +65,7 @@ import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
+import com.example.speprove.presentation.ui.theme.BottomSheetShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -400,7 +401,7 @@ fun PracticeBody(
             ModalBottomSheet(
                 onDismissRequest = { showQuestionList = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                shape = BottomSheetShape,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {

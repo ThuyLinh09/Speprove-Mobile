@@ -2,7 +2,6 @@ package com.example.speprove.presentation.screens.voiceRoomDetail.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -34,7 +33,7 @@ internal fun VoiceRoomPinnedQuestion(
     Surface(
         onClick = { showDetails = true },
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = if (compact) colors.surfaceBright else colors.primaryContainer
     ) {
         Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 12.dp),

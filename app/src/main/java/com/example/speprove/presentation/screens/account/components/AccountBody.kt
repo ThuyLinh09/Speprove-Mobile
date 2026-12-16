@@ -258,7 +258,7 @@ private fun SettingsGroup(
         }
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceBright,
             contentColor = MaterialTheme.colorScheme.onSurface
         ) {
@@ -340,9 +340,9 @@ private fun AccountLoading() {
         }
         repeat(2) {
             SkeletonBlock(Modifier.padding(top = 4.dp).fillMaxWidth(0.4f).height(28.dp))
-            SkeletonBlock(Modifier.fillMaxWidth().height(112.dp), RoundedCornerShape(16.dp))
+            SkeletonBlock(Modifier.fillMaxWidth().height(112.dp), MaterialTheme.shapes.large)
         }
-        SkeletonBlock(Modifier.fillMaxWidth().height(56.dp), RoundedCornerShape(16.dp))
+        SkeletonBlock(Modifier.fillMaxWidth().height(56.dp), MaterialTheme.shapes.large)
     }
 }
 

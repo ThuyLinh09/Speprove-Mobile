@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -115,7 +114,6 @@ fun MockTestResultBody(
                         detailState = state.attemptDetailState,
                         onRetryDetail = { onRetryAttempt(attempt.id) },
                         playbackErrorUrl = state.recordedPlaybackErrorUrl,
-                        shape = RoundedCornerShape(16.dp),
                         containerColor = MaterialTheme.colorScheme.surfaceBright,
                         border = null,
                         detailHorizontalPadding = 12.dp,
@@ -135,7 +133,7 @@ private fun OverallResultCard(session: SpeakingSession) {
     val date = remember(session.startedAt) {
         session.startedAt?.takeIf { it.isNotBlank() }?.toDisplayDateTime()
     }
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceBright) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -184,7 +182,7 @@ private fun scoreProgress(score: Double?) = ((score ?: 0.0) / 9.0).toFloat().coe
 
 @Composable
 private fun CriteriaScoreSection(result: SpeakingSessionResult) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceBright) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.mock_test_result_criteria), style = MaterialTheme.typography.titleMedium)
             CriterionRow(stringResource(R.string.fluency), result.fluency)
