@@ -11,7 +11,7 @@ import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.SocketTicketResponse
-import com.example.speprove.data.remote.dto.auth.LoginResponse
+import com.example.speprove.data.remote.dto.auth.TokenResponse
 import com.example.speprove.data.remote.dto.auth.RefreshTokenRequest
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
@@ -74,12 +74,12 @@ interface ApiInterface {
     @POST(LOGIN)
     suspend fun login(
         @Body params: LoginParams
-    ): Response<ApiResponse<LoginResponse>>
+    ): Response<ApiResponse<TokenResponse>>
 
     @POST(GOOGLE_MOBILE_LOGIN)
     suspend fun loginWithGoogle(
         @Body params: GoogleLoginParams
-    ): Response<ApiResponse<LoginResponse>>
+    ): Response<ApiResponse<TokenResponse>>
 
     @POST(LOGOUT)
     suspend fun logout(

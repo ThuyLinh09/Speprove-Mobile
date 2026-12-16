@@ -7,10 +7,10 @@ data class VoiceRoomResponse(
     val level: String,
     val maxParticipants: Int,
     val isPrivate: Boolean,
-    val host: VoiceRoomHostResponse,
+    val host: VoiceRoomUserResponse,
     val status: String,
     val currentParticipants: Int,
-    val members: List<VoiceRoomMemberResponse>?,
+    val members: List<VoiceRoomUserResponse>?,
     val speakingPolicy: String,
     val questionPinPolicy: String,
     val createdAt: String,
@@ -19,6 +19,4 @@ data class VoiceRoomResponse(
     val pinnedQuestion: PinnedQuestionResponse? = null
 )
 
-data class VoiceRoomHostResponse(val id: String, val name: String, val avatar: String?)
-
-data class VoiceRoomMemberResponse(val id: String, val name: String, val avatar: String?)
+data class VoiceRoomUserResponse(val id: String, val name: String, val avatar: String?)

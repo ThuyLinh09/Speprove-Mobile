@@ -9,8 +9,8 @@ import com.example.speprove.data.remote.TokenAuthenticator
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
-import com.example.speprove.data.remote.dto.auth.LoginResponse
 import com.example.speprove.data.remote.dto.auth.RefreshTokenRequest
+import com.example.speprove.data.remote.dto.auth.TokenResponse
 import com.example.speprove.domain.params.auth.GoogleLoginParams
 import com.example.speprove.domain.params.auth.RegisterParams
 import com.example.speprove.domain.params.auth.ResendOtpParams
@@ -32,27 +32,18 @@ class AuthRepositoryImpl @Inject constructor(
     private val tokenAuthenticator: TokenAuthenticator
 ): AuthRepository {
     override suspend fun login(params: LoginParams) {
-        val data = ApiRequest.requireData { apiInterface.login(params) }
-        saveLoginTokens(data)
+        saveLoginTokens(ApiRequest.requireTokens { apiInterface.login(params) })
     }
 
     override suspend fun loginWithGoogle(params: GoogleLoginParams) {
-        val data = ApiRequest.requireData { apiInterface.loginWithGoogle(params) }
-        saveLoginTokens(data)
+        saveLoginTokens(ApiRequest.requireTokens { apiInterface.loginWithGoogle(params) })
     }
 
-    private fun saveLoginTokens(loginData: LoginResponse) {
-        if (loginData.accessToken.isNullOrBlank() ||
-            loginData.refreshToken.isNullOrBlank() ||
-            loginData.refreshTokenExpiresAt.isNullOrBlank()
-        ) {
-            throw AppException.InvalidServerResponse
-        }
-
+    private fun saveLoginTokens(tokens: TokenResponse) {
         tokenStorage.startSession(
-            accessToken = loginData.accessToken,
-            refreshToken = loginData.refreshToken,
-            refreshTokenExpiresAt = loginData.refreshTokenExpiresAt
+            accessToken = tokens.accessToken,
+            refreshToken = tokens.refreshToken,
+            refreshTokenExpiresAt = tokens.refreshTokenExpiresAt
         )
     }
 
