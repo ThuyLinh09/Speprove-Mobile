@@ -92,6 +92,12 @@ class TokenStorage @Inject constructor(
     fun accountSessionGeneration(): Long? = sessionGeneration.takeIf { getAccessToken() != null }
 
     @Synchronized
+    internal fun getAccountIdForSession(generation: Long?): String? {
+        if (generation == null || generation != sessionGeneration) return null
+        return getAccountId()
+    }
+
+    @Synchronized
     fun saveAccountId(accountId: String, generation: Long?) {
         if (generation == null || generation != accountSessionGeneration() || accountId.isBlank()) return
         prefs.edit().putString(ACCOUNT_ID_KEY, accountId).apply()

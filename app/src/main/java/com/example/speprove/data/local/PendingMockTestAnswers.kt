@@ -18,9 +18,10 @@ data class PendingMockTestAnswer(
 
 class PendingMockTestAnswers @Inject constructor(
     @ApplicationContext private val context: Context,
-    tokens: TokenStorage
+    private val tokens: TokenStorage
 ) {
-    private val accountId = tokens.getAccountId()
+    private val generation = tokens.accountSessionGeneration()
+    private val accountId: String? get() = tokens.getAccountIdForSession(generation)
 
     fun pendingSessionIds(): List<String> = accountDirectory()?.listFiles().orEmpty().mapNotNull { directory ->
         if (!directory.isDirectory || !directory.name.startsWith(SESSION_PREFIX) ||
@@ -75,10 +76,11 @@ class PendingMockTestAnswers @Inject constructor(
     } == true
 
     fun discard(sessionId: String?, audio: File) {
-        if (sessionId != null && isStored(sessionId, audio)) {
-            uploadMetadata(audio).delete()
+        if (audio.parentFile == context.cacheDir) {
+            audio.delete()
+        } else if (sessionId != null && isStored(sessionId, audio)) {
+            deleteStoredAudio(audio)
         }
-        audio.delete()
     }
 
     fun discardSubmitted(sessionId: String, ownerId: String, submittedQuestionIds: Set<String>) {
@@ -91,9 +93,14 @@ class PendingMockTestAnswers @Inject constructor(
         for (audioName in answerNames(directory)) {
             val audio = File(directory, audioName)
             if (audio != keepAudio && questionIdFrom(audioName) in questionIds) {
-                discard(sessionId, audio)
+                deleteStoredAudio(audio)
             }
         }
+    }
+
+    private fun deleteStoredAudio(audio: File) {
+        uploadMetadata(audio).delete()
+        audio.delete()
     }
 
     private fun nextRecordingFile(sessionId: String, questionId: String): File {
