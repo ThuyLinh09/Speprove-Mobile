@@ -1,8 +1,6 @@
 package com.example.speprove.data.remote.socket
 
 import android.util.Log
-import com.example.speprove.BuildConfig
-import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.mapper.voiceRoom.PinnedQuestionMapper
 import com.example.speprove.data.mapper.voiceRoom.VoiceRoomChatMessageMapper
 import com.example.speprove.data.remote.ApiInterface
@@ -13,18 +11,14 @@ import com.example.speprove.domain.models.voiceRoom.VoiceRoomHost
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.google.gson.Gson
-import io.socket.client.IO
 import io.socket.client.Socket
-import io.socket.engineio.client.transports.WebSocket
 import io.socket.thread.EventThread
-import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -77,10 +71,7 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
             var failure: AppException = AppException.NetworkUnavailable
             flow {
                 // Tickets expire after 30 seconds and are consumed by each successful handshake.
-                val ticket = withTimeout(15_000) {
-                    ApiRequest.requireData { api.generateSocketTicket() }.ticket
-                        ?.takeIf { it.isNotBlank() } ?: throw AppException.InvalidServerResponse
-                }
+                val ticket = withTimeout(15_000) { api.requestSocketTicket() }
                 currentCoroutineContext().ensureActive()
                 emitAll(session(ticket, roomId))
             }.catch { error ->
@@ -103,17 +94,7 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
     }
 
     private fun session(ticket: String, roomId: String?): Flow<VoiceRoomRealtimeEvent> = callbackFlow {
-        val base = URI(BuildConfig.BASE_URL)
-        // The REST path is not a Socket.IO namespace; the backend socket server uses the root namespace.
-        val origin = URI(base.scheme, null, base.host, base.port, null, null, null)
-        val options = IO.Options.builder()
-            .setForceNew(true)
-            .setReconnection(false)
-            .setTimeout(15_000)
-            .setTransports(arrayOf(WebSocket.NAME))
-            .setAuth(mapOf<String, String>("ticket" to ticket))
-            .build()
-        val socket = IO.socket(origin, options)
+        val socket = createSocket(ticket)
         val roomSocket = RoomSocket(socket) { this@callbackFlow.isActive }
         fun relevant(id: String) = id.isNotBlank() && (roomId == null || roomId == id)
         fun payload(args: Array<out Any?>): JSONObject? = args.firstOrNull() as? JSONObject
@@ -126,8 +107,6 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
             }
             trySend(VoiceRoomRealtimeEvent.Connected)
         }
-        socket.on(Socket.EVENT_CONNECT_ERROR) { close() }
-        socket.on(Socket.EVENT_DISCONNECT) { close() }
         socket.on(VoiceRoomSocketEvents.ROOM_CREATED) { args ->
             val id = payload(args)?.optString("id").orEmpty()
             if (relevant(id)) trySend(VoiceRoomRealtimeEvent.RoomChanged(id))
@@ -198,15 +177,12 @@ class VoiceRoomSocketClient @Inject constructor(private val api: ApiInterface) {
                 if (id.isNotBlank()) trySend(VoiceRoomRealtimeEvent.MemberKicked(id))
             }
         }
-        socket.connect()
-        awaitClose {
+        connectAndAwaitClose(socket) {
             roomId?.let { roomSockets.remove(it, roomSocket) }
             if (socket.connected()) {
                 roomId?.let { socket.emit(VoiceRoomSocketEvents.ROOM_LEAVE, it) }
                 socket.emit(VoiceRoomSocketEvents.LOBBY_LEAVE)
             }
-            socket.off()
-            socket.disconnect()
         }
     }
 }
