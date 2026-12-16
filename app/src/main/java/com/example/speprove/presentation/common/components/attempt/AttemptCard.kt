@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.common.components.attempt
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.example.speprove.R
@@ -44,18 +42,12 @@ fun AttemptCard(
     playbackErrorUrl: String?,
     detailState: UiRequestState = UiRequestState.Idle,
     onRetryDetail: () -> Unit = {},
-    containerColor: Color = MaterialTheme.colorScheme.surface,
-    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    showProcessingStatusInBandSlot: Boolean = false,
     header: (@Composable () -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor
-        ),
-        border = border
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -67,8 +59,7 @@ fun AttemptCard(
                 HeaderAttemptItem(
                     attempt = attempt,
                     isExpanded = isExpanded,
-                    onClick = onClick,
-                    showProcessingStatusInBandSlot = showProcessingStatusInBandSlot,
+                    onClick = onClick
                 )
             }
 

@@ -116,8 +116,6 @@ fun MockTestResultBody(
                         detailState = state.attemptDetailState,
                         onRetryDetail = { onRetryAttempt(attempt.id) },
                         playbackErrorUrl = state.recordedPlaybackErrorUrl,
-                        containerColor = MaterialTheme.colorScheme.surfaceBright,
-                        border = null,
                         header = { QuestionHeader(attempt, expanded) }
                     )
                 }

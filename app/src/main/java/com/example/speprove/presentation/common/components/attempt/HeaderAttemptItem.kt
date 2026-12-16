@@ -31,10 +31,9 @@ import com.example.speprove.presentation.ui.theme.extendedColors
 fun HeaderAttemptItem(
     attempt: Attempt,
     isExpanded: Boolean,
-    onClick: () -> Unit,
-    showProcessingStatusInBandSlot: Boolean = false,
+    onClick: () -> Unit
 ) {
-    val showProcessingBadge = showProcessingStatusInBandSlot && attempt.status == 1
+    val showProcessingBadge = attempt.status == 1
     Row(
         modifier = Modifier
             .fillMaxWidth()

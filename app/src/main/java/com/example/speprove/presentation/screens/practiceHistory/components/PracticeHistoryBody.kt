@@ -116,10 +116,7 @@ fun PracticeHistoryBody(
                     onSeekTo = onSeekTo,
                     detailState = state.attemptDetailState,
                     onRetryDetail = { onRetryAttempt(result.id) },
-                    playbackErrorUrl = state.recordedPlaybackErrorUrl,
-                    containerColor = MaterialTheme.colorScheme.surfaceBright,
-                    border = null,
-                    showProcessingStatusInBandSlot = true,
+                    playbackErrorUrl = state.recordedPlaybackErrorUrl
                 )
             }
 
