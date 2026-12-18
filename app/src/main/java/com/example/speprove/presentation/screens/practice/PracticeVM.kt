@@ -14,7 +14,6 @@ import com.example.speprove.data.audio.toggleRecording
 import com.example.speprove.data.local.PracticeBookmark
 import com.example.speprove.data.local.PracticeProgressStore
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.models.file.AudioPurpose
 import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
@@ -513,7 +512,7 @@ class PracticeVM @Inject constructor(
             try {
                 audioPlayer.release()
                 val audioFileId = uploadedRecording?.takeIf { it.file == audioFile }?.audioFileId
-                    ?: attemptUseCase.uploadAudio(audioFile, AudioPurpose.PRACTICE.value).also { fileId ->
+                    ?: attemptUseCase.uploadAudio(audioFile).also { fileId ->
                         ensureActive()
                         uploadedRecording = UploadedRecording(audioFile, fileId)
                     }

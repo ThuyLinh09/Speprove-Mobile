@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.AttemptStatus
+import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
@@ -59,7 +60,7 @@ class PracticeFlowTest {
         runCurrent()
         val file = files.newFile("test.m4a").apply { writeBytes(ByteArray(4096)) }
         whenever(recorder.stopRecording()).thenReturn(file)
-        whenever(uploads.uploadAudio(file, "practice")).thenReturn("audio-id")
+        whenever(uploads.uploadFile(file, FilePurpose.SPEAKING_AUDIO)).thenReturn("audio-id")
         vm.startRecording()
         advanceTimeBy(15_000)
         vm.stopRecording()
@@ -98,7 +99,7 @@ class PracticeFlowTest {
         runCurrent()
         assertEquals(UiRequestState.Success, vm.uiState.value.submitAudioState)
         assertEquals(second.id, vm.uiState.value.submittedQuestionId)
-        verify(uploads).uploadAudio(file, "practice")
+        verify(uploads).uploadFile(file, FilePurpose.SPEAKING_AUDIO)
         verify(repo, times(2)).createAttempt(params)
         assertFalse(file.exists())
     }

@@ -208,6 +208,8 @@
 
     <!-- Practice recording -->
     <string name="your_recording">Bản ghi của bạn</string>
+    <string name="audio_upload_failed">Không thể tải bản ghi lên. Vui lòng thử lại.</string>
+    <string name="audio_upload_rejected">Bản ghi không hợp lệ nên không thể dùng để chấm điểm.</string>
     <string name="audio_play_recording">Phát bản ghi</string>
     <string name="audio_pause_recording">Tạm dừng bản ghi</string>
     <string name="review_recording">Hãy nghe lại bản ghi trước khi nộp.</string>

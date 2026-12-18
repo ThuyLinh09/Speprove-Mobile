@@ -1,6 +1,6 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.models.file.AudioPurpose
+import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
@@ -40,10 +40,7 @@ class MockTestUseCase @Inject constructor(
         mockTestRepository.retrySpeakingSession(id)
 
     suspend fun uploadAnswerAudio(audioFile: File): String =
-        fileRepository.uploadAudio(
-            audioFile = audioFile,
-            purpose = AudioPurpose.MOCK_TEST.value
-        )
+        fileRepository.uploadFile(audioFile, FilePurpose.SPEAKING_AUDIO)
 
     suspend fun submitAnswer(
         speakingSessionId: String,

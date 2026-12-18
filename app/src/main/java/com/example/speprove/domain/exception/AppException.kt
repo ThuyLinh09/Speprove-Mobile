@@ -14,6 +14,8 @@ sealed class AppException: Exception(){
     object PayloadTooLarge: AppException()
     object UploadFailed: AppException()
     object UploadRejected: AppException()
+    object AudioUploadFailed: AppException()
+    object AudioUploadRejected: AppException()
     object UnsupportedMediaType: AppException()
 
     // Resource

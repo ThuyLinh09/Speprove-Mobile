@@ -24,7 +24,6 @@ import com.example.speprove.data.remote.dto.auth.OtpDeliveryResponse
 import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.params.auth.VerifyParams
-import com.example.speprove.data.remote.dto.file.UploadAudioResponse
 import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.params.auth.ChangePasswordParams
@@ -52,7 +51,6 @@ import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
 import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 
-import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -60,10 +58,8 @@ import retrofit2.http.DELETE
 import retrofit2.http.PATCH
 import retrofit2.http.GET
 import retrofit2.http.HTTP
-import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
-import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.QueryMap
@@ -215,13 +211,6 @@ interface ApiInterface {
 
 
     // File
-    @Multipart
-    @POST(UPLOAD_AUDIO)
-    suspend fun uploadAudio(
-        @Part audio: MultipartBody.Part,
-        @Part("purpose") purpose: RequestBody
-    ): Response<ApiResponse<UploadAudioResponse>>
-
     @POST(INIT_UPLOAD)
     suspend fun initUpload(@Body request: InitUploadRequest): Response<ApiResponse<InitUploadResponse>>
 

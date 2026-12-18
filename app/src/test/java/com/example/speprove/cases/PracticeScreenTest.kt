@@ -261,7 +261,7 @@ class PracticeScreenTest : ComposeCase() {
         val file = files.newFile("deferred.m4a").apply { writeBytes(ByteArray(4096)) }
         whenever(recorder.stopRecording()).thenReturn(file)
         runBlocking {
-            whenever(attempts.uploadAudio(file, "practice")).thenReturn("deferred")
+            whenever(attempts.uploadAudio(file)).thenReturn("deferred")
             whenever(attempts.createAttempt(any())).thenAnswer { throw AppException.InsufficientBalance }
         }
         render { Exercise() }
@@ -285,7 +285,7 @@ class PracticeScreenTest : ComposeCase() {
         val audio = files.newFile("test.m4a").apply { writeBytes(ByteArray(4096)) }
         whenever(recorder.stopRecording()).thenReturn(audio)
         runBlocking {
-            whenever(attempts.uploadAudio(audio, "practice")).thenReturn("uploaded")
+            whenever(attempts.uploadAudio(audio)).thenReturn("uploaded")
             whenever(attempts.createAttempt(any())).thenReturn(processing.id)
         }
         render { Exercise() }

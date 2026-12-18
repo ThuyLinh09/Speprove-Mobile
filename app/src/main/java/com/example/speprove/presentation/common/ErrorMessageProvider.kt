@@ -92,6 +92,8 @@ object ErrorMessageProvider {
             AppException.InvalidServerResponse -> R.string.error_invalid_server_response
             AppException.UploadFailed -> R.string.profile_upload_failed
             AppException.UploadRejected -> R.string.profile_image_rejected
+            AppException.AudioUploadFailed -> R.string.audio_upload_failed
+            AppException.AudioUploadRejected -> R.string.audio_upload_rejected
 
             // COMMON
             AppException.Unknow -> R.string.error_unknown

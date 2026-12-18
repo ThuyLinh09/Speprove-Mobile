@@ -33,7 +33,6 @@ const val SUGGESTION_AUDIO = "$SUGGESTION/{suggestionId}/audio"
 
 
 // file
-const val UPLOAD_AUDIO = "file/upload-audio"
 const val INIT_UPLOAD = "file/uploads"
 const val COMPLETE_UPLOAD = "file/{id}/complete"
 

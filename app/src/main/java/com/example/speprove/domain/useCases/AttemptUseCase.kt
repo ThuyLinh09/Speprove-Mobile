@@ -1,6 +1,7 @@
 package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.repository.AttemptRepository
@@ -12,8 +13,8 @@ class AttemptUseCase @Inject constructor(
     private val fileRepository: FileRepository,
     private val attemptRepository: AttemptRepository
 ) {
-    suspend fun uploadAudio(audioFile: File, purpose: String): String =
-        fileRepository.uploadAudio(audioFile = audioFile, purpose = purpose)
+    suspend fun uploadAudio(audioFile: File): String =
+        fileRepository.uploadFile(audioFile, FilePurpose.SPEAKING_AUDIO)
 
     suspend fun createAttempt(params: CreateAttemptParams): String =
         attemptRepository.createAttempt(params)

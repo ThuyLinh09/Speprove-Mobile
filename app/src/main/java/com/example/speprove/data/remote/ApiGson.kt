@@ -5,6 +5,7 @@ import com.example.speprove.domain.models.attempt.AnalysisProfile
 import com.example.speprove.domain.models.attempt.AnalysisStage
 import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.attempt.IssueSeverity
+import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.notification.NotificationRefType
 import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
@@ -27,6 +28,7 @@ internal fun createApiGson(): Gson = GsonBuilder()
     .registerEnumValues(AlignmentStatus::value)
     .registerEnumValues(AttemptStatus::value, names = true, aliases = mapOf("scoring" to AttemptStatus.PROCESSING))
     .registerEnumValues(IssueSeverity::value)
+    .registerEnumValues(FilePurpose::value, exact = true)
     .registerEnumValues(NotificationRefType::value, exact = true)
     .registerEnumValues(SpeakingSessionMode::value)
     .registerEnumValues(SpeakingSessionStatus::value, names = true)
