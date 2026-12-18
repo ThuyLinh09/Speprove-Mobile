@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.common.components.attempt
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,10 +9,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,16 +32,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
+import com.example.speprove.domain.models.attempt.AssessmentStage
+import com.example.speprove.domain.models.attempt.AttemptStatus
+import com.example.speprove.domain.models.attempt.StageStatus
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.common.components.audio.HistoryRecordingPlayback
 import com.example.speprove.presentation.ui.theme.CardPadding
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun DetailAttemptItem(
@@ -70,6 +84,12 @@ fun DetailAttemptItem(
             onSeekTo = onSeekTo
         )
 
+        if (attempt.isAwaitingGrade) {
+            AssessmentProgress(attempt.stages)
+            return@Column
+        }
+        if (attempt.status != AttemptStatus.DONE) return@Column
+
         CompactEvaluationTabs(selectedTab = selectedTab, onTabSelected = { selectedTab = it })
 
         EvaluationContent(
@@ -78,6 +98,56 @@ fun DetailAttemptItem(
             onWordClick = onWordClick,
             onIssueClick = onIssueClick
         )
+    }
+}
+
+@Composable
+private fun AssessmentProgress(stages: Map<AssessmentStage, StageStatus>) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        AssessmentStage.entries.forEach { stage ->
+            val status = stages[stage] ?: StageStatus.PENDING
+            val title = when (stage) {
+                AssessmentStage.ASR -> R.string.attempt_stage_asr
+                AssessmentStage.AZURE -> R.string.attempt_stage_azure
+                AssessmentStage.JUDGE -> R.string.attempt_stage_judge
+            }
+            val description = stringResource(
+                when (status) {
+                    StageStatus.PENDING -> R.string.attempt_stage_pending
+                    StageStatus.RUNNING -> R.string.attempt_status_processing
+                    StageStatus.DONE -> R.string.attempt_stage_done
+                    StageStatus.FAILED -> R.string.attempt_status_failed
+                    StageStatus.SKIPPED -> R.string.attempt_stage_skipped
+                }
+            )
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) { stateDescription = description },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val icon = Modifier.size(16.dp)
+                val colors = MaterialTheme.colorScheme
+                when (status) {
+                    StageStatus.PENDING -> Box(icon.border(1.5.dp, colors.outline, CircleShape))
+                    StageStatus.RUNNING -> CircularProgressIndicator(modifier = icon, strokeWidth = 2.dp)
+                    StageStatus.DONE -> Icon(Icons.Default.CheckCircle, null, icon, MaterialTheme.extendedColors.completedText)
+                    StageStatus.FAILED -> Icon(Icons.Default.Close, null, icon, colors.error)
+                    StageStatus.SKIPPED -> Box(icon, contentAlignment = Alignment.Center) {
+                        Text("—", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    }
+                }
+                Text(
+                    text = stringResource(title),
+                    style = if (status == StageStatus.RUNNING) MaterialTheme.typography.labelMedium
+                        else MaterialTheme.typography.bodySmall,
+                    color = when (status) {
+                        StageStatus.RUNNING -> colors.primary
+                        StageStatus.FAILED -> colors.error
+                        else -> colors.onSurfaceVariant
+                    }
+                )
+            }
+        }
     }
 }
 

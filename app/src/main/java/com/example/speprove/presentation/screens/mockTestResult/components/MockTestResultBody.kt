@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptSummary
@@ -182,7 +183,7 @@ private fun OverallResultCard(session: SpeakingSession) {
                     style = MaterialTheme.typography.titleMedium
                 )
                 if (session.result?.estimated == true) {
-                    Text(stringResource(R.string.mock_test_result_estimated), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.assessment_result_estimated), style = MaterialTheme.typography.bodySmall)
                 }
                 val total = session.totalQuestions.takeIf { it > 0 } ?: session.attempts.size
                 if (total > 0) {
@@ -267,18 +268,6 @@ private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
     }
 }
 
-private fun failureMessage(code: String): Int = when (code) {
-    "PROVIDER_TIMEOUT" -> R.string.mock_test_failure_timeout
-    "PROVIDER_RATE_LIMITED" -> R.string.mock_test_failure_rate_limit
-    "PROVIDER_UNAVAILABLE", "PROVIDER_AUTH_OR_QUOTA" -> R.string.mock_test_failure_unavailable
-    "PROVIDER_REJECTED" -> R.string.mock_test_failure_rejected
-    "OUTPUT_INVALID" -> R.string.mock_test_failure_invalid
-    "STAGE_TIMEOUT" -> R.string.mock_test_failure_stage_timeout
-    "JOB_LOST" -> R.string.mock_test_failure_lost
-    "INTERNAL" -> R.string.mock_test_failure_internal
-    else -> R.string.mock_test_failure_unknown
-}
-
 @Composable
 private fun ResultStatusContent(session: SpeakingSession?, onReloadResult: () -> Unit) {
     val message = when {
@@ -303,7 +292,7 @@ private fun ResultStatusContent(session: SpeakingSession?, onReloadResult: () ->
         if (session?.status == SpeakingSessionStatus.FAILED) {
             session.failures.forEach { failure ->
                 val order = session.attempts.firstOrNull { it.id == failure.attemptId }?.order
-                val reason = stringResource(failureMessage(failure.code))
+                val reason = stringResource(ErrorMessageProvider.assessmentFailure(failure.code))
                 Text(
                     text = if (order == null) reason else stringResource(R.string.mock_test_failure_question, order + 1, reason),
                     style = MaterialTheme.typography.bodyMedium,

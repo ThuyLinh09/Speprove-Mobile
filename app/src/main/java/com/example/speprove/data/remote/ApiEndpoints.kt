@@ -39,6 +39,7 @@ const val COMPLETE_UPLOAD = "file/{id}/complete"
 
 //voice
 const val VOICE = "voice"
+const val DEFAULT_VOICE = "$VOICE/default"
 const val VOICE_SAMPLE = "voice/{id}/sample-audio"
 
 

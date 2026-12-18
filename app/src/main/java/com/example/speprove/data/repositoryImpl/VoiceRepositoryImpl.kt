@@ -6,7 +6,6 @@ import com.example.speprove.data.mapper.voice.VoiceMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voice.Voice
-import com.example.speprove.domain.models.voice.defaultVoiceId
 import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
 import com.example.speprove.domain.repository.AccountRepository
 import com.example.speprove.domain.repository.VoiceRepository
@@ -27,7 +26,8 @@ class VoiceRepositoryImpl @Inject constructor(
         val generation = tokenStorage.accountSessionGeneration() ?: throw AppException.TokenMissing
         tokenStorage.getSelectedVoiceId()?.let { return@withLock it }
         val preferred = accountRepository.getProfile().selectedVoiceId?.takeIf { it.isNotBlank() }
-            ?: getListVoice().defaultVoiceId() ?: throw AppException.NotFound
+            ?: ApiRequest.requireData { apiInterface.getDefaultVoice() }.id.takeUnless { it.isNullOrBlank() }
+            ?: throw AppException.InvalidServerResponse
         currentCoroutineContext().ensureActive()
         if (generation != tokenStorage.accountSessionGeneration()) throw AppException.TokenMissing
         tokenStorage.getSelectedVoiceId() ?: preferred.also {

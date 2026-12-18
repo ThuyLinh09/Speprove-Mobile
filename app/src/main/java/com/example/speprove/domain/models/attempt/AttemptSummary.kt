@@ -6,5 +6,6 @@ data class AttemptSummary(
     val pronunciation: Double?,
     val lexical: Double?,
     val grammar: Double?,
-    val transcriptPreview: String? = null
+    val transcriptPreview: String? = null,
+    val estimated: Boolean = false
 )

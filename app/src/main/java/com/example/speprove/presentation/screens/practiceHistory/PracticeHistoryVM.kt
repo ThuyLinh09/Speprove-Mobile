@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.remote.socket.AttemptSocketClient
 import com.example.speprove.data.remote.socket.AttemptSocketClient.Update
 import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioController
 import com.example.speprove.presentation.common.components.attempt.AttemptDetailController
@@ -102,7 +103,7 @@ class PracticeHistoryVM @Inject constructor(
                 }
                 Update.Connected -> connected = true
                 is Update.Attempt -> {
-                    refreshPendingAttempt(questionId, event.id, event.status)
+                    refreshPendingAttempt(questionId, event.id, event)
                     continue
                 }
                 null -> Unit
@@ -114,10 +115,17 @@ class PracticeHistoryVM @Inject constructor(
         }
     }
 
-    private suspend fun refreshPendingAttempt(questionId: String, id: String, status: String? = null) {
+    private suspend fun refreshPendingAttempt(questionId: String, id: String, event: Update.Attempt? = null) {
         detail.awaitLoad(id)
         val current = pendingAttempt(questionId, id) ?: return
-        if (current.isAwaitingGrade && current.status.name == status) return
+        if (current.isAwaitingGrade && event?.status == AttemptStatus.SCORING.name && event.stages.isNotEmpty()) {
+            val open = detail.currentAttempt?.takeIf { it.id == id && it.isAwaitingGrade }
+            val updated = (open ?: current).copy(status = AttemptStatus.SCORING, stages = event.stages)
+            if (open != null) detail.updateIfExpanded(updated)
+            updateSummary(updated)
+            return
+        }
+        if (current.isAwaitingGrade && current.status.name == event?.status) return
         try {
             val attempt = attemptUseCase.getAttemptDetail(id)
             currentCoroutineContext().ensureActive()
@@ -158,6 +166,8 @@ class PracticeHistoryVM @Inject constructor(
                 status = attempt.status,
                 summary = attempt.summary,
                 refundedAt = attempt.refundedAt,
+                failureCode = attempt.failureCode,
+                stages = attempt.stages,
                 updatedAt = attempt.updatedAt
             )
         }

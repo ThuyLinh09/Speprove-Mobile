@@ -229,6 +229,12 @@
     <string name="attempt_status_preparing">Đang chuẩn bị</string>
     <string name="attempt_status_processing">Đang xử lý</string>
     <string name="attempt_status_failed">Thất bại</string>
+    <string name="attempt_stage_asr">Chuyển giọng nói thành văn bản</string>
+    <string name="attempt_stage_azure">Đánh giá phát âm</string>
+    <string name="attempt_stage_judge">Chấm điểm bốn tiêu chí</string>
+    <string name="attempt_stage_pending">Đang chờ</string>
+    <string name="attempt_stage_done">Đã hoàn thành</string>
+    <string name="attempt_stage_skipped">Đã bỏ qua</string>
     <string name="attempt_status_unknown">Không xác định</string>
 
     <!-- Mock test lobby -->
@@ -355,17 +361,17 @@
 
     <string name="mock_test_view_result">Xem kết quả</string>
     <string name="mock_test_history_progress">%1$s · Đã làm %2$d/%3$d câu</string>
-    <string name="mock_test_result_estimated">Điểm ước tính</string>
+    <string name="assessment_result_estimated">Điểm ước tính</string>
     <string name="mock_test_failure_question">Câu %1$d · %2$s</string>
-    <string name="mock_test_failure_timeout">Dịch vụ chấm điểm phản hồi quá chậm.</string>
-    <string name="mock_test_failure_rate_limit">Dịch vụ chấm điểm đang quá tải.</string>
-    <string name="mock_test_failure_unavailable">Dịch vụ chấm điểm tạm thời không khả dụng.</string>
-    <string name="mock_test_failure_rejected">Dịch vụ chấm điểm từ chối bản ghi.</string>
-    <string name="mock_test_failure_invalid">Kết quả chấm không hợp lệ.</string>
-    <string name="mock_test_failure_stage_timeout">Một bước chấm điểm đã quá thời gian chờ.</string>
-    <string name="mock_test_failure_lost">Quá trình chấm điểm bị gián đoạn.</string>
-    <string name="mock_test_failure_internal">Hệ thống gặp lỗi khi chấm điểm.</string>
-    <string name="mock_test_failure_unknown">Không thể hoàn tất việc chấm điểm.</string>
+    <string name="assessment_failure_timeout">Dịch vụ chấm điểm phản hồi quá chậm.</string>
+    <string name="assessment_failure_rate_limit">Dịch vụ chấm điểm đang quá tải.</string>
+    <string name="assessment_failure_unavailable">Dịch vụ chấm điểm tạm thời không khả dụng.</string>
+    <string name="assessment_failure_rejected">Dịch vụ chấm điểm từ chối bản ghi.</string>
+    <string name="assessment_failure_invalid">Kết quả chấm không hợp lệ.</string>
+    <string name="assessment_failure_stage_timeout">Một bước chấm điểm đã quá thời gian chờ.</string>
+    <string name="assessment_failure_lost">Quá trình chấm điểm bị gián đoạn.</string>
+    <string name="assessment_failure_internal">Hệ thống gặp lỗi khi chấm điểm.</string>
+    <string name="assessment_failure_unknown">Không thể hoàn tất việc chấm điểm.</string>
     <string name="mock_test_result_title">Kết quả thi thử</string>
     <string name="mock_test_result_loading">Đang tải kết quả…</string>
     <string name="mock_test_result_processing">Bài thi đang được chấm điểm.</string>

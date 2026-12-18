@@ -224,6 +224,9 @@ interface ApiInterface {
     @GET(VOICE)
     suspend fun getListVoice(): Response<ApiResponse<List<VoiceResponse>>>
 
+    @GET(DEFAULT_VOICE)
+    suspend fun getDefaultVoice(): Response<ApiResponse<VoiceResponse>>
+
     @GET(VOICE_SAMPLE)
     suspend fun getVoiceSample(@Path("id") voiceId: String): Response<ApiResponse<AudioUrlResponse>>
 

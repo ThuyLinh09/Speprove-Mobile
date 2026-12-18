@@ -24,7 +24,11 @@ data class AttemptResponse(
     val evaluation: Evaluation?,
     val fluencyMetrics: FluencyMetrics?,
     val wordAssessments: List<AttemptWordAssessment>?,
-    val question: QuestionSnapshot? = null
+    val question: QuestionSnapshot? = null,
+    val failure: Failure? = null,
+    val stages: List<Stage>? = null
 ) {
     data class QuestionSnapshot(val content: String?)
+    data class Failure(val code: String?)
+    data class Stage(val name: String?, val status: String?)
 }

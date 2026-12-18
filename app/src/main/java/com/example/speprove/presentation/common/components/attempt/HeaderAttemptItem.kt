@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptStatus
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
@@ -34,65 +35,61 @@ fun HeaderAttemptItem(
     isExpanded: Boolean,
     onClick: () -> Unit
 ) {
-    val showProcessingBadge = attempt.isAwaitingGrade
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
+    val failed = attempt.status == AttemptStatus.FAILED
+    Column(
+        modifier = Modifier.fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(
-                horizontal = CardPadding,
-                vertical = 18.dp
-            ),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = CardPadding, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-
-            Row(
-                modifier = Modifier.fillMaxWidth()
-            ){
-                if (attempt.status == AttemptStatus.DONE || showProcessingBadge) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = attempt.createdAt.toDisplayDateTime(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (attempt.status == AttemptStatus.DONE && attempt.summary?.estimated == true) {
                     Text(
-                        text = attempt.createdAt.toDisplayDateTime(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
+                        text = stringResource(R.string.assessment_result_estimated),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                } else {
-                    AttemptStatusBadge(attempt.status, shape = RoundedCornerShape(50))
-                }
-
-                if (showProcessingBadge) {
-                    AttemptStatusBadge(attempt.status)
-                } else if (attempt.refundedAt != null) {
-                    val colors = MaterialTheme.extendedColors
-                    AttemptBadge(stringResource(R.string.mock_test_history_refunded),
-                        colors.completedBackground, colors.completedText, RoundedCornerShape(10.dp))
-                } else {
-                    OverallBand(attempt.summary?.overall)
                 }
             }
-
-
-            if(!isExpanded){
-                val transcript = attempt.summary?.transcriptPreview.orEmpty()
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                ){
-                    Text(
-                        modifier = Modifier.weight(1f),
-                        text = if (showProcessingBadge && transcript.isBlank()) {
-                            stringResource(R.string.practice_history_recording_submitted)
-                        } else transcript,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-
-                        )
+            when {
+                failed && attempt.refundedAt != null -> {
+                    val colors = MaterialTheme.extendedColors
+                    AttemptBadge(
+                        stringResource(R.string.mock_test_history_refunded),
+                        colors.completedBackground,
+                        colors.completedText
+                    )
+                }
+                attempt.status == AttemptStatus.DONE -> OverallBand(attempt.summary?.overall)
+                else -> AttemptStatusBadge(attempt.status)
+            }
+        }
+        if (failed || !isExpanded) {
+            val transcript = attempt.summary?.transcriptPreview.orEmpty()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = when {
+                        failed -> stringResource(ErrorMessageProvider.assessmentFailure(attempt.failureCode))
+                        attempt.isAwaitingGrade && transcript.isBlank() -> stringResource(R.string.practice_history_recording_submitted)
+                        else -> transcript
+                    },
+                    style = if (failed) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    maxLines = if (failed) Int.MAX_VALUE else 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!isExpanded) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = null,
@@ -101,16 +98,12 @@ fun HeaderAttemptItem(
                     )
                 }
             }
-
         }
     }
 }
 
 @Composable
-internal fun AttemptStatusBadge(
-    status: AttemptStatus,
-    shape: RoundedCornerShape = RoundedCornerShape(10.dp)
-) {
+internal fun AttemptStatusBadge(status: AttemptStatus) {
     val colors = MaterialTheme.extendedColors
     val (label, background, foreground) = when (status) {
         AttemptStatus.PENDING -> Triple(
@@ -129,7 +122,7 @@ internal fun AttemptStatusBadge(
             MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-    AttemptBadge(stringResource(label), background, foreground, shape)
+    AttemptBadge(stringResource(label), background, foreground)
 }
 
 @Composable
@@ -174,11 +167,10 @@ internal fun bandColors(band: Double?): Pair<Color, Color> {
 private fun AttemptBadge(
     text: String,
     backgroundColor: Color,
-    textColor: Color,
-    shape: RoundedCornerShape = RoundedCornerShape(10.dp)
+    textColor: Color
 ) {
     Surface(
-        shape = shape,
+        shape = RoundedCornerShape(10.dp),
         color = backgroundColor
     ) {
         Text(
