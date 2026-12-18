@@ -9,6 +9,7 @@ import com.example.speprove.data.remote.StorageUploadApi
 import com.example.speprove.data.remote.TokenAuthenticator
 import com.example.speprove.data.remote.CHANGE_PASSWORD
 import com.example.speprove.data.remote.LOGOUT
+import com.example.speprove.data.remote.NOTIFICATION_DEVICE
 import com.example.speprove.data.remote.SET_PASSWORD
 import com.example.speprove.data.remote.createApiGson
 import dagger.Module
@@ -92,7 +93,9 @@ object NetworkModule {
             .addInterceptor { chain ->
                 val request = chain.request()
                 val path = request.url.encodedPath
-                if (path.endsWith("/$LOGOUT") || path.endsWith("/$CHANGE_PASSWORD") || path.endsWith("/$SET_PASSWORD")) {
+                if (path.endsWith("/$LOGOUT") || path.endsWith("/$CHANGE_PASSWORD") ||
+                    path.endsWith("/$SET_PASSWORD") || path.endsWith("/$NOTIFICATION_DEVICE")
+                ) {
                     chain.proceed(request)
                 } else {
                     logging.intercept(chain)

@@ -2,6 +2,7 @@ package com.example.speprove.presentation
 
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -17,6 +18,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.speprove.data.local.TokenStorage
+import com.example.speprove.data.remote.NotificationDevice
+import com.example.speprove.presentation.screens.notification.NOTIFICATION_ID
+import com.example.speprove.presentation.screens.notification.notificationIdPattern
 import com.example.speprove.presentation.common.navigation.AppNavController
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -25,6 +29,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var tokenStorage: TokenStorage
+    @Inject lateinit var notificationDevice: NotificationDevice
+    private var pendingNotification by mutableStateOf<String?>(null)
 
     internal val supportsVoiceRoomPictureInPicture by lazy {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -37,6 +43,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingNotification = if (savedInstanceState == null) intent.notificationId()
+            else savedInstanceState.getString(NOTIFICATION_ID)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             voiceRoomInPictureInPicture = isInPictureInPictureMode
         }
@@ -56,10 +64,28 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SpeproveTheme {
-                AppNavController(tokenStorage)
+                AppNavController(tokenStorage, pendingNotification) { pendingNotification = null }
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        notificationDevice.sync()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.notificationId()?.let { pendingNotification = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(NOTIFICATION_ID, pendingNotification)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun Intent.notificationId(): String? =
+        getStringExtra(NOTIFICATION_ID)?.takeIf(notificationIdPattern::matches)
 
     internal fun setVoiceRoomPictureInPictureEnabled(enabled: Boolean) {
         if (!supportsVoiceRoomPictureInPicture || voiceRoomPictureInPictureEnabled == enabled) return

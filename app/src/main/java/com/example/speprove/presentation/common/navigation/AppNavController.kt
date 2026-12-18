@@ -14,6 +14,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -32,6 +33,7 @@ import com.example.speprove.presentation.screens.main.MainScreen
 import com.example.speprove.presentation.screens.mockTest.MockTestScreen
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryScreen
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultScreen
+import com.example.speprove.presentation.screens.notification.NotificationScreen
 import com.example.speprove.presentation.screens.payment.PaymentScreen
 import com.example.speprove.presentation.screens.practice.PracticeScreen
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryScreen
@@ -52,8 +54,28 @@ private fun NavController.navigateFrom(source: NavBackStackEntry, route: String)
 }
 
 @Composable
-fun AppNavController(tokenStorage: TokenStorage) {
+fun AppNavController(
+    tokenStorage: TokenStorage,
+    pendingNotification: String?,
+    consumeNotification: () -> Unit
+) {
     val navController = rememberNavController()
+    val currentEntry by navController.currentBackStackEntryAsState()
+    LaunchedEffect(pendingNotification, currentEntry) {
+        if (pendingNotification == null) return@LaunchedEffect
+        when (currentEntry?.destination?.route) {
+            null, ScreenName.SPLASH_SCREEN, ScreenName.NOTIFICATIONS -> return@LaunchedEffect
+            else -> {
+                if (tokenStorage.accountSessionGeneration() == null ||
+                    runCatching { navController.getBackStackEntry(ScreenName.MAIN_SCREEN) }.isFailure
+                ) {
+                    consumeNotification()
+                    return@LaunchedEffect
+                }
+                navController.navigate(ScreenName.NOTIFICATIONS) { launchSingleTop = true }
+            }
+        }
+    }
     val onSignedIn: () -> Unit = {
         navController.navigate(ScreenName.MAIN_SCREEN) {
             popUpTo(ScreenName.LOGIN_SCREEN) { inclusive = true }
@@ -351,8 +373,21 @@ fun AppNavController(tokenStorage: TokenStorage) {
             )
         }
 
-        composable(ScreenName.MAIN_SCREEN) {
-            MainScreen(navController)
+        composable(ScreenName.MAIN_SCREEN) { entry ->
+            MainScreen(navController, onNotifications = {
+                navController.navigateFrom(entry, ScreenName.NOTIFICATIONS)
+            })
+        }
+        composable(ScreenName.NOTIFICATIONS) { entry ->
+            val main = remember(entry) { navController.getBackStackEntry(ScreenName.MAIN_SCREEN) }
+            NotificationScreen(
+                viewModel = hiltViewModel(main),
+                pendingNotification = pendingNotification,
+                consumeNotification = consumeNotification,
+                onBack = { if (navController.currentBackStackEntry === entry) navController.popBackStack() },
+                onBalanceHistory = { navController.navigateFrom(entry, ScreenName.ACCOUNT_BALANCE_HISTORY) },
+                onMockTestResult = { navController.navigateFrom(entry, ScreenName.mockTestResult(it)) }
+            )
         }
 
         composable(

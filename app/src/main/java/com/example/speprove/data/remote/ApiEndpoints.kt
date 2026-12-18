@@ -47,11 +47,17 @@ const val VOICE_SAMPLE = "voice/{id}/sample-audio"
 const val SPEAKING_SESSION = "speaking-session"
 const val SPEAKING_SESSION_ACTIVE = "$SPEAKING_SESSION/active-session"
 const val SPEAKING_SESSION_QUESTION = "speaking-session/{id}/current-question"
-const val SPEAKING_SESSION_DETAILS = "speaking-session/{id}"
+const val SPEAKING_SESSION_DETAILS = "mock-test/{id}"
 const val SPEAKING_SESSION_RETRY = "speaking-session/{id}/retry"
 const val CREDIT_LOG = "credit-log"
 const val CREDIT_PACKAGE = "credit-package"
 const val PAYMENT = "payment"
+
+const val NOTIFICATION = "notification"
+const val NOTIFICATION_DEVICE = "$NOTIFICATION/device-token"
+const val NOTIFICATION_UNREAD_COUNT = "$NOTIFICATION/unread-count"
+const val NOTIFICATION_READ = "$NOTIFICATION/{id}/read"
+const val NOTIFICATION_READ_ALL = "$NOTIFICATION/read-all"
 
 // Voice room
 const val VOICE_ROOM = "voice-room"

@@ -18,7 +18,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -47,13 +50,23 @@ import com.example.speprove.presentation.screens.forecast.ForecastsScreen
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
 import com.example.speprove.presentation.screens.mockTest.MockTestSelectionScreen
+import com.example.speprove.presentation.screens.notification.NotificationSync
+import com.example.speprove.presentation.screens.notification.NotificationVM
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomScreen
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
-fun MainScreen(rootNavController: NavController) {
+fun MainScreen(
+    rootNavController: NavController,
+    onNotifications: () -> Unit,
+    notificationVM: NotificationVM = hiltViewModel()
+) {
     val navController = rememberNavController()
+    NotificationSync(notificationVM, inboxVisible = false)
+    val unreadCount by notificationVM.unreadCount.collectAsStateWithLifecycle()
     MainBody(
+        unreadCount = unreadCount,
+        onNotifications = onNotifications,
         currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route,
         onSelect = { destination ->
             navController.navigate(destination.route) {
@@ -71,11 +84,13 @@ fun MainScreen(rootNavController: NavController) {
 private fun MainBody(
     currentRoute: String?,
     onSelect: (AppDestinations) -> Unit,
+    unreadCount: Int = 0,
+    onNotifications: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        topBar = { MainTopBar() }
+        topBar = { MainTopBar(unreadCount = unreadCount, onNotificationClick = onNotifications) }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             content()
@@ -163,7 +178,7 @@ private fun MainNavHost(navController: NavHostController, rootNavController: Nav
 @Composable
 fun MainTopBar(
     brandWeight: FontWeight = FontWeight.Medium,
-    hasUnreadNotifications: Boolean = false,
+    unreadCount: Int = 0,
     onNotificationClick: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
@@ -175,12 +190,16 @@ fun MainTopBar(
         ) {
             AppBrand(modifier = Modifier.weight(1f), compact = true, logoSize = 32.dp, compactNameWeight = brandWeight)
             IconButton(onClick = onNotificationClick, modifier = Modifier.size(48.dp)) {
-                BadgedBox(badge = { if (hasUnreadNotifications) Badge() }) {
+                BadgedBox(badge = {
+                    if (unreadCount > 0) {
+                        Badge { Text(if (unreadCount > 99) "99+" else unreadCount.toString()) }
+                    }
+                }) {
                     Icon(
                         imageVector = Icons.Default.NotificationsNone,
-                        contentDescription = stringResource(
-                            if (hasUnreadNotifications) R.string.notifications_unread else R.string.notifications
-                        ),
+                        contentDescription = if (unreadCount > 0) {
+                            stringResource(R.string.notifications_unread, unreadCount)
+                        } else stringResource(R.string.notifications),
                         modifier = Modifier.size(24.dp),
                         tint = colors.onSurface
                     )
@@ -195,7 +214,7 @@ fun MainTopBar(
 @Composable
 private fun MainScreenPreview() {
     SpeproveTheme {
-        MainBody(currentRoute = AppDestinations.FORECAST.route, onSelect = {}) {
+        MainBody(currentRoute = AppDestinations.FORECAST.route, onSelect = {}, unreadCount = 3) {
             ForecastsBody(
                 state = PagedListState(
                     filter = Unit,

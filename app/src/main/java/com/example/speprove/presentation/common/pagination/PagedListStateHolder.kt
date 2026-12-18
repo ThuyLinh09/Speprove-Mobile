@@ -73,12 +73,18 @@ class PagedListStateHolder<T, F>(
 
     fun refreshLoadedPages() = fetch(refresh = true, preservePages = true)
 
-    fun updateItem(key: Any, transform: (T) -> T) {
-        _state.update { state ->
-            state.copy(items = state.items.map { item ->
-                if (itemKey(item) == key) transform(item) else item
-            })
-        }
+    internal suspend fun refreshFirstPage() {
+        while (requestJob?.isActive == true) requestJob?.join()
+        fetch(refresh = true, keepTail = true)
+        requestJob?.join()
+    }
+
+    fun updateItem(key: Any, transform: (T) -> T) = updateItems { item ->
+        if (itemKey(item) == key) transform(item) else item
+    }
+
+    fun updateItems(transform: (T) -> T) {
+        _state.update { state -> state.copy(items = state.items.map(transform)) }
     }
 
     fun loadMore() {
@@ -87,7 +93,12 @@ class PagedListStateHolder<T, F>(
         fetch(refresh = false)
     }
 
-    private fun fetch(refresh: Boolean, debounce: Boolean = false, preservePages: Boolean = false) {
+    private fun fetch(
+        refresh: Boolean,
+        debounce: Boolean = false,
+        preservePages: Boolean = false,
+        keepTail: Boolean = false
+    ) {
         requestJob?.cancel()
         val current = _state.value
         val request = PageRequest(
@@ -103,6 +114,7 @@ class PagedListStateHolder<T, F>(
             try {
                 if (debounce) delay(searchDebounceMillis)
                 var result = loadPage(request)
+                if (keepTail && current.hasLoaded) result = mergeFirstPage(current, result)
                 if (preservePages) {
                     val items = result.items.toMutableList()
                     val lastPage = current.page.coerceAtLeast(1)
@@ -150,5 +162,18 @@ class PagedListStateHolder<T, F>(
             }
         }
         job.start()
+    }
+
+    private fun mergeFirstPage(current: PagedListState<T, F>, first: Page<T>): Page<T> {
+        if (!first.pagination.hasNext || first.items.size != pageSize) return first
+        val added = first.pagination.total - current.total
+        if (added !in 0 until first.items.size) return first
+        val overlap = first.items.size - added
+        if (first.items.drop(added).map(itemKey) != current.items.take(overlap).map(itemKey)) return first
+
+        val merged = first.items + current.items.drop(overlap)
+        val hasNext = merged.size < first.pagination.total
+        val page = if (hasNext) merged.size / pageSize else first.pagination.totalPages
+        return Page(merged, first.pagination.copy(page = page, hasNext = hasNext, hasPrev = page > 1))
     }
 }
