@@ -16,7 +16,9 @@ import javax.inject.Singleton
 class TokenStorage @Inject constructor(
     private val prefs: SharedPreferences
 ) {
-    private var sessionGeneration = 0L
+    private val _sessionChanges = MutableStateFlow(0L)
+    val sessionChanges = _sessionChanges.asStateFlow()
+    private val sessionGeneration get() = _sessionChanges.value
     private val _sessionFailure = MutableStateFlow<AppException?>(null)
     val sessionFailure = _sessionFailure.asStateFlow()
 
@@ -26,12 +28,12 @@ class TokenStorage @Inject constructor(
         refreshToken: String,
         refreshTokenExpiresAt: String
     ) {
-        sessionGeneration++
         _sessionFailure.value = null
         editTokens(accessToken, refreshToken, refreshTokenExpiresAt, readAccountId(accessToken))
             .remove(PENDING_PASSWORD_CHECK)
             .remove(SELECTED_VOICE_ID)
             .apply()
+        _sessionChanges.value++
     }
 
     @Synchronized
@@ -155,8 +157,8 @@ class TokenStorage @Inject constructor(
 
     @Synchronized
     fun clear() {
-        sessionGeneration++
         prefs.edit().clear().apply()
+        _sessionChanges.value++
     }
 
     private companion object {

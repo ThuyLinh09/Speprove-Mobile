@@ -4,6 +4,10 @@ import com.example.speprove.data.remote.dto.ApiResponse
 import com.example.speprove.data.remote.dto.account.AccountIdentityResponse
 import com.example.speprove.data.remote.dto.account.AccountResponse
 import com.example.speprove.data.remote.dto.credit.CreditLogResponse
+import com.example.speprove.data.remote.dto.notification.NotificationResponse
+import com.example.speprove.data.remote.dto.notification.RegisterNotificationDevice
+import com.example.speprove.data.remote.dto.notification.RemoveNotificationDevice
+import com.example.speprove.data.remote.dto.notification.UnreadCountResponse
 import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
 import com.example.speprove.data.remote.dto.payment.CreatePaymentRequest
 import com.example.speprove.data.remote.dto.payment.PaymentResponse
@@ -56,6 +60,7 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.PATCH
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -263,6 +268,33 @@ interface ApiInterface {
     suspend fun retrySpeakingSession(
         @Path("id") id: String
     ): Response<ApiResponse<Unit>>
+
+    @GET(NOTIFICATION)
+    suspend fun getNotifications(
+        @QueryMap pagination: Map<String, String>,
+        @Query("unreadOnly") unreadOnly: Boolean?
+    ): Response<ApiResponse<List<NotificationResponse>>>
+
+    @GET(NOTIFICATION_UNREAD_COUNT)
+    suspend fun getUnreadNotificationCount(): Response<ApiResponse<UnreadCountResponse>>
+
+    @POST(NOTIFICATION_DEVICE)
+    suspend fun registerNotificationDevice(
+        @Body device: RegisterNotificationDevice,
+        @Tag session: RequestSession
+    ): Response<ApiResponse<Unit>>
+
+    @HTTP(method = "DELETE", path = NOTIFICATION_DEVICE, hasBody = true)
+    suspend fun removeNotificationDevice(
+        @Body device: RemoveNotificationDevice,
+        @Tag session: RequestSession
+    ): Response<ApiResponse<Unit>>
+
+    @PATCH(NOTIFICATION_READ)
+    suspend fun markNotificationRead(@Path("id") id: String): Response<ApiResponse<NotificationResponse>>
+
+    @PATCH(NOTIFICATION_READ_ALL)
+    suspend fun markAllNotificationsRead(): Response<ApiResponse<Unit>>
 
     // Credit
     @GET(CREDIT_LOG)

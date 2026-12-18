@@ -19,6 +19,7 @@ object ScreenName {
     const val PASSWORD_RECOVERY_GRAPH = "password_recovery"
     const val VOICE_ROOM_SCREEN = "voice-room/{roomId}"
     const val MAIN_SCREEN = "main_screen"
+    const val NOTIFICATIONS = "notifications"
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}?name={name}"
     const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}"
     const val ATTEMPT_SCREEN = "attempt_screen/{forecastQuestionId}"

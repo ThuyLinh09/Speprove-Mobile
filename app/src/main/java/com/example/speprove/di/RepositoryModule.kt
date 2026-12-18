@@ -7,6 +7,7 @@ import com.example.speprove.data.repositoryImpl.CreditRepositoryImpl
 import com.example.speprove.data.repositoryImpl.FileRepositoryImpl
 import com.example.speprove.data.repositoryImpl.ForecastRepositoryImpl
 import com.example.speprove.data.repositoryImpl.MockTestRepositoryImpl
+import com.example.speprove.data.repositoryImpl.NotificationRepositoryImpl
 import com.example.speprove.data.repositoryImpl.PaymentRepositoryImpl
 import com.example.speprove.data.repositoryImpl.QuestionRepositoryImpl
 import com.example.speprove.data.repositoryImpl.VoiceRepositoryImpl
@@ -18,6 +19,7 @@ import com.example.speprove.domain.repository.CreditRepository
 import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.repository.ForecastRepository
 import com.example.speprove.domain.repository.MockTestRepository
+import com.example.speprove.domain.repository.NotificationRepository
 import com.example.speprove.domain.repository.PaymentRepository
 import com.example.speprove.domain.repository.QuestionRepository
 import com.example.speprove.domain.repository.VoiceRepository
@@ -59,6 +61,10 @@ interface RepositoryModule {
     @Binds
     @Singleton
     fun bindMockTestRepository(impl: MockTestRepositoryImpl): MockTestRepository
+
+    @Binds
+    @Singleton
+    fun bindNotificationRepository(impl: NotificationRepositoryImpl): NotificationRepository
 
     @Binds
     @Singleton

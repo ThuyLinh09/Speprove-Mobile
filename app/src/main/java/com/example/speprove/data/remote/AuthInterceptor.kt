@@ -4,7 +4,7 @@ import com.example.speprove.data.local.TokenStorage
 import okhttp3.Interceptor
 import okhttp3.Response
 
-internal class RequestSession(val generation: Long)
+class RequestSession internal constructor(val generation: Long)
 
 class AuthInterceptor(private val tokenStorage: TokenStorage) : Interceptor {
     private val publicRoutes = setOf(
@@ -18,6 +18,10 @@ class AuthInterceptor(private val tokenStorage: TokenStorage) : Interceptor {
         if (publicRoutes.none { request.url.encodedPath.endsWith("/$it") }) {
             synchronized(tokenStorage) {
                 val generation = tokenStorage.accountSessionGeneration()
+                val expected = request.tag(RequestSession::class.java)
+                if (expected != null && expected.generation != generation) {
+                    throw java.io.IOException("Notification session changed")
+                }
                 val token = tokenStorage.getAccessToken()
                 if (generation != null && !token.isNullOrBlank()) {
                     builder.header("Authorization", "Bearer $token")
