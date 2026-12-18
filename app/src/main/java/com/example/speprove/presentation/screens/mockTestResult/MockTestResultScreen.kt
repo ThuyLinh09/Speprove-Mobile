@@ -46,7 +46,10 @@ fun MockTestResultScreen(
     mockTestResultVM: MockTestResultVM = hiltViewModel()
 ) {
     val state by mockTestResultVM.uiState.collectAsStateWithLifecycle()
-    val wordAudioPlayerState by mockTestResultVM.wordAudioPlayerState.collectAsStateWithLifecycle()
+    val detailState by mockTestResultVM.detail.state.collectAsStateWithLifecycle()
+    val audio = mockTestResultVM.audio
+    val audioState by audio.state.collectAsStateWithLifecycle()
+    val wordAudioPlayerState by audio.wordAudioPlayerState.collectAsStateWithLifecycle()
 
     val reloadResult = { mockTestResultVM.load(speakingSessionId, refresh = true) }
     LaunchedEffect(mockTestResultVM, speakingSessionId) {
@@ -54,19 +57,19 @@ fun MockTestResultScreen(
     }
     LifecycleStartEffect(mockTestResultVM, speakingSessionId, state.gradedResult != null) {
         if (state.gradedResult != null) mockTestResultVM.markViewed(speakingSessionId)
-        onStopOrDispose { mockTestResultVM.stopPlayback() }
+        onStopOrDispose { audio.stopPlayback() }
     }
-    var selectedPronunciation by remember(state.expandedId) {
+    var selectedPronunciation by remember(detailState.expandedId) {
         mutableStateOf<AttemptWordAssessment?>(null)
     }
-    var selectedIssue by remember(state.expandedId) {
+    var selectedIssue by remember(detailState.expandedId) {
         mutableStateOf<AssessmentIssue?>(null)
     }
     val panelOpen = selectedPronunciation != null || selectedIssue != null
     val dismissPanel = {
         selectedPronunciation = null
         selectedIssue = null
-        mockTestResultVM.stopWordAudio()
+        audio.stopWordAudio()
     }
     BackHandler(enabled = panelOpen, onBack = dismissPanel)
     Scaffold(
@@ -95,22 +98,24 @@ fun MockTestResultScreen(
                 ) {
                     MockTestResultBody(
                         state = state,
+                        detailState = detailState,
+                        audioState = audioState,
                         onAttemptItemClick = mockTestResultVM::expandItem,
                         onWordClick = { assessment ->
-                            val attemptId = state.selectedAttempt?.id ?: return@MockTestResultBody
+                            val attemptId = detailState.selectedAttempt?.id ?: return@MockTestResultBody
                             selectedPronunciation = assessment
                             selectedIssue = null
-                            mockTestResultVM.getWordAudio(attemptId, assessment.wordIndex)
+                            audio.getWordAudio(attemptId, assessment.wordIndex)
                         },
                         onIssueClick = { issue ->
                             selectedIssue = issue
                             selectedPronunciation = null
-                            mockTestResultVM.stopWordAudio()
+                            audio.stopWordAudio()
                         },
-                        onAudioClick = mockTestResultVM::toggleRecordedAudio,
-                        onSeekTo = mockTestResultVM::seekRecordedAudio,
+                        onAudioClick = audio::toggleRecordedAudio,
+                        onSeekTo = audio::seekRecordedAudio,
                         onReloadResult = reloadResult,
-                        onRetryAttempt = mockTestResultVM::getAttemptDetail
+                        onRetryAttempt = mockTestResultVM.detail::retry
                     )
 
                     AnimatedVisibility(
@@ -126,16 +131,14 @@ fun MockTestResultScreen(
                             PronunciationDetailPanel(
                                 assessment = assessment,
                                 onDismiss = dismissPanel,
-                                canPlaySpokenAudio = !state.selectedAttempt?.audioUrl.isNullOrBlank(),
-                                onPlayExpectedAudio =
-                                    mockTestResultVM::playExpectedAudio,
-                                onPlaySpokenAudio =
-                                    mockTestResultVM::playSpokenAudio,
-                                expectedAudioState = state.expectedAudioState,
-                                spokenAudioState = state.spokenAudioState,
-                                expectedAudioUrl = state.expectedAudioUrl,
+                                canPlaySpokenAudio = !detailState.selectedAttempt?.audioUrl.isNullOrBlank(),
+                                onPlayExpectedAudio = audio::playExpectedAudio,
+                                onPlaySpokenAudio = audio::playSpokenAudio,
+                                expectedAudioState = audioState.expectedAudioState,
+                                spokenAudioState = audioState.spokenAudioState,
+                                expectedAudioUrl = audioState.expectedAudioUrl,
                                 audioPlayerState = wordAudioPlayerState,
-                                onRetryExpectedAudio = mockTestResultVM::retryExpectedAudio
+                                onRetryExpectedAudio = audio::retryExpectedAudio
                             )
                         }
                     }

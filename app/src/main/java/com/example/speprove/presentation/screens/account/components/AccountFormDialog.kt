@@ -2,7 +2,6 @@ package com.example.speprove.presentation.screens.account.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -15,6 +14,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.ui.theme.DialogMargin
+import com.example.speprove.presentation.ui.theme.DialogShape
 
 @Composable
 internal fun AccountFormDialog(
@@ -48,8 +49,8 @@ internal fun AccountFormBody(
     val focus = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.padding(12.dp).widthIn(max = 480.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.padding(DialogMargin).widthIn(max = 480.dp).fillMaxWidth(),
+        shape = DialogShape,
         color = colors.surfaceBright,
         contentColor = colors.onSurface
     ) {

@@ -1,18 +1,7 @@
 package com.example.speprove.presentation.screens.practice
 
-import android.Manifest
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -45,6 +34,10 @@ import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
+import com.example.speprove.presentation.common.utils.hasMicrophonePermission
+import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
+import com.example.speprove.presentation.common.utils.openMicrophoneSettings
+import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
 import com.example.speprove.presentation.screens.practice.components.PracticeBody
 import com.example.speprove.presentation.screens.practice.components.QuestionBody
 
@@ -62,9 +55,12 @@ fun PracticeScreen(
     topicName: String? = null
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
+    val questionPager = practiceVM.questionPager
+    val questionList by questionPager.state.collectAsStateWithLifecycle()
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
     var showInsufficientBalance by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var pendingRecordingQuestionId by rememberSaveable { mutableStateOf<String?>(null) }
     var microphonePermissionResult by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -83,9 +79,7 @@ fun PracticeScreen(
     }
     BackHandler(enabled = uiState.selectedQuestion != null, onBack = closePractice)
     val recordingQuestionId = uiState.recordingQuestionId
-    val microphonePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
+    val launchMicrophonePermission = rememberMicrophonePermissionLauncher { granted ->
         if (pendingRecordingQuestionId != null) microphonePermissionResult = granted
     }
     LaunchedEffect(lifecycleOwner, practiceVM, pendingRecordingQuestionId, microphonePermissionResult) {
@@ -102,24 +96,17 @@ fun PracticeScreen(
                 practiceVM.onMicrophonePermissionGranted()
                 practiceVM.startRecording(questionId)
             } else {
-                microphonePermissionBlocked = context.findActivity()?.let {
-                    !ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.RECORD_AUDIO)
-                } ?: false
+                microphonePermissionBlocked = activity.isMicrophoneBlockedAfterDenial()
                 practiceVM.onMicrophonePermissionDenied()
             }
         }
     }
-    val openMicrophoneSettings = {
-        context.startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-    }
+    val openMicrophoneSettings = { context.openMicrophoneSettings(newTask = true) }
     val requestRecording = {
         when {
             uiState.audioState == AudioState.RECORDING -> practiceVM.stopRecording()
             pendingRecordingQuestionId != null || !practiceVM.canStartRecording() -> Unit
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> {
+            context.hasMicrophonePermission() -> {
                 microphonePermissionBlocked = false
                 practiceVM.onMicrophonePermissionGranted()
                 practiceVM.startRecording(recordingQuestionId)
@@ -127,7 +114,7 @@ fun PracticeScreen(
             microphonePermissionBlocked -> openMicrophoneSettings()
             else -> {
                 pendingRecordingQuestionId = recordingQuestionId
-                microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                launchMicrophonePermission()
             }
         }
     }
@@ -136,7 +123,7 @@ fun PracticeScreen(
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     practiceVM.onScreenStarted()
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    if (context.hasMicrophonePermission()) {
                         microphonePermissionBlocked = false
                         practiceVM.onMicrophonePermissionGranted()
                     }
@@ -152,13 +139,13 @@ fun PracticeScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             practiceVM.onScreenStopped()
-            practiceVM.cancelQuestionLoading()
+            questionPager.cancel()
         }
     }
 
 
     LaunchedEffect(practiceVM, forecastId, part1TopicId, part2Category, part, targetId) {
-        practiceVM.loadQuestions(
+        questionPager.load(
             forecastId = forecastId,
             part = part?.toIntOrNull(),
             forecastTopicId = part1TopicId,
@@ -195,7 +182,6 @@ fun PracticeScreen(
         topBar = {
             val categoryName = Part2Category.entries.firstOrNull { it.value == part2Category }?.label
             ToolBarComponent(
-                showBackButton = true,
                 title = topicName?.takeIf { it.isNotBlank() } ?: categoryName ?: stringResource(R.string.practice_screen_title),
                 onBackPress = closePractice,
             )
@@ -213,23 +199,24 @@ fun PracticeScreen(
                 .padding(paddingValues)
         ) {
 
-            if (uiState.practiceState != UiRequestState.Success || uiState.selectedQuestion == null) {
+            if (questionList.requestState != UiRequestState.Success || uiState.selectedQuestion == null) {
                 QuestionBody(
-                    requestState = uiState.practiceState,
-                    questions = uiState.questions,
+                    requestState = questionList.requestState,
+                    questions = questionList.questions,
                     listState = questionListState,
                     heading = stringResource(
                         if (part == "2") R.string.practice_part2_list_title else R.string.practice_part1_list_title
                     ),
                     onQuestionSelected = practiceVM::selectQuestion,
-                    onRetry = practiceVM::retryQuestionList,
-                    pagination = uiState.questionPagination,
-                    loadMoreState = uiState.loadMoreQuestionsState,
-                    onLoadMore = practiceVM::loadMoreQuestions
+                    onRetry = questionPager::retry,
+                    pagination = questionList.pagination,
+                    loadMoreState = questionList.loadMoreState,
+                    onLoadMore = questionPager::loadMore
                 )
             } else {
                 PracticeBody(
                     state = uiState,
+                    questionList = questionList,
                     audioPlayerState = audioPlayerState,
                     onQuestionSelected = practiceVM::selectQuestion,
                     onAudioClick = practiceVM::playQuestion,
@@ -254,7 +241,7 @@ fun PracticeScreen(
                     onHistoryClick = onHistoryClick,
                     onSwitchPart = practiceVM::switchPart,
                     onSwitchPart3Index = practiceVM::switchPart3Index,
-                    onLoadMoreQuestions = practiceVM::loadMoreQuestions
+                    onLoadMoreQuestions = questionPager::loadMore
                 )
             }
         }
@@ -278,9 +265,3 @@ private val PracticeUiState.recordingQuestionId: String?
     get() = if (part == 3) {
         selectedQuestion?.childPart3?.getOrNull(selectedPart3Index)?.id
     } else selectedQuestion?.id
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}

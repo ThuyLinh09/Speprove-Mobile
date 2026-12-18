@@ -24,7 +24,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
@@ -32,19 +31,23 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
-import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryUiState
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.components.EmptyHistoryCard
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.loadMoreFooter
+import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
+import com.example.speprove.presentation.common.components.attempt.AttemptDetailState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.audio.HistoryRecordingPlayback
+import com.example.speprove.presentation.ui.theme.HistoryItemSpacing
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PracticeHistoryBody(
-    state: PracticeHistoryUiState,
+    detailState: AttemptDetailState,
+    audioState: AttemptAudioState,
     history: PagedListState<Attempt, String>,
     onAttemptItemClick: (String) -> Unit,
     onWordClick: (AttemptWordAssessment) -> Unit,
@@ -55,7 +58,6 @@ fun PracticeHistoryBody(
     onLoadMore: () -> Unit,
     onRetryAttempt: (String) -> Unit,
 ) {
-    val horizontalPadding = 12.dp
     val listState = rememberLazyListState()
     val loadMore by rememberUpdatedState(onLoadMore)
     val canLoadMore = history.hasNext && !history.isLoading && !history.isLoadingMore &&
@@ -70,7 +72,6 @@ fun PracticeHistoryBody(
         }
     }
 
-    val loadMoreError = history.loadMoreError?.let { stringResource(ErrorMessageProvider.get(it)) }
     PullToRefreshBox(
         modifier = Modifier.fillMaxSize(),
         isRefreshing = history.hasLoaded && history.isLoading,
@@ -79,8 +80,8 @@ fun PracticeHistoryBody(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = ScreenHorizontalPadding, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(HistoryItemSpacing)
         ) {
             if (!history.hasLoaded && history.error == null) {
                 items(3) {
@@ -106,23 +107,17 @@ fun PracticeHistoryBody(
             items(items = history.items, key = { it.id }) { result ->
                 AttemptCard(
                     attempt = result,
-                    detailAttempt = state.selectedAttempt,
-                    isExpanded = state.expandedId == result.id,
+                    detailAttempt = detailState.selectedAttempt,
+                    isExpanded = detailState.expandedId == result.id,
                     onClick = { onAttemptItemClick(result.id) },
                     onWordClick = onWordClick,
                     onIssueClick = onIssueClick,
-                    audioPlayerState = state.audioPlayerState,
+                    audioPlayerState = audioState.recording,
                     onAudioClick = onAudioClick,
                     onSeekTo = onSeekTo,
-                    detailState = state.attemptDetailState,
+                    detailState = detailState.request,
                     onRetryDetail = { onRetryAttempt(result.id) },
-                    playbackErrorUrl = state.recordedPlaybackErrorUrl,
-                    shape = RoundedCornerShape(16.dp),
-                    containerColor = MaterialTheme.colorScheme.surfaceBright,
-                    border = null,
-                    showProcessingStatusInBandSlot = true,
-                    detailHorizontalPadding = horizontalPadding,
-                    headerHorizontalPadding = horizontalPadding
+                    playbackErrorUrl = audioState.recordedPlaybackErrorUrl
                 )
             }
 
@@ -130,7 +125,7 @@ fun PracticeHistoryBody(
                 hasNext = false,
                 onLoadMore = onLoadMore,
                 isLoading = history.isLoadingMore,
-                errorMessage = loadMoreError
+                error = history.loadMoreError
             )
         }
     }

@@ -18,9 +18,10 @@ class PracticeProgressStore @Inject constructor(
 ) {
     private val preferences = context.getSharedPreferences("practice_positions", Context.MODE_PRIVATE)
 
-    fun read(): PracticeBookmark? {
-        val key = tokens.getAccountId() ?: return null
-        val raw = preferences.getString(key, null) ?: return null
+    fun read(): PracticeBookmark? = tokens.getAccountId()?.let(::readForAccount)
+
+    private fun readForAccount(accountId: String): PracticeBookmark? {
+        val raw = preferences.getString(accountId, null) ?: return null
         return runCatching {
             val json = JSONObject(raw)
             PracticeBookmark(json.getString("forecast"), json.getString("question"),
@@ -38,6 +39,6 @@ class PracticeProgressStore @Inject constructor(
 
     fun forgetIfMissing(questionId: String) {
         val key = tokens.getAccountId() ?: return
-        if (read()?.forecastQuestionId == questionId) preferences.edit().remove(key).apply()
+        if (readForAccount(key)?.forecastQuestionId == questionId) preferences.edit().remove(key).apply()
     }
 }

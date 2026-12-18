@@ -6,11 +6,11 @@ import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Part2Category
 import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.params.question.GetQuestionsParams
 import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PagedListState
-import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -32,19 +32,24 @@ class VoiceRoomQuestionsVM @Inject constructor(
     private val topics = PagedListStateHolder<ForecastTopic, String>(
         scope = viewModelScope, initialFilter = "", itemKey = { it.id }, pageSize = 12,
         loadPage = { request ->
-            val page = forecastUseCase.getListForecastTopic(request.filter, request.page, request.limit, request.search)
-            PageResult(page.items, page.pagination.page, page.pagination.total, page.pagination.hasNext)
+            forecastUseCase.getListForecastTopic(request.filter, request.page, request.limit, request.search)
         }
     )
     private val questions = PagedListStateHolder<Question, VoiceRoomQuestionSelection>(
         scope = viewModelScope, initialFilter = VoiceRoomQuestionSelection(), itemKey = { it.id }, pageSize = 12,
         loadPage = { request ->
             val filter = request.filter
-            val page = questionUseCase.getQuestionPage(
-                requireNotNull(filter.forecast).id, filter.part, filter.topic?.id, filter.category?.value,
-                request.page, request.limit, request.search
+            questionUseCase.getQuestionPage(
+                GetQuestionsParams(
+                    forecastId = requireNotNull(filter.forecast).id,
+                    part = filter.part,
+                    page = request.page,
+                    limit = request.limit,
+                    topicId = filter.topic?.id,
+                    category = filter.category?.value,
+                    search = request.search
+                )
             )
-            PageResult(page.items, page.pagination.page, page.pagination.total, page.pagination.hasNext)
         }
     )
     val uiState = combine(selection, forecastState, topics.state, questions.state) { selected, request, t, q ->

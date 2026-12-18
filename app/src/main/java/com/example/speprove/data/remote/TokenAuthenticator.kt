@@ -67,7 +67,7 @@ class TokenAuthenticator(
             }
             withContext(NonCancellable) {
                 val tokens = try {
-                    ApiRequest.requireData(mapHttpError = { status, message ->
+                    ApiRequest.requireTokens(mapHttpError = { status, message ->
                         when {
                             status == 404 && message == "User not found" -> AppException.SessionExpired
                             status == 403 && message == "Your account is not active" -> AppException.SessionExpired
@@ -81,9 +81,6 @@ class TokenAuthenticator(
                     }
                     throw failure
                 }
-                if (tokens.accessToken.isNullOrBlank() || tokens.refreshToken.isNullOrBlank() ||
-                    tokens.refreshTokenExpiresAt.isNullOrBlank()
-                ) throw AppException.InvalidServerResponse
                 val saved = tokenStorage.refreshSession(
                     generation, previousToken, tokens.accessToken, tokens.refreshToken, tokens.refreshTokenExpiresAt
                 )

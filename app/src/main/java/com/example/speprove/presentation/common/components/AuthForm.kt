@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -49,6 +48,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.presentation.ui.theme.AppButtonShape
 
 @Composable
 internal fun AuthForm(
@@ -87,7 +87,7 @@ internal fun AuthForm(
             AppButton(
                 title = stringResource(if (isRegistration) R.string.register else R.string.login),
                 onClick = onSubmit,
-                onEnabled = submitEnabled
+                enabled = submitEnabled
             )
             GoogleAuthButton(
                 label = stringResource(if (isRegistration) R.string.register_with_google else R.string.login_with_google),
@@ -132,7 +132,7 @@ private fun GoogleAuthButton(label: String, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = AppButtonShape,
         contentPadding = ButtonDefaults.ContentPadding
     ) {
         Row(
@@ -182,7 +182,7 @@ internal fun AuthField(
         label = { Text(stringResource(label)) },
         placeholder = { Text(stringResource(placeholder)) },
         singleLine = true,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         textStyle = MaterialTheme.typography.bodyMedium,
         keyboardOptions = KeyboardOptions(
             capitalization = if (keyboardType == KeyboardType.Text) {

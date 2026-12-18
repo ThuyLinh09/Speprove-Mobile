@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -139,7 +138,7 @@ private fun QuestionBodyPreview() {
     SpeproveTheme {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            topBar = { ToolBarComponent(showBackButton = true, title = "Hometown") }
+            topBar = { ToolBarComponent(title = "Hometown", onBackPress = {}) }
         ) { padding ->
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 QuestionBody(
@@ -267,9 +266,6 @@ private fun QuestionListContent(
             .first { index -> index != null && index >= prefetchIndex }
         loadMore()
     }
-    val loadMoreError = (loadMoreState as? UiRequestState.Error)?.let {
-        stringResource(ErrorMessageProvider.get(it.exception))
-    }
     LazyColumn(
         modifier = modifier,
         state = listState,
@@ -296,7 +292,7 @@ private fun QuestionListContent(
         loadMoreFooter(
             hasNext = false,
             isLoading = loadMoreState == UiRequestState.Loading,
-            errorMessage = loadMoreError,
+            error = (loadMoreState as? UiRequestState.Error)?.exception,
             onLoadMore = onLoadMore
         )
     }
@@ -315,7 +311,7 @@ private fun QuestionItem(
             role = Role.Button
             this.selected = selected
         },
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceBright,
         contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         shadowElevation = 1.dp

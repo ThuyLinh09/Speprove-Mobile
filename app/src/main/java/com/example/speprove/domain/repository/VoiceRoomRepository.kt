@@ -1,11 +1,11 @@
 package com.example.speprove.domain.repository
 
+import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import kotlinx.coroutines.flow.Flow
-import com.example.speprove.domain.models.voiceRoom.VoiceRoomPage
 import com.example.speprove.domain.params.voiceRoom.SendVoiceRoomMessageParams
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.GetVoiceRoomsParams
@@ -20,7 +20,7 @@ interface VoiceRoomRepository {
 
     suspend fun sendMessage(id: String, params: SendVoiceRoomMessageParams)
 
-    suspend fun getActiveRooms(params: GetVoiceRoomsParams): VoiceRoomPage
+    suspend fun getActiveRooms(params: GetVoiceRoomsParams): Page<VoiceRoom>
     suspend fun getRoom(id: String): VoiceRoom
     suspend fun createRoom(params: CreateVoiceRoomParams): VoiceRoom
     suspend fun updateRoom(id: String, params: UpdateVoiceRoomParams): VoiceRoom

@@ -4,6 +4,8 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class PendingVoiceRoomCreation @Inject constructor(
     @ApplicationContext context: Context
@@ -14,7 +16,7 @@ class PendingVoiceRoomCreation @Inject constructor(
 
     fun contains(accountId: String): Boolean = preferences.getBoolean(accountId, false)
 
-    fun markPending(accountId: String) {
+    suspend fun markPending(accountId: String) = withContext(Dispatchers.IO) {
         if (!preferences.edit().putBoolean(accountId, true).commit()) {
             throw IOException("Could not save pending room creation")
         }

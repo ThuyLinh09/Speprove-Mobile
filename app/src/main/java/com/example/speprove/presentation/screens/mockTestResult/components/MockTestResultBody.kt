@@ -5,10 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.*
@@ -28,46 +26,40 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptScores
+import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.domain.models.attempt.Evaluation
 import com.example.speprove.domain.models.attempt.IssueCriterionEvaluation
 import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
+import com.example.speprove.presentation.common.components.attempt.AttemptDetailState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.attempt.AttemptStatusBadge
 import com.example.speprove.presentation.common.components.attempt.OverallBand
 import com.example.speprove.presentation.common.components.attempt.bandColors
-import com.example.speprove.presentation.common.config.mockTestModeConfigs
+import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
-import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MockTestResultTopBar(onBack: () -> Unit) {
-    CenterAlignedTopAppBar(
-        title = {
-            Text(
-                stringResource(R.string.mock_test_result_title),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-            }
-        }
-    )
+    ToolBarComponent(title = stringResource(R.string.mock_test_result_title), onBackPress = onBack)
 }
 
 @Composable
 fun MockTestResultBody(
     state: MockTestResultUiState,
+    detailState: AttemptDetailState,
+    audioState: AttemptAudioState,
     onAttemptItemClick: (String) -> Unit,
     onWordClick: (AttemptWordAssessment) -> Unit,
     onIssueClick: (AssessmentIssue) -> Unit,
@@ -79,7 +71,7 @@ fun MockTestResultBody(
     Column(
         modifier = Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 16.dp),
+            .padding(horizontal = ScreenHorizontalPadding, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         val session = state.session
@@ -116,24 +108,20 @@ fun MockTestResultBody(
                     )
                 }
                 attempts.forEach { attempt ->
-                    val expanded = state.expandedId == attempt.id
+                    val expanded = detailState.expandedId == attempt.id
                     AttemptCard(
                         attempt = attempt,
-                        detailAttempt = state.selectedAttempt,
+                        detailAttempt = detailState.selectedAttempt,
                         isExpanded = expanded,
                         onClick = { onAttemptItemClick(attempt.id) },
                         onWordClick = onWordClick,
                         onIssueClick = onIssueClick,
-                        audioPlayerState = state.audioPlayerState,
+                        audioPlayerState = audioState.recording,
                         onAudioClick = onAudioClick,
                         onSeekTo = onSeekTo,
-                        detailState = state.attemptDetailState,
+                        detailState = detailState.request,
                         onRetryDetail = { onRetryAttempt(attempt.id) },
-                        playbackErrorUrl = state.recordedPlaybackErrorUrl,
-                        shape = RoundedCornerShape(16.dp),
-                        containerColor = MaterialTheme.colorScheme.surfaceBright,
-                        border = null,
-                        detailHorizontalPadding = 12.dp,
+                        playbackErrorUrl = audioState.recordedPlaybackErrorUrl,
                         header = { QuestionHeader(attempt, expanded) }
                     )
                 }
@@ -146,13 +134,13 @@ fun MockTestResultBody(
 private fun OverallResultCard(session: SpeakingSession) {
     val score = session.result?.overall
     val (track, accent) = bandColors(score)
-    val mode = mockTestModeConfigs.firstOrNull { it.type.value == session.type }
+    val mode = session.type?.let(::getMockTestModeInfo)
     val date = remember(session.startedAt) {
         session.startedAt?.takeIf { it.isNotBlank() }?.toDisplayDateTime()
     }
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceBright) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(CardPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -178,7 +166,10 @@ private fun OverallResultCard(session: SpeakingSession) {
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(mode?.partLabel ?: session.type, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    mode?.partLabel ?: stringResource(R.string.attempt_status_unknown),
+                    style = MaterialTheme.typography.titleMedium
+                )
                 if (session.attempts.isNotEmpty()) {
                     Text(
                         stringResource(R.string.mock_selection_questions, session.attempts.size),
@@ -199,8 +190,8 @@ private fun scoreProgress(score: Double?) = ((score ?: 0.0) / 9.0).toFloat().coe
 
 @Composable
 private fun CriteriaScoreSection(result: SpeakingSessionResult) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceBright) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
+        Column(Modifier.fillMaxWidth().padding(CardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.mock_test_result_criteria), style = MaterialTheme.typography.titleMedium)
             CriterionRow(stringResource(R.string.fluency), result.fluency)
             CriterionRow(stringResource(R.string.pronunciation), result.pronunciation)
@@ -230,7 +221,7 @@ private fun CriterionRow(title: String, score: Double?) {
 
 @Composable
 private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.mock_test_result_question, attempt.order + 1),
@@ -238,7 +229,7 @@ private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (attempt.status == 2) {
+            if (attempt.status == AttemptStatus.DONE) {
                 OverallBand(attempt.scores?.overall)
             } else {
                 AttemptStatusBadge(attempt.status)
@@ -265,10 +256,10 @@ private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
 private fun ResultStatusContent(session: SpeakingSession?, onReloadResult: () -> Unit) {
     val message = when {
         session?.refundedAt != null -> R.string.mock_test_history_refunded
-        session?.status == HistorySessionStatus.FAILED -> R.string.mock_test_history_failed
-        session?.status == HistorySessionStatus.PROCESSING -> R.string.mock_test_result_processing
-        session?.status == HistorySessionStatus.IN_PROGRESS -> R.string.mock_test_history_in_progress
-        session?.status == HistorySessionStatus.NOT_STARTED -> R.string.mock_test_history_not_started
+        session?.status == SpeakingSessionStatus.FAILED -> R.string.mock_test_history_failed
+        session?.status == SpeakingSessionStatus.PROCESSING -> R.string.mock_test_result_processing
+        session?.status == SpeakingSessionStatus.IN_PROGRESS -> R.string.mock_test_history_in_progress
+        session?.status == SpeakingSessionStatus.NOT_STARTED -> R.string.mock_test_history_not_started
         else -> R.string.mock_test_result_pending
     }
     Column(
@@ -301,12 +292,15 @@ private fun MockTestResultBodyPreview() {
         Scaffold(topBar = { MockTestResultTopBar(onBack = {}) }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 MockTestResultBody(
+                    audioState = AttemptAudioState(),
                     state = MockTestResultUiState(
                         resultState = UiRequestState.Success,
-                        session = session,
+                        session = session
+                    ),
+                    detailState = AttemptDetailState(
                         expandedId = expandedId,
                         selectedAttempt = session.attempts.firstOrNull { it.id == expandedId },
-                        attemptDetailState = if (expandedId == null) UiRequestState.Idle else UiRequestState.Success
+                        request = if (expandedId == null) UiRequestState.Idle else UiRequestState.Success
                     ),
                     onAttemptItemClick = { id -> expandedId = if (expandedId == id) null else id },
                     onWordClick = {},
@@ -358,8 +352,8 @@ private fun mockTestResultPreviewSession(): SpeakingSession {
         userId = "user",
         forecastId = "forecast",
         voiceId = null,
-        type = "full_test",
-        status = 3,
+        type = SpeakingSessionType.FULL_TEST,
+        status = SpeakingSessionStatus.COMPLETED,
         result = SpeakingSessionResult(
             overall = 6.5, fluency = 6.5, lexical = 7.0, grammar = 7.0, pronunciation = 5.5
         ),
@@ -381,7 +375,7 @@ private fun mockTestResultPreviewSession(): SpeakingSession {
                 questionContent = prompt,
                 audioUrl = null,
                 isPublic = false,
-                status = 2,
+                status = AttemptStatus.DONE,
                 analysisProfile = null,
                 transcriptPreview = null,
                 scores = scores,

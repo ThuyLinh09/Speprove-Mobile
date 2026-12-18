@@ -1,20 +1,17 @@
 package com.example.speprove.presentation.screens.mockTestHistory
 
-import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.remote.socket.MockTestSocketClient
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.useCases.MockTestUseCase
-import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.pagination.PageResult
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import com.example.speprove.presentation.screens.mockTest.MockTestAnswerCleanup
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -38,8 +35,7 @@ class MockTestHistoryVM @Inject constructor(
     private val mockTestUseCase: MockTestUseCase,
     private val socket: MockTestSocketClient,
     private val answerCleanup: MockTestAnswerCleanup,
-    @ApplicationContext private val context: Context,
-): ViewModel() {
+) : ViewModel() {
     private val _uiState = MutableStateFlow(MockTestHistoryUiState())
     val uiState: StateFlow<MockTestHistoryUiState> = _uiState.asStateFlow()
     private var sessionToRefresh: String? = null
@@ -49,31 +45,14 @@ class MockTestHistoryVM @Inject constructor(
         initialFilter = Unit,
         itemKey = { it.id },
         loadPage = { request ->
-            val result = mockTestUseCase.getSpeakingSessions(request.page, request.limit)
-            PageResult(result.items, result.pagination.page, result.pagination.total, result.pagination.hasNext)
+            mockTestUseCase.getSpeakingSessions(request.page, request.limit)
         }
     )
 
     init {
         viewModelScope.launch {
             mockTestHistoryPager.state.collect { page ->
-                _uiState.update {
-                    it.copy(
-                        mockTestHistory = page.items,
-                        mockTestHistoryTotal = page.total,
-                        mockTestHistoryHasNext = page.hasNext,
-                        mockTestHistoryLoadingMore = page.isLoadingMore,
-                        mockTestHistoryLoadMoreError = page.loadMoreError?.let { error ->
-                            context.getString(ErrorMessageProvider.get(error))
-                        },
-                        mockTestHistoryState = when {
-                            page.isLoading -> UiRequestState.Loading
-                            page.error != null -> UiRequestState.Error(page.error)
-                            page.hasLoaded -> UiRequestState.Success
-                            else -> UiRequestState.Idle
-                        }
-                    )
-                }
+                _uiState.update { it.copy(history = page) }
             }
         }
         loadMockTestHistory()
@@ -104,7 +83,7 @@ class MockTestHistoryVM @Inject constructor(
 
     fun observeResults() = viewModelScope.launch {
         mockTestHistoryPager.state
-            .map { page -> !page.isLoading && page.items.any { it.status == HistorySessionStatus.PROCESSING } }
+            .map { page -> !page.isLoading && page.items.any { it.status == SpeakingSessionStatus.PROCESSING } }
             .distinctUntilChanged()
             .collectLatest { hasPending ->
                 if (hasPending) watchPendingResults()
@@ -118,7 +97,7 @@ class MockTestHistoryVM @Inject constructor(
             if (event?.isClosed == true) break
             val id = (event?.getOrNull() as? MockTestSocketClient.Update.Session)?.id
             for (session in mockTestHistoryPager.state.value.items) {
-                if (session.status == HistorySessionStatus.PROCESSING && (id == null || session.id == id)) {
+                if (session.status == SpeakingSessionStatus.PROCESSING && (id == null || session.id == id)) {
                     refreshSession(session.id, showError = false)
                 }
             }
@@ -152,14 +131,14 @@ class MockTestHistoryVM @Inject constructor(
         val page = mockTestHistoryPager.state.value
         if (sessionId.isBlank() || page.isLoading || _uiState.value.retryState == UiRequestState.Loading) return
         val session = page.items.firstOrNull { it.id == sessionId } ?: return
-        if (session.status != HistorySessionStatus.FAILED || session.refundedAt != null) return
+        if (session.status != SpeakingSessionStatus.FAILED || session.refundedAt != null) return
         _uiState.update { it.copy(retryingSessionId = sessionId, retryState = UiRequestState.Loading) }
         viewModelScope.launch {
             try {
                 mockTestUseCase.retrySpeakingSession(sessionId)
                 ensureActive()
                 mockTestHistoryPager.updateItem(sessionId) {
-                    it.copy(status = HistorySessionStatus.PROCESSING, finishedAt = null, scoringQueuedAt = null)
+                    it.copy(status = SpeakingSessionStatus.PROCESSING, finishedAt = null, scoringQueuedAt = null)
                 }
                 _uiState.update { it.copy(retryingSessionId = null, retryState = UiRequestState.Idle) }
             } catch (error: CancellationException) {

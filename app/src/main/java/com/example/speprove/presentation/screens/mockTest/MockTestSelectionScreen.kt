@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Description
@@ -61,7 +60,9 @@ import com.example.speprove.presentation.common.config.mockTestModeConfigs
 import com.example.speprove.presentation.common.models.MockTestModeInfo
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
+import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.screens.main.MainTopBar
+import com.example.speprove.presentation.ui.theme.screenListPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 
@@ -97,7 +98,7 @@ private fun MockTestSelectionBody(
     val typography = MaterialTheme.typography
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 90.dp),
+        contentPadding = screenListPadding(bottom = MainTabBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -145,7 +146,7 @@ private fun RecentSessionRow(session: RecentMockTest, onClick: (RecentMockTest) 
     }
     val colors = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = lerp(colors.surfaceBright, colors.primary, 0.12f),
         contentColor = colors.onSurface
     ) {
@@ -195,9 +196,9 @@ private fun MockTestCard(
     val typography = MaterialTheme.typography
     val accent = when (info.type) {
         SpeakingSessionType.FULL_TEST -> palette.mockFullTestAccent
-        SpeakingSessionType.MOCK_PART_1 -> palette.mockPart1Accent
-        SpeakingSessionType.MOCK_PART_2 -> palette.mockPart2Accent
-        SpeakingSessionType.MOCK_PART_3 -> palette.mockPart3Accent
+        SpeakingSessionType.MOCK_PART_1 -> palette.accentBlue
+        SpeakingSessionType.MOCK_PART_2 -> palette.accentIndigo
+        SpeakingSessionType.MOCK_PART_3 -> palette.accentViolet
     }
     val strip = if (info.type == SpeakingSessionType.FULL_TEST) Brush.verticalGradient(
         listOf(palette.mockFullTestStripStart, accent, palette.mockFullTestStripEnd)
@@ -205,7 +206,7 @@ private fun MockTestCard(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = colors.surfaceBright,
         contentColor = colors.onSurface
     ) {

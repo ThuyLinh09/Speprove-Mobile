@@ -1,6 +1,7 @@
 <resources>
     <!-- App -->
     <string name="app_name">Speprove</string>
+    <string name="tab_forecast">Forecast</string>
     <string name="notifications">Thông báo</string>
     <string name="notifications_unread">Thông báo, có thông báo chưa đọc</string>
     <string name="brand_tagline">Luyện IELTS Speaking mỗi ngày</string>
@@ -198,6 +199,8 @@
 
     <!-- Practice recording -->
     <string name="your_recording">Bản ghi của bạn</string>
+    <string name="audio_play_recording">Phát bản ghi</string>
+    <string name="audio_pause_recording">Tạm dừng bản ghi</string>
     <string name="review_recording">Hãy nghe lại bản ghi trước khi nộp.</string>
     <string name="delete">Xóa</string>
     <string name="submit">Nộp</string>
@@ -219,6 +222,14 @@
 
     <!-- Mock test lobby -->
     <string name="mock_test_lobby_title">Sảnh thi thử</string>
+    <string name="mock_test_start">Bắt Đầu Thi</string>
+    <string name="mock_test_creating_session">Đang tạo phiên thi...</string>
+    <string name="mock_test_create_session_failed">Không thể tạo phiên thi. Vui lòng thử lại.</string>
+    <string name="mock_test_session_paused">Phiên thi đang tạm dừng. Bạn có thể tiếp tục tải câu hỏi.</string>
+    <string name="mock_test_cannot_continue">Không thể tiếp tục</string>
+    <string name="mock_test_done_title">Hoàn thành bài thi</string>
+    <string name="mock_test_done_heading">Hoàn thành bài thi!</string>
+    <string name="mock_test_answer_sent">Câu trả lời của bạn đã được gửi.</string>
     <string name="mock_test_checking_session">Đang kiểm tra phiên thi…</string>
     <string name="mock_test_session_creation_uncertain">Kiểm tra phiên thi</string>
     <string name="mock_test_session_check_failed">Chưa kiểm tra được phiên thi. Hãy kiểm tra lại để biết bài đã được tạo chưa.</string>
@@ -256,12 +267,15 @@
     <string name="mock_test_examiner_voice">Giọng giám khảo</string>
     <string name="mock_test_listen_sample">Nghe thử</string>
     <string name="mock_test_loading_voices">Đang tải giọng đọc…</string>
+    <string name="mock_test_load_voices_failed">Không thể tải giọng đọc. Vui lòng thử lại.</string>
     <string name="mock_test_voice_selected">Đang chọn</string>
     <string name="mock_test_microphone">Micro</string>
     <string name="mock_test_microphone_permission_required">Cần cấp quyền micro để ghi âm câu trả lời.</string>
     <string name="mock_test_microphone_grant_permission">Cấp quyền micro</string>
     <string name="mock_test_microphone_open_settings">Mở cài đặt</string>
     <string name="mock_test_check_microphone">Thử micro</string>
+    <string name="mock_test_microphone_check_failed">Không thể kiểm tra micro. Vui lòng thử lại.</string>
+    <string name="mock_test_microphone_playback_failed">Không thể phát bản ghi thử.</string>
     <string name="mock_test_microphone_recording">Đang thu thử trong %1$d giây. Hãy nói vài từ.</string>
     <string name="mock_test_microphone_recording_label">Bản ghi thử</string>
     <string name="mock_test_microphone_recording_unavailable">Bản ghi thử không còn phát được. Vui lòng thử micro lại.</string>
@@ -270,6 +284,8 @@
     <string name="mock_test_answer_minimum_time">Thời gian tối thiểu: %1$d giây</string>
     <string name="mock_test_answer_submit">Nộp câu trả lời</string>
     <string name="mock_test_question_progress">Câu %1$d/%2$d</string>
+    <string name="mock_test_question_loading">Đang tải câu hỏi...</string>
+    <string name="mock_test_question_load_or_play_failed">Không thể tải hoặc phát câu hỏi. Vui lòng thử lại.</string>
     <string name="mock_test_listening_instruction">Giám khảo đang hướng dẫn</string>
     <string name="mock_test_examiner_speaking">Giám khảo đang nói</string>
     <string name="mock_test_listen_carefully">Hãy chú ý lắng nghe</string>
@@ -277,9 +293,15 @@
     <string name="mock_test_next_question_load_failed">Không thể tải câu tiếp theo.</string>
     <string name="mock_test_next_question_audio_failed">Không thể phát âm thanh của câu tiếp theo.</string>
     <string name="mock_test_preparation_time">Thời gian chuẩn bị</string>
+    <string name="mock_test_notes">Ghi chú</string>
+    <string name="mock_test_notes_placeholder">Ghi từ khóa và ý tưởng tại đây...</string>
     <string name="mock_test_ready_to_answer">Chuẩn bị trả lời</string>
     <string name="mock_test_recording_answer">Đang ghi âm câu trả lời</string>
     <string name="mock_test_recording_paused">Chưa ghi âm</string>
+    <string name="mock_test_record_again">Ghi âm lại</string>
+    <string name="mock_test_recording_start_failed">Không thể bắt đầu ghi âm. Hãy kiểm tra quyền microphone.</string>
+    <string name="mock_test_recording_pause_failed">Không thể tạm dừng ghi âm. Vui lòng ghi âm lại.</string>
+    <string name="mock_test_answer_submitting">Đang nộp câu trả lời...</string>
     <string name="mock_test_stop_and_submit">Dừng và nộp</string>
     <string name="mock_test_answer_recording_temporary">Bản ghi chỉ được giữ tạm. Nếu thoát, bạn có thể mất bản ghi.</string>
     <string name="mock_test_answer_recording_saved">Bản ghi đã được lưu. Bạn có thể mở lại phiên để nộp.</string>
@@ -400,6 +422,8 @@
     <string name="practice_question_part">Part %1$d</string>
     <string name="practice_question_position">%1$d / %2$d</string>
     <string name="practice_cue_card_instructions">You should say</string>
+    <string name="practice_play_question">Nghe câu hỏi</string>
+    <string name="practice_playing_question">Đang phát câu hỏi</string>
     <string name="practice_show_question">Hiện câu hỏi</string>
     <string name="practice_hide_question">Ẩn câu hỏi</string>
     <string name="practice_previous_question">Câu trước</string>
@@ -414,6 +438,7 @@
     <string name="practice_suggestion_restart">Xem lại</string>
 
     <!-- Practice history -->
+    <string name="practice_history_title">Lịch sử luyện tập</string>
     <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>
     <string name="practice_history_recording_submitted">Bản ghi đã nộp</string>
     <string name="practice_history_recording_unavailable">Không có bản ghi để phát.</string>

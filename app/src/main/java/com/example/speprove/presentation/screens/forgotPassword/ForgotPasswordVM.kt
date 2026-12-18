@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
-import com.example.speprove.domain.params.auth.OtpType
 import com.example.speprove.domain.useCases.AuthUseCase
 import com.example.speprove.domain.validation.EmailValidator
 import com.example.speprove.presentation.common.EmailRetryCountdown
@@ -35,7 +34,7 @@ class ForgotPasswordVM @AssistedInject constructor(
 
     private val _uiState = MutableStateFlow(ForgotPasswordUiState())
     val uiState: StateFlow<ForgotPasswordUiState> = _uiState.asStateFlow()
-    private val retry = EmailRetryCountdown(loginState, OtpType.FORGOT_PASSWORD, viewModelScope) { seconds ->
+    private val retry = EmailRetryCountdown(loginState, EmailRetryCountdown.Action.FORGOT_PASSWORD, viewModelScope) { seconds ->
         _uiState.update { it.copy(retrySeconds = seconds) }
     }
 
@@ -81,14 +80,8 @@ class ForgotPasswordVM @AssistedInject constructor(
                 _uiState.update { it.copy(forgotPasswordState = UiRequestState.Idle) }
                 throw e
             } catch (e: AppException) {
-                val seconds = (e as? AppException.TooManyRequests)?.retryAfterSeconds ?: 0
-                if (seconds > 0) {
-                    retry.saveDeadline(email, seconds)
-                    val remaining = retry.watch(email)
-                    _uiState.update { it.copy(forgotPasswordState = UiRequestState.Idle, retrySeconds = remaining) }
-                } else {
-                    _uiState.update { it.copy(forgotPasswordState = UiRequestState.Error(e)) }
-                }
+                val requestState = retry.handleFailure(e, email, uiState.value.normalizedEmail)
+                _uiState.update { it.copy(forgotPasswordState = requestState) }
             } catch (e: Exception) {
                 Log.e("ForgotPasswordVM", "Authentication request failed", e)
                 _uiState.update { it.copy(forgotPasswordState = UiRequestState.Error(AppException.Unknow)) }

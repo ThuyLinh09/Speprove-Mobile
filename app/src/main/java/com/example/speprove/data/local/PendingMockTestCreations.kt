@@ -7,10 +7,10 @@ import javax.inject.Inject
 
 class PendingMockTestCreations @Inject constructor(
     @ApplicationContext context: Context,
-    tokens: TokenStorage
+    private val tokens: TokenStorage
 ) {
     private val preferences = context.getSharedPreferences("pending_mock_test_creations", Context.MODE_PRIVATE)
-    private val accountId = tokens.getAccountId()
+    private val generation = tokens.accountSessionGeneration()
 
     fun contains(part: SpeakingSessionType): Boolean {
         val key = keyFor(part) ?: return false
@@ -28,5 +28,5 @@ class PendingMockTestCreations @Inject constructor(
     }
 
     private fun keyFor(part: SpeakingSessionType): String? =
-        accountId?.let { "$it:${part.value}" }
+        tokens.getAccountIdForSession(generation)?.let { "$it:${part.value}" }
 }

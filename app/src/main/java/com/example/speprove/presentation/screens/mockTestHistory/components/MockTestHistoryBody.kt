@@ -4,27 +4,28 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.components.EmptyHistoryCard
 import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.loadMoreFooter
-import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryUiState
+import com.example.speprove.presentation.ui.theme.HistoryItemSpacing
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,59 +39,41 @@ fun MockTestHistoryBody(
     onViewResult: (SpeakingSession) -> Unit,
     onRetrySession: (String) -> Unit
 ) {
-    val sessions = state.mockTestHistory
-    val loading = state.mockTestHistoryState == UiRequestState.Loading
+    val history = state.history
+    val sessions = history.items
+    val loading = history.isLoading
     val retrying = state.retryState == UiRequestState.Loading
-    val error = (state.mockTestHistoryState as? UiRequestState.Error)?.exception ?: state.sessionRefreshError
-    val loadMoreLabel = stringResource(R.string.load_more)
-    val showCount = sessions.isNotEmpty() || state.mockTestHistoryState == UiRequestState.Success
+    val error = history.error ?: state.sessionRefreshError
+    val showCount = sessions.isNotEmpty() || history.requestState == UiRequestState.Success
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.mock_test_history_title),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
-                    }
-                }
-            )
+            ToolBarComponent(title = stringResource(R.string.mock_test_history_title), onBackPress = onBack)
         }
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = loading && sessions.isNotEmpty(),
             onRefresh = {
-                if (!loading && !retrying && !state.mockTestHistoryLoadingMore) onRefresh()
+                if (!loading && !retrying && !history.isLoadingMore) onRefresh()
             },
             modifier = Modifier.fillMaxSize().padding(padding)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = ScreenHorizontalPadding, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(HistoryItemSpacing)
             ) {
                 if (showCount) {
                     item("count") {
                         Text(
-                            stringResource(R.string.mock_test_history_count, state.mockTestHistoryTotal),
+                            stringResource(R.string.mock_test_history_count, history.total),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
                 when {
-                    sessions.isEmpty() && (loading || state.mockTestHistoryState == UiRequestState.Idle) -> {
+                    sessions.isEmpty() && (loading || history.requestState == UiRequestState.Idle) -> {
                         items(4, key = { "skeleton-$it" }) { SkeletonCard(height = 106.dp, showLeading = false) }
                     }
                     error != null -> item("error") {
@@ -116,16 +99,15 @@ fun MockTestHistoryBody(
                         onViewResult = { onViewResult(session) },
                         onRetry = { onRetrySession(session.id) },
                         isRetrying = retrying && state.retryingSessionId == session.id,
-                        canRetry = !retrying && state.mockTestHistoryState == UiRequestState.Success
+                        canRetry = !retrying && history.requestState == UiRequestState.Success
                     )
                 }
                 loadMoreFooter(
-                    hasNext = state.mockTestHistoryHasNext && state.mockTestHistoryState == UiRequestState.Success,
+                    hasNext = history.hasNext && history.requestState == UiRequestState.Success,
                     onLoadMore = onLoadMore,
-                    isLoading = state.mockTestHistoryLoadingMore,
-                    errorMessage = state.mockTestHistoryLoadMoreError,
-                    key = "mock-test-pagination",
-                    loadMoreLabel = loadMoreLabel
+                    isLoading = history.isLoadingMore,
+                    error = history.loadMoreError,
+                    key = "mock-test-pagination"
                 )
             }
         }
@@ -142,8 +124,8 @@ private fun MockTestHistoryBodyPreview() {
         userId = "user",
         forecastId = "forecast",
         voiceId = null,
-        type = "full_test",
-        status = HistorySessionStatus.COMPLETED,
+        type = SpeakingSessionType.FULL_TEST,
+        status = SpeakingSessionStatus.COMPLETED,
         result = SpeakingSessionResult(
             fluency = 7.0, lexical = 8.0, grammar = 7.5, pronunciation = 7.5, overall = 7.5
         ),
@@ -156,19 +138,17 @@ private fun MockTestHistoryBodyPreview() {
     val pending = session.copy(result = null, finishedAt = null)
     val sessions = listOf(
         session,
-        pending.copy(id = "2", type = "mock_p1", status = HistorySessionStatus.IN_PROGRESS, startedAt = "2026-10-30T09:00:00Z"),
-        pending.copy(id = "3", type = "mock_p2", status = HistorySessionStatus.PROCESSING, startedAt = "2026-10-29T09:15:00Z"),
-        pending.copy(id = "4", type = "mock_p3", status = HistorySessionStatus.FAILED, startedAt = "2026-10-28T09:00:00Z"),
-        pending.copy(id = "5", status = HistorySessionStatus.FAILED, startedAt = "2026-10-27T09:00:00Z", refundedAt = "2026-10-27T09:30:00Z"),
-        pending.copy(id = "6", type = "mock_p2", status = HistorySessionStatus.NOT_STARTED, startedAt = null)
+        pending.copy(id = "2", type = SpeakingSessionType.MOCK_PART_1, status = SpeakingSessionStatus.IN_PROGRESS, startedAt = "2026-10-30T09:00:00Z"),
+        pending.copy(id = "3", type = SpeakingSessionType.MOCK_PART_2, status = SpeakingSessionStatus.PROCESSING, startedAt = "2026-10-29T09:15:00Z"),
+        pending.copy(id = "4", type = SpeakingSessionType.MOCK_PART_3, status = SpeakingSessionStatus.FAILED, startedAt = "2026-10-28T09:00:00Z"),
+        pending.copy(id = "5", status = SpeakingSessionStatus.FAILED, startedAt = "2026-10-27T09:00:00Z", refundedAt = "2026-10-27T09:30:00Z"),
+        pending.copy(id = "6", type = SpeakingSessionType.MOCK_PART_2, status = SpeakingSessionStatus.NOT_STARTED, startedAt = null)
     )
 
     SpeproveTheme {
         MockTestHistoryBody(
             state = MockTestHistoryUiState(
-                mockTestHistoryState = UiRequestState.Success,
-                mockTestHistory = sessions,
-                mockTestHistoryTotal = sessions.size
+                history = PagedListState(filter = Unit, items = sessions, total = sessions.size, hasLoaded = true)
             ),
             onBack = {},
             onRefresh = {},

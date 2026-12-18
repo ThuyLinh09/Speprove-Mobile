@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.common.components.attempt
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -18,9 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.example.speprove.R
@@ -30,6 +25,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.presentation.ui.theme.CardPadding
 
 @Composable
 fun AttemptCard(
@@ -46,21 +42,12 @@ fun AttemptCard(
     playbackErrorUrl: String?,
     detailState: UiRequestState = UiRequestState.Idle,
     onRetryDetail: () -> Unit = {},
-    shape: Shape = RoundedCornerShape(5.dp),
-    containerColor: Color = MaterialTheme.colorScheme.surface,
-    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    showProcessingStatusInBandSlot: Boolean = false,
-    detailHorizontalPadding: Dp = 10.dp,
-    headerHorizontalPadding: Dp = 20.dp,
     header: (@Composable () -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor
-        ),
-        border = border
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -72,9 +59,7 @@ fun AttemptCard(
                 HeaderAttemptItem(
                     attempt = attempt,
                     isExpanded = isExpanded,
-                    onClick = onClick,
-                    showProcessingStatusInBandSlot = showProcessingStatusInBandSlot,
-                    horizontalPadding = headerHorizontalPadding
+                    onClick = onClick
                 )
             }
 
@@ -87,7 +72,7 @@ fun AttemptCard(
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                     }
                     detailState is UiRequestState.Error -> Column(
-                        modifier = Modifier.padding(horizontal = maxOf(12.dp, detailHorizontalPadding), vertical = 12.dp)
+                        modifier = Modifier.padding(CardPadding)
                     ) {
                         Text(
                             text = stringResource(ErrorMessageProvider.get(detailState.exception)),
@@ -104,8 +89,7 @@ fun AttemptCard(
                             audioPlayerState = audioPlayerState,
                             onAudioClick = onAudioClick,
                             onSeekTo = onSeekTo,
-                            playbackErrorUrl = playbackErrorUrl,
-                            horizontalPadding = detailHorizontalPadding
+                            playbackErrorUrl = playbackErrorUrl
                         )
                     }
                     else -> Unit

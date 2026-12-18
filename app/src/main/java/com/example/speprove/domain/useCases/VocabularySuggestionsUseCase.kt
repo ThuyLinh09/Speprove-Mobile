@@ -7,10 +7,9 @@ import javax.inject.Inject
 class VocabularySuggestionsUseCase @Inject constructor(
     private val repository: QuestionRepository
 ) {
-    suspend operator fun invoke(questionId: String): List<VocabularySuggestion> {
-        return repository.getListVocabularySuggestion(questionId)
-    }
-    suspend fun getSuggestionAudio(suggestionId: String, voiceId: String): String {
-        return repository.getSuggestionAudio(suggestionId, voiceId)
-    }
+    suspend fun getSuggestions(questionId: String): List<VocabularySuggestion> =
+        repository.getListVocabularySuggestion(questionId)
+
+    suspend fun getSuggestionAudio(suggestionId: String, voiceId: String): String =
+        repository.getSuggestionAudio(suggestionId, voiceId)
 }

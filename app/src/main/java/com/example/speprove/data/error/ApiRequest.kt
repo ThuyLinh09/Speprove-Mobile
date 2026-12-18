@@ -1,7 +1,12 @@
 package com.example.speprove.data.error
 
+import com.example.speprove.data.mapper.BaseMapper
+import com.example.speprove.data.mapper.pagination.PaginationMapper
 import com.example.speprove.data.remote.dto.ApiResponse
+import com.example.speprove.data.remote.dto.auth.TokenResponse
+import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.pagination.Page
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.google.gson.stream.MalformedJsonException
@@ -28,6 +33,36 @@ internal object ApiRequest {
         request: suspend () -> Response<ApiResponse<T>>
     ): T {
         return execute(request, mapHttpError = mapHttpError)?.data ?: throw AppException.InvalidServerResponse
+    }
+
+    suspend fun requireTokens(
+        mapHttpError: ((statusCode: Int, message: String?) -> AppException?)? = null,
+        request: suspend () -> Response<ApiResponse<TokenResponse>>
+    ): TokenResponse {
+        val tokens = requireData(mapHttpError, request)
+        if (tokens.accessToken.isNullOrBlank() ||
+            tokens.refreshToken.isNullOrBlank() ||
+            tokens.refreshTokenExpiresAt.isNullOrBlank()
+        ) throw AppException.InvalidServerResponse
+        return tokens
+    }
+
+    suspend fun requireAudioUrl(
+        request: suspend () -> Response<ApiResponse<AudioUrlResponse>>
+    ): String {
+        val url = requireData(request = request).audioUrl
+        if (url.isNullOrBlank()) throw AppException.InvalidServerResponse
+        return url
+    }
+
+    suspend fun <T, R> requirePage(
+        mapper: BaseMapper<T, R>,
+        request: suspend () -> Response<ApiResponse<List<T>>>
+    ): Page<R> {
+        val body = requireBody(request)
+        val items = body.data ?: throw AppException.InvalidServerResponse
+        val meta = body.meta ?: throw AppException.InvalidServerResponse
+        return Page(mapper.mapList(items), PaginationMapper.toDomain(meta))
     }
 
     suspend fun requireSuccess(

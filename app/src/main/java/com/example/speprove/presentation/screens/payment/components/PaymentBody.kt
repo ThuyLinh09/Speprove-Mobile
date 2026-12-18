@@ -10,7 +10,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -34,12 +33,14 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.payment.PaymentUiState
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import java.text.NumberFormat
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaymentBody(
     state: PaymentUiState,
@@ -56,18 +57,9 @@ fun PaymentBody(
     val payment = state.payment
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        stringResource(if (payment == null) R.string.payment_top_up else R.string.payment_title),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = if (payment == null) onBack else onClosePayment) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                    }
-                }
+            ToolBarComponent(
+                title = stringResource(if (payment == null) R.string.payment_top_up else R.string.payment_title),
+                onBackPress = if (payment == null) onBack else onClosePayment
             )
         }
     ) { padding ->
@@ -106,7 +98,7 @@ private fun PackageSelection(
     Column(modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth().selectableGroup(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = if (compact) 8.dp else 16.dp),
+            contentPadding = PaddingValues(horizontal = ScreenHorizontalPadding, vertical = if (compact) 8.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(gap)
         ) {
             item {
@@ -161,7 +153,7 @@ private fun PackageSelection(
                 color = colors.surfaceBright,
                 shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
             ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -193,7 +185,7 @@ private fun PackageSelection(
                             else -> stringResource(R.string.payment_create_qr)
                         },
                         onClick = onCreate,
-                        onEnabled = !creating,
+                        enabled = !creating,
                         compactShadow = true
                     )
                 }
@@ -218,25 +210,25 @@ private fun PaymentMethods(
         )
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PaymentMethod.entries.forEach { method ->
+                val (icon, labelRes) = when (method) {
+                    PaymentMethod.BANK_TRANSFER -> Icons.Outlined.AccountBalance to R.string.payment_bank_transfer
+                }
                 PaymentOptionRow(
                     selected = selected == method,
                     enabled = enabled,
                     compact = compact,
                     onClick = { onSelect(method) },
                     leading = {
-                        val icon = when (method) {
-                            PaymentMethod.BANK_TRANSFER -> Icons.Outlined.AccountBalance
-                        }
                         if (compact) {
                             Icon(icon, null, tint = colors.primary)
                         } else {
-                            Surface(shape = RoundedCornerShape(12.dp), color = colors.primaryContainer) {
+                            Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
                                 Icon(icon, null, Modifier.padding(8.dp), tint = colors.onPrimaryContainer)
                             }
                         }
                     }
                 ) {
-                    Text(stringResource(method.displayName), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -246,8 +238,8 @@ private fun PaymentMethods(
 @Composable
 private fun PackageMessage(message: String, error: Boolean, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceBright) {
-        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceBright) {
+        Column(Modifier.padding(CardPadding), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 message,
                 style = MaterialTheme.typography.bodyMedium,
@@ -312,7 +304,7 @@ private fun PaymentOptionRow(
     val colors = MaterialTheme.colorScheme
     val gap = if (compact) 8.dp else 12.dp
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = if (highlight) colors.primaryContainer else colors.surfaceBright,
         border = if (highlight) BorderStroke(1.dp, colors.primary) else null
     ) {
@@ -320,7 +312,7 @@ private fun PaymentOptionRow(
             modifier = Modifier.fillMaxWidth()
                 .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
                 .heightIn(min = if (compact) 52.dp else 76.dp)
-                .padding(horizontal = 12.dp, vertical = gap),
+                .padding(horizontal = CardPadding, vertical = gap),
             horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically
         ) {

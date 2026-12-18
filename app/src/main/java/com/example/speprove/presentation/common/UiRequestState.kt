@@ -11,10 +11,6 @@ sealed interface UiRequestState {
     data class Error(val exception: AppException) : UiRequestState
 }
 
-internal suspend inline fun countDownRetry(seconds: Int, onTick: (Int) -> Unit) {
-    countDownUntil(SystemClock.elapsedRealtime() + seconds * 1_000L, onTick)
-}
-
 internal suspend inline fun countDownUntil(deadline: Long, onTick: (Int) -> Unit) {
     var remaining = deadline - SystemClock.elapsedRealtime()
     while (remaining > 0L) {

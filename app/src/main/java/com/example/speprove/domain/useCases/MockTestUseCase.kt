@@ -1,8 +1,8 @@
 package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.models.file.AudioPurpose
+import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
@@ -18,21 +18,19 @@ class MockTestUseCase @Inject constructor(
     private val fileRepository: FileRepository,
     private val attemptRepository: AttemptRepository
 ) {
-    suspend fun createNewSession(params: CreateNewSessionParams): SpeakingSession {
-        return mockTestRepository.createNewSession(params)
-    }
+    suspend fun createNewSession(params: CreateNewSessionParams): SpeakingSession =
+        mockTestRepository.createNewSession(params)
 
-    suspend fun getCurrentQuestion(sessionId: String): SpeakingSessionQuestion {
-        return mockTestRepository.getCurrentQuestion(sessionId)
-    }
+    suspend fun getCurrentQuestion(sessionId: String): SpeakingSessionQuestion =
+        mockTestRepository.getCurrentQuestion(sessionId)
 
-    suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage =
+    suspend fun getSpeakingSessions(page: Int, limit: Int): Page<SpeakingSession> =
         mockTestRepository.getSpeakingSessions(page, limit)
 
     suspend fun getActiveSpeakingSession(): SpeakingSession? =
         mockTestRepository.getActiveSpeakingSession()
 
-    suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): SpeakingSessionHistoryPage =
+    suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): Page<SpeakingSession> =
         mockTestRepository.getSpeakingSessionsByFinishedAt(page, limit)
 
     suspend fun getSpeakingSession(id: String): SpeakingSession =
@@ -51,14 +49,12 @@ class MockTestUseCase @Inject constructor(
         speakingSessionId: String,
         forecastQuestionId: String,
         audioFileId: String
-    ): String {
-        return attemptRepository.createAttempt(
-            CreateAttemptParams(
-                speakingSessionId = speakingSessionId,
-                forecastQuestionId = forecastQuestionId,
-                audioFileId = audioFileId,
-                mode = SpeakingSessionMode.MOCK_TEST.value
-            )
+    ): String = attemptRepository.createAttempt(
+        CreateAttemptParams(
+            speakingSessionId = speakingSessionId,
+            forecastQuestionId = forecastQuestionId,
+            audioFileId = audioFileId,
+            mode = SpeakingSessionMode.MOCK_TEST
         )
-    }
+    )
 }

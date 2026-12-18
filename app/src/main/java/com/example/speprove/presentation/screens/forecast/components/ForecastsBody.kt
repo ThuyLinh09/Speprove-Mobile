@@ -65,16 +65,19 @@ import com.example.speprove.data.local.PracticeBookmark
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
-import com.example.speprove.presentation.common.components.AutoLoadMoreFooter
+import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SkeletonCard
-import com.example.speprove.presentation.screens.forecast.ForecastsUiState
+import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.main.MainTopBar
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun ForecastsBody(
-    state: ForecastsUiState,
+    state: PagedListState<Forecast, Unit>,
     onForecastClick: (Forecast) -> Unit,
     bookmark: PracticeBookmark? = null,
     onResumePractice: (PracticeBookmark) -> Unit = {},
@@ -112,7 +115,7 @@ fun ForecastsBody(
                     })
                 }
             }
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = ScreenHorizontalPadding)
     ) {
         Text(
             text = stringResource(R.string.forecast_collection),
@@ -123,7 +126,7 @@ fun ForecastsBody(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)
+            contentPadding = PaddingValues(top = 12.dp, bottom = MainTabBottomPadding)
         ) {
             if (bookmark != null) {
                 item(key = "resume") {
@@ -157,25 +160,25 @@ fun ForecastsBody(
                     }
                 }
             }
-            if (state.forecasts.isEmpty() &&
-                (state.forecastState == UiRequestState.Loading || state.forecastState == UiRequestState.Idle)
+            if (state.items.isEmpty() &&
+                (state.isLoading || state.requestState == UiRequestState.Idle)
             ) {
                 items(4, key = { "skeleton-$it" }) {
                     SkeletonCard(modifier = Modifier.padding(vertical = 4.dp), height = 100.dp)
                 }
             }
-            val error = state.forecastState as? UiRequestState.Error
+            val error = state.error
             if (error != null) {
                 item(key = "error") {
                     ListStateMessage(
-                        message = stringResource(ErrorMessageProvider.get(error.exception)),
+                        message = stringResource(ErrorMessageProvider.get(error)),
                         actionLabel = stringResource(R.string.retry),
                         onAction = onRetry,
                         isError = true
                     )
                 }
             }
-            if (state.forecastState == UiRequestState.Success && state.forecasts.isEmpty()) {
+            if (state.requestState == UiRequestState.Success && state.items.isEmpty()) {
                 item(key = "empty") {
                     ListStateMessage(
                         message = stringResource(if (state.search.isBlank()) R.string.forecast_empty else R.string.forecast_search_empty),
@@ -184,9 +187,9 @@ fun ForecastsBody(
                     )
                 }
             }
-            itemsIndexed(state.forecasts, key = { _, forecast -> "forecast-${forecast.id}" }) { index, forecast ->
+            itemsIndexed(state.items, key = { _, forecast -> "forecast-${forecast.id}" }) { index, forecast ->
                 val topRadius = if (index == 0) 16.dp else 0.dp
-                val bottomRadius = if (index == state.forecasts.lastIndex) 16.dp else 0.dp
+                val bottomRadius = if (index == state.items.lastIndex) 16.dp else 0.dp
                 Box(
                     Modifier.padding(top = if (index == 0) 0.dp else 2.dp)
                         .clip(RoundedCornerShape(topRadius, topRadius, bottomRadius, bottomRadius))
@@ -195,17 +198,15 @@ fun ForecastsBody(
                     ForecastItem(forecast, onClick = { onForecastClick(forecast) })
                 }
             }
-            if (state.forecastState == UiRequestState.Success &&
-                (state.hasNext || state.loadingMore || state.loadMoreError != null)
-            ) {
-                item(key = "pagination") {
-                    AutoLoadMoreFooter(
-                        hasNext = state.hasNext,
-                        isLoading = state.loadingMore,
-                        errorMessage = state.loadMoreError?.let { stringResource(ErrorMessageProvider.get(it)) },
-                        onLoadMore = onLoadMore
-                    )
-                }
+            if (state.requestState == UiRequestState.Success) {
+                loadMoreFooter(
+                    hasNext = state.hasNext,
+                    isLoading = state.isLoadingMore,
+                    error = state.loadMoreError,
+                    onLoadMore = onLoadMore,
+                    key = "pagination",
+                    autoLoad = true
+                )
             }
         }
     }
@@ -272,10 +273,10 @@ private fun ResumePracticeRow(bookmark: PracticeBookmark, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.large)
             .background(colors.primary.copy(alpha = 0.12f).compositeOver(colors.surface))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = CardPadding, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -330,13 +331,14 @@ private fun ForecastLibraryPreview(bookmark: PracticeBookmark?, initialQuery: St
     SpeproveTheme {
         Surface {
             Column {
-                MainTopBar(brandWeight = FontWeight.Medium)
+                MainTopBar()
                 ForecastsBody(
                     bookmark = bookmark,
-                    state = ForecastsUiState(
-                        forecastState = UiRequestState.Success,
+                    state = PagedListState(
+                        filter = Unit,
+                        hasLoaded = true,
                         search = query,
-                        forecasts = forecasts.filter { it.name.contains(query, ignoreCase = true) }
+                        items = forecasts.filter { it.name.contains(query, ignoreCase = true) }
                     ),
                     onSearch = { query = it },
                     onForecastClick = {}

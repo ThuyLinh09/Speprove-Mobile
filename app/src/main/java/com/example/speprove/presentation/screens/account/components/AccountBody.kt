@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
@@ -62,8 +62,11 @@ import com.example.speprove.presentation.common.components.SkeletonBlock
 import com.example.speprove.presentation.common.components.SkeletonCircle
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
+import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.screens.account.AccountUiState
 import com.example.speprove.presentation.screens.main.MainTopBar
+import com.example.speprove.presentation.ui.theme.screenListPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import java.text.NumberFormat
 
@@ -83,11 +86,12 @@ fun AccountBody(
     val account = state.account
     val profileError = state.accountState as? UiRequestState.Error
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.padding(bottom = 70.dp)) }
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = MainTabBottomPadding)) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 90.dp),
+            contentPadding = screenListPadding(top = 20.dp, bottom = MainTabBottomPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
@@ -105,7 +109,7 @@ fun AccountBody(
                 item {
                     SettingsGroup {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            modifier = Modifier.fillMaxWidth().padding(start = CardPadding, end = 4.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -174,7 +178,7 @@ private fun ProfileCard(account: Account, onEdit: () -> Unit, onPayment: () -> U
     val name = account.fullName.ifBlank { account.email.substringBefore('@') }
     SettingsGroup {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 16.dp, bottom = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = CardPadding, end = 4.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -256,7 +260,7 @@ private fun SettingsGroup(
         }
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceBright,
             contentColor = MaterialTheme.colorScheme.onSurface
         ) {
@@ -286,7 +290,7 @@ private fun SettingsRow(
             .fillMaxWidth()
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 56.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = CardPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -324,7 +328,7 @@ private fun AccountLoading() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsGroup {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CardPadding, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -338,9 +342,9 @@ private fun AccountLoading() {
         }
         repeat(2) {
             SkeletonBlock(Modifier.padding(top = 4.dp).fillMaxWidth(0.4f).height(28.dp))
-            SkeletonBlock(Modifier.fillMaxWidth().height(112.dp), RoundedCornerShape(16.dp))
+            SkeletonBlock(Modifier.fillMaxWidth().height(112.dp), MaterialTheme.shapes.large)
         }
-        SkeletonBlock(Modifier.fillMaxWidth().height(56.dp), RoundedCornerShape(16.dp))
+        SkeletonBlock(Modifier.fillMaxWidth().height(56.dp), MaterialTheme.shapes.large)
     }
 }
 
@@ -365,7 +369,7 @@ private fun AccountScreenPreview() {
     SpeproveTheme {
         Scaffold(
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
-            topBar = { MainTopBar(brandWeight = FontWeight.Medium) }
+            topBar = { MainTopBar() }
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 AccountBody(

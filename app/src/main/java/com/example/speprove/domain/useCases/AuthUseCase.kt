@@ -47,43 +47,27 @@ class AuthUseCase @Inject constructor(
         }
     }
 
-    suspend fun login(params: LoginParams) {
-        repository.login(params)
-    }
+    suspend fun login(params: LoginParams) = repository.login(params)
 
-    suspend fun loginWithGoogle(params: GoogleLoginParams) {
-        repository.loginWithGoogle(params)
-    }
+    suspend fun loginWithGoogle(params: GoogleLoginParams) = repository.loginWithGoogle(params)
 
     suspend fun register(params: RegisterParams): Int = repository.register(params)
 
     suspend fun resendOtp(params: ResendOtpParams): Int = repository.resendOtp(params)
 
-    suspend fun verifyRegister(params: VerifyParams) {
-        repository.verifyRegister(params)
-    }
+    suspend fun verifyRegister(params: VerifyParams) = repository.verifyRegister(params)
 
     suspend fun forgotPassword(params: ForgotPasswordParams): Int = repository.forgotPassword(params)
 
-    suspend fun verifyForgotPassword(params: VerifyParams): String {
-        return repository.verifyForgotPassword(params)
-    }
+    suspend fun verifyForgotPassword(params: VerifyParams): String = repository.verifyForgotPassword(params)
 
-    suspend fun resetPassword(params: ResetPasswordParams) {
-        repository.resetPassword(params)
-    }
+    suspend fun resetPassword(params: ResetPasswordParams) = repository.resetPassword(params)
 
-    suspend fun changePassword(params: ChangePasswordParams) {
-        repository.changePassword(params)
-    }
+    suspend fun changePassword(params: ChangePasswordParams) = repository.changePassword(params)
 
-    suspend fun setPassword(params: SetPasswordParams) {
-        repository.setPassword(params)
-    }
+    suspend fun setPassword(params: SetPasswordParams) = repository.setPassword(params)
 
     suspend fun refreshSession() = repository.refreshSession()
 
-    suspend fun logout() {
-        repository.logout()
-    }
+    suspend fun logout() = repository.logout()
 }

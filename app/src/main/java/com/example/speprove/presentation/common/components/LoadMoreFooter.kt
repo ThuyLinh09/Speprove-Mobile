@@ -1,8 +1,18 @@
 package com.example.speprove.presentation.common.components
 
-import androidx.compose.foundation.layout.*
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,22 +23,33 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.domain.exception.AppException
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
-/** Add at the end of a LazyColumn. No item (or extra spacing) is added when pagination is exhausted. */
 fun LazyListScope.loadMoreFooter(
     hasNext: Boolean,
     onLoadMore: () -> Unit,
     isLoading: Boolean = false,
-    errorMessage: String? = null,
-    key: Any = "load-more-footer",
-    loadMoreLabel: String? = null
+    error: AppException? = null,
+    key: String = "load-more-footer",
+    autoLoad: Boolean = false,
+    @StringRes loadMoreLabel: Int = R.string.load_more
 ) {
-    if (hasNext || isLoading || errorMessage != null) {
-        item(key = key) {
-            LoadMoreFooter(hasNext = hasNext, onLoadMore = onLoadMore, isLoading = isLoading,
-                errorMessage = errorMessage, loadMoreLabel = loadMoreLabel)
+    if (!hasNext && !isLoading && error == null) return
+
+    item(key = key) {
+        if (autoLoad && hasNext && !isLoading && error == null) {
+            val loadMore by rememberUpdatedState(onLoadMore)
+            LaunchedEffect(Unit) { loadMore() }
         }
+        LoadMoreFooter(
+            hasNext = hasNext,
+            onLoadMore = onLoadMore,
+            isLoading = isLoading,
+            error = error,
+            loadMoreLabel = loadMoreLabel
+        )
     }
 }
 
@@ -36,44 +57,26 @@ fun LazyListScope.loadMoreFooter(
 fun LoadMoreFooter(
     hasNext: Boolean,
     onLoadMore: () -> Unit,
-    modifier: Modifier = Modifier,
     isLoading: Boolean = false,
-    errorMessage: String? = null,
-    loadMoreLabel: String? = null,
-    retryLabel: String = stringResource(R.string.retry)
+    error: AppException? = null,
+    @StringRes loadMoreLabel: Int = R.string.load_more
 ) {
     when {
-        isLoading -> Box(modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+        isLoading -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(Modifier.size(24.dp))
         }
-        errorMessage != null -> Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(errorMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = onLoadMore) { Text(retryLabel) }
+        error != null -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(ErrorMessageProvider.get(error)),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            TextButton(onClick = onLoadMore) { Text(stringResource(R.string.retry)) }
         }
-        hasNext -> OutlinedButton(onClick = onLoadMore, modifier = modifier.fillMaxWidth()) {
-            Text(loadMoreLabel ?: stringResource(R.string.load_more))
+        hasNext -> OutlinedButton(onClick = onLoadMore, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(loadMoreLabel))
         }
     }
-}
-
-/** Start loading when the footer enters the lazy list. Errors require an explicit retry. */
-@Composable
-fun AutoLoadMoreFooter(
-    hasNext: Boolean,
-    isLoading: Boolean,
-    errorMessage: String?,
-    onLoadMore: () -> Unit
-) {
-    val loadMore by rememberUpdatedState(onLoadMore)
-    LaunchedEffect(hasNext, isLoading, errorMessage) {
-        if (hasNext && !isLoading && errorMessage == null) loadMore()
-    }
-    LoadMoreFooter(
-        hasNext = hasNext,
-        isLoading = isLoading,
-        errorMessage = errorMessage,
-        onLoadMore = onLoadMore
-    )
 }
 
 @Preview(name = "Pagination states", widthDp = 360, showBackground = true)
@@ -83,7 +86,7 @@ private fun LoadMoreFooterPreview() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LoadMoreFooter(hasNext = true, onLoadMore = {})
             LoadMoreFooter(hasNext = true, onLoadMore = {}, isLoading = true)
-            LoadMoreFooter(hasNext = true, onLoadMore = {}, errorMessage = "Không thể tải thêm dữ liệu.")
+            LoadMoreFooter(hasNext = true, onLoadMore = {}, error = AppException.NetworkUnavailable)
         }
     }
 }

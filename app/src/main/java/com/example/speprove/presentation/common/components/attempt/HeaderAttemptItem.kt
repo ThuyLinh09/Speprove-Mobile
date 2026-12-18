@@ -20,28 +20,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun HeaderAttemptItem(
     attempt: Attempt,
     isExpanded: Boolean,
-    onClick: () -> Unit,
-    showProcessingStatusInBandSlot: Boolean = false,
-    horizontalPadding: Dp = 20.dp,
+    onClick: () -> Unit
 ) {
-    val showProcessingBadge = showProcessingStatusInBandSlot && attempt.status == 1
+    val showProcessingBadge = attempt.status == AttemptStatus.PROCESSING
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(
-                horizontal = horizontalPadding,
+                horizontal = CardPadding,
                 vertical = 18.dp
             ),
         verticalAlignment = Alignment.CenterVertically
@@ -55,7 +54,7 @@ fun HeaderAttemptItem(
             Row(
                 modifier = Modifier.fillMaxWidth()
             ){
-                if (attempt.status == 2 || showProcessingBadge) {
+                if (attempt.status == AttemptStatus.DONE || showProcessingBadge) {
                     Text(
                         text = attempt.createdAt.toDisplayDateTime(),
                         style = MaterialTheme.typography.bodySmall,
@@ -104,13 +103,23 @@ fun HeaderAttemptItem(
 }
 
 @Composable
-internal fun AttemptStatusBadge(status: Int, shape: RoundedCornerShape = RoundedCornerShape(10.dp)) {
+internal fun AttemptStatusBadge(
+    status: AttemptStatus,
+    shape: RoundedCornerShape = RoundedCornerShape(10.dp)
+) {
     val colors = MaterialTheme.extendedColors
     val (label, background, foreground) = when (status) {
-        0 -> Triple(R.string.attempt_status_preparing, colors.preparingBackground, colors.preparingText)
-        1 -> Triple(R.string.attempt_status_processing, colors.processingBackground, colors.processingText)
-        3 -> Triple(R.string.attempt_status_failed, colors.failedBackground, colors.failedText)
-        else -> Triple(
+        AttemptStatus.PENDING -> Triple(
+            R.string.attempt_status_preparing, colors.preparingBackground, colors.preparingText
+        )
+        AttemptStatus.PROCESSING -> Triple(
+            R.string.attempt_status_processing, colors.processingBackground, colors.processingText
+        )
+        AttemptStatus.FAILED -> Triple(
+            R.string.attempt_status_failed, colors.failedBackground, colors.failedText
+        )
+        AttemptStatus.DONE -> return
+        AttemptStatus.UNKNOWN -> Triple(
             R.string.attempt_status_unknown,
             MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.onSurfaceVariant

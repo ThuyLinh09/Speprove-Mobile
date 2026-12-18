@@ -19,7 +19,7 @@ class MockTestAnswerCleanup @Inject constructor(
             try {
                 val session = mockTests.getSpeakingSession(sessionId)
                 ensureActive()
-                if (session.id != sessionId || session.status !in PROCESSING..FAILED) continue
+                if (session.id != sessionId || !session.hasFinishedAnswering) continue
 
                 val submittedQuestionIds = session.attempts.mapNotNull { it.forecastQuestionId }.toSet()
                 pendingAnswers.discardSubmitted(sessionId, session.userId, submittedQuestionIds)
@@ -29,10 +29,5 @@ class MockTestAnswerCleanup @Inject constructor(
                 Log.w("MockTestAnswerCleanup", "Could not confirm pending mock test answers", error)
             }
         }
-    }
-
-    private companion object {
-        const val PROCESSING = 2
-        const val FAILED = 4
     }
 }

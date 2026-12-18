@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -31,6 +30,8 @@ import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -51,7 +52,7 @@ fun PaymentDetails(
 ) {
     val pending = payment.status == PaymentStatus.PENDING
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenHorizontalPadding, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(
             12.dp,
@@ -73,7 +74,7 @@ fun PaymentDetails(
         AppButton(
             title = stringResource(if (paid) R.string.payment_complete else R.string.payment_choose_again),
             onClick = if (paid) onDone else onClosePayment,
-            onEnabled = true,
+            enabled = true,
             compactShadow = true
         )
     }
@@ -90,12 +91,12 @@ private fun PaymentOutcome(payment: PaymentResult) {
         else -> Icons.Outlined.ErrorOutline
     }
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceBright,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 28.dp),
+            modifier = Modifier.padding(horizontal = CardPadding, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -152,11 +153,11 @@ private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRet
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = colors.surfaceBright
     ) {
         Column(
-            Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+            Modifier.padding(horizontal = CardPadding, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -189,7 +190,7 @@ private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRet
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-                Surface(shape = RoundedCornerShape(16.dp), color = colors.primaryContainer) {
+                Surface(shape = MaterialTheme.shapes.large, color = colors.primaryContainer) {
                     Image(
                         bitmap = qr,
                         contentDescription = stringResource(R.string.payment_qr_description),
@@ -203,7 +204,7 @@ private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRet
                     color = colors.error
                 )
             }
-            Surface(shape = RoundedCornerShape(12.dp), color = colors.surfaceContainer) {
+            Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainer) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -226,7 +227,7 @@ private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRet
 private fun TransferDetails(payment: PaymentResult, onCopy: (String) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceBright
     ) {
         Column(Modifier.padding(vertical = 6.dp)) {

@@ -29,12 +29,13 @@ data class AssessmentIssue(
     val spanText: String?,
     val suggestion: String?,
     val reason: String,
-    val severity: String,
+    val severity: IssueSeverity?,
     val startWordIndex: Int?,
     val endWordIndex: Int?,
     val alignmentStatus: AlignmentStatus?,
     val alignmentConfidence: Double
 )
+
 enum class IssueSeverity(
     val value: String
 ) {

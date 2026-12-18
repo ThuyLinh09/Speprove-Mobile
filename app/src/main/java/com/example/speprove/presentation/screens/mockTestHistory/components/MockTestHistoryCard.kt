@@ -17,13 +17,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
-import com.example.speprove.presentation.common.config.mockTestModeConfigs
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.COMPLETED
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.FAILED
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.IN_PROGRESS
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.NOT_STARTED
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.PROCESSING
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.UNKNOWN
+import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
-import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus.COMPLETED
-import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus.FAILED
-import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus.IN_PROGRESS
-import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus.NOT_STARTED
-import com.example.speprove.presentation.screens.mockTestHistory.HistorySessionStatus.PROCESSING
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
@@ -35,24 +38,24 @@ fun MockTestHistoryCard(
     isRetrying: Boolean,
     canRetry: Boolean
 ) {
-    val type = mockTestModeConfigs.firstOrNull { it.type.value == session.type }
+    val mode = session.type?.let(::getMockTestModeInfo)
     val date = remember(session.startedAt) {
         session.startedAt?.takeIf { it.isNotBlank() }?.toDisplayDateTime()
     }
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = colors.surfaceBright
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    type?.partLabel ?: session.type,
+                    mode?.partLabel ?: stringResource(R.string.attempt_status_unknown),
                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp),
                     style = MaterialTheme.typography.titleMedium
                 )
@@ -70,7 +73,7 @@ fun MockTestHistoryCard(
                     color = colors.onSurfaceVariant
                 )
                 when (session.status) {
-                    NOT_STARTED, IN_PROGRESS -> HistoryAction(
+                    NOT_STARTED, IN_PROGRESS -> if (mode != null) HistoryAction(
                         stringResource(
                             if (session.status == NOT_STARTED) R.string.mock_test_history_start
                             else R.string.mock_test_history_resume
@@ -78,6 +81,7 @@ fun MockTestHistoryCard(
                         Icons.Default.PlayArrow,
                         onResume
                     )
+                    PROCESSING, UNKNOWN -> Unit
                     COMPLETED -> HistoryAction(
                         stringResource(R.string.mock_test_history_view_result),
                         Icons.AutoMirrored.Filled.ArrowForward,
@@ -127,7 +131,7 @@ private fun SessionStatus(session: SpeakingSession, isRetrying: Boolean) {
             if (session.refundedAt == null) R.string.mock_test_history_failed
             else R.string.mock_test_history_refunded
         )
-        else -> stringResource(R.string.attempt_status_unknown)
+        UNKNOWN -> stringResource(R.string.attempt_status_unknown)
     }
     Surface(shape = RoundedCornerShape(10.dp), color = background, contentColor = foreground) {
         Row(
@@ -144,7 +148,10 @@ private fun SessionStatus(session: SpeakingSession, isRetrying: Boolean) {
 }
 
 @Composable
-private fun sessionStatusColors(status: Int, session: SpeakingSession): Pair<Color, Color> {
+private fun sessionStatusColors(
+    status: SpeakingSessionStatus,
+    session: SpeakingSession
+): Pair<Color, Color> {
     val colors = MaterialTheme.extendedColors
     val band = session.result?.overall
     return when (status) {
@@ -158,6 +165,6 @@ private fun sessionStatusColors(status: Int, session: SpeakingSession): Pair<Col
         }
         FAILED -> if (session.refundedAt != null) colors.completedBackground to colors.completedText
             else colors.failedBackground to colors.failedText
-        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        UNKNOWN -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
 }

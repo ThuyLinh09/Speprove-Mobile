@@ -1,7 +1,7 @@
 package com.example.speprove.domain.repository
 
 import com.example.speprove.domain.models.attempt.Attempt
-import com.example.speprove.domain.models.attempt.AttemptPage
+import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 
 interface AttemptRepository {
@@ -13,7 +13,7 @@ interface AttemptRepository {
         forecastQuestionId: String,
         page: Int,
         limit: Int
-    ): AttemptPage
+    ): Page<Attempt>
 
     suspend fun getAttemptDetail(id: String): Attempt
     suspend fun getWordAudio(id: String, wordIndex: Int, voiceId: String): String

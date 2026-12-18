@@ -27,6 +27,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomChatMessage
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 
 @Composable
 internal fun VoiceRoomChatComposer(
@@ -35,7 +36,7 @@ internal fun VoiceRoomChatComposer(
     onSend: () -> Unit
 ) {
     val sending = state.chatSendState == UiRequestState.Loading
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp),
+    Column(Modifier.fillMaxWidth().padding(horizontal = ScreenHorizontalPadding).padding(top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             OutlinedTextField(

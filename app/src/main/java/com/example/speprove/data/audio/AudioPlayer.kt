@@ -126,10 +126,6 @@ class AudioPlayer @Inject constructor() {
         }
     }
 
-    fun stop() {
-        release()
-    }
-
     fun release() {
         playWhenPrepared = true
         progressJob?.cancel()

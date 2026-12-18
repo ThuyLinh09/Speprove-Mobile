@@ -8,3 +8,5 @@ data class Pagination(
     val hasNext: Boolean,
     val hasPrev: Boolean
 )
+
+data class Page<T>(val items: List<T>, val pagination: Pagination)

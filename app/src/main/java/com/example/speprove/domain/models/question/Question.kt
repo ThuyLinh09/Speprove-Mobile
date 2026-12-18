@@ -1,7 +1,5 @@
 package com.example.speprove.domain.models.question
 
-import com.example.speprove.domain.models.pagination.Pagination
-
 data class Question(
     val id: String,
     val questionId: String,
@@ -19,7 +17,6 @@ data class Question(
     fun containsForecastQuestion(id: String): Boolean =
         this.id == id || childPart3.orEmpty().any { it.id == id }
 }
-data class QuestionPage(val items: List<Question>, val pagination: Pagination)
 
 data class PracticeQuestionGroup(val part: Int, val topicId: String?, val category: String?)
 

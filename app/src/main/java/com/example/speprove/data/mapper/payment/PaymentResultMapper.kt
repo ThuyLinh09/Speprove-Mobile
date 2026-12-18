@@ -19,7 +19,7 @@ object PaymentResultMapper: BaseMapper<PaymentResponse, PaymentResult> {
             id = response.id,
             amount = response.amount,
             points = response.points,
-            status = response.status,
+            status = response.status ?: throw AppException.InvalidServerResponse,
             expiresAtMillis = expiresAtMillis,
             qrCode = response.qrCode,
             accountHolderName = response.accountName,

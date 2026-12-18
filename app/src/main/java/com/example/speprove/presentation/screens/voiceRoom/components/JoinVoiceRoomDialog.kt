@@ -28,6 +28,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.ui.theme.DialogMargin
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
@@ -43,7 +44,7 @@ internal fun JoinVoiceRoomDialog(
     val busy = requestState == UiRequestState.Loading
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        modifier = Modifier.padding(horizontal = 12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+        modifier = Modifier.padding(horizontal = DialogMargin).widthIn(max = 560.dp).fillMaxWidth(),
         properties = DialogProperties(
             dismissOnBackPress = !busy,
             dismissOnClickOutside = !busy,

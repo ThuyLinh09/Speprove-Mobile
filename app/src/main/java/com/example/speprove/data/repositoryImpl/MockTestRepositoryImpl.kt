@@ -3,12 +3,10 @@ package com.example.speprove.data.repositoryImpl
 import com.example.speprove.data.error.ApiRequest
 import com.example.speprove.data.mapper.mockTest.SpeakingSessionMapper
 import com.example.speprove.data.mapper.mockTest.SpeakingSessionQuestionMapper
-import com.example.speprove.data.mapper.pagination.PaginationMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
-import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionHistoryPage
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 import com.example.speprove.domain.repository.MockTestRepository
@@ -30,22 +28,16 @@ class MockTestRepositoryImpl @Inject constructor(
         return SpeakingSessionQuestionMapper.toDomain(data)
     }
 
-    override suspend fun getSpeakingSessions(page: Int, limit: Int): SpeakingSessionHistoryPage =
+    override suspend fun getSpeakingSessions(page: Int, limit: Int): Page<SpeakingSession> =
         getSpeakingSessions(ListQuery(page = page, limit = limit))
 
-    override suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): SpeakingSessionHistoryPage =
+    override suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): Page<SpeakingSession> =
         getSpeakingSessions(ListQuery(page = page, limit = limit, sortBy = "finishedAt"))
 
-    private suspend fun getSpeakingSessions(query: ListQuery): SpeakingSessionHistoryPage {
-        val body = ApiRequest.requireBody {
+    private suspend fun getSpeakingSessions(query: ListQuery): Page<SpeakingSession> {
+        return ApiRequest.requirePage(SpeakingSessionMapper) {
             apiInterface.getSpeakingSessions(query.toQueryMap())
         }
-        val data = body.data ?: throw AppException.InvalidServerResponse
-        val pagination = body.meta ?: throw AppException.InvalidServerResponse
-        return SpeakingSessionHistoryPage(
-            items = SpeakingSessionMapper.mapList(data),
-            pagination = PaginationMapper.toDomain(pagination)
-        )
     }
 
     override suspend fun getSpeakingSession(id: String): SpeakingSession {

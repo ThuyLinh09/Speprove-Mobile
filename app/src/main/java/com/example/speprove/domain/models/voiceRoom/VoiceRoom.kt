@@ -1,7 +1,5 @@
 package com.example.speprove.domain.models.voiceRoom
 
-import com.example.speprove.domain.models.pagination.Pagination
-
 data class VoiceRoom(
     val id: String,
     val title: String,
@@ -24,5 +22,3 @@ data class VoiceRoom(
 data class VoiceRoomHost(val id: String, val name: String, val avatar: String?)
 
 data class VoiceRoomMember(val id: String, val name: String, val avatar: String?)
-
-data class VoiceRoomPage(val items: List<VoiceRoom>, val pagination: Pagination)

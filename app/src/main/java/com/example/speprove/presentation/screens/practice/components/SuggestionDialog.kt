@@ -61,6 +61,7 @@ import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.ui.theme.DialogShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 import kotlin.math.abs
@@ -106,7 +107,7 @@ fun SuggestionDialog(
                 if (suggestions.isEmpty()) {
                     Surface(
                         modifier = Modifier.align(Alignment.Center).width(300.dp).height(360.dp),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = DialogShape,
                         color = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ) {

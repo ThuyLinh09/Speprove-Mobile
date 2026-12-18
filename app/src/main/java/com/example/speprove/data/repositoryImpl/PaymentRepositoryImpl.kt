@@ -18,7 +18,7 @@ class PaymentRepositoryImpl @Inject constructor(private val api: ApiInterface) :
     }
 
     override suspend fun createPayment(packageId: String, method: PaymentMethod): PaymentResult {
-        val data = ApiRequest.requireData { api.createPayment(CreatePaymentRequest(packageId, method)) }
+        val data = ApiRequest.requireData { api.createPayment(CreatePaymentRequest(packageId, method.value)) }
         return PaymentResultMapper.toDomain(data)
     }
 

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.local.ViewedMockTestResults
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.useCases.MockTestUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -75,8 +76,8 @@ class MockTestSelectionVM @Inject constructor(
             val history = mockTests.getSpeakingSessionsByFinishedAt(page, limit = 50)
             val selection = history.items.firstNotNullOfOrNull { session ->
                 when (session.status) {
-                    2 -> session.toRecentMockTest(SessionAction.Processing)
-                    3 -> session.toRecentMockTest(SessionAction.Result)
+                    SpeakingSessionStatus.PROCESSING -> session.toRecentMockTest(SessionAction.Processing)
+                    SpeakingSessionStatus.COMPLETED -> session.toRecentMockTest(SessionAction.Result)
                         ?.takeUnless { viewedResults.contains(it.id) }
                     else -> null
                 }
@@ -86,8 +87,6 @@ class MockTestSelectionVM @Inject constructor(
         }
     }
 
-    private fun SpeakingSession.toRecentMockTest(action: SessionAction): RecentMockTest? {
-        val mode = SpeakingSessionType.entries.firstOrNull { it.value == type } ?: return null
-        return RecentMockTest(id, mode, action, result?.overall)
-    }
+    private fun SpeakingSession.toRecentMockTest(action: SessionAction): RecentMockTest? =
+        type?.let { mode -> RecentMockTest(id, mode, action, result?.overall) }
 }

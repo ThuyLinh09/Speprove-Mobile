@@ -1,5 +1,7 @@
 package com.example.speprove.presentation.common.components.audio
 
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,8 +56,7 @@ internal fun HistoryRecordingPlayback(
             isLoading = playback.isLoading,
             onAudioClick = onAudioClick,
             onSeekTo = onSeekTo,
-            enabled = audioUrl != null,
-            modifier = Modifier.fillMaxWidth()
+            enabled = audioUrl != null
         )
         if (hasError) {
             Spacer(Modifier.height(6.dp))
@@ -105,62 +106,57 @@ fun AudioPlayback(
     onSeekTo: (Int) -> Unit,
     enabled: Boolean = true,
 ) {
+    val durationMs = duration.coerceAtLeast(0)
+    val positionMs = currentPosition.coerceIn(0, durationMs)
+    val colors = MaterialTheme.colorScheme
 
-    Column(
-        modifier = modifier
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.padding(horizontal = 3.dp).size(20.dp),
-                    strokeWidth = 2.dp,
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.padding(horizontal = 3.dp).size(20.dp),
+                strokeWidth = 2.dp
+            )
+        } else {
+            IconButton(
+                onClick = onAudioClick,
+                enabled = enabled,
+                modifier = Modifier.size(26.dp),
+                colors = IconButtonDefaults.iconButtonColors(contentColor = colors.primary)
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = stringResource(
+                        if (isPlaying) R.string.audio_pause_recording else R.string.audio_play_recording
+                    ),
+                    modifier = Modifier.size(26.dp)
                 )
-            } else {
-                IconButton(
-                    onClick = onAudioClick,
-                    enabled = enabled,
-                    modifier = Modifier.size(26.dp),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause recording" else "Play recording",
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
             }
-
-            Slider(
-                value = currentPosition.coerceIn(0, duration.coerceAtLeast(0)).toFloat(),
-                enabled = enabled && !isLoading && duration > 0,
-                onValueChange = {
-                    onSeekTo(it.toInt())
-                },
-                valueRange = 0f..duration.toFloat().coerceAtLeast(1f),
-                colors = SliderDefaults.colors(
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(0.5f),
-                    thumbColor = MaterialTheme.colorScheme.primary
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(26.dp)
-                    .padding(horizontal = 4.dp)
-                    .graphicsLayer {
-                        scaleY = 0.65f
-                    }
-            )
-            Text(
-                text = formatTime(currentPosition) +"/" + formatTime(duration),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
+
+        Slider(
+            value = positionMs.toFloat(),
+            enabled = enabled && !isLoading && durationMs > 0,
+            onValueChange = { onSeekTo(it.toInt()) },
+            valueRange = 0f..durationMs.coerceAtLeast(1).toFloat(),
+            colors = SliderDefaults.colors(
+                activeTrackColor = colors.primary,
+                inactiveTrackColor = colors.outline.copy(0.5f),
+                thumbColor = colors.primary
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .height(26.dp)
+                .padding(horizontal = 4.dp)
+                .graphicsLayer { scaleY = 0.65f }
+        )
+        Text(
+            text = "${formatTime(positionMs)}/${formatTime(durationMs)}",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant
+        )
     }
 }
 
@@ -172,16 +168,37 @@ private fun formatTime(milliseconds: Int): String {
     return "%01d:%02d".format(minutes, seconds)
 }
 
+@Preview(name = "Recording playback · Light", widthDp = 360)
+@Preview(name = "Recording playback · Dark", widthDp = 360, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-@Preview(showBackground = true)
-private fun AudioPlaybackPreview(){
-    SpeproveTheme() {
-        AudioPlayback(
-            0,
-            10,
-            isPlaying = false,
-            onAudioClick = {},
-            onSeekTo = {}
-        )
+private fun AudioPlaybackPreview() {
+    SpeproveTheme {
+        Surface {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                AudioPlayback(
+                    currentPosition = 24_000,
+                    duration = 90_000,
+                    isPlaying = true,
+                    onAudioClick = {},
+                    onSeekTo = {}
+                )
+                AudioPlayback(
+                    currentPosition = 65_000,
+                    duration = 90_000,
+                    onAudioClick = {},
+                    onSeekTo = {}
+                )
+                AudioPlayback(
+                    currentPosition = 0,
+                    duration = 0,
+                    isLoading = true,
+                    onAudioClick = {},
+                    onSeekTo = {}
+                )
+            }
+        }
     }
 }

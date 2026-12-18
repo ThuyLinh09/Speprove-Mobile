@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -24,9 +23,32 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.attempt.AlignmentStatus
 import com.example.speprove.domain.models.attempt.AssessmentIssue
+import com.example.speprove.domain.models.attempt.IssueSeverity
+import com.example.speprove.presentation.common.models.TranscriptWord
 import com.example.speprove.presentation.common.utils.toTranscriptWords
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
+
+private data class IssueRange(
+    val issue: AssessmentIssue,
+    val startOffset: Int,
+    val endOffset: Int
+)
+
+private fun buildIssueRanges(words: List<TranscriptWord>, issues: List<AssessmentIssue>): List<IssueRange> {
+    val wordStarts = IntArray(words.size)
+    for (index in 1 until words.size) {
+        wordStarts[index] = wordStarts[index - 1] + words[index - 1].text.length + 1
+    }
+
+    return issues.mapNotNull { issue ->
+        val start = issue.startWordIndex ?: return@mapNotNull null
+        val end = issue.endWordIndex ?: return@mapNotNull null
+        if (start !in words.indices || end !in start..words.lastIndex) return@mapNotNull null
+
+        IssueRange(issue, wordStarts[start], wordStarts[end] + words[end].text.length)
+    }
+}
 
 @Composable
 fun IssueTranscript(
@@ -43,7 +65,9 @@ fun IssueTranscript(
         words.joinToString(" ") { it.text }
     }
 
-    var textLayoutResult by remember {
+    val issueRanges = remember(words, issues) { buildIssueRanges(words, issues) }
+
+    var textLayoutResult by remember(text) {
         mutableStateOf<TextLayoutResult?>(null)
     }
 
@@ -55,52 +79,23 @@ fun IssueTranscript(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .pointerInput(issues, textLayoutResult) {
+            .pointerInput(issueRanges, textLayoutResult) {
                 detectTapGestures { position ->
                     val layout = textLayoutResult ?: return@detectTapGestures
-
                     val offset = layout.getOffsetForPosition(position)
-
-                    val clickedIssue = issues.firstOrNull { issue ->
-                        val start = issue.startWordIndex ?: return@firstOrNull false
-                        val end = issue.endWordIndex ?: return@firstOrNull false
-
-                        val startOffset = words
-                            .take(start)
-                            .sumOf { it.text.length + 1 }
-
-                        val endOffset = words
-                            .take(end + 1)
-                            .sumOf { it.text.length } +
-                                words.take(end).size
-
-                        offset in startOffset..endOffset
-                    }
-                    clickedIssue?.let(onIssueClick)
-
+                    issueRanges.firstOrNull { offset in it.startOffset..it.endOffset }
+                        ?.let { onIssueClick(it.issue) }
                 }
             }
     ) {
         val annotatedText = buildAnnotatedString {
             append(text)
 
-            issues.forEach { issue ->
-                val startWordIndex = issue.startWordIndex ?: return@forEach
-                val endWordIndex = issue.endWordIndex ?: return@forEach
-
-                val startOffset = words
-                    .take(startWordIndex)
-                    .sumOf { it.text.length + 1 }
-
-                val endOffset = words
-                    .take(endWordIndex + 1)
-                    .sumOf { it.text.length } +
-                        words.take(endWordIndex).size
-
-                val textColor = when (issue.severity?.lowercase()) {
-                    "major" -> issueMajorText
-                    "minor" -> issueMinorText
-                    else -> MaterialTheme.colorScheme.onSurface
+            issueRanges.forEach { (issue, startOffset, endOffset) ->
+                val textColor = when (issue.severity) {
+                    IssueSeverity.MAJOR -> issueMajorText
+                    IssueSeverity.MINOR -> issueMinorText
+                    null -> MaterialTheme.colorScheme.onSurface
                 }
 
                 addStyle(
@@ -108,7 +103,7 @@ fun IssueTranscript(
                         color = textColor
                     ),
                     start = startOffset,
-                    end = endOffset + 1
+                    end = minOf(endOffset + 1, text.length)
                 )
             }
         }
@@ -121,27 +116,14 @@ fun IssueTranscript(
             modifier = Modifier.drawBehind {
                 val layout = textLayoutResult ?: return@drawBehind
 
-                issues.forEach { issue ->
-                    val startWordIndex = issue.startWordIndex ?: return@forEach
-                    val endWordIndex = issue.endWordIndex ?: return@forEach
-
-                    val startOffset = words
-                        .take(startWordIndex)
-                        .sumOf { it.text.length + 1 }
-
-                    val endOffset = words
-                        .take(endWordIndex + 1)
-                        .sumOf { it.text.length } +
-                            words.take(endWordIndex).size
-
+                issueRanges.forEach { (issue, startOffset, endOffset) ->
+                    val backgroundColor = when (issue.severity) {
+                        IssueSeverity.MAJOR -> issueMajorBackground
+                        IssueSeverity.MINOR -> issueMinorBackground
+                        null -> return@forEach
+                    }
                     val startLine = layout.getLineForOffset(startOffset)
                     val endLine = layout.getLineForOffset(endOffset)
-
-                    val backgroundColor = when (issue.severity.lowercase()) {
-                        "major" -> issueMajorBackground
-                        "minor" -> issueMinorBackground
-                        else -> Color.Transparent
-                    }
 
                     for (line in startLine..endLine) {
                         val lineStart = layout.getLineStart(line)
@@ -208,7 +190,7 @@ private fun IssueTranscriptPreview() {
             spanText = "people should have",
             suggestion = "people should be given",
             reason = "This expression is not grammatically natural in this context.",
-            severity = "MAJOR",
+            severity = IssueSeverity.MAJOR,
             startWordIndex = 2,
             endWordIndex = 4,
             alignmentStatus = AlignmentStatus.ALIGNED,
@@ -218,7 +200,7 @@ private fun IssueTranscriptPreview() {
             spanText = "learn new things",
             suggestion = "gain new experiences",
             reason = "This vocabulary choice is understandable but could be more precise.",
-            severity = "MINOR",
+            severity = IssueSeverity.MINOR,
             startWordIndex = 11,
             endWordIndex = 13,
             alignmentStatus = AlignmentStatus.ALIGNED,

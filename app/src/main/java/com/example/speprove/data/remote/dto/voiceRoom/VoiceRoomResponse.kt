@@ -1,24 +1,27 @@
 package com.example.speprove.data.remote.dto.voiceRoom
 
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomLevel
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomPolicy
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomStatus
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomTopicType
+
 data class VoiceRoomResponse(
     val id: String,
     val title: String,
-    val topicType: String,
-    val level: String,
+    val topicType: VoiceRoomTopicType?,
+    val level: VoiceRoomLevel?,
     val maxParticipants: Int,
     val isPrivate: Boolean,
-    val host: VoiceRoomHostResponse,
-    val status: String,
+    val host: VoiceRoomUserResponse,
+    val status: VoiceRoomStatus?,
     val currentParticipants: Int,
-    val members: List<VoiceRoomMemberResponse>?,
-    val speakingPolicy: String,
-    val questionPinPolicy: String,
+    val members: List<VoiceRoomUserResponse>?,
+    val speakingPolicy: VoiceRoomPolicy?,
+    val questionPinPolicy: VoiceRoomPolicy?,
     val createdAt: String,
     val pinCode: String? = null,
     val welcomeMessage: String? = null,
     val pinnedQuestion: PinnedQuestionResponse? = null
 )
 
-data class VoiceRoomHostResponse(val id: String, val name: String, val avatar: String?)
-
-data class VoiceRoomMemberResponse(val id: String, val name: String, val avatar: String?)
+data class VoiceRoomUserResponse(val id: String, val name: String, val avatar: String?)

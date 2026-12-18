@@ -1,7 +1,7 @@
 package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.models.attempt.Attempt
-import com.example.speprove.domain.models.attempt.AttemptPage
+import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
@@ -22,12 +22,10 @@ class AttemptUseCase @Inject constructor(
         forecastQuestionId: String,
         page: Int,
         limit: Int
-    ): AttemptPage = attemptRepository.getListAttempt(forecastQuestionId, page, limit)
+    ): Page<Attempt> = attemptRepository.getListAttempt(forecastQuestionId, page, limit)
 
-    suspend fun getAttemptDetail(id: String): Attempt {
-        return attemptRepository.getAttemptDetail(id)
-    }
-    suspend fun getWordAudio(id: String, wordIndex: Int, voiceId: String): String {
-        return attemptRepository.getWordAudio(id, wordIndex, voiceId)
-    }
+    suspend fun getAttemptDetail(id: String): Attempt = attemptRepository.getAttemptDetail(id)
+
+    suspend fun getWordAudio(id: String, wordIndex: Int, voiceId: String): String =
+        attemptRepository.getWordAudio(id, wordIndex, voiceId)
 }

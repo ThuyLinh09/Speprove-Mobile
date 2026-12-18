@@ -1,15 +1,14 @@
 package com.example.speprove.domain.models.speakingSession
 
 import com.example.speprove.domain.models.attempt.Attempt
-import com.example.speprove.domain.models.pagination.Pagination
 
 data class SpeakingSession(
     val id: String,
     val userId: String,
     val forecastId: String,
     val voiceId: String?,
-    val type: String,
-    val status: Int,
+    val type: SpeakingSessionType?,
+    val status: SpeakingSessionStatus,
     val result: SpeakingSessionResult?,
     val startedAt: String?,
     val finishedAt: String?,
@@ -17,9 +16,18 @@ data class SpeakingSession(
     val scoringQueuedAt: String?,
     val retryCount: Int?,
     val attempts: List<Attempt> = emptyList()
-)
+) {
+    val hasFinishedAnswering: Boolean
+        get() = status == SpeakingSessionStatus.PROCESSING ||
+            status == SpeakingSessionStatus.COMPLETED ||
+            status == SpeakingSessionStatus.FAILED
+}
 
-data class SpeakingSessionHistoryPage(
-    val items: List<SpeakingSession>,
-    val pagination: Pagination
-)
+enum class SpeakingSessionStatus(val value: Int) {
+    NOT_STARTED(0),
+    IN_PROGRESS(1),
+    PROCESSING(2),
+    COMPLETED(3),
+    FAILED(4),
+    UNKNOWN(-1)
+}

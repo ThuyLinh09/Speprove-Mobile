@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,13 +64,16 @@ import com.example.speprove.presentation.common.components.LoadMoreFooter
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.screens.practice.AudioState
+import com.example.speprove.presentation.screens.practice.PracticeQuestionListState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
+import com.example.speprove.presentation.ui.theme.BottomSheetShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun PracticeBody(
     state: PracticeUiState,
+    questionList: PracticeQuestionListState,
     audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
     onQuestionSelected: (Question) -> Unit,
@@ -101,13 +105,13 @@ fun PracticeBody(
 ){
     val selectedQuestion = state.selectedQuestion ?: return
     val inPart3 = state.part == 3
-    val activeQuestions = if (inPart3) selectedQuestion.childPart3.orEmpty() else state.questions
+    val activeQuestions = if (inPart3) selectedQuestion.childPart3.orEmpty() else questionList.questions
     val currentQuestion = if (inPart3) {
         activeQuestions.getOrNull(state.selectedPart3Index) ?: return
     } else selectedQuestion
     val questionIndex = activeQuestions.indexOfFirst { it.id == currentQuestion.id }
-    val pagination = state.questionPagination.takeUnless { inPart3 }
-    val loadMoreState = if (inPart3) UiRequestState.Idle else state.loadMoreQuestionsState
+    val pagination = questionList.pagination.takeUnless { inPart3 }
+    val loadMoreState = if (inPart3) UiRequestState.Idle else questionList.loadMoreState
     val totalQuestions = maxOf(activeQuestions.size, pagination?.total ?: 0)
     val isRecording = state.audioState == AudioState.RECORDING
     val scrollState = rememberScrollState()
@@ -181,6 +185,7 @@ fun PracticeBody(
                         PracticePartLabel(part = 1, selected = true)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val disabledTint = if (isRecording) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else null
                         if (state.vocabularySuggestionState == UiRequestState.Loading) {
                             CircularProgressIndicator(Modifier.padding(10.dp).size(24.dp), strokeWidth = 2.dp)
                         } else {
@@ -188,16 +193,23 @@ fun PracticeBody(
                                 onClick = onSuggestionClick,
                                 enabled = !isRecording
                             ) {
-                                Image(painterResource(R.drawable.ic_hint), contentDescription = stringResource(R.string.practice_question_hints),
-                                    modifier = Modifier.size(30.dp))
+                                Image(
+                                    painter = painterResource(R.drawable.ic_hint),
+                                    contentDescription = stringResource(R.string.practice_question_hints),
+                                    modifier = Modifier.size(30.dp),
+                                    colorFilter = disabledTint?.let { ColorFilter.tint(it) }
+                                )
                             }
                         }
                         IconButton(
                             onClick = { if (canChangeQuestion()) onHistoryClick(currentQuestion.id) },
                             enabled = !isRecording
                         ) {
-                            Icon(Icons.Filled.History, contentDescription = stringResource(R.string.practice_question_history),
-                                tint = MaterialTheme.colorScheme.primary)
+                            Icon(
+                                Icons.Filled.History,
+                                contentDescription = stringResource(R.string.practice_question_history),
+                                tint = disabledTint ?: MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }
@@ -300,17 +312,14 @@ fun PracticeBody(
                     }
                 }
 
-                    if (pagination?.hasNext == true && questionIndex == activeQuestions.lastIndex) {
-                        val loadMoreError = (loadMoreState as? UiRequestState.Error)?.let {
-                            stringResource(ErrorMessageProvider.get(it.exception))
-                        }
-                        LoadMoreFooter(
-                            hasNext = false,
-                            onLoadMore = onLoadMoreQuestions,
-                            isLoading = loadMoreState == UiRequestState.Loading,
-                            errorMessage = loadMoreError
-                        )
-                    }
+                if (pagination?.hasNext == true && questionIndex == activeQuestions.lastIndex) {
+                    LoadMoreFooter(
+                        hasNext = false,
+                        onLoadMore = onLoadMoreQuestions,
+                        isLoading = loadMoreState == UiRequestState.Loading,
+                        error = (loadMoreState as? UiRequestState.Error)?.exception
+                    )
+                }
                 if (state.recordedAudio == null && submitErrorMessage != null) {
                     Text(submitErrorMessage, color = MaterialTheme.colorScheme.error)
                 }
@@ -391,7 +400,7 @@ fun PracticeBody(
             ModalBottomSheet(
                 onDismissRequest = { showQuestionList = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                shape = BottomSheetShape,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
@@ -456,8 +465,6 @@ private fun PracticePartLabel(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(50)
-    val color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh
-    val contentColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
     val label: @Composable () -> Unit = {
         Text(
             text = stringResource(R.string.practice_question_part, part),
@@ -467,14 +474,19 @@ private fun PracticePartLabel(
     }
 
     if (onClick == null) {
-        Surface(shape = shape, color = color, contentColor = contentColor, content = label)
+        Surface(
+            shape = shape,
+            color = colors.secondaryContainer,
+            contentColor = colors.onSecondaryContainer,
+            content = label
+        )
     } else {
         Surface(
             onClick = onClick,
             enabled = enabled,
             shape = shape,
-            color = color,
-            contentColor = contentColor,
+            color = if (selected) colors.primary else colors.surfaceContainerHigh,
+            contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
             content = label
         )
     }
@@ -546,13 +558,13 @@ private fun Part1PracticePreviewContent(
     SpeproveTheme {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            topBar = { ToolBarComponent(showBackButton = true, title = "Hometown") }
+            topBar = { ToolBarComponent(title = "Hometown", onBackPress = {}) }
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 PracticeBody(
+                    questionList = PracticeQuestionListState(questions = questions),
                     state = PracticeUiState(
                         part = 1,
-                        questions = questions,
                         selectedQuestion = questions.first(),
                         isQuestionVisible = true,
                         questionAudioState = UiRequestState.Success,
@@ -586,7 +598,7 @@ private fun Part1PracticePreviewContent(
     }
 }
 
-@Preview(name = "Practice suggestions - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Practice suggestions - Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Practice suggestions - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun PracticeSuggestionsPreview() {
@@ -610,27 +622,38 @@ private fun PracticeSuggestionsPreview() {
                 meaning = "Nhịp sống chậm rãi hơn",
                 example = "I appreciate the slower pace of life and the quiet evenings.",
                 level = VocabularySuggestionLevel.INTERMEDIATE
+            ),
+            VocabularySuggestion(
+                id = "hometown-3",
+                questionId = "preview-question-1",
+                text = "Sense of belonging",
+                type = VocabularySuggestionKind.PHRASE,
+                meaning = "Cảm giác thân thuộc",
+                example = "My hometown gives me a strong sense of belonging.",
+                level = VocabularySuggestionLevel.ADVANCED
             )
         )
     )
 }
 
-@Preview(name = "Part 2 practice - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Part 2 practice - Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Part 2 practice - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun Part2PracticePreview() {
     Part23PracticePreview(part = 2)
 }
 
-@Preview(name = "Part 3 practice - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
-@Preview(name = "Part 3 practice - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Part 3 recording - Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Preview(name = "Part 3 recording - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun Part3PracticePreview() {
-    Part23PracticePreview(part = 3)
+    Part23PracticePreview(part = 3, recording = true)
 }
 
 @Composable
-private fun Part23PracticePreview(part: Int) {
+private fun Part23PracticePreview(part: Int, recording: Boolean = false) {
+    var selectedPart by remember(part) { mutableStateOf(part) }
+    var isRecording by remember(recording) { mutableStateOf(recording) }
     val followUpQuestions = listOf(
         "Why do people enjoy visiting new places?",
         "How has travel changed in recent years?"
@@ -651,17 +674,20 @@ private fun Part23PracticePreview(part: Int) {
     SpeproveTheme {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            topBar = { ToolBarComponent(showBackButton = true, title = "Places") }
+            topBar = { ToolBarComponent(title = "Places", onBackPress = {}) }
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 PracticeBody(
+                    questionList = PracticeQuestionListState(questions = listOf(cueCard)),
                     state = PracticeUiState(
-                        part = part, questions = listOf(cueCard), selectedQuestion = cueCard,
+                        part = selectedPart, selectedQuestion = cueCard,
+                        audioState = if (isRecording) AudioState.RECORDING else AudioState.IDLE,
                         isQuestionVisible = true, questionAudioState = UiRequestState.Success
                     ),
                     audioPlayerState = AudioPlayerState(),
                     onAudioClick = {}, onQuestionSelected = {}, onToggleQuestionVisibility = {},
-                    onSwitchPart = {}, onSwitchPart3Index = {}, onRecordClick = {},
+                    onSwitchPart = { selectedPart = it }, onSwitchPart3Index = {},
+                    onRecordClick = { isRecording = !isRecording },
                     onMyAudioClick = {}, onSeekTo = {}, checkRecording = { true },
                     canChangeQuestion = { true }, onDeleteRecording = {}, onSubmitAudioClick = {},
                     onSuggestionClick = {}, onSuggestionDismiss = {},

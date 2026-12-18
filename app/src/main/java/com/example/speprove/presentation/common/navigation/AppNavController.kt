@@ -1,38 +1,38 @@
 package com.example.speprove.presentation.common.navigation
 
-import android.net.Uri
 import android.widget.Toast
-import com.example.speprove.R
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.speprove.data.local.TokenStorage
-import com.example.speprove.presentation.common.ErrorMessageProvider
-import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryScreen
-import com.example.speprove.presentation.screens.payment.PaymentScreen
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.navigation
+import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.speprove.R
+import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.params.auth.OtpType
-import com.example.speprove.presentation.screens.mockTestResult.MockTestResultScreen
-import com.example.speprove.presentation.screens.mockTest.MockTestScreen
+import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.screens.balanceHistory.BalanceHistoryScreen
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordVM
 import com.example.speprove.presentation.screens.login.LoginScreen
 import com.example.speprove.presentation.screens.login.LoginVM
 import com.example.speprove.presentation.screens.main.MainScreen
+import com.example.speprove.presentation.screens.mockTest.MockTestScreen
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryScreen
+import com.example.speprove.presentation.screens.mockTestResult.MockTestResultScreen
+import com.example.speprove.presentation.screens.payment.PaymentScreen
 import com.example.speprove.presentation.screens.practice.PracticeScreen
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryScreen
 import com.example.speprove.presentation.screens.register.RegisterScreen
@@ -42,9 +42,14 @@ import com.example.speprove.presentation.screens.resetPassword.ResetPasswordVM
 import com.example.speprove.presentation.screens.splash.SplashScreen
 import com.example.speprove.presentation.screens.verify.VerifyScreen
 import com.example.speprove.presentation.screens.verify.VerifyVM
+import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailScreen
 import kotlinx.coroutines.flow.filterNotNull
 
 private const val REGISTERED_EMAIL = "registeredEmail"
+
+private fun NavController.navigateFrom(source: NavBackStackEntry, route: String) {
+    if (currentBackStackEntry === source) navigate(route)
+}
 
 @Composable
 fun AppNavController(tokenStorage: TokenStorage) {
@@ -102,10 +107,10 @@ fun AppNavController(tokenStorage: TokenStorage) {
                 loginVM = loginVM,
                 onLoginSuccess = onSignedIn,
                 onNavigateToRegister = {
-                    navController.navigate(ScreenName.REGISTER_SCREEN)
+                    navController.navigateFrom(entry, ScreenName.REGISTER_SCREEN)
                 },
                 onNavigateToForgotPassword = {
-                    navController.navigate(ScreenName.PASSWORD_RECOVERY_GRAPH)
+                    navController.navigateFrom(entry, ScreenName.PASSWORD_RECOVERY_GRAPH)
                 }
             )
         }
@@ -118,7 +123,7 @@ fun AppNavController(tokenStorage: TokenStorage) {
                 registerVM = hiltViewModel<RegisterVM, RegisterVM.Factory> { it.create(loginState) },
                 onGoogleLoginSuccess = onSignedIn,
                 onRegisterSuccess = { email, resendAvailableAt ->
-                    navController.navigate("verify_register_screen/${Uri.encode(email)}?resendAvailableAt=$resendAvailableAt") {
+                    navController.navigate(ScreenName.verifyOtp(OtpType.REGISTER, email, resendAvailableAt)) {
                         popUpTo(ScreenName.REGISTER_SCREEN) {
                             inclusive = true
                         }
@@ -171,7 +176,7 @@ fun AppNavController(tokenStorage: TokenStorage) {
                 ForgotPasswordScreen(
                     forgotPasswordVM = hiltViewModel<ForgotPasswordVM, ForgotPasswordVM.Factory> { it.create(loginState) },
                     onSendSuccess = { email, resendAvailableAt ->
-                        navController.navigate("verify_forgot_password_screen/${Uri.encode(email)}?resendAvailableAt=$resendAvailableAt") {
+                        navController.navigate(ScreenName.verifyOtp(OtpType.FORGOT_PASSWORD, email, resendAvailableAt)) {
                             popUpTo(ScreenName.FORGOT_PASSWORD_SCREEN) { inclusive = true }
                         }
                     },
@@ -233,11 +238,10 @@ fun AppNavController(tokenStorage: TokenStorage) {
             }
         }
 
-        composable(route = ScreenName.FORECAST_TOPIC_SCREEN,
+        composable(
+            route = ScreenName.FORECAST_TOPIC_SCREEN,
             arguments = listOf(
-                navArgument("forecastId") {
-                    type = NavType.StringType
-                },
+                navArgument("forecastId") { type = NavType.StringType },
                 navArgument("name") {
                     type = NavType.StringType
                     nullable = true
@@ -251,27 +255,26 @@ fun AppNavController(tokenStorage: TokenStorage) {
                 forecastName = backStackEntry.arguments?.getString("name"),
                 onBackClick = { navController.popBackStack() },
                 onPart1TopicClick = { topic ->
-                    navController.navigate(
+                    navController.navigateFrom(
+                        backStackEntry,
                         ScreenName.practice(forecastId, topicId = topic.id, topicName = topic.topic.name)
                     )
                 },
-                onPart2CategoryClick = {category ->
-                    navController.navigate(ScreenName.practice(forecastId, part = 2, category = category))
+                onPart2CategoryClick = { category ->
+                    navController.navigateFrom(
+                        backStackEntry,
+                        ScreenName.practice(forecastId, part = 2, category = category)
+                    )
                 }
             )
         }
 
-        composable(route = ScreenName.PRACTICE_SCREEN,
+        composable(
+            route = ScreenName.PRACTICE_SCREEN,
             arguments = listOf(
-                navArgument("forecastId"){
-                    type = NavType.StringType
-                },
-                navArgument("forecastTopicId"){
-                    type = NavType.StringType
-                },
-                navArgument("category"){
-                    type = NavType.StringType
-                },
+                navArgument("forecastId") { type = NavType.StringType },
+                navArgument("forecastTopicId") { type = NavType.StringType },
+                navArgument("category") { type = NavType.StringType },
                 navArgument("question") {
                     type = NavType.StringType
                     nullable = true
@@ -282,11 +285,9 @@ fun AppNavController(tokenStorage: TokenStorage) {
                     nullable = true
                     defaultValue = null
                 },
-                navArgument("part"){
-                    type = NavType.StringType
-                }
+                navArgument("part") { type = NavType.StringType }
             )
-        ){backStackEntry ->
+        ) { backStackEntry ->
             val forecastId = backStackEntry.arguments?.getString("forecastId").orEmpty()
             val part1TopicId = backStackEntry.arguments?.getString("forecastTopicId")
             val part2Category = backStackEntry.arguments?.getString("category")
@@ -294,46 +295,42 @@ fun AppNavController(tokenStorage: TokenStorage) {
 
             PracticeScreen(
                 onBackClick = { navController.popBackStack() },
-                onPaymentClick = { navController.navigate(ScreenName.PAYMENT) },
+                onPaymentClick = { navController.navigateFrom(backStackEntry, ScreenName.PAYMENT) },
                 forecastId = forecastId,
                 part1TopicId = part1TopicId,
-                part2Category = part2Category ,
+                part2Category = part2Category,
                 part = part,
                 targetId = backStackEntry.arguments?.getString("question"),
                 topicName = backStackEntry.arguments?.getString("topicName"),
                 onHistoryClick = { forecastQuestionId ->
-                    navController.navigate(ScreenName.ATTEMPT_SCREEN
-                        .replace("{forecastQuestionId}", forecastQuestionId))
+                    navController.navigateFrom(backStackEntry, ScreenName.practiceHistory(forecastQuestionId))
                 }
             )
         }
-        composable(route = ScreenName.ATTEMPT_SCREEN,
+        composable(
+            route = ScreenName.ATTEMPT_SCREEN,
             arguments = listOf(
-                navArgument("forecastQuestionId"){
-                    type = NavType.StringType
-                }
+                navArgument("forecastQuestionId") { type = NavType.StringType }
             )
-        ){ backStackEntry ->
+        ) { backStackEntry ->
             val forecastQuestionId = backStackEntry.arguments?.getString("forecastQuestionId") ?: ""
 
             PracticeHistoryScreen(
                 forecastQuestionId = forecastQuestionId,
-                onBackClick ={
-                    navController.popBackStack()
-                }
+                onBackClick = { navController.popBackStack() }
             )
         }
 
-        composable(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) {
+        composable(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) { entry ->
             MockTestHistoryScreen(
                 onBack = { navController.popBackStack() },
                 onResume = { session ->
-                    SpeakingSessionType.entries.firstOrNull { it.value == session.type }?.let { part ->
-                        navController.navigate(ScreenName.resumeMockTest(session.id, part))
+                    session.type?.let { part ->
+                        navController.navigateFrom(entry, ScreenName.resumeMockTest(session.id, part))
                     }
                 },
                 onViewResult = { session ->
-                    navController.navigate(ScreenName.mockTestResult(session.id))
+                    navController.navigateFrom(entry, ScreenName.mockTestResult(session.id))
                 }
             )
         }
@@ -354,7 +351,7 @@ fun AppNavController(tokenStorage: TokenStorage) {
             )
         }
 
-        composable(ScreenName.MAIN_SCREEN){
+        composable(ScreenName.MAIN_SCREEN) {
             MainScreen(navController)
         }
 
@@ -373,7 +370,7 @@ fun AppNavController(tokenStorage: TokenStorage) {
             MockTestScreen(
                 part = part,
                 onBackClick = { navController.popBackStack() },
-                onPaymentClick = { navController.navigate(ScreenName.PAYMENT) },
+                onPaymentClick = { navController.navigateFrom(backStackEntry, ScreenName.PAYMENT) },
             )
         }
 

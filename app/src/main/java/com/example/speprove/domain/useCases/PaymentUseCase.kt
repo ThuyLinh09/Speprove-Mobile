@@ -9,15 +9,10 @@ import javax.inject.Inject
 class PaymentUseCase @Inject constructor(
     private val repository: PaymentRepository
 ) {
-    suspend fun getPackages(): List<CreditPackage> {
-        return repository.getPackages()
-    }
+    suspend fun getPackages(): List<CreditPackage> = repository.getPackages()
 
-    suspend fun createPayment(packageId: String, method: PaymentMethod): PaymentResult {
-        return repository.createPayment(packageId, method)
-    }
+    suspend fun createPayment(packageId: String, method: PaymentMethod): PaymentResult =
+        repository.createPayment(packageId, method)
 
-    suspend fun getPayment(id: String): PaymentResult {
-        return repository.getPayment(id)
-    }
+    suspend fun getPayment(id: String): PaymentResult = repository.getPayment(id)
 }
