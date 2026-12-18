@@ -9,7 +9,6 @@ import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.question.Question
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
@@ -88,7 +87,7 @@ class PracticeFlowTest {
     fun `TC-AND-INT-006 retry uses the same question and upload exactly once`() = main.runClockTest {
         val vm = recorded(second)
         val file = vm.uiState.value.recordedAudio!!
-        val params = CreateAttemptParams(null, second.id, "audio-id", SpeakingSessionMode.PRACTICE)
+        val params = CreateAttemptParams(null, second.questionId, "audio-id")
         whenever(repo.createAttempt(params)).thenAnswer { throw AppException.NetworkUnavailable }.thenReturn("new")
         vm.submitAudio()
         runCurrent()
@@ -98,7 +97,7 @@ class PracticeFlowTest {
         vm.submitAudio()
         runCurrent()
         assertEquals(UiRequestState.Success, vm.uiState.value.submitAudioState)
-        assertEquals(second.id, vm.uiState.value.submittedQuestionId)
+        assertEquals(second.questionId, vm.uiState.value.submittedQuestionId)
         verify(uploads).uploadFile(file, FilePurpose.SPEAKING_AUDIO)
         verify(repo, times(2)).createAttempt(params)
         assertFalse(file.exists())
@@ -139,21 +138,23 @@ class PracticeFlowTest {
         val factory = mock<AttemptAudioController.Factory>()
         val audio = mock<AttemptAudioController>()
         whenever(factory.create(any(), any())).thenReturn(audio)
-        val vm = PracticeHistoryVM(attempts, factory)
+        val vm = PracticeHistoryVM(attempts, factory, mock {
+            on { updates(any()) } doReturn kotlinx.coroutines.flow.emptyFlow()
+        })
         val graded = answer("new")
         val older = answer("old")
         whenever(repo.getListAttempt("q1", 1, 12))
-            .thenReturn(pageOf(answer("new", AttemptStatus.PROCESSING), older), pageOf(graded, older))
+            .thenReturn(pageOf(answer("new", AttemptStatus.SCORING), older), pageOf(graded, older))
         whenever(repo.getAttemptDetail("new")).thenReturn(graded)
         vm.loadHistory("q1")
         runCurrent()
-        assertNull(vm.history.value.items.first().scores)
+        assertNull(vm.history.value.items.first().summary)
         vm.refreshHistory()
         runCurrent()
         vm.expandItem("new")
         runCurrent()
         assertEquals(listOf("new", "old"), vm.history.value.items.map { it.id })
-        assertEquals(6.5, vm.detail.currentAttempt!!.scores!!.overall!!, 0.0)
+        assertEquals(6.5, vm.detail.currentAttempt!!.summary!!.overall!!, 0.0)
         assertEquals(graded, vm.history.value.items.first())
         vm.viewModelScope.cancel()
     }

@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
-import com.example.speprove.domain.models.attempt.AttemptScores
+import com.example.speprove.domain.models.attempt.AttemptSummary
 import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.domain.models.attempt.Evaluation
@@ -230,7 +230,7 @@ private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (attempt.status == AttemptStatus.DONE) {
-                OverallBand(attempt.scores?.overall)
+                OverallBand(attempt.summary?.overall)
             } else {
                 AttemptStatusBadge(attempt.status)
             }
@@ -240,7 +240,7 @@ private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        val content = attempt.questionContent ?: attempt.transcriptPreview
+        val content = attempt.questionContent ?: attempt.summary?.transcriptPreview
         if (!content.isNullOrBlank()) {
             Text(
                 content,
@@ -363,7 +363,7 @@ private fun mockTestResultPreviewSession(): SpeakingSession {
         scoringQueuedAt = null,
         retryCount = 0,
         attempts = questions.mapIndexed { index, (prompt, answer) ->
-            val scores = AttemptScores(if (index == 1) 7.0 else 6.5, 6.5, 6.0, 7.0, 6.5)
+            val scores = AttemptSummary(if (index == 1) 7.0 else 6.5, 6.5, 6.0, 7.0, 6.5)
             Attempt(
                 id = index.toString(),
                 part = when {
@@ -374,12 +374,8 @@ private fun mockTestResultPreviewSession(): SpeakingSession {
                 order = index,
                 questionContent = prompt,
                 audioUrl = null,
-                isPublic = false,
                 status = AttemptStatus.DONE,
-                analysisProfile = null,
-                transcriptPreview = null,
-                scores = scores,
-                analysisMeta = null,
+                summary = scores,
                 createdAt = "",
                 updatedAt = "",
                 transcript = answer,

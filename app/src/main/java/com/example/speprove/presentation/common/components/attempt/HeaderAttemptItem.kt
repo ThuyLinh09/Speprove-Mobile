@@ -34,7 +34,7 @@ fun HeaderAttemptItem(
     isExpanded: Boolean,
     onClick: () -> Unit
 ) {
-    val showProcessingBadge = attempt.status == AttemptStatus.PROCESSING
+    val showProcessingBadge = attempt.isAwaitingGrade
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -67,14 +67,18 @@ fun HeaderAttemptItem(
 
                 if (showProcessingBadge) {
                     AttemptStatusBadge(attempt.status)
+                } else if (attempt.refundedAt != null) {
+                    val colors = MaterialTheme.extendedColors
+                    AttemptBadge(stringResource(R.string.mock_test_history_refunded),
+                        colors.completedBackground, colors.completedText, RoundedCornerShape(10.dp))
                 } else {
-                    OverallBand(attempt.scores?.overall)
+                    OverallBand(attempt.summary?.overall)
                 }
             }
 
 
             if(!isExpanded){
-                val transcript = attempt.transcriptPreview.orEmpty()
+                val transcript = attempt.summary?.transcriptPreview.orEmpty()
                 Row(
                     modifier = Modifier.fillMaxWidth()
                 ){
@@ -112,7 +116,7 @@ internal fun AttemptStatusBadge(
         AttemptStatus.PENDING -> Triple(
             R.string.attempt_status_preparing, colors.preparingBackground, colors.preparingText
         )
-        AttemptStatus.PROCESSING -> Triple(
+        AttemptStatus.SCORING -> Triple(
             R.string.attempt_status_processing, colors.processingBackground, colors.processingText
         )
         AttemptStatus.FAILED -> Triple(

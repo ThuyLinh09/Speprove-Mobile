@@ -207,7 +207,7 @@ fun PracticeBody(
                             }
                         }
                         IconButton(
-                            onClick = { if (canChangeQuestion()) onHistoryClick(currentQuestion.id) },
+                            onClick = { if (canChangeQuestion()) onHistoryClick(currentQuestion.questionId) },
                             enabled = !isRecording
                         ) {
                             Icon(

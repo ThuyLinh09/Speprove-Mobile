@@ -22,7 +22,7 @@ object ScreenName {
     const val NOTIFICATIONS = "notifications"
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}?name={name}"
     const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}"
-    const val ATTEMPT_SCREEN = "attempt_screen/{forecastQuestionId}"
+    const val ATTEMPT_SCREEN = "attempt_screen/{questionId}"
     const val MOCK_TEST_SCREEN = "mock-test/{part}"
     const val MOCK_TEST_RESUME_SCREEN = "mock-test/resume/{sessionId}/{part}"
     const val MOCK_TEST_RESULT_SCREEN = "mock-test/{speakingSessionId}/result"
@@ -63,7 +63,7 @@ object ScreenName {
     }
 
     fun practiceHistory(questionId: String) =
-        ATTEMPT_SCREEN.replace("{forecastQuestionId}", Uri.encode(questionId))
+        ATTEMPT_SCREEN.replace("{questionId}", Uri.encode(questionId))
 
     fun mockTest(mode: SpeakingSessionType) = MOCK_TEST_SCREEN.replace("{part}", mode.name)
 

@@ -142,7 +142,7 @@ internal class MockTestPendingAnswerController(
     private suspend fun hasSubmittedAnswer(key: AnswerKey): Boolean {
         val session = mockTests.getSpeakingSession(key.sessionId)
         currentCoroutineContext().ensureActive()
-        return session.id == key.sessionId && session.attempts.any { it.forecastQuestionId == key.questionId }
+        return session.id == key.sessionId && session.attempts.any { it.questionId == key.questionId }
     }
 
     private suspend fun complete(key: AnswerKey, file: File, response: SpeakingSessionQuestion? = null) {

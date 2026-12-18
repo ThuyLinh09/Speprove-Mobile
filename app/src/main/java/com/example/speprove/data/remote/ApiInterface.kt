@@ -58,6 +58,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.PATCH
 import retrofit2.http.GET
 import retrofit2.http.HTTP
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -171,12 +172,13 @@ interface ApiInterface {
 
     @POST(ATTEMPT)
     suspend fun createAttempt(
+        @Header("Idempotency-Key") idempotencyKey: String,
         @Body params: CreateAttemptParams
     ): Response<ApiResponse<AttemptResponse>>
 
     @GET(ATTEMPT)
     suspend fun getListAttempt(
-        @Query("forecastQuestionId") forecastQuestionId: String,
+        @Query("questionId") questionId: String,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
     ): Response<ApiResponse<List<AttemptResponse>>>

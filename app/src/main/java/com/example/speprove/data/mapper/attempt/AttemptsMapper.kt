@@ -12,12 +12,9 @@ object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
             part = response.part,
             order = response.order,
             audioUrl = response.audioUrl?.takeIf { it.isNotBlank() },
-            isPublic = response.isPublic,
             status = response.status ?: AttemptStatus.UNKNOWN,
-            analysisProfile = response.analysisProfile,
-            transcriptPreview = response.transcriptPreview,
-            scores = response.scores,
-            analysisMeta = response.analysisMeta,
+            summary = response.summary,
+            refundedAt = response.refundedAt,
             createdAt = response.createdAt,
             updatedAt = response.updatedAt,
 
@@ -25,7 +22,7 @@ object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
             evaluation = response.evaluation,
             fluencyMetrics = response.fluencyMetrics,
             wordAssessments = response.wordAssessments,
-            forecastQuestionId = response.forecastQuestionId,
+            questionId = response.questionId,
             questionContent = response.question?.content?.trim()?.takeIf { it.isNotEmpty() }
         )
     }

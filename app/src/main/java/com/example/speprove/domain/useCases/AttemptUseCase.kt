@@ -20,10 +20,10 @@ class AttemptUseCase @Inject constructor(
         attemptRepository.createAttempt(params)
 
     suspend fun getListAttempt(
-        forecastQuestionId: String,
+        questionId: String,
         page: Int,
         limit: Int
-    ): Page<Attempt> = attemptRepository.getListAttempt(forecastQuestionId, page, limit)
+    ): Page<Attempt> = attemptRepository.getListAttempt(questionId, page, limit)
 
     suspend fun getAttemptDetail(id: String): Attempt = attemptRepository.getAttemptDetail(id)
 

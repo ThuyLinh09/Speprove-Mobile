@@ -16,7 +16,6 @@ import com.example.speprove.data.local.PracticeProgressStore
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.question.Question
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.useCases.QuestionUseCase
@@ -490,7 +489,7 @@ class PracticeVM @Inject constructor(
 
     fun submitAudio() {
         if (isSubmissionBusy() || recordingActive) return
-        val questionId = currentQuestion()?.id?.takeIf { it.isNotBlank() }
+        val questionId = currentQuestion()?.questionId?.takeIf { it.isNotBlank() }
         if (questionId == null) {
             reportSubmitValidationError(R.string.practice_submit_question_required)
             return
@@ -518,14 +517,13 @@ class PracticeVM @Inject constructor(
                     }
                 attemptUseCase.createAttempt(
                     CreateAttemptParams(
-                        forecastQuestionId = questionId,
-                        audioFileId = audioFileId,
-                        mode = SpeakingSessionMode.PRACTICE
+                        questionId = questionId,
+                        audioFileId = audioFileId
                     )
                 )
 
                 ensureActive()
-                if (currentQuestion()?.id != questionId || _uiState.value.recordedAudio != audioFile) return@launch
+                if (currentQuestion()?.questionId != questionId || _uiState.value.recordedAudio != audioFile) return@launch
                 uploadedRecording = null
                 runCatching { audioFile.delete() }.onFailure {
                     Log.w("PracticeVM", "Failed to delete submitted recording", it)

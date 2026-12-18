@@ -1,7 +1,6 @@
 package com.example.speprove.domain.models.attempt
 
 data class FluencyMetrics(
-    val duration: Double?,
     val speechDuration: Double?,
     val wordCount: Int?,
     val speechRate: Double?,

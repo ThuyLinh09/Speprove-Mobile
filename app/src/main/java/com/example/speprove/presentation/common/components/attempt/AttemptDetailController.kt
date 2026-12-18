@@ -31,7 +31,11 @@ class AttemptDetailController(
     val currentAttempt: Attempt?
         get() = state.value.run { selectedAttempt?.takeIf { it.id == expandedId } }
 
-    fun isLoading(id: String) = state.value.expandedId == id && detailJob?.isActive == true
+    suspend fun awaitLoad(id: String) {
+        if (state.value.expandedId == id) detailJob?.join()
+    }
+
+    private fun isLoading(id: String) = state.value.expandedId == id && detailJob?.isActive == true
 
     fun expandItem(id: String) {
         detailJob?.cancel()

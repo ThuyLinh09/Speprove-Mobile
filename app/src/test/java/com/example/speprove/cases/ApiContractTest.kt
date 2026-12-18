@@ -11,7 +11,6 @@ import com.example.speprove.data.repositoryImpl.NotificationRepositoryImpl
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.credit.CreditLogFilter
 import com.example.speprove.data.remote.StorageUploadApi
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.GoogleLoginParams
@@ -87,23 +86,25 @@ class ApiContractTest {
         respond("""{"success":true,"data":{"fileId":"upload-15","upload":{"method":"PUT","url":"$url","headers":{}}}}""")
         respond("", 204)
         respond("""{"success":true,"data":{"fileId":"upload-15","purpose":"SPEAKING_AUDIO","status":"READY"}}""")
-        respond("""{"success":true,"data":{"id":"attempt-1"}}""")
+        respond("""{"success":true,"data":{"id":"attempt-1","questionId":"q2","audioFileId":"upload-15"}}""")
         val filesApi = retrofit.create(StorageUploadApi::class.java)
         val attempts = AttemptUseCase(FileRepositoryImpl(api, filesApi), AttemptRepositoryImpl(api))
         val file = files.newFile("speech.m4a").apply { writeText("audio-fixture") }
         val uploaded = attempts.uploadAudio(file)
-        val params = CreateAttemptParams(forecastQuestionId = "q2", audioFileId = uploaded, mode = SpeakingSessionMode.PRACTICE)
+        val params = CreateAttemptParams(questionId = "q2", audioFileId = uploaded)
         assertEquals("attempt-1", attempts.createAttempt(params))
         val init = body("POST", "file/uploads")
         assertEquals("SPEAKING_AUDIO", init["purpose"].asString)
         assertEquals("audio/mp4", init["contentType"].asString)
         assertEquals("audio-fixture", requireNotNull(request("PUT", "storage/audio").body).utf8())
         request("POST", "file/upload-15/complete")
-        val sent = body("POST", "attempt")
+        val submission = request("POST", "attempt")
+        assertEquals(uploaded, submission.headers["Idempotency-Key"])
+        val sent = JsonParser.parseString(requireNotNull(submission.body).utf8()).asJsonObject
         assertEquals("upload-15", sent["audioFileId"].asString)
-        assertEquals("q2", sent["forecastQuestionId"].asString)
-        assertEquals("practice", sent["mode"].asString)
-        assertFalse(sent.has("speakingSessionId"))
+        assertEquals("q2", sent["questionId"].asString)
+        assertFalse(sent.has("mode"))
+        assertFalse(sent.has("mockTestId"))
     }
 
     @Test

@@ -2,7 +2,7 @@ package com.example.speprove.testing
 
 import com.example.speprove.domain.models.account.Account
 import com.example.speprove.domain.models.attempt.Attempt
-import com.example.speprove.domain.models.attempt.AttemptScores
+import com.example.speprove.domain.models.attempt.AttemptSummary
 import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.notification.AppNotification
 import com.example.speprove.domain.models.notification.NotificationRefType
@@ -33,10 +33,10 @@ fun session(id: String, status: SpeakingSessionStatus) =
 fun question(id: String, order: Int, part: Int = 1, title: String = "Travel question $order") =
     Question(id, "source-$id", title, part, order, null, null)
 
-fun answer(id: String, status: AttemptStatus = AttemptStatus.DONE) =
-    Attempt(id, 1, 1, null, false, status, null, null,
-        if (status == AttemptStatus.DONE) AttemptScores(6.5, 6.0, 6.5, 7.0, 5.5) else null,
-        null, "2026-01-01T10:00:00Z", "2026-01-01T10:00:00Z", null, null, null, null, "q1")
+fun answer(id: String, status: AttemptStatus = AttemptStatus.DONE, preview: String? = null) =
+    Attempt(id, 1, 1, null, status,
+        if (status == AttemptStatus.DONE) AttemptSummary(6.5, 6.0, 6.5, 7.0, 5.5, preview) else null,
+        "2026-01-01T10:00:00Z", "2026-01-01T10:00:00Z", null, null, null, null, "q1")
 
 fun room() = VoiceRoom(
     "room", "Travel A", VoiceRoomTopicType.PART_1, VoiceRoomLevel.BEGINNER, 4, false,

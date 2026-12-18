@@ -20,7 +20,6 @@ import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Topic
 import com.example.speprove.domain.models.question.CueCardRef
 import com.example.speprove.domain.models.question.PracticeQuestionDetail
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
@@ -67,8 +66,8 @@ class PracticeScreenTest : ComposeCase() {
     private val summer = Forecast("summer", "Forecast Q3 2026", null)
     private val first = question("q1", 1)
     private val second = question("q2", 2)
-    private val older = answer("old").copy(transcriptPreview = "Old answer")
-    private val processing = answer("new", AttemptStatus.PROCESSING)
+    private val older = answer("old", preview = "Old answer")
+    private val processing = answer("new", AttemptStatus.SCORING)
     private lateinit var vm: PracticeVM
     private lateinit var history: PracticeHistoryVM
     private var historyId by mutableStateOf<String?>(null)
@@ -92,13 +91,15 @@ class PracticeScreenTest : ComposeCase() {
             whenever(forecasts.getListForecastTopic(eq(winter.id), any(), any(), any())).thenAnswer { call ->
                 pageOf(*listOf(travel, music).filter { it.topic.name.contains(call.getArgument<String>(3)) }.toTypedArray())
             }
-            whenever(attempts.getListAttempt(eq(first.id), any(), any())).thenReturn(pageOf(processing, older))
-            whenever(attempts.getListAttempt(eq(second.id), any(), any())).thenReturn(pageOf())
+            whenever(attempts.getListAttempt(eq(first.questionId), any(), any())).thenReturn(pageOf(processing, older))
+            whenever(attempts.getListAttempt(eq(second.questionId), any(), any())).thenReturn(pageOf())
             whenever(attempts.getAttemptDetail(older.id)).thenReturn(older.copy(transcript = "Old answer"))
         }
         vm = practice()
         val factory = audioFactory(attempts, voices, player)
-        history = track(PracticeHistoryVM(attempts, factory))
+        history = track(PracticeHistoryVM(attempts, factory, mock {
+            on { updates(any()) } doReturn kotlinx.coroutines.flow.emptyFlow()
+        }))
     }
 
     @Composable
@@ -296,11 +297,11 @@ class PracticeScreenTest : ComposeCase() {
         icon(R.string.practice_stop_recording).performClick()
         click(R.string.submit)
         settle()
-        assertEquals(first.id, historyId)
+        assertEquals(first.questionId, historyId)
         text("Old answer").assertExists()
         node(R.string.attempt_status_processing).assertExists()
         assertEquals(2, history.history.value.items.size)
-        runBlocking { verify(attempts).createAttempt(CreateAttemptParams(null, first.id, "uploaded", SpeakingSessionMode.PRACTICE)) }
+        runBlocking { verify(attempts).createAttempt(CreateAttemptParams(null, first.questionId, "uploaded")) }
     }
 
     @Test
@@ -344,7 +345,7 @@ class PracticeScreenTest : ComposeCase() {
         settle()
         node(R.string.practice_history_empty).assertExists()
         text("Old answer").assertDoesNotExist()
-        assertEquals(second.id, historyId)
+        assertEquals(second.questionId, historyId)
     }
 
     private fun feedback() {
@@ -355,16 +356,16 @@ class PracticeScreenTest : ComposeCase() {
             evaluation = Evaluation(SimpleCriterionEvaluation(6.0, null, null, null), null,
                 IssueCriterionEvaluation(6.5, listOf(lexical), null, null, null),
                 IssueCriterionEvaluation(5.5, listOf(grammar), null, null, null), 6.5, null, null),
-            fluencyMetrics = FluencyMetrics(15.0, null, 4, null, null, 1, 1, null, null, null,
+            fluencyMetrics = FluencyMetrics(15.0, 4, null, null, 1, 1, null, null, null,
                 listOf(FluencyPause(1.0, 2.2, 1.2, 1)))
         )
-        val other = answer("other").copy(transcriptPreview = "Another answer", transcript = "Next")
+        val other = answer("other", preview = "Another answer").copy(transcript = "Next")
         runBlocking {
-            whenever(attempts.getListAttempt(eq(first.id), any(), any())).thenReturn(pageOf(graded, other))
+            whenever(attempts.getListAttempt(eq(first.questionId), any(), any())).thenReturn(pageOf(graded, other))
             whenever(attempts.getAttemptDetail(graded.id)).thenReturn(graded)
             whenever(attempts.getAttemptDetail(other.id)).thenReturn(other)
         }
-        render { PracticeHistoryScreen(first.id, {}, history) }
+        render { PracticeHistoryScreen(first.questionId, {}, history) }
         text("Old answer").performClick()
         settle()
     }

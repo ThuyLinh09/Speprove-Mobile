@@ -3,6 +3,8 @@ package com.example.speprove.presentation.screens.practiceHistory
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.speprove.data.remote.socket.AttemptSocketClient
+import com.example.speprove.data.remote.socket.AttemptSocketClient.Update
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioController
@@ -10,16 +12,22 @@ import com.example.speprove.presentation.common.components.attempt.AttemptDetail
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 @HiltViewModel
 class PracticeHistoryVM @Inject constructor(
     private val attemptUseCase: AttemptUseCase,
-    audioFactory: AttemptAudioController.Factory
+    audioFactory: AttemptAudioController.Factory,
+    private val socket: AttemptSocketClient
 ) : ViewModel() {
     private val historyPager = PagedListStateHolder<Attempt, String>(
         scope = viewModelScope,
@@ -54,11 +62,11 @@ class PracticeHistoryVM @Inject constructor(
         }
     }
 
-    fun loadHistory(forecastQuestionId: String) {
-        if (forecastQuestionId == history.value.filter) return
+    fun loadHistory(questionId: String) {
+        if (questionId == history.value.filter) return
         detail.reset()
         audio.reset()
-        historyPager.setFilter(forecastQuestionId)
+        historyPager.setFilter(questionId)
     }
 
     fun refreshHistory() {
@@ -68,43 +76,76 @@ class PracticeHistoryVM @Inject constructor(
 
     fun loadMoreHistory() = historyPager.loadMore()
 
-    suspend fun pollPendingAttempts() {
+    suspend fun observePendingAttempts() {
+        combine(history, detail.state) { page, detailState ->
+            val pendingId = detailState.selectedAttempt?.takeIf { it.id == detailState.expandedId && it.isAwaitingGrade }?.id
+            page.filter.takeIf {
+                !page.isLoading && page.items.any { it.isAwaitingGrade || it.id == pendingId }
+            }
+        }.distinctUntilChanged().collectLatest { questionId ->
+            if (questionId != null) watchPendingAttempts(questionId)
+        }
+    }
+
+    private suspend fun watchPendingAttempts(questionId: String) = coroutineScope {
+        val updates = socket.updates(questionId).produceIn(this)
+        var connected = false
         while (true) {
-            delay(5_000)
-            val page = history.value
-            if (page.isLoading || page.isLoadingMore) continue
-            val openPendingId = expandedPendingAttemptId()
-            for (pending in page.items.filter { it.isAwaitingGrade || it.id == openPendingId }) {
-                if (!canPollAttempt(page.filter, pending.id)) continue
-                try {
-                    val attempt = attemptUseCase.getAttemptDetail(pending.id)
-                    currentCoroutineContext().ensureActive()
-                    val gradeChanged = !attempt.isAwaitingGrade ||
-                        (pending.isAwaitingGrade && attempt.status != pending.status)
-                    if (gradeChanged && canPollAttempt(page.filter, pending.id)) {
-                        detail.updateIfExpanded(attempt)
-                        updateSummary(attempt)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    currentCoroutineContext().ensureActive()
-                    Log.d("PracticeHistoryVM", "Pending attempt refresh failed", e)
+            val timeout = if (connected) 15_000L else 2_500L
+            val result = withTimeoutOrNull(timeout) { updates.receiveCatching() }
+            if (result?.isClosed == true) break
+            val event = result?.getOrNull()
+            when (event) {
+                Update.Disconnected -> {
+                    connected = false
+                    continue
                 }
+                Update.Connected -> connected = true
+                is Update.Attempt -> {
+                    refreshPendingAttempt(questionId, event.id, event.status)
+                    continue
+                }
+                null -> Unit
+            }
+            val openId = detail.currentAttempt?.takeIf { it.isAwaitingGrade }?.id
+            for (item in history.value.items) {
+                if (item.isAwaitingGrade || item.id == openId) refreshPendingAttempt(questionId, item.id)
             }
         }
     }
 
-    private fun canPollAttempt(forecastQuestionId: String, id: String): Boolean {
-        val page = history.value
-        val openPendingId = expandedPendingAttemptId()
-        return page.filter == forecastQuestionId && !page.isLoading && !page.isLoadingMore &&
-            page.items.any { it.id == id && (it.isAwaitingGrade || it.id == openPendingId) } &&
-            !detail.isLoading(id)
+    private suspend fun refreshPendingAttempt(questionId: String, id: String, status: String? = null) {
+        detail.awaitLoad(id)
+        val current = pendingAttempt(questionId, id) ?: return
+        if (current.isAwaitingGrade && current.status.name == status) return
+        try {
+            val attempt = attemptUseCase.getAttemptDetail(id)
+            currentCoroutineContext().ensureActive()
+            if (attempt.id != id || attempt.questionId != questionId) return
+            detail.awaitLoad(id)
+            val latest = pendingAttempt(questionId, id) ?: return
+            if (!latest.accepts(attempt)) return
+            detail.updateIfExpanded(attempt)
+            updateSummary(attempt)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            Log.d("PracticeHistoryVM", "Pending attempt refresh failed", e)
+        }
     }
 
-    private fun expandedPendingAttemptId(): String? =
-        detail.currentAttempt?.takeIf { it.isAwaitingGrade }?.id
+    private fun pendingAttempt(questionId: String, id: String): Attempt? {
+        val page = history.value
+        if (page.filter != questionId || page.isLoading) return null
+        val open = detail.currentAttempt
+        return page.items.firstOrNull {
+            it.id == id && (it.isAwaitingGrade || (open?.id == id && open.isAwaitingGrade))
+        }
+    }
+
+    private fun Attempt.accepts(other: Attempt): Boolean =
+        other.updatedAt >= updatedAt && (isAwaitingGrade || !other.isAwaitingGrade)
 
     fun expandItem(resultId: String) {
         audio.reset()
@@ -113,10 +154,10 @@ class PracticeHistoryVM @Inject constructor(
 
     private fun updateSummary(attempt: Attempt) {
         historyPager.updateItem(attempt.id) { summary ->
-            if (summary.updatedAt > attempt.updatedAt) summary else summary.copy(
+            if (!summary.accepts(attempt)) summary else summary.copy(
                 status = attempt.status,
-                scores = attempt.scores,
-                transcriptPreview = attempt.transcriptPreview,
+                summary = attempt.summary,
+                refundedAt = attempt.refundedAt,
                 updatedAt = attempt.updatedAt
             )
         }

@@ -21,7 +21,7 @@ class MockTestAnswerCleanup @Inject constructor(
                 ensureActive()
                 if (session.id != sessionId || !session.hasFinishedAnswering) continue
 
-                val submittedQuestionIds = session.attempts.mapNotNull { it.forecastQuestionId }.toSet()
+                val submittedQuestionIds = session.attempts.mapNotNull { it.questionId }.toSet()
                 pendingAnswers.discardSubmitted(sessionId, session.userId, submittedQuestionIds)
             } catch (cancellation: CancellationException) {
                 throw cancellation

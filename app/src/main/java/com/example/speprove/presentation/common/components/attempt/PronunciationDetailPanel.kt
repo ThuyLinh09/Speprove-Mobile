@@ -43,6 +43,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.domain.models.attempt.AttemptPhonemeAssessment
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.domain.models.attempt.IssueSeverity
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 
@@ -178,7 +179,7 @@ fun PronunciationDetailPanel(
 private fun PronunciationPanelHeader(
     assessment: AttemptWordAssessment
 ) {
-    val accuracy = assessment.accuracyScore ?: 0
+    val accuracy = assessment.accuracyScore
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -190,16 +191,11 @@ private fun PronunciationPanelHeader(
             style = MaterialTheme.typography.titleLarge
         )
 
-        val accuracyColor = when {
-            accuracy < 75 -> MaterialTheme.extendedColors.issueMajorText
-            accuracy < 80 -> MaterialTheme.extendedColors.issueMinorText
-            else -> MaterialTheme.colorScheme.primary
-        }
-
-        val accuracyBackground = when {
-            accuracy < 75 -> MaterialTheme.extendedColors.issueMajorBackground
-            accuracy < 80 -> MaterialTheme.extendedColors.issueMinorBackground
-            else -> Color.Transparent
+        val colors = MaterialTheme.extendedColors
+        val (accuracyBackground, accuracyColor) = when (accuracy.pronunciationSeverity()) {
+            IssueSeverity.MAJOR -> colors.issueMajorBackground to colors.issueMajorText
+            IssueSeverity.MINOR -> colors.issueMinorBackground to colors.issueMinorText
+            null -> Color.Transparent to MaterialTheme.colorScheme.primary
         }
         Surface(
             modifier = Modifier.size(44.dp),
@@ -210,7 +206,7 @@ private fun PronunciationPanelHeader(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = accuracy.toString(),
+                    text = accuracy?.toString()?.removeSuffix(".0") ?: "-",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = accuracyColor
@@ -289,7 +285,7 @@ private fun PronunciationDetailPanelPreview() {
             assessment = AttemptWordAssessment(
                 wordIndex = 3,
                 word = "enjoy",
-                accuracyScore = 72,
+                accuracyScore = 72.0,
                 errorType = "Mispronunciation",
                 startTime = 2.14,
                 endTime = 2.58,

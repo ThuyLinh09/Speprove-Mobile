@@ -7,7 +7,7 @@ import com.example.speprove.data.mapper.attempt.AttemptsMapper
 import com.example.speprove.data.remote.createApiGson
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.models.attempt.AttemptScores
+import com.example.speprove.domain.models.attempt.AttemptSummary
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
@@ -32,10 +32,10 @@ class SpeakingRulesTest {
 
     @Test
     fun `TC-AND-UNIT-009 scores keep criterion and decimal part`() {
-        val json = """{"id":"attempt","createdAt":"","updatedAt":"","scores":{
+        val json = """{"id":"attempt","createdAt":"","updatedAt":"","summary":{
             "fluency":6.0,"pronunciation":6.5,"lexical":7.0,"grammar":5.5}}"""
         val dto = createApiGson().fromJson(json, AttemptResponse::class.java)
-        assertEquals(AttemptScores(null, 6.0, 6.5, 7.0, 5.5), AttemptsMapper.toDomain(dto).scores)
+        assertEquals(AttemptSummary(null, 6.0, 6.5, 7.0, 5.5), AttemptsMapper.toDomain(dto).summary)
     }
 
     @Test

@@ -324,21 +324,21 @@ fun AppNavController(
                 part = part,
                 targetId = backStackEntry.arguments?.getString("question"),
                 topicName = backStackEntry.arguments?.getString("topicName"),
-                onHistoryClick = { forecastQuestionId ->
-                    navController.navigateFrom(backStackEntry, ScreenName.practiceHistory(forecastQuestionId))
+                onHistoryClick = { questionId ->
+                    navController.navigateFrom(backStackEntry, ScreenName.practiceHistory(questionId))
                 }
             )
         }
         composable(
             route = ScreenName.ATTEMPT_SCREEN,
             arguments = listOf(
-                navArgument("forecastQuestionId") { type = NavType.StringType }
+                navArgument("questionId") { type = NavType.StringType }
             )
         ) { backStackEntry ->
-            val forecastQuestionId = backStackEntry.arguments?.getString("forecastQuestionId") ?: ""
+            val questionId = backStackEntry.arguments?.getString("questionId") ?: ""
 
             PracticeHistoryScreen(
-                forecastQuestionId = forecastQuestionId,
+                questionId = questionId,
                 onBackClick = { navController.popBackStack() }
             )
         }

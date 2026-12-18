@@ -16,9 +16,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.domain.models.attempt.IssueSeverity
 import com.example.speprove.presentation.common.utils.toTranscriptWords
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
+
+internal fun Double?.pronunciationSeverity(): IssueSeverity? = when {
+    this == null || this >= 80 -> null
+    this < 60 -> IssueSeverity.MAJOR
+    else -> IssueSeverity.MINOR
+}
 
 @Composable
 fun PronunciationTranscript(
@@ -41,49 +48,23 @@ fun PronunciationTranscript(
         words.forEach { word ->
             val assessment = assessmentByWordIndex[word.index]
 
-            val highlight = assessment?.let {
-                when {
-                    it.errorType != null &&
-                            !it.errorType.equals("None", ignoreCase = true) -> {
-                        MaterialTheme.extendedColors.issueMajorBackground
-                    }
-
-                    (it.accuracyScore ?: 100) < 75 -> {
-                        MaterialTheme.extendedColors.issueMajorBackground
-                    }
-
-                    (it.accuracyScore ?: 100) < 80 -> {
-                        MaterialTheme.extendedColors.issueMinorBackground
-                    }
-
-                    else -> null
-                }
+            val severity = assessment?.let {
+                if (!it.errorType.isNullOrBlank() && !it.errorType.equals("None", ignoreCase = true)) {
+                    IssueSeverity.MAJOR
+                } else it.accuracyScore.pronunciationSeverity()
             }
-
-            val textColor = assessment?.let {
-                when {
-                    it.errorType != null &&
-                            !it.errorType.equals("None", ignoreCase = true) -> {
-                        MaterialTheme.extendedColors.issueMajorText
-                    }
-
-                    (it.accuracyScore ?: 100) < 75 -> {
-                        MaterialTheme.extendedColors.issueMajorText
-                    }
-
-                    (it.accuracyScore ?: 100) < 80 -> {
-                        MaterialTheme.extendedColors.issueMinorText
-                    }
-
-                    else -> null
-                }
+            val colors = MaterialTheme.extendedColors
+            val (highlight, textColor) = when (severity) {
+                IssueSeverity.MAJOR -> colors.issueMajorBackground to colors.issueMajorText
+                IssueSeverity.MINOR -> colors.issueMinorBackground to colors.issueMinorText
+                null -> Color.Transparent to MaterialTheme.colorScheme.onSurface
             }
 
             Box {
                 Box(
                     modifier = Modifier
                         .background(
-                            color = highlight ?: Color.Transparent,
+                            color = highlight,
                             shape = RoundedCornerShape(6.dp)
                         )
                         .clickable(
@@ -92,15 +73,14 @@ fun PronunciationTranscript(
                             assessment?.let(onWordClick)
                         }
                         .padding(
-                            horizontal = if (highlight != null) 4.dp else 0.dp,
-                            vertical = if (highlight != null) 2.dp else 0.dp
+                            horizontal = if (severity != null) 4.dp else 0.dp,
+                            vertical = if (severity != null) 2.dp else 0.dp
                         )
                 ) {
                     Text(
                         text = word.text,
                         style = MaterialTheme.typography.bodyMedium,
                         color = textColor
-                            ?: MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -121,7 +101,7 @@ private fun PronunciationTranscriptPreview() {
         AttemptWordAssessment(
             wordIndex = 0,
             word = "I",
-            accuracyScore = 80,
+            accuracyScore = 80.0,
             errorType = "None",
             startTime = null,
             endTime = null,
@@ -134,7 +114,7 @@ private fun PronunciationTranscriptPreview() {
         AttemptWordAssessment(
             wordIndex = 1,
             word = "currently",
-            accuracyScore = 42,
+            accuracyScore = 42.0,
             errorType = "Mispronunciation",
             startTime = null,
             endTime = null,
@@ -147,7 +127,7 @@ private fun PronunciationTranscriptPreview() {
         AttemptWordAssessment(
             wordIndex = 2,
             word = "live",
-            accuracyScore = 91,
+            accuracyScore = 91.0,
             errorType = "None",
             startTime = null,
             endTime = null,
@@ -160,7 +140,7 @@ private fun PronunciationTranscriptPreview() {
         AttemptWordAssessment(
             wordIndex = 3,
             word = "in",
-            accuracyScore = 72,
+            accuracyScore = 72.0,
             errorType = "None",
             startTime = null,
             endTime = null,
@@ -173,7 +153,7 @@ private fun PronunciationTranscriptPreview() {
         AttemptWordAssessment(
             wordIndex = 4,
             word = "Ho",
-            accuracyScore = 75,
+            accuracyScore = 75.0,
             errorType = "None",
             startTime = null,
             endTime = null,
@@ -186,7 +166,7 @@ private fun PronunciationTranscriptPreview() {
         AttemptWordAssessment(
             wordIndex = 5,
             word = "Chi",
-            accuracyScore = 79,
+            accuracyScore = 79.0,
             errorType = "None",
             startTime = null,
             endTime = null,
@@ -199,7 +179,7 @@ private fun PronunciationTranscriptPreview() {
         AttemptWordAssessment(
             wordIndex = 6,
             word = "Minh",
-            accuracyScore = 80,
+            accuracyScore = 80.0,
             errorType = "None",
             startTime = null,
             endTime = null,
@@ -212,7 +192,7 @@ private fun PronunciationTranscriptPreview() {
         AttemptWordAssessment(
             wordIndex = 7,
             word = "City",
-            accuracyScore = 90,
+            accuracyScore = 90.0,
             errorType = "Mispronunciation",
             startTime = null,
             endTime = null,
