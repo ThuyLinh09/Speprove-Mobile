@@ -7,5 +7,6 @@ data class GetQuestionsParams(
     val limit: Int,
     val topicId: String? = null,
     val category: String? = null,
-    val search: String = ""
+    val search: String = "",
+    val parentId: String? = null
 )

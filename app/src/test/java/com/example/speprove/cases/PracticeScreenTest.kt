@@ -2,6 +2,7 @@ package com.example.speprove.cases
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Looper
 import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
@@ -17,7 +18,8 @@ import com.example.speprove.domain.models.attempt.*
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Topic
-import com.example.speprove.domain.models.question.PracticeQuestionGroup
+import com.example.speprove.domain.models.question.CueCardRef
+import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
@@ -47,6 +49,7 @@ import org.junit.rules.TemporaryFolder
 import org.mockito.kotlin.*
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 
 class PracticeScreenTest : ComposeCase() {
     @get:Rule val files = TemporaryFolder()
@@ -79,6 +82,10 @@ class PracticeScreenTest : ComposeCase() {
             whenever(voices.getPreferredVoiceId()).thenReturn("v1")
             whenever(questions.getAudioQuestion(any(), eq("v1"))).thenAnswer { "audio-" + it.getArgument<String>(0) }
             whenever(questions.getQuestionPage(any())).thenReturn(pageOf(first, second))
+            whenever(questions.getPracticeQuestionDetail(first.id))
+                .thenReturn(PracticeQuestionDetail(first, winter.id, travel.id, nextId = second.id))
+            whenever(questions.getPracticeQuestionDetail(second.id))
+                .thenReturn(PracticeQuestionDetail(second, winter.id, travel.id, prevId = first.id))
             whenever(forecasts.getListForecast(any(), any(), any())).thenAnswer { call ->
                 pageOf(*listOf(winter, summer).filter { it.name.contains(call.getArgument<String>(2)) }.toTypedArray())
             }
@@ -143,8 +150,17 @@ class PracticeScreenTest : ComposeCase() {
     @Test
     fun `TC-AND-UI-004 open the second follow up question for a Part 2 cue card`() {
         val children = listOf(question("a", 1, 3, "Why travel?"), question("b", 2, 3, "How often?"))
-        val cue = question("trip", 1, 2, "A trip").copy(category = "event", childPart3 = children)
-        runBlocking { whenever(questions.getQuestionPage(any())).thenReturn(pageOf(cue)) }
+        val cue = question("trip", 1, 2, "A trip").copy(category = "event")
+        val parent = CueCardRef(cue.id, cue.questionId, cue.content)
+        runBlocking {
+            whenever(questions.getQuestionPage(any())).thenReturn(pageOf(cue))
+            whenever(questions.getPracticeQuestionDetail(cue.id)).thenReturn(PracticeQuestionDetail(cue, winter.id))
+            whenever(questions.getFollowUps(winter.id, cue.questionId)).thenReturn(children)
+            whenever(questions.getPracticeQuestionDetail(children.first().id))
+                .thenReturn(PracticeQuestionDetail(children.first(), winter.id, parent = parent, nextId = children.last().id))
+            whenever(questions.getPracticeQuestionDetail(children.last().id))
+                .thenReturn(PracticeQuestionDetail(children.last(), winter.id, parent = parent, prevId = children.first().id))
+        }
         topics()
         text("Event").performClick()
         text(cue.content).performClick()
@@ -154,8 +170,8 @@ class PracticeScreenTest : ComposeCase() {
         settle()
         icon(R.string.practice_show_question).performClick()
         text(children.last().content).assertIsDisplayed()
-        assertEquals(1, vm.uiState.value.selectedPart3Index)
-        assertEquals(cue.id, vm.uiState.value.selectedQuestion?.id)
+        assertEquals(children.last().id, vm.uiState.value.selectedQuestion?.id)
+        assertEquals(cue.id, vm.uiState.value.detail?.parent?.id)
     }
 
     @Test
@@ -177,9 +193,6 @@ class PracticeScreenTest : ComposeCase() {
         var bookmark: PracticeBookmark? = null
         doAnswer { bookmark = it.getArgument(0) }.whenever(progress).save(any())
         whenever(progress.read()).thenAnswer { bookmark }
-        runBlocking {
-            whenever(questions.getPracticeQuestionGroup(second.id)).thenReturn(PracticeQuestionGroup(1, travel.id, null))
-        }
         val library = track(ForecastsVM(forecasts, progress))
         val resumed = practice()
         var showLibrary by mutableStateOf(false)
@@ -254,6 +267,8 @@ class PracticeScreenTest : ComposeCase() {
         render { Exercise() }
         text(first.content).performClick()
         icon(R.string.practice_start_recording).performClick()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+        settle()
         icon(R.string.practice_stop_recording).performClick()
         click(R.string.submit)
         click(R.string.insufficient_balance_later)
@@ -276,6 +291,8 @@ class PracticeScreenTest : ComposeCase() {
         render { Exercise() }
         text(first.content).performClick()
         icon(R.string.practice_start_recording).performClick()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+        settle()
         icon(R.string.practice_stop_recording).performClick()
         click(R.string.submit)
         settle()

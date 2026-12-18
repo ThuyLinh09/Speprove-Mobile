@@ -419,9 +419,13 @@
     <string name="practice_recording_start_error">Không thể mở micro. Vui lòng thử lại.</string>
     <string name="practice_recording_save_error">Không lưu được bản ghi hợp lệ. Vui lòng ghi âm lại.</string>
     <string name="practice_start_recording">Bắt đầu ghi âm</string>
+    <string name="practice_recording_too_short">Bản ghi quá ngắn nên chưa được lưu. Vui lòng ghi âm lại.</string>
+    <string name="practice_stop_available_in">Có thể dừng sau %1$d giây</string>
+    <string name="practice_recording_countdown">%1$02d:%2$02d · %3$s</string>
     <string name="practice_stop_recording">Dừng ghi âm</string>
     <string name="practice_recording_playback_error">Không thể phát bản ghi. Bạn có thể thử nghe lại hoặc nộp bản ghi hiện có.</string>
     <string name="practice_retry_recording_playback">Nghe lại</string>
+    <string name="practice_question_loading">Đang tải câu hỏi...</string>
     <string name="practice_questions_loading">Đang tải danh sách câu hỏi...</string>
     <string name="practice_screen_title">Luyện tập</string>
     <string name="practice_part1_list_title">Câu hỏi</string>

@@ -25,7 +25,7 @@ import javax.inject.Inject
 @HiltViewModel
 class VoiceRoomQuestionsVM @Inject constructor(
     private val forecastUseCase: ForecastUseCase,
-    questionUseCase: QuestionUseCase
+    private val questionUseCase: QuestionUseCase
 ) : ViewModel() {
     private val selection = MutableStateFlow(VoiceRoomQuestionSelection())
     private val forecastState = MutableStateFlow<UiRequestState>(UiRequestState.Idle)
@@ -76,6 +76,13 @@ class VoiceRoomQuestionsVM @Inject constructor(
                 forecastState.value = UiRequestState.Error(e as? AppException ?: AppException.Unknow)
             }
         }
+    }
+
+    suspend fun loadFollowUps(card: Question): Question {
+        val forecast = selection.value.forecast ?: throw AppException.NotFound
+        val loaded = questionUseCase.loadFollowUps(forecast.id, card)
+        questions.updateItem(card.id) { loaded }
+        return loaded
     }
 
     fun selectPart(part: Int) {

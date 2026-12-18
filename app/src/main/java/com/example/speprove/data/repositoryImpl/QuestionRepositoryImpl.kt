@@ -5,9 +5,9 @@ import com.example.speprove.data.mapper.question.QuestionsMapper
 import com.example.speprove.data.mapper.question.VocabularySuggestionMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
-import com.example.speprove.data.remote.query.SortOrder
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.pagination.Page
-import com.example.speprove.domain.models.question.PracticeQuestionGroup
+import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.params.question.GetQuestionsParams
@@ -22,27 +22,26 @@ class QuestionRepositoryImpl @Inject constructor(
             page = params.page,
             limit = params.limit,
             search = params.search,
-            sortBy = "order",
-            sortOrder = SortOrder.ASC
+            sortBy = null
         ).toQueryMap().toMutableMap().apply {
             put("forecastId", params.forecastId)
-            // The backend groups cue cards and their follow-up questions under "2,3".
-            put("part", if (params.part == 1) "1" else "2,3")
-            params.topicId?.let { put("forecastTopicId", it) }
-            params.category?.let { put("category", it) }
+            put("part", params.part.toString())
+            when (params.part) {
+                1 -> params.topicId?.let { put("forecastTopicId", it) }
+                2 -> params.category?.let { put("category", it.uppercase()) }
+                3 -> put("parentId", requireNotNull(params.parentId))
+                else -> throw AppException.BadRequest
+            }
         }
         return ApiRequest.requirePage(QuestionsMapper) {
             apiInterface.getForecastQuestions(query)
         }
     }
 
-    override suspend fun getPracticeQuestionGroup(forecastQuestionId: String): PracticeQuestionGroup {
-        val context = ApiRequest.requireData { apiInterface.getPracticeQuestionContext(forecastQuestionId) }
-        return PracticeQuestionGroup(
-            part = if (context.part == 1) 1 else 2,
-            topicId = context.forecastTopic?.id,
-            category = if (context.part == 3) context.parent?.category else context.category
-        )
+    override suspend fun getPracticeQuestionDetail(forecastQuestionId: String): PracticeQuestionDetail {
+        val response = ApiRequest.requireData { apiInterface.getPracticeQuestionDetail(forecastQuestionId) }
+        if (response.id != forecastQuestionId) throw AppException.InvalidServerResponse
+        return QuestionsMapper.toDetail(response)
     }
 
     override suspend fun getAudioUrl(questionId: String, voiceId: String): String {

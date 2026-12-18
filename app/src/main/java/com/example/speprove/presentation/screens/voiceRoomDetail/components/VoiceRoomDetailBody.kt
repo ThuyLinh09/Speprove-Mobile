@@ -433,8 +433,8 @@ private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = f
                         firstQuestion.content,
                         "What do you enjoy most about living there?"
                     ).mapIndexed { i, text ->
-                        Question("f$i", "home$i", text, part = 1, order = i + 1, prev = i, next = i + 2,
-                            category = null, bulletPoints = null, childPart3 = null, parent = null)
+                        Question("f$i", "home$i", text, part = 1, order = i + 1,
+                            category = null, bulletPoints = null, childPart3 = null)
                     })
                 ),
                 roomState = state, onSearch = {}, onSelectPart = {},

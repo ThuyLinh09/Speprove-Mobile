@@ -31,7 +31,7 @@ fun session(id: String, status: SpeakingSessionStatus) =
         null, "2026-01-01T00:00:00Z", null, null, null, 0)
 
 fun question(id: String, order: Int, part: Int = 1, title: String = "Travel question $order") =
-    Question(id, "source-$id", title, part, order, order - 1, order + 1, null, null, null, null)
+    Question(id, "source-$id", title, part, order, null, null)
 
 fun answer(id: String, status: AttemptStatus = AttemptStatus.DONE) =
     Attempt(id, 1, 1, null, false, status, null, null,

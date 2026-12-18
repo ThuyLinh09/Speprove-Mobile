@@ -227,6 +227,7 @@ fun VoiceRoomDetailScreen(
             onSelectPart = voiceRoomQuestionsVM::selectPart,
             onSelectTopic = voiceRoomQuestionsVM::selectTopic,
             onSelectCategory = voiceRoomQuestionsVM::selectCategory,
+            onLoadFollowUps = voiceRoomQuestionsVM::loadFollowUps,
             onBack = { voiceRoomQuestionsVM.back() },
             onRetry = voiceRoomQuestionsVM::refresh,
             onLoadMore = voiceRoomQuestionsVM::loadMore,

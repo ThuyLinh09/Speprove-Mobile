@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.AttemptStatus
+import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
@@ -47,6 +48,8 @@ class PracticeFlowTest {
         val voices = mock<VoiceUseCase>()
         whenever(voices.getPreferredVoiceId()).thenReturn("v1")
         whenever(questions.getQuestionPage(any())).thenReturn(pageOf(first, second))
+        whenever(questions.getPracticeQuestionDetail(question.id))
+            .thenReturn(PracticeQuestionDetail(question, "forecast", topicId = "travel"))
         whenever(questions.getAudioQuestion(question.questionId, "v1")).thenReturn("audio")
         val vm = PracticeVM(questions, mock(), recorder, attempts, voices, vocabulary, mock())
         vm.onScreenStarted()
@@ -65,7 +68,7 @@ class PracticeFlowTest {
     }
 
     @Test
-    fun `TC-AND-INT-005 deferring top up keeps the unanswered recording`() = runTest {
+    fun `TC-AND-INT-005 deferring top up keeps the unanswered recording`() = main.runClockTest {
         val vm = recorded(first)
         whenever(repo.createAttempt(any())).thenAnswer { throw AppException.InsufficientBalance }
         vm.submitAudio()
@@ -81,7 +84,7 @@ class PracticeFlowTest {
     }
 
     @Test
-    fun `TC-AND-INT-006 retry uses the same question and upload exactly once`() = runTest {
+    fun `TC-AND-INT-006 retry uses the same question and upload exactly once`() = main.runClockTest {
         val vm = recorded(second)
         val file = vm.uiState.value.recordedAudio!!
         val params = CreateAttemptParams(null, second.id, "audio-id", SpeakingSessionMode.PRACTICE)
@@ -109,12 +112,20 @@ class PracticeFlowTest {
         whenever(vocabulary.getSuggestions(first.questionId)).thenReturn(words)
         whenever(vocabulary.getSuggestions(second.questionId)).thenReturn(emptyList())
         vm.onScreenStarted()
+        whenever(questions.getQuestionPage(any())).thenReturn(pageOf(first, second))
+        whenever(questions.getPracticeQuestionDetail(first.id))
+            .thenReturn(PracticeQuestionDetail(first, "forecast", topicId = "travel", nextId = second.id))
+        whenever(questions.getPracticeQuestionDetail(second.id))
+            .thenReturn(PracticeQuestionDetail(second, "forecast", topicId = "travel", prevId = first.id))
+        vm.questionPager.load("forecast", 1, "travel", null, null)
         vm.selectQuestion(first)
+        runCurrent()
         vm.openSuggestions()
         runCurrent()
         assertEquals(words, vm.uiState.value.vocabularySuggestions)
         vm.dismissSuggestions()
         vm.selectQuestion(second)
+        runCurrent()
         vm.openSuggestions()
         runCurrent()
         verify(vocabulary).getSuggestions(second.questionId)

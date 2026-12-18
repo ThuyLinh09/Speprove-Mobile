@@ -6,20 +6,22 @@ data class ListQuery(
     val page: Int = 1,
     val limit: Int = 10,
     val search: String = "",
-    val sortBy: String = "createdAt",
+    val sortBy: String? = "createdAt",
     val sortOrder: SortOrder = SortOrder.DESC
 ) {
     init {
         require(page >= 1)
         require(limit > 0)
-        require(sortBy.isNotBlank())
+        require(sortBy == null || sortBy.isNotBlank())
     }
 
     fun toQueryMap(): Map<String, String> = buildMap {
         put("page", page.toString())
         put("limit", limit.toString())
-        put("sortBy", sortBy)
-        put("sortOrder", sortOrder.value)
+        if (sortBy != null) {
+            put("sortBy", sortBy)
+            put("sortOrder", sortOrder.value)
+        }
         search.trim().takeIf { it.isNotEmpty() }?.let { put("search", it) }
     }
 }

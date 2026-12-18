@@ -3,14 +3,13 @@ package com.example.speprove.presentation.screens.practice
 import android.util.Log
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.pagination.Pagination
-import com.example.speprove.domain.models.question.PracticeQuestionGroup
+import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.params.question.GetQuestionsParams
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.presentation.common.UiRequestState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val QUESTION_PAGE_SIZE = 20
+private const val MAX_CUE_CARDS = 100
 
 data class PracticeQuestionListState(
     val questions: List<Question> = emptyList(),
@@ -31,149 +31,97 @@ internal class PracticeQuestionPager(
     private val scope: CoroutineScope,
     private val questionUseCase: QuestionUseCase,
     private val onReset: () -> Unit,
-    private val onTargetFound: (Question, String) -> Unit,
-    private val onTargetMissing: (String) -> Unit
+    private val onResume: (String) -> Unit
 ) {
     private val _state = MutableStateFlow(PracticeQuestionListState())
     val state = _state.asStateFlow()
     private var request: QuestionListRequest? = null
-    private var group: PracticeQuestionGroup? = null
+    private var query: GetQuestionsParams? = null
     private var loadJob: Job? = null
 
     val forecastId: String? get() = request?.forecastId
-    val part: Int? get() = request?.part
 
     fun load(forecastId: String, part: Int?, forecastTopicId: String?, category: String?, targetId: String?) {
-        val next = QuestionListRequest(
-            forecastId = forecastId,
+        val next = QuestionListRequest(forecastId, part, forecastTopicId, category, targetId)
+        if (request == next) return
+        loadJob?.cancel()
+        request = next
+        query = null
+        _state.value = PracticeQuestionListState()
+        onReset()
+        when {
+            !next.isValid -> _state.value = PracticeQuestionListState(
+                requestState = UiRequestState.Error(AppException.BadRequest)
+            )
+            !targetId.isNullOrBlank() -> onResume(targetId)
+            else -> start(requireNotNull(part), forecastTopicId, category)
+        }
+    }
+
+    fun ensureList(detail: PracticeQuestionDetail) {
+        if (query != null || detail.question.part == 3) return
+        val question = detail.question
+        val limit = if (question.part == 2 && question.order > QUESTION_PAGE_SIZE) {
+            MAX_CUE_CARDS
+        } else QUESTION_PAGE_SIZE
+        start(question.part, detail.topicId, question.category, limit)
+    }
+
+    private fun start(part: Int, topicId: String?, category: String?, limit: Int = QUESTION_PAGE_SIZE) {
+        query = GetQuestionsParams(
+            forecastId = requireNotNull(forecastId),
             part = part,
-            forecastTopicId = if (part == 1) forecastTopicId else null,
-            category = if (part == 2) category else null,
-            targetId = targetId
+            page = 1,
+            limit = limit,
+            topicId = topicId.takeIf { part == 1 },
+            category = category.takeIf { part == 2 }
         )
-        if (request == next && state.value.requestState != UiRequestState.Idle) return
-        start(next)
+        fetch()
     }
 
     fun retry() {
-        val current = request ?: return
-        if (loadJob?.isActive == true) return
-        val error = state.value.requestState as? UiRequestState.Error
-        if (current.targetId != null && group != null && error != null && error.exception != AppException.NotFound) {
-            _state.update { it.copy(requestState = UiRequestState.Loading) }
-            fetch(current)
-        } else {
-            start(current)
-        }
+        if (loadJob?.isActive != true) fetch()
     }
 
     fun loadMore() {
-        val current = request ?: return
         val list = state.value
-        if (list.requestState != UiRequestState.Success || list.pagination?.hasNext != true ||
-            loadJob?.isActive == true
-        ) return
-        _state.update { it.copy(loadMoreState = UiRequestState.Loading) }
-        fetch(current, appending = true)
+        if (list.requestState == UiRequestState.Success && list.pagination?.hasNext == true &&
+            loadJob?.isActive != true
+        ) fetch(appending = true)
     }
 
-    private fun start(next: QuestionListRequest) {
-        cancel()
-        request = next
-        group = null
-        onReset()
-        if (!next.isValid) {
-            _state.value = PracticeQuestionListState(requestState = UiRequestState.Error(AppException.BadRequest))
-            return
+    private fun fetch(appending: Boolean = false) {
+        val params = query ?: return
+        val page = if (appending) (state.value.pagination?.page ?: 0) + 1 else 1
+        _state.update {
+            if (appending) it.copy(loadMoreState = UiRequestState.Loading)
+            else PracticeQuestionListState(requestState = UiRequestState.Loading)
         }
-        _state.value = PracticeQuestionListState(requestState = UiRequestState.Loading)
-        fetch(next)
-    }
-
-    private fun fetch(current: QuestionListRequest, appending: Boolean = false) {
-        val targetId = current.targetId.takeUnless { appending }
-        var page = (state.value.pagination?.page ?: 0) + 1
-        val job = scope.launch(start = CoroutineStart.LAZY) {
+        loadJob = scope.launch {
             try {
-                val resolvedGroup = group ?: resolveGroup(current)
-                ensureActive()
-                group = resolvedGroup
-                while (true) {
-                    val result = questionUseCase.getQuestionPage(
-                        GetQuestionsParams(
-                            forecastId = current.forecastId,
-                            part = resolvedGroup.part,
-                            page = page,
-                            limit = QUESTION_PAGE_SIZE,
-                            topicId = resolvedGroup.topicId,
-                            category = resolvedGroup.category
-                        )
-                    )
+                var nextPage = page
+                var result = questionUseCase.getQuestionPage(params.copy(page = nextPage))
+                while (result.items.isEmpty() && result.pagination.hasNext) {
                     ensureActive()
-                    val target = targetId?.let { id ->
-                        result.items.firstOrNull { it.containsForecastQuestion(id) }
-                    }
-                    val needsMore = if (targetId == null) result.items.isEmpty() else target == null
-                    val keepLoading = result.pagination.hasNext && needsMore
-                    if (!keepLoading && targetId != null) {
-                        onTargetFound(target ?: throw AppException.NotFound, targetId)
-                    }
-                    _state.update {
-                        it.copy(
-                            questions = (it.questions + result.items).distinctBy(Question::id),
-                            pagination = result.pagination,
-                            requestState = if (keepLoading) it.requestState else UiRequestState.Success,
-                            loadMoreState = if (keepLoading) it.loadMoreState else UiRequestState.Idle
-                        )
-                    }
-                    if (!keepLoading) break
-                    page++
+                    result = questionUseCase.getQuestionPage(params.copy(page = ++nextPage))
+                }
+                ensureActive()
+                _state.update {
+                    PracticeQuestionListState(
+                        questions = (it.questions + result.items).distinctBy(Question::id),
+                        pagination = result.pagination,
+                        requestState = UiRequestState.Success
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 ensureActive()
-                val error = e as? AppException ?: AppException.Unknow
-                if (error == AppException.NotFound && targetId != null) onTargetMissing(targetId)
+                val error = UiRequestState.Error(e as? AppException ?: AppException.Unknow)
                 if (e !is AppException) Log.e("PracticeQuestionPager", "Failed to load page $page", e)
                 _state.update {
-                    if (appending) it.copy(loadMoreState = UiRequestState.Error(error))
-                    else it.copy(requestState = UiRequestState.Error(error))
+                    if (appending) it.copy(loadMoreState = error) else it.copy(requestState = error)
                 }
-            }
-        }
-        loadJob = job
-        job.invokeOnCompletion {
-            if (loadJob === job) {
-                loadJob = null
-                clearLoading()
-            }
-        }
-        job.start()
-    }
-
-    private suspend fun resolveGroup(current: QuestionListRequest): PracticeQuestionGroup {
-        current.targetId?.let { return questionUseCase.getPracticeQuestionGroup(it) }
-        return PracticeQuestionGroup(
-            part = current.part ?: throw AppException.BadRequest,
-            topicId = current.forecastTopicId,
-            category = current.category
-        )
-    }
-
-    fun cancel() {
-        val job = loadJob
-        loadJob = null
-        job?.cancel()
-        clearLoading()
-    }
-
-    private fun clearLoading() {
-        _state.update {
-            when {
-                it.requestState == UiRequestState.Loading -> it.copy(requestState = UiRequestState.Idle)
-                it.loadMoreState == UiRequestState.Loading -> it.copy(loadMoreState = UiRequestState.Idle)
-                else -> it
             }
         }
     }

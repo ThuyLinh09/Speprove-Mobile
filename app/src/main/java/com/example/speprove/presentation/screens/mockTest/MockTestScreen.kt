@@ -72,6 +72,7 @@ import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
+import com.example.speprove.presentation.common.config.MIN_RECORDING_SECONDS
 import com.example.speprove.presentation.common.utils.hasMicrophonePermission
 import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
 import com.example.speprove.presentation.common.utils.openMicrophoneSettings
@@ -549,10 +550,10 @@ private fun MockTestAnswerBody(
                     )
                 } else {
                     if (!state.answerExpired && state.isRecording &&
-                        state.elapsedSeconds < MIN_MOCK_TEST_RECORDING_SECONDS
+                        state.elapsedSeconds < MIN_RECORDING_SECONDS
                     ) {
                         Text(
-                            text = stringResource(R.string.mock_test_answer_minimum_time, MIN_MOCK_TEST_RECORDING_SECONDS),
+                            text = stringResource(R.string.mock_test_answer_minimum_time, MIN_RECORDING_SECONDS),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -565,7 +566,7 @@ private fun MockTestAnswerBody(
                         },
                         onClick = onSubmit,
                         enabled = state.answerExpired || canSubmitPrevious ||
-                            (state.isRecording && state.elapsedSeconds >= MIN_MOCK_TEST_RECORDING_SECONDS)
+                            (state.isRecording && state.elapsedSeconds >= MIN_RECORDING_SECONDS)
                     )
                 }
             }
