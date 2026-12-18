@@ -49,8 +49,16 @@ class QuestionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getListVocabularySuggestion(questionId: String): List<VocabularySuggestion> {
-        val data = ApiRequest.requireData { apiInterface.getVocabularySuggestion(questionId) }
-        return VocabularySuggestionMapper.mapList(data)
+        val suggestions = mutableListOf<VocabularySuggestion>()
+        var page = 1
+        do {
+            val result = ApiRequest.requirePage(VocabularySuggestionMapper) {
+                apiInterface.getVocabularySuggestion(questionId, page, limit = 50)
+            }
+            suggestions.addAll(result.items)
+            page++
+        } while (result.pagination.hasNext && result.items.isNotEmpty())
+        return suggestions.distinctBy(VocabularySuggestion::id)
     }
 
     override suspend fun getSuggestionAudio(

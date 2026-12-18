@@ -202,7 +202,9 @@ interface ApiInterface {
     // Suggestion
     @GET(SUGGESTION)
     suspend fun getVocabularySuggestion(
-        @Query("questionId") questionId: String
+        @Query("questionId") questionId: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int
     ): Response<ApiResponse<List<VocabularySuggestionResponse>>>
 
     @GET(SUGGESTION_AUDIO)

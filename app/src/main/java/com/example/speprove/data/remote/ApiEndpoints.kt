@@ -28,8 +28,8 @@ const val FORECAST_QUESTION = "forecast-question"
 const val AUDIO_URL = "question/{questionId}/audio"
 const val ATTEMPT = "attempt"
 const val ATTEMPT_WORD_AUDIO = "attempt/{id}/word-audio"
-const val SUGGESTION = "vocabulary-suggestion/approved"
-const val SUGGESTION_AUDIO = "vocabulary-suggestion/{suggestionId}/audio"
+const val SUGGESTION = "vocabulary"
+const val SUGGESTION_AUDIO = "$SUGGESTION/{suggestionId}/audio"
 
 
 // file

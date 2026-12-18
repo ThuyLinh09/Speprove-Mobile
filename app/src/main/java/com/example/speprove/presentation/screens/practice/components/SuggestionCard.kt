@@ -165,7 +165,7 @@ fun SuggestionCard(
                 color = levelColor.copy(alpha = 0.12f)
             ) {
                 Text(
-                    text = suggestion.type.value,
+                    text = suggestion.type.value.replace('_', ' '),
                     modifier = Modifier.padding(
                         horizontal = 10.dp,
                         vertical = 5.dp
