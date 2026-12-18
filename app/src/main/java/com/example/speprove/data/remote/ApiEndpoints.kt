@@ -43,11 +43,10 @@ const val VOICE_SAMPLE = "voice/{id}/sample-audio"
 
 
 // mock test
-const val SPEAKING_SESSION = "speaking-session"
-const val SPEAKING_SESSION_ACTIVE = "$SPEAKING_SESSION/active-session"
-const val SPEAKING_SESSION_QUESTION = "speaking-session/{id}/current-question"
-const val SPEAKING_SESSION_DETAILS = "mock-test/{id}"
-const val SPEAKING_SESSION_RETRY = "speaking-session/{id}/retry"
+const val MOCK_TEST = "mock-test"
+const val MOCK_TEST_ACTIVE = "$MOCK_TEST/active-session"
+const val MOCK_TEST_QUESTION = "$MOCK_TEST/{id}/current-question"
+const val MOCK_TEST_DETAILS = "$MOCK_TEST/{id}"
 const val CREDIT_LOG = "credit-log"
 const val CREDIT_PACKAGE = "credit-package"
 const val PAYMENT = "payment"

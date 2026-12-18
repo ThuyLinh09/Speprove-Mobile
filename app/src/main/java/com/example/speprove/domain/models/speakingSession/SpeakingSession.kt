@@ -13,9 +13,10 @@ data class SpeakingSession(
     val startedAt: String?,
     val finishedAt: String?,
     val refundedAt: String?,
-    val scoringQueuedAt: String?,
-    val retryCount: Int?,
-    val attempts: List<Attempt> = emptyList()
+    val attempts: List<Attempt> = emptyList(),
+    val currentQuestionIndex: Int = 0,
+    val totalQuestions: Int = 0,
+    val failures: List<MockTestFailure> = emptyList()
 ) {
     val hasFinishedAnswering: Boolean
         get() = status == SpeakingSessionStatus.PROCESSING ||
@@ -23,11 +24,16 @@ data class SpeakingSession(
             status == SpeakingSessionStatus.FAILED
 }
 
-enum class SpeakingSessionStatus(val value: Int) {
-    NOT_STARTED(0),
-    IN_PROGRESS(1),
-    PROCESSING(2),
-    COMPLETED(3),
-    FAILED(4),
-    UNKNOWN(-1)
+data class MockTestFailure(
+    val attemptId: String,
+    val code: String
+)
+
+enum class SpeakingSessionStatus {
+    NOT_STARTED,
+    IN_PROGRESS,
+    PROCESSING,
+    COMPLETED,
+    FAILED,
+    UNKNOWN
 }

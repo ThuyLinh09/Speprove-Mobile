@@ -2,18 +2,11 @@ package com.example.speprove.presentation.screens.mockTestHistory
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.res.stringResource
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.presentation.screens.mockTestHistory.components.MockTestHistoryBody
-import com.example.speprove.R
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
-import com.example.speprove.presentation.common.ErrorMessageProvider
-import com.example.speprove.presentation.common.UiRequestState
 
 @Composable
 fun MockTestHistoryScreen(
@@ -43,19 +36,6 @@ fun MockTestHistoryScreen(
             mockTestHistoryVM.onSessionOpened(session.id)
             onResume(session)
         },
-        onViewResult = onViewResult,
-        onRetrySession = mockTestHistoryVM::retrySpeakingSession
+        onViewResult = onViewResult
     )
-
-    (state.retryState as? UiRequestState.Error)?.let { error ->
-        AlertDialog(
-            onDismissRequest = mockTestHistoryVM::dismissRetryError,
-            title = { Text(stringResource(R.string.mock_test_history_retry_error)) },
-            text = { Text(stringResource(ErrorMessageProvider.get(error.exception))) },
-            confirmButton = {
-                TextButton(onClick = mockTestHistoryVM::dismissRetryError) { Text(stringResource(R.string.close)) }
-            }
-        )
-    }
 }
-

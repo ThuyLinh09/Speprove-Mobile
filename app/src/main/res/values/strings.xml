@@ -351,10 +351,21 @@
     <string name="mock_test_history_start">Bắt đầu</string>
     <string name="mock_test_history_resume">Tiếp tục</string>
     <string name="mock_test_history_not_started">Chưa bắt đầu</string>
-    <string name="mock_test_history_retry_error">Không thể chấm lại</string>
     <string name="mock_test_history_view_result">Kết quả</string>
-    <string name="mock_test_history_retry">Chấm lại</string>
 
+    <string name="mock_test_view_result">Xem kết quả</string>
+    <string name="mock_test_history_progress">%1$s · Đã làm %2$d/%3$d câu</string>
+    <string name="mock_test_result_estimated">Điểm ước tính</string>
+    <string name="mock_test_failure_question">Câu %1$d · %2$s</string>
+    <string name="mock_test_failure_timeout">Dịch vụ chấm điểm phản hồi quá chậm.</string>
+    <string name="mock_test_failure_rate_limit">Dịch vụ chấm điểm đang quá tải.</string>
+    <string name="mock_test_failure_unavailable">Dịch vụ chấm điểm tạm thời không khả dụng.</string>
+    <string name="mock_test_failure_rejected">Dịch vụ chấm điểm từ chối bản ghi.</string>
+    <string name="mock_test_failure_invalid">Kết quả chấm không hợp lệ.</string>
+    <string name="mock_test_failure_stage_timeout">Một bước chấm điểm đã quá thời gian chờ.</string>
+    <string name="mock_test_failure_lost">Quá trình chấm điểm bị gián đoạn.</string>
+    <string name="mock_test_failure_internal">Hệ thống gặp lỗi khi chấm điểm.</string>
+    <string name="mock_test_failure_unknown">Không thể hoàn tất việc chấm điểm.</string>
     <string name="mock_test_result_title">Kết quả thi thử</string>
     <string name="mock_test_result_loading">Đang tải kết quả…</string>
     <string name="mock_test_result_processing">Bài thi đang được chấm điểm.</string>

@@ -73,7 +73,7 @@ class MockTestSelectionVM @Inject constructor(
 
         var page = 1
         while (true) {
-            val history = mockTests.getSpeakingSessionsByFinishedAt(page, limit = 50)
+            val history = mockTests.getSpeakingSessions(page, limit = 50)
             val selection = history.items.firstNotNullOfOrNull { session ->
                 when (session.status) {
                     SpeakingSessionStatus.PROCESSING -> session.toRecentMockTest(SessionAction.Processing)

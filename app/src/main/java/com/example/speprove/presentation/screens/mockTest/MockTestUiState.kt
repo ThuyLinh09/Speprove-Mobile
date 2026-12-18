@@ -13,7 +13,8 @@ enum class MockTestPhase {
     TRANSITION,
     USER_SPEAKING,
     SUBMITTING,
-    DONE
+    DONE,
+    FAILED
 }
 
 enum class MockTestRecordingStatus {
@@ -50,7 +51,4 @@ data class MockTestUiState(
     val sessionCreationRecovery: SessionCreationRecovery? = null,
     val questionState: UiRequestState = UiRequestState.Idle,
     val submitState: UiRequestState = UiRequestState.Idle,
-) {
-//    val question
-//        get() = response?.question
-}
+)

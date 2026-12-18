@@ -28,7 +28,7 @@ fun user(id: String = "an", name: String = "Minh An", balance: Int = 20) =
 
 fun session(id: String, status: SpeakingSessionStatus) =
     SpeakingSession(id, "an", "forecast", "v1", SpeakingSessionType.MOCK_PART_1, status,
-        null, "2026-01-01T00:00:00Z", null, null, null, 0)
+        null, "2026-01-01T00:00:00Z", null, null)
 
 fun question(id: String, order: Int, part: Int = 1, title: String = "Travel question $order") =
     Question(id, "source-$id", title, part, order, null, null)

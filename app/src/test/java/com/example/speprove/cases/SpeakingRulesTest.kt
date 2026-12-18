@@ -51,19 +51,16 @@ class SpeakingRulesTest {
     }
 
     @Test
-    fun `TC-AND-UNIT-011 only a non-refunded failed session can be retried`() = runTest {
+    fun `TC-AND-UNIT-011 failed sessions retain their refund status`() = runTest {
         val failed = session("failed", SpeakingSessionStatus.FAILED)
         val refunded = failed.copy(id = "refunded", refundedAt = "2026-01-01T12:00:00Z")
         val useCase = mock<MockTestUseCase>()
         whenever(useCase.getSpeakingSessions(any(), any())).thenReturn(pageOf(failed, refunded))
         val vm = MockTestHistoryVM(useCase, mock(), mock())
         runCurrent()
-        vm.retrySpeakingSession(refunded.id)
-        runCurrent()
-        verify(useCase, never()).retrySpeakingSession(refunded.id)
-        vm.retrySpeakingSession(failed.id)
-        runCurrent()
-        verify(useCase).retrySpeakingSession(failed.id)
+        assertEquals(listOf(failed, refunded), vm.uiState.value.history.items)
+        verify(useCase).getSpeakingSessions(any(), any())
+        verifyNoMoreInteractions(useCase)
         vm.viewModelScope.cancel()
     }
 

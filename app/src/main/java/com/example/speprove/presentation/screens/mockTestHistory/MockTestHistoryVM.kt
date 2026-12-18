@@ -4,11 +4,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.remote.socket.MockTestSocketClient
+import com.example.speprove.data.remote.socket.MockTestSocketClient.Update
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.useCases.MockTestUseCase
-import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
 import com.example.speprove.presentation.screens.mockTest.MockTestAnswerCleanup
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -59,7 +59,6 @@ class MockTestHistoryVM @Inject constructor(
     }
 
     fun loadMockTestHistory() {
-        if (_uiState.value.retryState == UiRequestState.Loading) return
         sessionRefreshJob?.cancel()
         _uiState.update { it.copy(sessionRefreshError = null) }
         mockTestHistoryPager.refreshLoadedPages()
@@ -83,21 +82,43 @@ class MockTestHistoryVM @Inject constructor(
 
     fun observeResults() = viewModelScope.launch {
         mockTestHistoryPager.state
-            .map { page -> !page.isLoading && page.items.any { it.status == SpeakingSessionStatus.PROCESSING } }
+            .map { page -> !page.isLoading && page.items.any { it.canChange() } }
             .distinctUntilChanged()
             .collectLatest { hasPending ->
                 if (hasPending) watchPendingResults()
             }
     }
 
+    private fun SpeakingSession.canChange() = when (status) {
+        SpeakingSessionStatus.NOT_STARTED, SpeakingSessionStatus.IN_PROGRESS, SpeakingSessionStatus.PROCESSING -> true
+        SpeakingSessionStatus.FAILED -> refundedAt == null
+        else -> false
+    }
+
     private suspend fun watchPendingResults() = coroutineScope {
         val updates = socket.updates().produceIn(this)
+        var connected = false
         while (true) {
-            val event = withTimeoutOrNull(60_000L) { updates.receiveCatching() }
-            if (event?.isClosed == true) break
-            val id = (event?.getOrNull() as? MockTestSocketClient.Update.Session)?.id
+            val wait = if (connected) 30_000L else 5_000L
+            val result = withTimeoutOrNull(wait) { updates.receiveCatching() }
+            if (result?.isClosed == true) break
+            val event = result?.getOrNull()
+            when (event) {
+                Update.Disconnected -> {
+                    connected = false
+                    continue
+                }
+                Update.Connected -> connected = true
+                is Update.Session -> {
+                    if (mockTestHistoryPager.state.value.items.any { it.id == event.id && it.canChange() }) {
+                        refreshSession(event.id, showError = false)
+                    }
+                    continue
+                }
+                null -> Unit
+            }
             for (session in mockTestHistoryPager.state.value.items) {
-                if (session.status == SpeakingSessionStatus.PROCESSING && (id == null || session.id == id)) {
+                if (session.status == SpeakingSessionStatus.PROCESSING) {
                     refreshSession(session.id, showError = false)
                 }
             }
@@ -109,7 +130,12 @@ class MockTestHistoryVM @Inject constructor(
             val session = mockTestUseCase.getSpeakingSession(id)
             currentCoroutineContext().ensureActive()
             if (session.id != id) throw AppException.InvalidServerResponse
-            mockTestHistoryPager.updateItem(id) { session.copy(attempts = it.attempts) }
+            mockTestHistoryPager.updateItem(id) { previous ->
+                if (previous.refundedAt != null || (previous.hasFinishedAnswering && !session.hasFinishedAnswering) ||
+                    (previous.status == SpeakingSessionStatus.COMPLETED && session.status != previous.status) ||
+                    (previous.status == SpeakingSessionStatus.FAILED && session.status != previous.status)
+                ) previous else session.copy(attempts = previous.attempts)
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -126,41 +152,4 @@ class MockTestHistoryVM @Inject constructor(
     }
 
     fun loadMoreMockTestHistory() = mockTestHistoryPager.loadMore()
-
-    fun retrySpeakingSession(sessionId: String) {
-        val page = mockTestHistoryPager.state.value
-        if (sessionId.isBlank() || page.isLoading || _uiState.value.retryState == UiRequestState.Loading) return
-        val session = page.items.firstOrNull { it.id == sessionId } ?: return
-        if (session.status != SpeakingSessionStatus.FAILED || session.refundedAt != null) return
-        _uiState.update { it.copy(retryingSessionId = sessionId, retryState = UiRequestState.Loading) }
-        viewModelScope.launch {
-            try {
-                mockTestUseCase.retrySpeakingSession(sessionId)
-                ensureActive()
-                mockTestHistoryPager.updateItem(sessionId) {
-                    it.copy(status = SpeakingSessionStatus.PROCESSING, finishedAt = null, scoringQueuedAt = null)
-                }
-                _uiState.update { it.copy(retryingSessionId = null, retryState = UiRequestState.Idle) }
-            } catch (error: CancellationException) {
-                _uiState.update { it.copy(retryingSessionId = null, retryState = UiRequestState.Idle) }
-                throw error
-            } catch (error: Exception) {
-                ensureActive()
-                val appError = error as? AppException ?: AppException.Unknow
-                if (error !is AppException) Log.e("MockTestHistoryVM", "Failed to retry speaking session", error)
-                _uiState.update {
-                    it.copy(
-                        retryingSessionId = null,
-                        retryState = UiRequestState.Error(appError)
-                    )
-                }
-            }
-        }
-    }
-
-    fun dismissRetryError() {
-        _uiState.update {
-            if (it.retryState is UiRequestState.Error) it.copy(retryState = UiRequestState.Idle) else it
-        }
-    }
 }

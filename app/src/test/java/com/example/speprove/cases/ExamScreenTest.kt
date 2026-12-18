@@ -64,7 +64,7 @@ class ExamScreenTest : ComposeCase() {
     private val part1 = SpeakingSessionType.MOCK_PART_1
     private val current = session("exam", SpeakingSessionStatus.IN_PROGRESS)
     private val examiner = Voice("v2", "Sam", 1, "en-GB", false)
-    private val finished = SpeakingSessionQuestion(true, null, null, null, null, null)
+    private val finished = SpeakingSessionQuestion(true, null, null, null, null)
 
     @Before
     fun prepare() {
@@ -77,10 +77,10 @@ class ExamScreenTest : ComposeCase() {
     }
 
     private fun exam() = track(MockTestVM(exams, voices, speaker, recorder, mock(), pending,
-        RuntimeEnvironment.getApplication()))
+        RuntimeEnvironment.getApplication(), mock { on { updates() } doReturn this@ExamScreenTest.updates }))
 
-    private fun prompt(part: Int = 1, index: Int = 0) = SpeakingSessionQuestion(false, null, null, index, index + 1,
-        MockTestQuestion("q$index", "source", part, "A trip", listOf("Where you went"), "audio-$index"))
+    private fun prompt(part: Int = 1, index: Int = 0) = SpeakingSessionQuestion(false, null, index, index + 1,
+        MockTestQuestion("q$index", part, "A trip", listOf("Where you went"), "audio-$index"))
 
     private fun history(vararg sessions: SpeakingSession): MockTestHistoryVM {
         val socket = mock<MockTestSocketClient>()
@@ -112,7 +112,7 @@ class ExamScreenTest : ComposeCase() {
         var paying by mutableStateOf(false)
         render {
             if (paying) PaymentScreen({}, payment)
-            else MockTestScreen(SpeakingSessionType.FULL_TEST, {}, { paying = true }, mockTestVM = vm)
+            else MockTestScreen(SpeakingSessionType.FULL_TEST, {}, { paying = true }, onViewResult = {}, mockTestVM = vm)
         }
         click(R.string.mock_test_start)
         node(R.string.insufficient_balance_title).assertExists()
@@ -129,7 +129,7 @@ class ExamScreenTest : ComposeCase() {
 
     private fun start(type: SpeakingSessionType = part1): MockTestVM {
         val vm = exam()
-        render { MockTestScreen(type, {}, mockTestVM = vm) }
+        render { MockTestScreen(type, {}, onViewResult = {}, mockTestVM = vm) }
         node(R.string.voice_selection_title).performScrollTo().performClick()
         text(examiner.displayName).performClick()
         click(R.string.mock_test_start)
@@ -142,14 +142,14 @@ class ExamScreenTest : ComposeCase() {
 
     @Test
     fun `TC-AND-UI-018 each selection shows its price and opens the matching lobby`() {
-        runBlocking { whenever(exams.getSpeakingSessionsByFinishedAt(1, 50)).thenReturn(pageOf()) }
+        runBlocking { whenever(exams.getSpeakingSessions(1, 50)).thenReturn(pageOf()) }
         val picker = track(MockTestSelectionVM(exams, mock(), mock()))
         val lobby = exam()
         var selected by mutableStateOf<SpeakingSessionType?>(null)
         render {
             val type = selected
             if (type == null) MockTestSelectionScreen({ selected = it }, {}, { _, _ -> }, {}, picker)
-            else MockTestScreen(type, { selected = null }, mockTestVM = lobby)
+            else MockTestScreen(type, { selected = null }, onViewResult = {}, mockTestVM = lobby)
         }
         val costs = mapOf(SpeakingSessionType.FULL_TEST to 100, part1 to 40,
             SpeakingSessionType.MOCK_PART_2 to 20, SpeakingSessionType.MOCK_PART_3 to 50)
@@ -206,6 +206,7 @@ class ExamScreenTest : ComposeCase() {
         whenever(pending.isStored("exam", audio)).thenReturn(true)
         runBlocking {
             whenever(exams.getCurrentQuestion("exam")).thenReturn(prompt(), finished)
+            whenever(exams.getSpeakingSession("exam")).thenReturn(current.copy(status = SpeakingSessionStatus.PROCESSING))
             whenever(exams.uploadAnswerAudio(audio)).thenReturn("upload")
             whenever(exams.submitAnswer("exam", "q0", "upload")).thenReturn("attempt")
         }
@@ -213,7 +214,7 @@ class ExamScreenTest : ComposeCase() {
         var list by mutableStateOf<MockTestHistoryVM?>(null)
         render {
             val history = list
-            if (history == null) MockTestScreen(part1, {}, mockTestVM = vm)
+            if (history == null) MockTestScreen(part1, {}, onViewResult = {}, mockTestVM = vm)
             else MockTestHistoryScreen(history, {}, {}, {})
         }
         click(R.string.mock_test_start)
@@ -248,7 +249,7 @@ class ExamScreenTest : ComposeCase() {
         render {
             val target = selected
             if (target == null) MockTestHistoryScreen(history, {}, { selected = it }, {})
-            else MockTestScreen(part1, {}, sessionId = target.id, mockTestVM = vm)
+            else MockTestScreen(part1, {}, sessionId = target.id, onViewResult = {}, mockTestVM = vm)
         }
         click(R.string.mock_test_history_start)
         awaitIo { vm.uiState.value.question != null }
@@ -287,7 +288,7 @@ class ExamScreenTest : ComposeCase() {
             else MockTestResultScreen(id, {}, result)
         }
         node(R.string.mock_test_history_processing).assertExists()
-        ui.runOnIdle { check(updates.tryEmit(MockTestSocketClient.Update.Session("exam"))) }
+        ui.runOnIdle { check(updates.tryEmit(MockTestSocketClient.Update.Session("exam", SpeakingSessionStatus.COMPLETED))) }
         settle()
         click(R.string.mock_test_history_view_result)
         node(R.string.mock_test_result_overall).assertExists()

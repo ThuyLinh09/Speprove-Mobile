@@ -25,7 +25,7 @@ internal fun createApiGson(): Gson = GsonBuilder()
     .registerEnumValues(IssueSeverity::value)
     .registerEnumValues(FilePurpose::value, exact = true)
     .registerEnumValues(NotificationRefType::value, exact = true)
-    .registerEnumValues(SpeakingSessionStatus::value, names = true)
+    .registerEnumValues(SpeakingSessionStatus::name, exact = true)
     .registerEnumValues(SpeakingSessionType::value)
     .registerEnumValues(PaymentStatus::value, exact = true)
     .registerEnumValues(VocabularySuggestionKind::value)
@@ -38,11 +38,9 @@ internal fun createApiGson(): Gson = GsonBuilder()
 
 private inline fun <reified E : Enum<E>> GsonBuilder.registerEnumValues(
     crossinline value: (E) -> Any,
-    exact: Boolean = false,
-    names: Boolean = false
+    exact: Boolean = false
 ): GsonBuilder {
-    val byValue = enumValues<E>().associateBy { value(it).toString() }.toMutableMap()
-    if (names) byValue.putAll(enumValues<E>().associateBy { it.name.lowercase() })
+    val byValue = enumValues<E>().associateBy { value(it).toString() }
     val serializer = JsonSerializer<E> { item, _, context -> context.serialize(value(item)) }
     val deserializer = JsonDeserializer<E?> { json, _, _ ->
         if (!json.isJsonPrimitive || json.asJsonPrimitive.isBoolean) return@JsonDeserializer null

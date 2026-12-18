@@ -4,10 +4,10 @@ import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
-import com.google.gson.annotations.SerializedName
+import com.example.speprove.domain.models.speakingSession.MockTestFailure
 
 data class SpeakingSessionResponse(
-    @SerializedName(value = "id", alternate = ["_id"]) val id: String,
+    val id: String,
     val userId: String,
     val forecastId: String,
     val voiceId: String?,
@@ -17,7 +17,8 @@ data class SpeakingSessionResponse(
     val startedAt: String?,
     val finishedAt: String?,
     val refundedAt: String?,
-    val scoringQueuedAt: String?,
-    val retryCount: Int?,
+    val currentQuestionIndex: Int,
+    val totalQuestions: Int,
+    val failures: List<MockTestFailure>?,
     val attempts: List<AttemptResponse>? = null
 )

@@ -233,33 +233,28 @@ interface ApiInterface {
     ): Response<ApiResponse<Unit>>
 
     // Mock Test
-    @POST(SPEAKING_SESSION)
+    @POST(MOCK_TEST)
     suspend fun createNewSession(
         @Body params: CreateNewSessionParams
     ): Response<ApiResponse<SpeakingSessionResponse>>
 
-    @GET(SPEAKING_SESSION_ACTIVE)
+    @GET(MOCK_TEST_ACTIVE)
     suspend fun getActiveSpeakingSession(): Response<ApiResponse<SpeakingSessionResponse>>
 
-    @GET(SPEAKING_SESSION_QUESTION)
+    @GET(MOCK_TEST_QUESTION)
     suspend fun getCurrentQuestion(
         @Path("id") id: String
     ): Response<ApiResponse<SpeakingSessionQuestionResponse>>
 
-    @GET(SPEAKING_SESSION)
+    @GET(MOCK_TEST)
     suspend fun getSpeakingSessions(
         @QueryMap pagination: Map<String, String>
     ): Response<ApiResponse<List<SpeakingSessionResponse>>>
 
-    @GET(SPEAKING_SESSION_DETAILS)
+    @GET(MOCK_TEST_DETAILS)
     suspend fun getSpeakingSession(
         @Path("id") id: String
     ): Response<ApiResponse<SpeakingSessionResponse>>
-
-    @POST(SPEAKING_SESSION_RETRY)
-    suspend fun retrySpeakingSession(
-        @Path("id") id: String
-    ): Response<ApiResponse<Unit>>
 
     @GET(NOTIFICATION)
     suspend fun getNotifications(

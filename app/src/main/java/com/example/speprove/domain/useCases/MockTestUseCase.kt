@@ -29,14 +29,8 @@ class MockTestUseCase @Inject constructor(
     suspend fun getActiveSpeakingSession(): SpeakingSession? =
         mockTestRepository.getActiveSpeakingSession()
 
-    suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): Page<SpeakingSession> =
-        mockTestRepository.getSpeakingSessionsByFinishedAt(page, limit)
-
     suspend fun getSpeakingSession(id: String): SpeakingSession =
         mockTestRepository.getSpeakingSession(id)
-
-    suspend fun retrySpeakingSession(id: String) =
-        mockTestRepository.retrySpeakingSession(id)
 
     suspend fun uploadAnswerAudio(audioFile: File): String =
         fileRepository.uploadFile(audioFile, FilePurpose.SPEAKING_AUDIO)

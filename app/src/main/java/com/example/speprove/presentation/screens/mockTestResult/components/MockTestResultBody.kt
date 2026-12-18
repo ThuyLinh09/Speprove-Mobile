@@ -87,25 +87,36 @@ fun MockTestResultBody(
         val parts = remember(session.attempts) {
             session.attempts.sortedWith(compareBy({ it.part }, { it.order })).groupBy { it.part }
         }
+        val partScores = result.byPart.orEmpty().associateBy { it.part }
         if (parts.isNotEmpty()) {
             Text(
                 stringResource(R.string.mock_test_result_details),
                 style = MaterialTheme.typography.titleMedium
             )
         }
-        parts.forEach { (part, attempts) ->
+        (parts.keys + partScores.keys).sorted().forEach { part ->
+            val attempts = parts[part].orEmpty()
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(stringResource(R.string.practice_question_part, part), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(R.string.mock_selection_questions, attempts.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(stringResource(R.string.practice_question_part, part), style = MaterialTheme.typography.titleSmall)
+                        if (attempts.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.mock_selection_questions, attempts.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    partScores[part]?.let { OverallBand(it.overall) }
                 }
                 attempts.forEach { attempt ->
                     val expanded = detailState.expandedId == attempt.id
@@ -135,8 +146,8 @@ private fun OverallResultCard(session: SpeakingSession) {
     val score = session.result?.overall
     val (track, accent) = bandColors(score)
     val mode = session.type?.let(::getMockTestModeInfo)
-    val date = remember(session.startedAt) {
-        session.startedAt?.takeIf { it.isNotBlank() }?.toDisplayDateTime()
+    val date = remember(session.finishedAt, session.startedAt) {
+        (session.finishedAt ?: session.startedAt)?.takeIf { it.isNotBlank() }?.toDisplayDateTime()
     }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
         Row(
@@ -170,9 +181,13 @@ private fun OverallResultCard(session: SpeakingSession) {
                     mode?.partLabel ?: stringResource(R.string.attempt_status_unknown),
                     style = MaterialTheme.typography.titleMedium
                 )
-                if (session.attempts.isNotEmpty()) {
+                if (session.result?.estimated == true) {
+                    Text(stringResource(R.string.mock_test_result_estimated), style = MaterialTheme.typography.bodySmall)
+                }
+                val total = session.totalQuestions.takeIf { it > 0 } ?: session.attempts.size
+                if (total > 0) {
                     Text(
-                        stringResource(R.string.mock_selection_questions, session.attempts.size),
+                        stringResource(R.string.mock_selection_questions, total),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -252,11 +267,23 @@ private fun QuestionHeader(attempt: Attempt, expanded: Boolean) {
     }
 }
 
+private fun failureMessage(code: String): Int = when (code) {
+    "PROVIDER_TIMEOUT" -> R.string.mock_test_failure_timeout
+    "PROVIDER_RATE_LIMITED" -> R.string.mock_test_failure_rate_limit
+    "PROVIDER_UNAVAILABLE", "PROVIDER_AUTH_OR_QUOTA" -> R.string.mock_test_failure_unavailable
+    "PROVIDER_REJECTED" -> R.string.mock_test_failure_rejected
+    "OUTPUT_INVALID" -> R.string.mock_test_failure_invalid
+    "STAGE_TIMEOUT" -> R.string.mock_test_failure_stage_timeout
+    "JOB_LOST" -> R.string.mock_test_failure_lost
+    "INTERNAL" -> R.string.mock_test_failure_internal
+    else -> R.string.mock_test_failure_unknown
+}
+
 @Composable
 private fun ResultStatusContent(session: SpeakingSession?, onReloadResult: () -> Unit) {
     val message = when {
-        session?.refundedAt != null -> R.string.mock_test_history_refunded
         session?.status == SpeakingSessionStatus.FAILED -> R.string.mock_test_history_failed
+        session?.refundedAt != null -> R.string.mock_test_history_refunded
         session?.status == SpeakingSessionStatus.PROCESSING -> R.string.mock_test_result_processing
         session?.status == SpeakingSessionStatus.IN_PROGRESS -> R.string.mock_test_history_in_progress
         session?.status == SpeakingSessionStatus.NOT_STARTED -> R.string.mock_test_history_not_started
@@ -273,7 +300,21 @@ private fun ResultStatusContent(session: SpeakingSession?, onReloadResult: () ->
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        if (session?.refundedAt == null) {
+        if (session?.status == SpeakingSessionStatus.FAILED) {
+            session.failures.forEach { failure ->
+                val order = session.attempts.firstOrNull { it.id == failure.attemptId }?.order
+                val reason = stringResource(failureMessage(failure.code))
+                Text(
+                    text = if (order == null) reason else stringResource(R.string.mock_test_failure_question, order + 1, reason),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center
+                )
+            }
+            if (session.refundedAt != null) {
+                Text(stringResource(R.string.mock_test_history_refunded), style = MaterialTheme.typography.labelLarge)
+            }
+        } else if (session?.refundedAt == null) {
             TextButton(onClick = onReloadResult) {
                 Text(stringResource(R.string.mock_test_check_session_again))
             }
@@ -355,13 +396,16 @@ private fun mockTestResultPreviewSession(): SpeakingSession {
         type = SpeakingSessionType.FULL_TEST,
         status = SpeakingSessionStatus.COMPLETED,
         result = SpeakingSessionResult(
-            overall = 6.5, fluency = 6.5, lexical = 7.0, grammar = 7.0, pronunciation = 5.5
+            overall = 6.5, fluency = 6.5, lexical = 7.0, grammar = 7.0, pronunciation = 5.5,
+            byPart = listOf(
+                SpeakingSessionResult.PartResult(1, 6.5),
+                SpeakingSessionResult.PartResult(2, 7.0),
+                SpeakingSessionResult.PartResult(3, 6.0)
+            )
         ),
         startedAt = "2026-11-05T09:00:00Z",
         finishedAt = "2026-11-05T09:15:00Z",
         refundedAt = null,
-        scoringQueuedAt = null,
-        retryCount = 0,
         attempts = questions.mapIndexed { index, (prompt, answer) ->
             val scores = AttemptSummary(if (index == 1) 7.0 else 6.5, 6.5, 6.0, 7.0, 6.5)
             Attempt(

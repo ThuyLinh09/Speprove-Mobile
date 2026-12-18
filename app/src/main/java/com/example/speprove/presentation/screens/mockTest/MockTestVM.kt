@@ -16,7 +16,9 @@ import com.example.speprove.data.local.PendingMockTestAnswers
 import com.example.speprove.data.local.PendingMockTestCreations
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
+import com.example.speprove.data.remote.socket.MockTestSocketClient
+import com.example.speprove.data.remote.socket.MockTestSocketClient.Update
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
@@ -35,6 +37,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -54,6 +57,7 @@ class MockTestVM @Inject constructor(
     private val pendingCreations: PendingMockTestCreations,
     pendingAnswers: PendingMockTestAnswers,
     @ApplicationContext private val context: Context,
+    private val socket: MockTestSocketClient,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MockTestUiState())
     val uiState = _uiState.asStateFlow()
@@ -85,7 +89,8 @@ class MockTestVM @Inject constructor(
         store = pendingAnswers,
         mockTests = mockTestUseCase,
         onUploaded = { status -> _uiState.update { it.copy(recordingStatus = status) } },
-        onSubmitted = ::completeAnswerSubmission
+        onSubmitted = ::completeAnswerSubmission,
+        onSessionFailed = ::stopFailedSession
     )
 
     init {
@@ -412,6 +417,14 @@ class MockTestVM @Inject constructor(
                 fetchCurrentQuestion()
                 return@launch
             }
+            try {
+                if (pendingAnswer.checkSubmission()) return@launch
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                Log.w("MockTestVM", "Could not confirm the pending answer", error)
+            }
             val status = pendingAnswer.status()
             pendingResumedPart?.let { pendingCreations.clear(it) }
             pendingResumedPart = null
@@ -456,11 +469,53 @@ class MockTestVM @Inject constructor(
         _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_INSTRUCTION ||
             _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_QUESTION
 
-    fun fetchCurrentQuestion() {
-        fetchCurrentQuestion(null)
+    suspend fun observeSession(sessionId: String) {
+        socket.updates().collectLatest { event ->
+            if (_uiState.value.sessionId != sessionId) return@collectLatest
+            when (event) {
+                is Update.Session -> if (event.id == sessionId && event.status == SpeakingSessionStatus.FAILED) {
+                    stopFailedSession()
+                }
+                Update.Connected -> {
+                    if (_uiState.value.phase != MockTestPhase.FETCHING) checkSessionFailure(sessionId)
+                }
+                Update.Disconnected -> {
+                    while (true) {
+                        delay(5_000)
+                        if (checkSessionFailure(sessionId)) break
+                    }
+                }
+            }
+        }
     }
 
-    private fun fetchCurrentQuestion(knownResponse: SpeakingSessionQuestion?) {
+    private suspend fun checkSessionFailure(sessionId: String): Boolean {
+        try {
+            val session = mockTestUseCase.getSpeakingSession(sessionId)
+            currentCoroutineContext().ensureActive()
+            if (session.id == _uiState.value.sessionId && session.status == SpeakingSessionStatus.FAILED) {
+                stopFailedSession()
+                return true
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            Log.w("MockTestVM", "Could not refresh mock test status", error)
+        }
+        return false
+    }
+
+    private fun stopFailedSession() {
+        questionJob?.cancel()
+        submitJob?.cancel()
+        answerTimer.stop()
+        cancelAnswerRecording()
+        audioPlayer.release()
+        _uiState.value = MockTestUiState(sessionId = _uiState.value.sessionId, phase = MockTestPhase.FAILED)
+    }
+
+    fun fetchCurrentQuestion() {
         val state = _uiState.value
         val sessionId = state.sessionId ?: return
         if (questionJob?.isActive == true || answerTimer.hasRecording || pendingAnswer.hasPending) return
@@ -483,13 +538,20 @@ class MockTestVM @Inject constructor(
 
             try {
                 screenResumed.first { it }
-                val response = knownResponse ?: mockTestUseCase.getCurrentQuestion(sessionId)
+                val response = mockTestUseCase.getCurrentQuestion(sessionId)
                 ensureActive()
                 pendingResumedPart?.let { part ->
                     pendingCreations.clear(part)
                     pendingResumedPart = null
                 }
                 if (response.isFinished) {
+                    val session = mockTestUseCase.getSpeakingSession(sessionId)
+                    ensureActive()
+                    if (session.status == SpeakingSessionStatus.FAILED) {
+                        stopFailedSession()
+                        return@launch
+                    }
+                    if (!session.hasFinishedAnswering) throw AppException.InvalidServerResponse
                     _uiState.update {
                         it.copy(response = response, questionState = UiRequestState.Success)
                     }
@@ -827,7 +889,7 @@ class MockTestVM @Inject constructor(
         }
     }
 
-    private fun completeAnswerSubmission(response: SpeakingSessionQuestion?) {
+    private fun completeAnswerSubmission() {
         _uiState.update {
             it.copy(
                 recordingStatus = MockTestRecordingStatus.UNAVAILABLE,
@@ -835,7 +897,7 @@ class MockTestVM @Inject constructor(
                 submitState = UiRequestState.Success
             )
         }
-        fetchCurrentQuestion(response)
+        fetchCurrentQuestion()
     }
 
     fun recordAgain() {
@@ -932,7 +994,8 @@ class MockTestVM @Inject constructor(
         _lobbyState.update { it.copy(isLoadingVoices = false) }
         _uiState.update {
             it.copy(
-                phase = if (it.sessionId != null && it.phase != MockTestPhase.DONE && it.phase != MockTestPhase.SUBMITTING)
+                phase = if (it.sessionId != null && it.phase != MockTestPhase.DONE &&
+                    it.phase != MockTestPhase.FAILED && it.phase != MockTestPhase.SUBMITTING)
                     MockTestPhase.FETCHING else it.phase,
                 isRecording = false,
                 createSessionState = if (it.createSessionState == UiRequestState.Loading) UiRequestState.Idle else it.createSessionState,

@@ -42,11 +42,11 @@ class MockExamFlowTest {
         whenever(context.getString(any<Int>())).thenReturn("Test message")
         val player = mock<AudioPlayer>()
         whenever(player.state).thenReturn(MutableStateFlow(AudioPlayerState(url = "sound-1", isComplete = true)))
-        return MockTestVM(exams, mock(), player, recorder, mock(), pending, context)
+        return MockTestVM(exams, mock(), player, recorder, mock(), pending, context, mock())
     }
 
-    private fun prompt(n: Int) = SpeakingSessionQuestion(false, null, null, n, 2,
-        MockTestQuestion("q$n", "source-$n", 1, "Question $n", emptyList(), "sound-$n"))
+    private fun prompt(n: Int) = SpeakingSessionQuestion(false, null, n, 2,
+        MockTestQuestion("q$n", 1, "Question $n", emptyList(), "sound-$n"))
 
     private suspend fun TestScope.answer(retry: Boolean) {
         val vm = exam()
@@ -116,21 +116,20 @@ class MockExamFlowTest {
     }
 
     @Test
-    fun `TC-AND-INT-014 retry changes only the selected failed session`() = runTest {
+    fun `TC-AND-INT-014 refresh updates the refund of the selected failed session`() = runTest {
         val failed = session("failed", SpeakingSessionStatus.FAILED)
         val other = failed.copy(id = "other")
-        whenever(exams.getSpeakingSessions(any(), any())).thenReturn(pageOf(failed, other),
-            pageOf(failed.copy(status = SpeakingSessionStatus.PROCESSING), other))
+        val refunded = failed.copy(refundedAt = "2026-01-01T12:00:00Z")
+        whenever(exams.getSpeakingSessions(any(), any())).thenReturn(pageOf(failed, other))
+        whenever(exams.getSpeakingSession(failed.id)).thenReturn(refunded)
         val vm = MockTestHistoryVM(exams, mock(), mock())
         runCurrent()
-        vm.retrySpeakingSession("failed")
+        vm.onSessionOpened(failed.id)
+        vm.refreshReturnedSession()
         runCurrent()
-        verify(exams).retrySpeakingSession("failed")
-        verify(exams, never()).retrySpeakingSession("other")
-        assertEquals(SpeakingSessionStatus.PROCESSING, vm.uiState.value.history.items.first().status)
-        vm.loadMockTestHistory()
-        runCurrent()
-        assertEquals(other, vm.uiState.value.history.items.last())
+        verify(exams).getSpeakingSession(failed.id)
+        verify(exams, never()).getSpeakingSession(other.id)
+        assertEquals(listOf(refunded, other), vm.uiState.value.history.items)
         vm.viewModelScope.cancel()
     }
 }

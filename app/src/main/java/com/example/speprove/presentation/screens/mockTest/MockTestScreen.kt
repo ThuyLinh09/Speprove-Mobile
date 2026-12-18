@@ -61,6 +61,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withResumed
 import com.example.speprove.R
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
@@ -87,6 +89,7 @@ fun MockTestScreen(
     part: SpeakingSessionType,
     onBackClick: () -> Unit,
     onPaymentClick: () -> Unit = {},
+    onViewResult: (String) -> Unit,
     sessionId: String? = null,
     mockTestVM: MockTestVM = hiltViewModel()
 ) {
@@ -166,6 +169,17 @@ fun MockTestScreen(
         }
     }
 
+    val failed = uiState.phase == MockTestPhase.FAILED
+    LaunchedEffect(lifecycleOwner, mockTestVM, uiState.sessionId, failed) {
+        val id = uiState.sessionId ?: return@LaunchedEffect
+        if (failed) {
+            lifecycleOwner.lifecycle.withResumed { onViewResult(id) }
+        } else {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                mockTestVM.observeSession(id)
+            }
+        }
+    }
     LaunchedEffect(mockTestVM, sessionToResume, part) {
         if (sessionToResume == null) {
             mockTestVM.getVoices()
@@ -328,6 +342,8 @@ fun MockTestScreen(
                 }
             }
 
+            MockTestPhase.FAILED -> AppLoadingOverlay(message = stringResource(R.string.mock_test_result_loading))
+
             MockTestPhase.DONE -> Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -352,6 +368,13 @@ fun MockTestScreen(
                     modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
                     style = MaterialTheme.typography.bodyMedium
                 )
+                uiState.sessionId?.let { id ->
+                    AppButton(
+                        title = stringResource(R.string.mock_test_view_result),
+                        onClick = { onViewResult(id) },
+                        enabled = true
+                    )
+                }
             }
         }
     }
@@ -780,8 +803,8 @@ private fun MockTestListeningPreview() {
     SpeproveTheme(darkTheme = dark) {
         Scaffold(topBar = { ToolBarComponent(title = stringResource(R.string.mock_selection_title)) }) { padding ->
             ExaminerContent(
-                state = MockTestUiState(response = SpeakingSessionQuestion(false, null, null, 1, 12,
-                    MockTestQuestion("preview", "preview", 1, "", emptyList(), null))),
+                state = MockTestUiState(response = SpeakingSessionQuestion(false, null, 1, 12,
+                    MockTestQuestion("preview", 1, "", emptyList(), null))),
                 title = stringResource(R.string.mock_test_examiner_speaking),
                 description = stringResource(R.string.mock_test_listen_carefully),
                 modifier = Modifier.fillMaxSize().padding(padding),
@@ -796,7 +819,6 @@ private fun MockTestAnswerPreview(part: Int, preparing: Boolean, longCueCard: Bo
     val dark = (androidx.compose.ui.platform.LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     val question = MockTestQuestion(
         id = "preview",
-        questionId = "preview",
         part = part,
         content = if (part == 2) "Describe a place you enjoy visiting." else "What do you enjoy most about your hometown?",
         bulletPoints = if (part != 2) emptyList() else if (longCueCard) listOf(
@@ -813,7 +835,7 @@ private fun MockTestAnswerPreview(part: Int, preparing: Boolean, longCueCard: Bo
                 state = MockTestUiState(
                     phase = if (preparing) MockTestPhase.PREP else MockTestPhase.USER_SPEAKING,
                     question = question,
-                    response = SpeakingSessionQuestion(false, null, null, 1, 12, question),
+                    response = SpeakingSessionQuestion(false, null, 1, 12, question),
                     remainingSeconds = if (preparing) 48 else 24,
                     elapsedSeconds = 12,
                     isRecording = !preparing

@@ -36,13 +36,11 @@ fun MockTestHistoryBody(
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onResume: (SpeakingSession) -> Unit,
-    onViewResult: (SpeakingSession) -> Unit,
-    onRetrySession: (String) -> Unit
+    onViewResult: (SpeakingSession) -> Unit
 ) {
     val history = state.history
     val sessions = history.items
     val loading = history.isLoading
-    val retrying = state.retryState == UiRequestState.Loading
     val error = history.error ?: state.sessionRefreshError
     val showCount = sessions.isNotEmpty() || history.requestState == UiRequestState.Success
 
@@ -54,7 +52,7 @@ fun MockTestHistoryBody(
         PullToRefreshBox(
             isRefreshing = loading && sessions.isNotEmpty(),
             onRefresh = {
-                if (!loading && !retrying && !history.isLoadingMore) onRefresh()
+                if (!loading && !history.isLoadingMore) onRefresh()
             },
             modifier = Modifier.fillMaxSize().padding(padding)
         ) {
@@ -96,10 +94,7 @@ fun MockTestHistoryBody(
                     MockTestHistoryCard(
                         session = session,
                         onResume = { onResume(session) },
-                        onViewResult = { onViewResult(session) },
-                        onRetry = { onRetrySession(session.id) },
-                        isRetrying = retrying && state.retryingSessionId == session.id,
-                        canRetry = !retrying && history.requestState == UiRequestState.Success
+                        onViewResult = { onViewResult(session) }
                     )
                 }
                 loadMoreFooter(
@@ -132,8 +127,6 @@ private fun MockTestHistoryBodyPreview() {
         startedAt = "2026-11-01T08:30:00.000Z",
         finishedAt = "2026-11-01T08:45:00.000Z",
         refundedAt = null,
-        scoringQueuedAt = null,
-        retryCount = 0
     )
     val pending = session.copy(result = null, finishedAt = null)
     val sessions = listOf(
@@ -154,8 +147,7 @@ private fun MockTestHistoryBodyPreview() {
             onRefresh = {},
             onLoadMore = {},
             onResume = {},
-            onViewResult = {},
-            onRetrySession = {}
+            onViewResult = {}
         )
     }
 }
