@@ -1,0 +1,131 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: android-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        id: checkout
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Install Android SDK 36.1
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36.1" "build-tools;36.0.0"
+          chmod +x gradlew
+
+      - name: Prepare build-only configuration
+        id: config
+        run: |
+          printf '%s\n' 'BASE_URL=https://example.invalid/' 'GOOGLE_WEB_CLIENT_ID=ci.apps.googleusercontent.com' > local.properties
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": { "project_number": "123456789000", "project_id": "speprove-ci-demo" },
+            "client": [{
+              "client_info": {
+                "mobilesdk_app_id": "1:123456789000:android:0000000000000000000000",
+                "android_client_info": { "package_name": "com.speprove.app" }
+              },
+              "api_key": [{ "current_key": "placeholder-for-ci-only" }]
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Build debug APK
+        id: build
+        run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug
+
+      - name: Android Lint
+        run: ./gradlew --no-daemon --max-workers=2 :app:lintDebug
+
+      - name: Run unit tests and collect coverage
+        id: tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ./gradlew --no-daemon --max-workers=2 :app:testDebugUnitTest :app:createDebugUnitTestCoverageReport
+
+      - name: Coverage summary
+        if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+
+          report = ET.parse('app/build/reports/coverage/test/debug/report.xml')
+          print('### JaCoCo coverage')
+          print('| Metric | Covered | Total | Coverage |')
+          print('| :--- | ---: | ---: | ---: |')
+          for counter in report.findall('counter'):
+              covered = int(counter.get('covered'))
+              total = covered + int(counter.get('missed'))
+              percent = f'{covered / total:.2%}' if total else 'N/A'
+              print(f"| {counter.get('type').title()} | {covered} | {total} | {percent} |")
+          PY
+
+      - name: Scan for exposed secrets
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+
+      - name: Scan debug and release dependencies
+        if: ${{ !cancelled() && steps.config.outcome == 'success' }}
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/locks.gradle" <<'GRADLE'
+          allprojects {
+              if (path == ':app') {
+                  dependencyLocking.lockAllConfigurations()
+                  tasks.register('resolveRuntimeDependencies') {
+                      doLast {
+                          configurations.debugRuntimeClasspath.resolve()
+                          configurations.releaseRuntimeClasspath.resolve()
+                      }
+                  }
+              }
+          }
+          GRADLE
+          ./gradlew --no-daemon --max-workers=2 -I "$RUNNER_TEMP/locks.gradle" :app:resolveRuntimeDependencies --write-locks
+          test -s app/gradle.lockfile
+
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64 \
+            -o "$RUNNER_TEMP/osv-scanner"
+          echo "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494  $RUNNER_TEMP/osv-scanner" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          mkdir -p app/build/reports
+          "$RUNNER_TEMP/osv-scanner" scan source -L app/gradle.lockfile | tee app/build/reports/osv.txt
+
+      - name: Save CI reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            app/build/reports/
+            app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
+          retention-days: 30
