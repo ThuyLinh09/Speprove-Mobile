@@ -1,12 +1,13 @@
 package com.example.speprove.presentation.screens.mockTest
 
 import android.os.SystemClock
+import com.example.speprove.presentation.common.config.MIN_RECORDING_SECONDS
+import com.example.speprove.presentation.common.config.speakingTimeSeconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal const val MIN_MOCK_TEST_RECORDING_SECONDS = 10
 private const val PREP_SECONDS = 60
 private const val TRANSITION_SECONDS = 3
 
@@ -34,7 +35,7 @@ internal class MockTestAnswerTimer(
     val expired: Boolean get() = deadlines?.let { SystemClock.elapsedRealtime() >= it.speakingEndsAt } == true
     val canRecord: Boolean get() = deadlines != null && !expired && !isRecording
     val canSubmitEarly: Boolean
-        get() = isRecording && recordedSeconds(SystemClock.elapsedRealtime()) >= MIN_MOCK_TEST_RECORDING_SECONDS
+        get() = isRecording && recordedSeconds(SystemClock.elapsedRealtime()) >= MIN_RECORDING_SECONDS
 
     fun start(part: Int, includePreparationAndTransition: Boolean = true) {
         val now = SystemClock.elapsedRealtime()
@@ -42,11 +43,7 @@ internal class MockTestAnswerTimer(
         val transition = if (includePreparationAndTransition) TRANSITION_SECONDS else 0
         val preparationEndsAt = now + preparation * 1_000L
         val speakingStartsAt = preparationEndsAt + transition * 1_000L
-        val speakingSeconds = when (part) {
-            1 -> 30
-            2 -> 120
-            else -> 45
-        }
+        val speakingSeconds = speakingTimeSeconds(part)
         deadlines = Deadlines(preparationEndsAt, speakingStartsAt, speakingStartsAt + speakingSeconds * 1_000L)
         runTimer(confirmIfExpired = false)
     }

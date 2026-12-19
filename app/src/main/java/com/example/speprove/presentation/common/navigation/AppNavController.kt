@@ -53,6 +53,13 @@ private fun NavController.navigateFrom(source: NavBackStackEntry, route: String)
     if (currentBackStackEntry === source) navigate(route)
 }
 
+private fun NavController.showMockTestResult(source: NavBackStackEntry, sessionId: String) {
+    if (currentBackStackEntry !== source) return
+    navigate(ScreenName.mockTestResult(sessionId)) {
+        popUpTo(source.destination.id) { inclusive = true }
+    }
+}
+
 @Composable
 fun AppNavController(
     tokenStorage: TokenStorage,
@@ -324,21 +331,21 @@ fun AppNavController(
                 part = part,
                 targetId = backStackEntry.arguments?.getString("question"),
                 topicName = backStackEntry.arguments?.getString("topicName"),
-                onHistoryClick = { forecastQuestionId ->
-                    navController.navigateFrom(backStackEntry, ScreenName.practiceHistory(forecastQuestionId))
+                onHistoryClick = { questionId ->
+                    navController.navigateFrom(backStackEntry, ScreenName.practiceHistory(questionId))
                 }
             )
         }
         composable(
             route = ScreenName.ATTEMPT_SCREEN,
             arguments = listOf(
-                navArgument("forecastQuestionId") { type = NavType.StringType }
+                navArgument("questionId") { type = NavType.StringType }
             )
         ) { backStackEntry ->
-            val forecastQuestionId = backStackEntry.arguments?.getString("forecastQuestionId") ?: ""
+            val questionId = backStackEntry.arguments?.getString("questionId") ?: ""
 
             PracticeHistoryScreen(
-                forecastQuestionId = forecastQuestionId,
+                questionId = questionId,
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -404,6 +411,7 @@ fun AppNavController(
 
             MockTestScreen(
                 part = part,
+                onViewResult = { navController.showMockTestResult(backStackEntry, it) },
                 onBackClick = { navController.popBackStack() },
                 onPaymentClick = { navController.navigateFrom(backStackEntry, ScreenName.PAYMENT) },
             )
@@ -420,6 +428,7 @@ fun AppNavController(
             val part = SpeakingSessionType.valueOf(backStackEntry.arguments?.getString("part").orEmpty())
             MockTestScreen(
                 part = part,
+                onViewResult = { navController.showMockTestResult(backStackEntry, it) },
                 sessionId = sessionId,
                 onBackClick = { navController.popBackStack() }
             )

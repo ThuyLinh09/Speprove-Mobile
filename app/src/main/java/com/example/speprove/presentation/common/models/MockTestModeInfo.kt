@@ -8,7 +8,7 @@ data class MockTestModeInfo(
     val partLabel: String,
     val title: String,
     @StringRes val descriptionRes: Int,
-    val durationMinutes: Int,
+    val durationMinutes: String,
     val questionCount: Int,
     val credits: Int,
 )

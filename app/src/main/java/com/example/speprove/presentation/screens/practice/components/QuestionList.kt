@@ -63,49 +63,46 @@ internal fun QuestionBody(
     loadMoreState: UiRequestState = UiRequestState.Idle,
     onLoadMore: () -> Unit = {}
 ) {
-    when (requestState) {
-        UiRequestState.Idle, UiRequestState.Loading -> QuestionListStatus(
-            message = stringResource(R.string.practice_questions_loading)
+    if (requestState != UiRequestState.Success || questions.isEmpty()) {
+        QuestionListStatus(requestState, onRetry)
+    } else {
+        QuestionListContent(
+            questions = questions,
+            listState = listState,
+            heading = heading,
+            modifier = Modifier.fillMaxSize(),
+            onQuestionSelected = onQuestionSelected,
+            pagination = pagination,
+            loadMoreState = loadMoreState,
+            onLoadMore = onLoadMore
         )
-        is UiRequestState.Error -> QuestionListStatus(
-            message = stringResource(ErrorMessageProvider.get(requestState.exception)),
-            onRetry = onRetry,
-            isError = true
-        )
-        UiRequestState.Success -> if (questions.isEmpty()) {
-            QuestionListStatus(
-                message = stringResource(R.string.practice_questions_empty),
-                onRetry = onRetry
-            )
-        } else {
-            QuestionListContent(
-                questions = questions,
-                listState = listState,
-                heading = heading,
-                modifier = Modifier.fillMaxSize(),
-                onQuestionSelected = onQuestionSelected,
-                pagination = pagination,
-                loadMoreState = loadMoreState,
-                onLoadMore = onLoadMore
-            )
-        }
     }
 }
 
 @Composable
-private fun QuestionListStatus(message: String, onRetry: (() -> Unit)? = null, isError: Boolean = false) {
+internal fun QuestionListStatus(
+    requestState: UiRequestState,
+    onRetry: () -> Unit,
+    loadingMessage: String = stringResource(R.string.practice_questions_loading)
+) {
+    val loading = requestState == UiRequestState.Idle || requestState == UiRequestState.Loading
+    val message = when (requestState) {
+        is UiRequestState.Error -> stringResource(ErrorMessageProvider.get(requestState.exception))
+        UiRequestState.Success -> stringResource(R.string.practice_questions_empty)
+        else -> loadingMessage
+    }
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
     ) {
-        if (onRetry == null) CircularProgressIndicator()
+        if (loading) CircularProgressIndicator()
         Text(
             text = message,
             textAlign = TextAlign.Center,
-            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (requestState is UiRequestState.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (onRetry != null) {
+        if (!loading) {
             TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
         }
     }
@@ -126,12 +123,9 @@ private fun QuestionBodyPreview() {
             content = content,
             part = 1,
             order = index + 1,
-            prev = index,
-            next = index + 2,
             category = null,
             bulletPoints = null,
-            childPart3 = null,
-            parent = null
+            childPart3 = null
         )
     }
 
@@ -217,8 +211,8 @@ private fun QuestionListSheetPreview() {
     ).mapIndexed { index, content ->
         Question(
             id = "forecast-$index", questionId = "question-$index", content = content, part = 1,
-            order = index, prev = index - 1, next = index + 1, category = null,
-            bulletPoints = null, childPart3 = null, parent = null
+            order = index, category = null,
+            bulletPoints = null, childPart3 = null
         )
     }
     SpeproveTheme {

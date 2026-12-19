@@ -30,8 +30,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
+import com.example.speprove.domain.models.attempt.AssessmentStage
+import com.example.speprove.domain.models.attempt.StageStatus
 import com.example.speprove.domain.models.attempt.Attempt
-import com.example.speprove.domain.models.attempt.AttemptScores
+import com.example.speprove.domain.models.attempt.AttemptSummary
 import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.domain.models.attempt.Evaluation
@@ -48,7 +50,7 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun PracticeHistoryScreen(
-    forecastQuestionId: String,
+    questionId: String,
     onBackClick: () -> Unit,
     practiceHistoryVM: PracticeHistoryVM = hiltViewModel()
 ) {
@@ -70,10 +72,10 @@ fun PracticeHistoryScreen(
             audio.reset()
         }
     }
-    LaunchedEffect(forecastQuestionId, lifecycleOwner, practiceHistoryVM) {
-        practiceHistoryVM.loadHistory(forecastQuestionId)
+    LaunchedEffect(questionId, lifecycleOwner, practiceHistoryVM) {
+        practiceHistoryVM.loadHistory(questionId)
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            practiceHistoryVM.pollPendingAttempts()
+            practiceHistoryVM.observePendingAttempts()
         }
     }
 
@@ -202,12 +204,11 @@ private fun PracticeHistoryScreenPreview() {
         part = 1,
         order = 1,
         audioUrl = recordingUrl,
-        isPublic = false,
         status = AttemptStatus.DONE,
-        analysisProfile = null,
-        transcriptPreview = transcript,
-        scores = AttemptScores(overall = 6.5, fluency = 6.5, pronunciation = 6.5, lexical = 6.0, grammar = 6.5),
-        analysisMeta = null,
+        summary = AttemptSummary(
+            overall = 6.5, fluency = 6.5, pronunciation = 6.5, lexical = 6.0, grammar = 6.5,
+            transcriptPreview = transcript, estimated = true
+        ),
         createdAt = "2026-12-12T09:15:00Z",
         updatedAt = "2026-12-12T09:16:00Z",
         transcript = transcript,
@@ -230,28 +231,35 @@ private fun PracticeHistoryScreenPreview() {
     )
     val processing = completed.copy(
         id = "attempt-3",
-        status = AttemptStatus.PROCESSING,
-        scores = null,
+        status = AttemptStatus.SCORING,
+        stages = mapOf(
+            AssessmentStage.ASR to StageStatus.DONE,
+            AssessmentStage.AZURE to StageStatus.RUNNING,
+            AssessmentStage.JUDGE to StageStatus.PENDING
+        ),
+        summary = null,
         createdAt = "2026-12-12T09:20:00Z",
         updatedAt = "2026-12-12T09:20:00Z",
-        transcriptPreview = null,
         transcript = null,
         evaluation = null
     )
     val attempts = listOf(
         processing,
         completed,
-        processing.copy(id = "attempt-1", status = AttemptStatus.PENDING, createdAt = "2026-12-12T09:00:00Z"),
-        processing.copy(id = "attempt-0", status = AttemptStatus.FAILED, createdAt = "2026-12-12T08:55:00Z")
+        processing.copy(
+            id = "attempt-1", status = AttemptStatus.FAILED, createdAt = "2026-12-12T09:00:00Z",
+            failureCode = "STAGE_TIMEOUT", refundedAt = "2026-12-12T09:01:00Z", stages = emptyMap()
+        ),
+        processing.copy(id = "attempt-0", status = AttemptStatus.PENDING, createdAt = "2026-12-12T08:55:00Z", stages = emptyMap())
     )
     PracticeHistoryPreviewContent(
         attempts = attempts,
         detailState = AttemptDetailState(
-            selectedAttempt = completed,
-            expandedId = completed.id,
+            selectedAttempt = processing,
+            expandedId = processing.id,
             request = UiRequestState.Success
         ),
-        audioState = AttemptAudioState(recording = AudioPlayerState(url = recordingUrl, error = true))
+        audioState = AttemptAudioState(recording = AudioPlayerState(url = recordingUrl))
     )
 }
 

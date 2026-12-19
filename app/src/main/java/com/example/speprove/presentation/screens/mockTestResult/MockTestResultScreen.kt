@@ -28,6 +28,9 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.domain.models.attempt.AssessmentIssue
@@ -54,6 +57,14 @@ fun MockTestResultScreen(
     val reloadResult = { mockTestResultVM.load(speakingSessionId, refresh = true) }
     LaunchedEffect(mockTestResultVM, speakingSessionId) {
         mockTestResultVM.load(speakingSessionId)
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, mockTestResultVM, speakingSessionId, state.resultState) {
+        if (state.resultState == UiRequestState.Success) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                mockTestResultVM.observePendingResult(speakingSessionId)
+            }
+        }
     }
     LifecycleStartEffect(mockTestResultVM, speakingSessionId, state.gradedResult != null) {
         if (state.gradedResult != null) mockTestResultVM.markViewed(speakingSessionId)

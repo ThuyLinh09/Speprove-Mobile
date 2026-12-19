@@ -9,6 +9,18 @@ import com.example.speprove.domain.validation.PasswordError
 import com.example.speprove.domain.validation.PasswordValidator
 
 object ErrorMessageProvider {
+    fun assessmentFailure(code: String?): Int = when (code) {
+        "PROVIDER_TIMEOUT" -> R.string.assessment_failure_timeout
+        "PROVIDER_RATE_LIMITED" -> R.string.assessment_failure_rate_limit
+        "PROVIDER_UNAVAILABLE", "PROVIDER_AUTH_OR_QUOTA" -> R.string.assessment_failure_unavailable
+        "PROVIDER_REJECTED" -> R.string.assessment_failure_rejected
+        "OUTPUT_INVALID" -> R.string.assessment_failure_invalid
+        "STAGE_TIMEOUT" -> R.string.assessment_failure_stage_timeout
+        "JOB_LOST" -> R.string.assessment_failure_lost
+        "INTERNAL" -> R.string.assessment_failure_internal
+        else -> R.string.assessment_failure_unknown
+    }
+
     fun emailError(normalizedEmail: String): Int? = when {
         normalizedEmail.isEmpty() -> R.string.login_email_required
         !EmailValidator.isValid(normalizedEmail) -> R.string.login_email_invalid
@@ -92,6 +104,8 @@ object ErrorMessageProvider {
             AppException.InvalidServerResponse -> R.string.error_invalid_server_response
             AppException.UploadFailed -> R.string.profile_upload_failed
             AppException.UploadRejected -> R.string.profile_image_rejected
+            AppException.AudioUploadFailed -> R.string.audio_upload_failed
+            AppException.AudioUploadRejected -> R.string.audio_upload_rejected
 
             // COMMON
             AppException.Unknow -> R.string.error_unknown

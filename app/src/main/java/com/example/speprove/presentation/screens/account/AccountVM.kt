@@ -9,6 +9,7 @@ import com.example.speprove.R
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.account.Account
+import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.domain.models.voice.defaultVoiceId
 import com.example.speprove.domain.params.auth.ChangePasswordParams
@@ -72,12 +73,8 @@ class AccountVM @Inject constructor(
                     val image = withContext(Dispatchers.IO) {
                         try {
                             val resolver = context.contentResolver
-                            val extension = when (resolver.getType(avatarUri)) {
-                                "image/jpeg" -> "jpg"
-                                "image/png" -> "png"
-                                "image/webp" -> "webp"
-                                else -> throw ProfileImageException(R.string.profile_unsupported_image_format)
-                            }
+                            val extension = FilePurpose.AVATAR.extensionFor(resolver.getType(avatarUri))
+                                ?: throw ProfileImageException(R.string.profile_unsupported_image_format)
                             val file = File.createTempFile("profile-avatar-", ".$extension", context.cacheDir)
                             avatarFile = file
                             val input = resolver.openInputStream(avatarUri)
@@ -85,13 +82,13 @@ class AccountVM @Inject constructor(
                             input.use { source ->
                                 file.outputStream().use { output ->
                                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                                    var total = 0
+                                    var total = 0L
                                     while (true) {
                                         ensureActive()
                                         val count = source.read(buffer)
                                         if (count < 0) break
                                         total += count
-                                        if (total > MAX_AVATAR_SIZE_MB * 1024 * 1024) {
+                                        if (total > FilePurpose.AVATAR.maxSizeBytes) {
                                             throw ProfileImageException(R.string.profile_image_too_large)
                                         }
                                         output.write(buffer, 0, count)

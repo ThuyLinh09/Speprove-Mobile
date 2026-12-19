@@ -30,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
@@ -40,6 +41,7 @@ import com.example.speprove.presentation.common.utils.openMicrophoneSettings
 import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
 import com.example.speprove.presentation.screens.practice.components.PracticeBody
 import com.example.speprove.presentation.screens.practice.components.QuestionBody
+import com.example.speprove.presentation.screens.practice.components.QuestionListStatus
 
 @Composable
 fun PracticeScreen(
@@ -70,15 +72,15 @@ fun PracticeScreen(
     val questionListState = rememberLazyListState()
     val closePractice: () -> Unit = {
         when {
-            uiState.selectedQuestion == null -> onBackClick()
+            uiState.detailState == UiRequestState.Idle -> onBackClick()
             pendingRecordingQuestionId != null -> Unit
-            targetId == null -> practiceVM.closeQuestion()
+            targetId.isNullOrBlank() -> practiceVM.closeQuestion()
             practiceVM.canChangeQuestion() -> onBackClick()
             else -> Unit
         }
     }
-    BackHandler(enabled = uiState.selectedQuestion != null, onBack = closePractice)
-    val recordingQuestionId = uiState.recordingQuestionId
+    BackHandler(enabled = uiState.detailState != UiRequestState.Idle, onBack = closePractice)
+    val recordingQuestionId = uiState.selectedQuestion?.id
     val launchMicrophonePermission = rememberMicrophonePermissionLauncher { granted ->
         if (pendingRecordingQuestionId != null) microphonePermissionResult = granted
     }
@@ -88,7 +90,7 @@ fun PracticeScreen(
         lifecycleOwner.lifecycle.withResumed {
             pendingRecordingQuestionId = null
             microphonePermissionResult = null
-            if (questionId != practiceVM.uiState.value.recordingQuestionId || !practiceVM.canStartRecording()) {
+            if (questionId != practiceVM.uiState.value.selectedQuestion?.id || !practiceVM.canStartRecording()) {
                 return@withResumed
             }
             if (granted) {
@@ -139,7 +141,6 @@ fun PracticeScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             practiceVM.onScreenStopped()
-            questionPager.cancel()
         }
     }
 
@@ -159,6 +160,11 @@ fun PracticeScreen(
     }
     val snackbarHostState = remember {
         SnackbarHostState()
+    }
+    LaunchedEffect(uiState.followUpState) {
+        if (uiState.selectedQuestion?.part != 2) return@LaunchedEffect
+        val failure = uiState.followUpState as? UiRequestState.Error ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(context.getString(ErrorMessageProvider.get(failure.exception)))
     }
     LaunchedEffect(Unit) {
         practiceVM.uiEvent.collect { event ->
@@ -199,7 +205,7 @@ fun PracticeScreen(
                 .padding(paddingValues)
         ) {
 
-            if (questionList.requestState != UiRequestState.Success || uiState.selectedQuestion == null) {
+            if (uiState.detailState == UiRequestState.Idle) {
                 QuestionBody(
                     requestState = questionList.requestState,
                     questions = questionList.questions,
@@ -212,6 +218,12 @@ fun PracticeScreen(
                     pagination = questionList.pagination,
                     loadMoreState = questionList.loadMoreState,
                     onLoadMore = questionPager::loadMore
+                )
+            } else if (uiState.detailState != UiRequestState.Success) {
+                QuestionListStatus(
+                    requestState = uiState.detailState,
+                    onRetry = practiceVM::retryQuestion,
+                    loadingMessage = stringResource(R.string.practice_question_loading)
                 )
             } else {
                 PracticeBody(
@@ -240,7 +252,8 @@ fun PracticeScreen(
                     onGetNextSuggestionAudio = practiceVM::getSuggestionAudio,
                     onHistoryClick = onHistoryClick,
                     onSwitchPart = practiceVM::switchPart,
-                    onSwitchPart3Index = practiceVM::switchPart3Index,
+                    onNavigateQuestion = practiceVM::openQuestion,
+                    onRetryQuestionList = practiceVM::retryQuestionList,
                     onLoadMoreQuestions = questionPager::loadMore
                 )
             }
@@ -260,8 +273,3 @@ fun PracticeScreen(
         )
     }
 }
-
-private val PracticeUiState.recordingQuestionId: String?
-    get() = if (part == 3) {
-        selectedQuestion?.childPart3?.getOrNull(selectedPart3Index)?.id
-    } else selectedQuestion?.id

@@ -1,9 +1,8 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.models.file.AudioPurpose
+import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionMode
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
@@ -30,31 +29,21 @@ class MockTestUseCase @Inject constructor(
     suspend fun getActiveSpeakingSession(): SpeakingSession? =
         mockTestRepository.getActiveSpeakingSession()
 
-    suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): Page<SpeakingSession> =
-        mockTestRepository.getSpeakingSessionsByFinishedAt(page, limit)
-
     suspend fun getSpeakingSession(id: String): SpeakingSession =
         mockTestRepository.getSpeakingSession(id)
 
-    suspend fun retrySpeakingSession(id: String) =
-        mockTestRepository.retrySpeakingSession(id)
-
     suspend fun uploadAnswerAudio(audioFile: File): String =
-        fileRepository.uploadAudio(
-            audioFile = audioFile,
-            purpose = AudioPurpose.MOCK_TEST.value
-        )
+        fileRepository.uploadFile(audioFile, FilePurpose.SPEAKING_AUDIO)
 
     suspend fun submitAnswer(
-        speakingSessionId: String,
-        forecastQuestionId: String,
+        mockTestId: String,
+        questionId: String,
         audioFileId: String
     ): String = attemptRepository.createAttempt(
         CreateAttemptParams(
-            speakingSessionId = speakingSessionId,
-            forecastQuestionId = forecastQuestionId,
-            audioFileId = audioFileId,
-            mode = SpeakingSessionMode.MOCK_TEST
+            mockTestId = mockTestId,
+            questionId = questionId,
+            audioFileId = audioFileId
         )
     )
 }

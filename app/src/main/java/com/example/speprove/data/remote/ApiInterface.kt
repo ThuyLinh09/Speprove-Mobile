@@ -24,7 +24,6 @@ import com.example.speprove.data.remote.dto.auth.OtpDeliveryResponse
 import com.example.speprove.domain.params.auth.ResetPasswordParams
 import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.params.auth.VerifyParams
-import com.example.speprove.data.remote.dto.file.UploadAudioResponse
 import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.params.auth.ChangePasswordParams
@@ -37,7 +36,6 @@ import com.example.speprove.data.remote.dto.forecast.ForecastTopicResponse
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionQuestionResponse
 import com.example.speprove.data.remote.dto.question.QuestionResponse
-import com.example.speprove.data.remote.dto.question.PracticeQuestionContextResponse
 import com.example.speprove.data.remote.dto.question.VocabularySuggestionResponse
 import com.example.speprove.data.remote.dto.mockTest.SpeakingSessionResponse
 import com.example.speprove.domain.params.voice.UpdateSelectedVoiceParams
@@ -53,7 +51,6 @@ import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
 import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 
-import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -61,10 +58,9 @@ import retrofit2.http.DELETE
 import retrofit2.http.PATCH
 import retrofit2.http.GET
 import retrofit2.http.HTTP
-import retrofit2.http.Multipart
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
-import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.QueryMap
@@ -164,9 +160,9 @@ interface ApiInterface {
     ): Response<ApiResponse<List<QuestionResponse>>>
 
     @GET("$FORECAST_QUESTION/{id}")
-    suspend fun getPracticeQuestionContext(
+    suspend fun getPracticeQuestionDetail(
         @Path("id") id: String
-    ): Response<ApiResponse<PracticeQuestionContextResponse>>
+    ): Response<ApiResponse<QuestionResponse>>
 
     @GET(AUDIO_URL)
     suspend fun getUrlAudio(
@@ -176,12 +172,13 @@ interface ApiInterface {
 
     @POST(ATTEMPT)
     suspend fun createAttempt(
+        @Header("Idempotency-Key") idempotencyKey: String,
         @Body params: CreateAttemptParams
     ): Response<ApiResponse<AttemptResponse>>
 
     @GET(ATTEMPT)
     suspend fun getListAttempt(
-        @Query("forecastQuestionId") forecastQuestionId: String,
+        @Query("questionId") questionId: String,
         @Query("page") page: Int,
         @Query("limit") limit: Int,
     ): Response<ApiResponse<List<AttemptResponse>>>
@@ -203,7 +200,9 @@ interface ApiInterface {
     // Suggestion
     @GET(SUGGESTION)
     suspend fun getVocabularySuggestion(
-        @Query("questionId") questionId: String
+        @Query("questionId") questionId: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int
     ): Response<ApiResponse<List<VocabularySuggestionResponse>>>
 
     @GET(SUGGESTION_AUDIO)
@@ -214,13 +213,6 @@ interface ApiInterface {
 
 
     // File
-    @Multipart
-    @POST(UPLOAD_AUDIO)
-    suspend fun uploadAudio(
-        @Part audio: MultipartBody.Part,
-        @Part("purpose") purpose: RequestBody
-    ): Response<ApiResponse<UploadAudioResponse>>
-
     @POST(INIT_UPLOAD)
     suspend fun initUpload(@Body request: InitUploadRequest): Response<ApiResponse<InitUploadResponse>>
 
@@ -232,6 +224,9 @@ interface ApiInterface {
     @GET(VOICE)
     suspend fun getListVoice(): Response<ApiResponse<List<VoiceResponse>>>
 
+    @GET(DEFAULT_VOICE)
+    suspend fun getDefaultVoice(): Response<ApiResponse<VoiceResponse>>
+
     @GET(VOICE_SAMPLE)
     suspend fun getVoiceSample(@Path("id") voiceId: String): Response<ApiResponse<AudioUrlResponse>>
 
@@ -241,33 +236,28 @@ interface ApiInterface {
     ): Response<ApiResponse<Unit>>
 
     // Mock Test
-    @POST(SPEAKING_SESSION)
+    @POST(MOCK_TEST)
     suspend fun createNewSession(
         @Body params: CreateNewSessionParams
     ): Response<ApiResponse<SpeakingSessionResponse>>
 
-    @GET(SPEAKING_SESSION_ACTIVE)
+    @GET(MOCK_TEST_ACTIVE)
     suspend fun getActiveSpeakingSession(): Response<ApiResponse<SpeakingSessionResponse>>
 
-    @GET(SPEAKING_SESSION_QUESTION)
+    @GET(MOCK_TEST_QUESTION)
     suspend fun getCurrentQuestion(
         @Path("id") id: String
     ): Response<ApiResponse<SpeakingSessionQuestionResponse>>
 
-    @GET(SPEAKING_SESSION)
+    @GET(MOCK_TEST)
     suspend fun getSpeakingSessions(
         @QueryMap pagination: Map<String, String>
     ): Response<ApiResponse<List<SpeakingSessionResponse>>>
 
-    @GET(SPEAKING_SESSION_DETAILS)
+    @GET(MOCK_TEST_DETAILS)
     suspend fun getSpeakingSession(
         @Path("id") id: String
     ): Response<ApiResponse<SpeakingSessionResponse>>
-
-    @POST(SPEAKING_SESSION_RETRY)
-    suspend fun retrySpeakingSession(
-        @Path("id") id: String
-    ): Response<ApiResponse<Unit>>
 
     @GET(NOTIFICATION)
     suspend fun getNotifications(

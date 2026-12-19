@@ -2,6 +2,7 @@ package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.params.account.UpdateProfileParams
 import com.example.speprove.domain.models.account.Account
+import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.repository.AccountRepository
 import com.example.speprove.domain.repository.FileRepository
 import java.io.File
@@ -12,7 +13,7 @@ class AccountUseCase @Inject constructor(
     private val fileRepository: FileRepository
 ) {
     suspend fun uploadAvatar(avatar: File): String =
-        fileRepository.uploadFile(avatar, purpose = "AVATAR")
+        fileRepository.uploadFile(avatar, FilePurpose.AVATAR)
 
     suspend fun updateProfile(fullName: String?, avatarId: String?, removeAvatar: Boolean): Account {
         require(!removeAvatar || avatarId == null)

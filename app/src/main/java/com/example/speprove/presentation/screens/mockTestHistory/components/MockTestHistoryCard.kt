@@ -5,7 +5,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -33,10 +32,7 @@ import com.example.speprove.presentation.ui.theme.extendedColors
 fun MockTestHistoryCard(
     session: SpeakingSession,
     onResume: () -> Unit,
-    onViewResult: () -> Unit,
-    onRetry: () -> Unit,
-    isRetrying: Boolean,
-    canRetry: Boolean
+    onViewResult: () -> Unit
 ) {
     val mode = session.type?.let(::getMockTestModeInfo)
     val date = remember(session.startedAt) {
@@ -59,7 +55,7 @@ fun MockTestHistoryCard(
                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp),
                     style = MaterialTheme.typography.titleMedium
                 )
-                SessionStatus(session, isRetrying)
+                SessionStatus(session)
             }
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -67,7 +63,14 @@ fun MockTestHistoryCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    date ?: stringResource(R.string.mock_test_history_date_unknown),
+                    if (session.status == IN_PROGRESS && session.totalQuestions > 0) {
+                        stringResource(
+                            R.string.mock_test_history_progress,
+                            date ?: stringResource(R.string.mock_test_history_date_unknown),
+                            session.currentQuestionIndex,
+                            session.totalQuestions
+                        )
+                    } else date ?: stringResource(R.string.mock_test_history_date_unknown),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
@@ -82,17 +85,11 @@ fun MockTestHistoryCard(
                         onResume
                     )
                     PROCESSING, UNKNOWN -> Unit
-                    COMPLETED -> HistoryAction(
+                    FAILED, COMPLETED -> HistoryAction(
                         stringResource(R.string.mock_test_history_view_result),
                         Icons.AutoMirrored.Filled.ArrowForward,
                         onViewResult
                     )
-                    FAILED -> if (session.refundedAt == null && !isRetrying) {
-                        HistoryAction(
-                            stringResource(R.string.mock_test_history_retry), Icons.Default.Refresh,
-                            onRetry, enabled = canRetry
-                        )
-                    }
                 }
             }
         }
@@ -103,12 +100,10 @@ fun MockTestHistoryCard(
 private fun HistoryAction(
     label: String,
     icon: ImageVector,
-    onClick: () -> Unit,
-    enabled: Boolean = true
+    onClick: () -> Unit
 ) {
     TextButton(
         onClick = onClick,
-        enabled = enabled,
         contentPadding = PaddingValues(horizontal = 6.dp)
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium)
@@ -118,8 +113,8 @@ private fun HistoryAction(
 }
 
 @Composable
-private fun SessionStatus(session: SpeakingSession, isRetrying: Boolean) {
-    val status = if (isRetrying) PROCESSING else session.status
+private fun SessionStatus(session: SpeakingSession) {
+    val status = session.status
     val (background, foreground) = sessionStatusColors(status, session)
     val label = when (status) {
         NOT_STARTED -> stringResource(R.string.mock_test_history_not_started)
@@ -139,9 +134,6 @@ private fun SessionStatus(session: SpeakingSession, isRetrying: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (isRetrying) {
-                CircularProgressIndicator(Modifier.size(14.dp), color = foreground, strokeWidth = 2.dp)
-            }
             Text(label, style = MaterialTheme.typography.labelMedium)
         }
     }

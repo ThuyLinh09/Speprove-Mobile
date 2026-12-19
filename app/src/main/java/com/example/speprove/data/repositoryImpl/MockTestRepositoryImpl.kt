@@ -5,6 +5,7 @@ import com.example.speprove.data.mapper.mockTest.SpeakingSessionMapper
 import com.example.speprove.data.mapper.mockTest.SpeakingSessionQuestionMapper
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
@@ -28,13 +29,8 @@ class MockTestRepositoryImpl @Inject constructor(
         return SpeakingSessionQuestionMapper.toDomain(data)
     }
 
-    override suspend fun getSpeakingSessions(page: Int, limit: Int): Page<SpeakingSession> =
-        getSpeakingSessions(ListQuery(page = page, limit = limit))
-
-    override suspend fun getSpeakingSessionsByFinishedAt(page: Int, limit: Int): Page<SpeakingSession> =
-        getSpeakingSessions(ListQuery(page = page, limit = limit, sortBy = "finishedAt"))
-
-    private suspend fun getSpeakingSessions(query: ListQuery): Page<SpeakingSession> {
+    override suspend fun getSpeakingSessions(page: Int, limit: Int): Page<SpeakingSession> {
+        val query = ListQuery(page = page, limit = limit, sortBy = null)
         return ApiRequest.requirePage(SpeakingSessionMapper) {
             apiInterface.getSpeakingSessions(query.toQueryMap())
         }
@@ -42,10 +38,7 @@ class MockTestRepositoryImpl @Inject constructor(
 
     override suspend fun getSpeakingSession(id: String): SpeakingSession {
         val data = ApiRequest.requireData { apiInterface.getSpeakingSession(id) }
+        if (data.id != id) throw AppException.InvalidServerResponse
         return SpeakingSessionMapper.toDomain(data)
-    }
-
-    override suspend fun retrySpeakingSession(id: String) {
-        ApiRequest.requireSuccess { apiInterface.retrySpeakingSession(id) }
     }
 }

@@ -19,11 +19,10 @@ object SpeakingSessionMapper: BaseMapper<SpeakingSessionResponse, SpeakingSessio
             startedAt = response.startedAt,
             finishedAt = response.finishedAt,
             refundedAt = response.refundedAt,
-            scoringQueuedAt = response.scoringQueuedAt,
-            retryCount = response.retryCount,
-            attempts = response.attempts.orEmpty().map {
-                AttemptsMapper.toDomain(it)
-            }
+            currentQuestionIndex = response.currentQuestionIndex,
+            totalQuestions = response.totalQuestions,
+            failures = response.failures.orEmpty(),
+            attempts = response.attempts.orEmpty().map(AttemptsMapper::toDomain)
         )
     }
 }

@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
+import com.example.speprove.domain.exception.AppException
+import kotlinx.coroutines.CancellationException
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Part2Category
 import com.example.speprove.domain.models.question.Question
@@ -50,6 +52,7 @@ fun VoiceRoomQuestionsPanel(
     onPin: (String) -> Unit,
     onUnpin: () -> Unit,
     onRetryRoomSync: () -> Unit,
+    onLoadFollowUps: suspend (Question) -> Question = { it },
     modifier: Modifier = Modifier
 ) {
     val selection = state.selection
@@ -155,6 +158,19 @@ fun VoiceRoomQuestionsPanel(
         }
     }
     selectedQuestion?.let { question ->
+        var request by remember(question.id) { mutableStateOf<UiRequestState>(UiRequestState.Idle) }
+        if (question.part == 2 && question.childPart3 == null && request == UiRequestState.Idle) {
+            LaunchedEffect(question.id) {
+                try {
+                    selectedQuestion = onLoadFollowUps(question)
+                    request = UiRequestState.Success
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    request = UiRequestState.Error(error as? AppException ?: AppException.Unknow)
+                }
+            }
+        }
         AlertDialog(onDismissRequest = { selectedQuestion = null },
             modifier = VoiceRoomDialogModifier,
             properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -165,6 +181,15 @@ fun VoiceRoomQuestionsPanel(
                     if (!roomState.canPinQuestions) Text(stringResource(R.string.voice_room_question_host_only),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     QuestionPinChoice(question, roomState, onPin, onUnpin)
+                    if (question.part == 2 && question.childPart3 == null) {
+                        val error = request as? UiRequestState.Error
+                        if (error != null) {
+                            ListStateMessage(stringResource(ErrorMessageProvider.get(error.exception)),
+                                stringResource(R.string.retry), { request = UiRequestState.Idle }, isError = true)
+                        } else if (request == UiRequestState.Idle) {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                    }
                     question.childPart3.orEmpty().forEach { followUp ->
                         HorizontalDivider()
                         QuestionPinChoice(followUp, roomState, onPin, onUnpin)

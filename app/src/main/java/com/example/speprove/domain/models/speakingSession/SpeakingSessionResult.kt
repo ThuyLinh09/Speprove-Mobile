@@ -5,5 +5,9 @@ data class SpeakingSessionResult(
     val lexical: Double?,
     val grammar: Double?,
     val pronunciation: Double?,
-    val overall: Double?
-)
+    val overall: Double?,
+    val estimated: Boolean = false,
+    val byPart: List<PartResult>? = null
+) {
+    data class PartResult(val part: Int, val overall: Double?)
+}

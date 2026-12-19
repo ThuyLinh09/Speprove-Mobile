@@ -4,7 +4,7 @@ import android.util.Log
 import com.example.speprove.data.audio.isUsableRecording
 import com.example.speprove.data.local.PendingMockTestAnswers
 import com.example.speprove.domain.exception.AppException
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.useCases.MockTestUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -18,7 +18,8 @@ internal class MockTestPendingAnswerController(
     private val store: PendingMockTestAnswers,
     private val mockTests: MockTestUseCase,
     private val onUploaded: (MockTestRecordingStatus) -> Unit,
-    private val onSubmitted: (SpeakingSessionQuestion?) -> Unit
+    private val onSubmitted: () -> Unit,
+    private val onSessionFailed: () -> Unit
 ) {
     private data class AnswerKey(val sessionId: String, val questionId: String)
 
@@ -113,45 +114,48 @@ internal class MockTestPendingAnswerController(
         onUploaded(status())
         try {
             mockTests.submitAnswer(key.sessionId, key.questionId, audioId)
-        } catch (conflict: AppException.Conflict) {
-            if (!hasSubmittedAnswer(key)) throw conflict
+        } catch (error: AppException) {
+            if (error != AppException.Conflict && error != AppException.BadRequest) throw error
+            if (checkSubmission()) return true
+            throw error
         }
         currentCoroutineContext().ensureActive()
         complete(key, answer.file)
         return true
     }
 
-    suspend fun recoverSubmittedAnswer(): Boolean {
+    suspend fun checkSubmission(): Boolean {
         val answer = pending ?: return false
         val key = answer.key ?: return false
-        if (hasSubmittedAnswer(key)) {
-            complete(key, answer.file)
+        val session = mockTests.getSpeakingSession(key.sessionId)
+        currentCoroutineContext().ensureActive()
+        if (session.id != key.sessionId) throw AppException.InvalidServerResponse
+        if (session.status == SpeakingSessionStatus.FAILED) {
+            onSessionFailed()
             return true
         }
-        val response = mockTests.getCurrentQuestion(key.sessionId)
-        currentCoroutineContext().ensureActive()
-        if (!response.isFinished) {
-            val currentId = response.question?.id?.takeIf { it.isNotBlank() }
-                ?: throw AppException.InvalidServerResponse
-            if (currentId == key.questionId) return false
-        }
-        complete(key, answer.file, response)
+        if (session.attempts.none { it.questionId == key.questionId }) return false
+        complete(key, answer.file)
         return true
     }
 
-    private suspend fun hasSubmittedAnswer(key: AnswerKey): Boolean {
-        val session = mockTests.getSpeakingSession(key.sessionId)
+    suspend fun recoverSubmittedAnswer(): Boolean {
+        if (checkSubmission()) return true
+        val key = pending?.key ?: return false
+        val response = mockTests.getCurrentQuestion(key.sessionId)
         currentCoroutineContext().ensureActive()
-        return session.id == key.sessionId && session.attempts.any { it.forecastQuestionId == key.questionId }
+        if (!response.isFinished && response.question?.id == key.questionId) return false
+        if (checkSubmission()) return true
+        throw AppException.InvalidServerResponse
     }
 
-    private suspend fun complete(key: AnswerKey, file: File, response: SpeakingSessionQuestion? = null) {
+    private suspend fun complete(key: AnswerKey, file: File) {
         withContext(Dispatchers.IO) {
             store.discard(key.sessionId, file)
             store.discardQuestions(key.sessionId, setOf(key.questionId))
         }
         pending = null
-        onSubmitted(response)
+        onSubmitted()
     }
 
     private companion object {

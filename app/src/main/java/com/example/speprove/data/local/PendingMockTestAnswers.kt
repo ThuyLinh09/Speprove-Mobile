@@ -48,7 +48,7 @@ class PendingMockTestAnswers @Inject constructor(
     }
 
     fun save(sessionId: String, questionId: String, audio: File): File = synchronized(directoryLock) {
-        val destination = nextRecordingFile(sessionId, questionId)
+        val destination = nextRecordingFile(sessionId, questionId, audio.extension)
         // Renaming inside app storage publishes the completed recording without copying it.
         if (destination.exists() || !audio.renameTo(destination)) {
             throw IOException("Unable to move pending recording")
@@ -63,7 +63,7 @@ class PendingMockTestAnswers @Inject constructor(
         uploadedId: String
     ) = synchronized(directoryLock) {
         val savedAudio = if (isStored(sessionId, audio) && questionIdFrom(audio.name) == questionId) audio
-        else nextRecordingFile(sessionId, questionId)
+        else nextRecordingFile(sessionId, questionId, audio.extension)
         val metadata = uploadMetadata(savedAudio)
         val stream = metadata.startWrite()
         try {
@@ -115,14 +115,15 @@ class PendingMockTestAnswers @Inject constructor(
         if (directory.list()?.isEmpty() == true) directory.delete()
     }
 
-    private fun nextRecordingFile(sessionId: String, questionId: String): File {
+    private fun nextRecordingFile(sessionId: String, questionId: String, extension: String): File {
+        if (extension !in AUDIO_EXTENSIONS) throw IOException("Unsupported recording extension")
         val directory = sessionDirectory(sessionId) ?: throw IOException("Missing account for pending answer")
         if (!directory.mkdirs() && !directory.isDirectory) {
             throw IOException("Unable to create pending answer directory")
         }
         // A version may hold a local recording, an uploaded ID, or both.
         val version = (answerNames(directory).maxOfOrNull(::recordingVersion) ?: 0L) + 1L
-        return File(directory, "$ANSWER_PREFIX${Uri.encode(questionId)}$VERSION_SEPARATOR$version$AUDIO_SUFFIX")
+        return File(directory, "$ANSWER_PREFIX${Uri.encode(questionId)}$VERSION_SEPARATOR$version.$extension")
     }
 
     private fun accountDirectory(): File? = accountId?.let {
@@ -135,14 +136,14 @@ class PendingMockTestAnswers @Inject constructor(
 
     private fun answerNames(directory: File): Sequence<String> = directory.list().orEmpty().asSequence()
         .map { it.removeSuffix(UPLOAD_SUFFIX) }
-        .filter { it.startsWith(ANSWER_PREFIX) && it.endsWith(AUDIO_SUFFIX) }
+        .filter { it.startsWith(ANSWER_PREFIX) && it.substringAfterLast('.') in AUDIO_EXTENSIONS }
         .distinct()
 
     private fun questionIdFrom(audioName: String): String =
-        Uri.decode(audioName.removePrefix(ANSWER_PREFIX).removeSuffix(AUDIO_SUFFIX).substringBefore(VERSION_SEPARATOR))
+        Uri.decode(audioName.removePrefix(ANSWER_PREFIX).substringBeforeLast('.').substringBefore(VERSION_SEPARATOR))
 
     private fun recordingVersion(audioName: String): Long =
-        audioName.removeSuffix(AUDIO_SUFFIX).substringAfterLast(VERSION_SEPARATOR, "").toLongOrNull() ?: 0L
+        audioName.substringBeforeLast('.').substringAfterLast(VERSION_SEPARATOR, "").toLongOrNull() ?: 0L
 
     private fun uploadMetadata(audio: File) = AtomicFile(File(audio.path + UPLOAD_SUFFIX))
 
@@ -150,7 +151,7 @@ class PendingMockTestAnswers @Inject constructor(
         val directoryLock = Any()
         const val SESSION_PREFIX = "session_"
         const val ANSWER_PREFIX = "answer_"
-        const val AUDIO_SUFFIX = ".m4a"
+        val AUDIO_EXTENSIONS = setOf("wav", "m4a")
         const val UPLOAD_SUFFIX = ".upload"
         const val VERSION_SEPARATOR = '@'
     }

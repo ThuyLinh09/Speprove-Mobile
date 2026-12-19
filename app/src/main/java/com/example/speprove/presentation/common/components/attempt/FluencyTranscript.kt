@@ -40,25 +40,20 @@ import androidx.compose.ui.res.stringResource
 import com.example.speprove.R
 import com.example.speprove.presentation.ui.theme.extendedColors
 
+private const val VISIBLE_PAUSE_SECONDS = 0.5
+private const val LONG_PAUSE_SECONDS = 1.0
+
 @Composable
 fun FluencyTranscript(
     transcript: String,
     pauses: List<FluencyPause>
 ) {
-    val mildThreshold = 0.5
-    val severeThreshold = 1.0
     val words = remember(transcript) {
         transcript.toTranscriptWords()
     }
 
     val pauseByWordIndex = remember(pauses) {
-        pauses
-            .filter {
-                it.duration >= mildThreshold
-            }
-            .associateBy {
-                it.afterWordIndex
-            }
+        pauses.filter { it.duration >= VISIBLE_PAUSE_SECONDS }.associateBy { it.afterWordIndex }
     }
 
     FlowRow(
@@ -74,7 +69,7 @@ fun FluencyTranscript(
 
             pauseByWordIndex[word.index]?.let { pause ->
                 val color = when {
-                    pause.duration >= severeThreshold -> MaterialTheme.extendedColors.issueMajorText
+                    pause.duration > LONG_PAUSE_SECONDS -> MaterialTheme.extendedColors.issueMajorText
                     else -> MaterialTheme.extendedColors.issueMinorText
                 }
 
@@ -180,7 +175,7 @@ private fun PauseInfoPopup(
     duration: Double,
     showAbove: Boolean
 ) {
-    val isSevere = duration >= 1.0
+    val isSevere = duration > LONG_PAUSE_SECONDS
 
     val accentColor = if (isSevere) {
         MaterialTheme.extendedColors.issueMajorText

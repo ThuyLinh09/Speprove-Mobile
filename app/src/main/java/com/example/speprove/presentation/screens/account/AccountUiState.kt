@@ -5,7 +5,6 @@ import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.UiRequestState
 
 internal const val MAX_DISPLAY_NAME_LENGTH = 56
-internal const val MAX_AVATAR_SIZE_MB = 5
 
 data class AccountUiState(
     val account: Account? = null,

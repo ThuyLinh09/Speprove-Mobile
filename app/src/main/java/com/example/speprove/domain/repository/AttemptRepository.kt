@@ -10,7 +10,7 @@ interface AttemptRepository {
     ): String
 
     suspend fun getListAttempt(
-        forecastQuestionId: String,
+        questionId: String,
         page: Int,
         limit: Int
     ): Page<Attempt>

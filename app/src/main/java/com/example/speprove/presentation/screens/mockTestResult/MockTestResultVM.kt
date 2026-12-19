@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.local.ViewedMockTestResults
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.useCases.AttemptUseCase
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.presentation.common.UiRequestState
@@ -16,6 +17,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import javax.inject.Inject
 
@@ -64,6 +67,34 @@ class MockTestResultVM @Inject constructor(
                 _uiState.update {
                     it.copy(resultState = UiRequestState.Error(error as? AppException ?: AppException.Unknow))
                 }
+            }
+        }
+    }
+
+    suspend fun observePendingResult(sessionId: String) {
+        while (true) {
+            val current = _uiState.value
+            val session = current.session ?: return
+            if (session.id != sessionId ||
+                (session.status != SpeakingSessionStatus.PROCESSING && session.status != SpeakingSessionStatus.IN_PROGRESS)
+            ) return
+            delay(3_000)
+            if (_uiState.value !== current) continue
+            try {
+                val updated = mockTestUseCase.getSpeakingSession(sessionId)
+                currentCoroutineContext().ensureActive()
+                if (updated.id != sessionId) throw AppException.InvalidServerResponse
+                _uiState.compareAndSet(current, current.copy(session = updated))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: AppException.TooManyRequests) {
+                delay((error.retryAfterSeconds ?: 30) * 1_000L)
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                _uiState.compareAndSet(current, current.copy(
+                    resultState = UiRequestState.Error(error as? AppException ?: AppException.Unknow)
+                ))
+                return
             }
         }
     }

@@ -12,7 +12,7 @@ object ForecastsMapper: BaseMapper<ForecastResponse, Forecast> {
             thumbnail = response.thumbnail,
             quarter = response.quarter,
             year = response.year,
-            isActive = response.isActive
+            isActive = response.status == "PUBLISHED"
         )
     }
 }

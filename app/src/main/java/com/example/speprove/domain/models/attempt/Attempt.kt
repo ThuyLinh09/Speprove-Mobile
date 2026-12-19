@@ -5,12 +5,8 @@ data class Attempt(
     val part: Int,
     val order: Int,
     val audioUrl: String?,
-    val isPublic : Boolean,
     val status: AttemptStatus,
-    val analysisProfile: AnalysisProfile?,
-    val transcriptPreview: String?,
-    val scores: AttemptScores?,
-    val analysisMeta: AnalysisMeta?,
+    val summary: AttemptSummary?,
     val createdAt: String,
     val updatedAt: String,
 
@@ -18,17 +14,24 @@ data class Attempt(
     val evaluation: Evaluation?,
     val fluencyMetrics: FluencyMetrics?,
     val wordAssessments: List<AttemptWordAssessment>?,
-    val forecastQuestionId: String? = null,
-    val questionContent: String? = null
+    val questionId: String? = null,
+    val questionContent: String? = null,
+    val refundedAt: String? = null,
+    val failureCode: String? = null,
+    val stages: Map<AssessmentStage, StageStatus> = emptyMap()
 ) {
     val isAwaitingGrade: Boolean
-        get() = status == AttemptStatus.PENDING || status == AttemptStatus.PROCESSING
+        get() = status == AttemptStatus.PENDING || status == AttemptStatus.SCORING
 }
 
-enum class AttemptStatus(val value: Int) {
-    PENDING(0),
-    PROCESSING(1),
-    DONE(2),
-    FAILED(3),
-    UNKNOWN(-1)
+enum class AttemptStatus {
+    PENDING,
+    SCORING,
+    DONE,
+    FAILED,
+    UNKNOWN
 }
+
+enum class AssessmentStage { ASR, AZURE, JUDGE }
+
+enum class StageStatus { PENDING, RUNNING, DONE, FAILED, SKIPPED }
