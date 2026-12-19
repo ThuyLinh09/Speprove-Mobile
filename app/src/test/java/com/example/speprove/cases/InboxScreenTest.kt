@@ -35,7 +35,16 @@ class InboxScreenTest : ComposeCase() {
             }
         }
         val vm = track(NotificationVM(NotificationUseCase(repo)))
-        render { NotificationScreen(vm, {}, { balanceOpened = true }, { result = it }) }
+        render {
+            NotificationScreen(
+                viewModel = vm,
+                pendingNotification = null,
+                consumeNotification = {},
+                onBack = {},
+                onBalanceHistory = { balanceOpened = true },
+                onMockTestResult = { result = it }
+            )
+        }
     }
 
     @Test
