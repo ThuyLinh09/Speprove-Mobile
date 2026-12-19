@@ -274,7 +274,7 @@
     <string name="mock_selection_result">Xem kết quả</string>
     <string name="mock_selection_band">Band %1$s</string>
     <string name="mock_selection_session_status">%1$s · %2$s</string>
-    <string name="mock_selection_duration">~%1$d phút</string>
+    <string name="mock_selection_duration">%1$s phút</string>
     <string name="mock_selection_questions">%1$d câu</string>
     <plurals name="mock_selection_credit_cost">
         <item quantity="one">%1$d credit</item>
