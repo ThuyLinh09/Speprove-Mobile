@@ -75,6 +75,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun VoiceRoomBody(
     state: VoiceRoomUiState,
+    modifier: Modifier = Modifier,
     onSearch: (String) -> Unit = {},
     onTopicTypeChange: (VoiceRoomTopicType?) -> Unit = {},
     onLevelChange: (VoiceRoomLevel?) -> Unit = {},
@@ -102,7 +103,7 @@ fun VoiceRoomBody(
         VoiceRoomLevel.entries.filter { it != VoiceRoomLevel.ALL }
             .map { FilterOption<VoiceRoomLevel?>(it, stringResource(it.labelRes())) }
 
-    Box(Modifier.fillMaxSize().background(colors.background).imePadding()) {
+    Box(modifier.fillMaxSize().background(colors.background).imePadding()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
