@@ -18,8 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
@@ -62,6 +63,7 @@ fun PracticeScreen(
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
     var showInsufficientBalance by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var pendingRecordingQuestionId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -164,7 +166,7 @@ fun PracticeScreen(
     LaunchedEffect(uiState.followUpState) {
         if (uiState.selectedQuestion?.part != 2) return@LaunchedEffect
         val failure = uiState.followUpState as? UiRequestState.Error ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(context.getString(ErrorMessageProvider.get(failure.exception)))
+        snackbarHostState.showSnackbar(resources.getString(ErrorMessageProvider.get(failure.exception)))
     }
     LaunchedEffect(Unit) {
         practiceVM.uiEvent.collect { event ->

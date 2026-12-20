@@ -48,9 +48,10 @@ fun VoiceRoomScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = MainTabBottomPadding)) }
-    ) { _ ->
+    ) { innerPadding ->
         VoiceRoomBody(
             state = state,
+            modifier = Modifier.padding(innerPadding),
             onSearch = voiceRoomVM::search,
             onTopicTypeChange = voiceRoomVM::setTopicType,
             onLevelChange = voiceRoomVM::setLevel,

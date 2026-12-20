@@ -24,7 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -101,8 +101,6 @@ private fun MainBody(
 
 @Composable
 private fun MainNavHost(navController: NavHostController, rootNavController: NavController) {
-    val context = LocalContext.current
-
     fun openDetail(route: String) {
         if (rootNavController.currentDestination?.route != ScreenName.MAIN_SCREEN) return
         rootNavController.navigate(route)
@@ -114,6 +112,7 @@ private fun MainNavHost(navController: NavHostController, rootNavController: Nav
         modifier = Modifier.fillMaxSize(),
     ) {
         composable(AppDestinations.FORECAST.route) {
+            val resources = LocalResources.current
             ForecastsScreen(
                 onResumePractice = { bookmark ->
                     openDetail(
@@ -126,7 +125,7 @@ private fun MainNavHost(navController: NavHostController, rootNavController: Nav
                 },
                 onForecastClick = { forecast ->
                     val title = if (forecast.quarter != null && forecast.year != null) {
-                        context.getString(R.string.forecast_short_name, forecast.quarter, forecast.year)
+                        resources.getString(R.string.forecast_short_name, forecast.quarter, forecast.year)
                     } else {
                         forecast.name
                     }
