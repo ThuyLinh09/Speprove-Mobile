@@ -63,6 +63,7 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
@@ -467,6 +468,12 @@ fun PracticeBody(
                 onSeekTo = onSeekTo,
                 onDelete = onDeleteRecording,
                 onSubmit = onSubmitAudioClick,
+                onRecordAgain = state.submitAudioState.recordingRejection?.let {
+                    {
+                        onDeleteRecording()
+                        onRecordClick()
+                    }
+                },
                 isSubmitting = state.submitAudioState == UiRequestState.Loading,
                 errorMessage = submitErrorMessage,
                 canSubmit = state.submitValidationError == null && playbackErrorRes != R.string.practice_recording_unavailable,

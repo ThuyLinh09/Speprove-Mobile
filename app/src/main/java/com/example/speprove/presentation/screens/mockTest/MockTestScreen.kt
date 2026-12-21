@@ -80,7 +80,9 @@ import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDe
 import com.example.speprove.presentation.common.utils.openMicrophoneSettings
 import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
 import com.example.speprove.presentation.screens.mockTest.components.MockTestLobby
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
@@ -133,7 +135,8 @@ fun MockTestScreen(
         if (microphonePermissionBlocked) R.string.mock_test_microphone_open_settings
         else R.string.mock_test_microphone_grant_permission
     )
-    val retryRecordingLabel = if (microphoneGranted) stringResource(R.string.mock_test_record_again) else microphoneActionLabel
+    val retryRecordingLabel = if (microphoneGranted) stringResource(R.string.record_again) else microphoneActionLabel
+    val recordAgain: () -> Unit = if (microphoneGranted) mockTestVM::recordAgain else requestMicrophone
     var recoverySessionId by rememberSaveable { mutableStateOf<String?>(null) }
     val sessionToResume = sessionId ?: recoverySessionId
     val enteringExistingSession = sessionToResume != null && uiState.phase == MockTestPhase.LOBBY
@@ -141,9 +144,10 @@ fun MockTestScreen(
     val screenPhase = if (enteringExistingSession) MockTestPhase.FETCHING else uiState.phase
     val isCreatingSession = uiState.createSessionState == UiRequestState.Loading
     val sessionCreationRecovery = uiState.sessionCreationRecovery
-    val canRecordAgain = !uiState.answerExpired && uiState.question != null
-    val canSubmitRecording = uiState.recordingStatus.canSubmit
-    val recordingStatusMessage = stringResource(
+    val rejection = uiState.submitState.recordingRejection
+    val canRecordAgain = rejection != null || (!uiState.answerExpired && uiState.question != null)
+    val canSubmitRecording = rejection == null && uiState.recordingStatus.canSubmit
+    val recordingStatusMessage = rejection?.let { stringResource(ErrorMessageProvider.get(it)) } ?: stringResource(
         when (uiState.recordingStatus) {
             MockTestRecordingStatus.UNAVAILABLE -> R.string.mock_test_answer_audio_unavailable
             MockTestRecordingStatus.TEMPORARY -> R.string.mock_test_answer_recording_temporary
@@ -326,6 +330,7 @@ fun MockTestScreen(
                     ) {
                         Text(
                             recordingStatusMessage,
+                            color = if (rejection != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.bodyMedium
                         )
                         if (canSubmitRecording) {
@@ -334,8 +339,8 @@ fun MockTestScreen(
                             }
                         }
                         if (canRecordAgain) {
-                            TextButton(onClick = mockTestVM::recordAgain) {
-                                Text(stringResource(R.string.mock_test_record_again))
+                            TextButton(onClick = recordAgain, enabled = !microphonePermissionRequested) {
+                                Text(retryRecordingLabel)
                             }
                         }
                     }
@@ -482,8 +487,8 @@ fun MockTestScreen(
                 if (!canRecordAgain) {
                     TextButton(onClick = mockTestVM::dismissSubmitError) { Text(stringResource(R.string.close)) }
                 } else {
-                    TextButton(onClick = mockTestVM::recordAgain) {
-                        Text(stringResource(R.string.mock_test_record_again))
+                    TextButton(onClick = recordAgain, enabled = !microphonePermissionRequested) {
+                        Text(retryRecordingLabel)
                     }
                 }
             }

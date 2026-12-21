@@ -33,6 +33,6 @@ enum class AttemptStatus {
     UNKNOWN
 }
 
-enum class AssessmentStage { ASR, AZURE, JUDGE }
+enum class AssessmentStage { ASR, PRONUNCIATION, FEATURES, JUDGE }
 
 enum class StageStatus { PENDING, RUNNING, DONE, FAILED, SKIPPED }

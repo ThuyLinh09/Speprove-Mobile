@@ -196,6 +196,7 @@ fun RecordedAudioDialog(
     canSubmit: Boolean = true,
     playbackErrorMessage: String? = null,
     canRetryPlayback: Boolean = true,
+    onRecordAgain: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = true) {
 
@@ -244,15 +245,17 @@ fun RecordedAudioDialog(
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.review_recording),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (onRecordAgain == null) {
+                    Text(
+                        text = stringResource(R.string.review_recording),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (errorMessage != null) {
-                    Spacer(Modifier.height(12.dp))
+                    if (onRecordAgain == null) Spacer(Modifier.height(12.dp))
                     Text(errorMessage, color = MaterialTheme.colorScheme.error)
-                    if (canSubmit) {
+                    if (canSubmit && onRecordAgain == null) {
                         Text(
                             stringResource(R.string.practice_submit_recording_kept),
                             style = MaterialTheme.typography.bodySmall,
@@ -261,6 +264,15 @@ fun RecordedAudioDialog(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
+                if (onRecordAgain != null) {
+                    Button(onClick = onRecordAgain, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.record_again))
+                    }
+                    TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.delete))
+                    }
+                    return@Column
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)

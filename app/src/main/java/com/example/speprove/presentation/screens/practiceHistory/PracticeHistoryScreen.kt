@@ -240,7 +240,8 @@ private fun PracticeHistoryScreenPreview() {
         status = AttemptStatus.SCORING,
         stages = mapOf(
             AssessmentStage.ASR to StageStatus.DONE,
-            AssessmentStage.AZURE to StageStatus.RUNNING,
+            AssessmentStage.PRONUNCIATION to StageStatus.DONE,
+            AssessmentStage.FEATURES to StageStatus.RUNNING,
             AssessmentStage.JUDGE to StageStatus.PENDING
         ),
         summary = null,

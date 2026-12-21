@@ -26,6 +26,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.common.utils.playVoiceSample
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -880,7 +881,8 @@ class MockTestVM @Inject constructor(
                     it.copy(
                         phase = MockTestPhase.SUBMITTING,
                         isRecording = false,
-                        submitError = errorMessage(exception, R.string.mock_test_answer_submit_failed),
+                        submitError = if (exception is AppException.RecordingRejected) null
+                            else errorMessage(exception, R.string.mock_test_answer_submit_failed),
                         submitState = UiRequestState.Error(exception as? AppException ?: AppException.Unknow),
                         recordingStatus = status
                     )
@@ -902,17 +904,23 @@ class MockTestVM @Inject constructor(
 
     fun recordAgain() {
         val state = _uiState.value
-        val question = state.question ?: return
-        if (!screenResumed.value || state.phase != MockTestPhase.SUBMITTING || state.answerExpired ||
-            !pendingAnswer.hasTarget
-        ) return
+        if (!screenResumed.value || state.phase != MockTestPhase.SUBMITTING) return
+        val rejected = state.submitState.recordingRejection != null
+        if (!rejected && (state.answerExpired || !pendingAnswer.hasTarget)) return
+        val question = state.question
+        if (question == null) {
+            if (rejected) fetchCurrentQuestion()
+            return
+        }
 
         launchAnswerAction {
-            beginSubmission(state.recordingStatus)
-            if (pendingAnswer.recoverSubmittedAnswer()) return@launchAnswerAction
-            screenResumed.first { it }
+            if (!rejected) {
+                beginSubmission(state.recordingStatus)
+                if (pendingAnswer.recoverSubmittedAnswer()) return@launchAnswerAction
+                screenResumed.first { it }
+            }
             _uiState.update {
-                it.copy(submitState = UiRequestState.Idle)
+                it.copy(submitState = UiRequestState.Idle, answerExpired = false, submitError = null)
             }
             answerTimer.start(question.part, includePreparationAndTransition = false)
         }

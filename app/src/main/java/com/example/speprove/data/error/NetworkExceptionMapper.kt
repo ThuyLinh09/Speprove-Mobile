@@ -52,6 +52,8 @@ object NetworkExceptionMapper {
             ErrorCodes.BUSINESS_RULE_VIOLATION -> AppException.BusinessRuleViolation
             ErrorCodes.OPERATION_NOT_ALLOWED -> AppException.OperationNotAllowed
             ErrorCodes.INSUFFICIENT_BALANCE -> AppException.InsufficientBalance
+            ErrorCodes.NO_SPEECH_DETECTED -> AppException.NoSpeechDetected
+            ErrorCodes.UNREADABLE_AUDIO -> AppException.UnreadableAudio
 
             // EXTERNAL
             ErrorCodes.EXTERNAL_SERVICE_ERROR -> AppException.ExternalService

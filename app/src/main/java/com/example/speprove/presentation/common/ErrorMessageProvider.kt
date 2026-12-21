@@ -93,6 +93,8 @@ object ErrorMessageProvider {
             AppException.BusinessRuleViolation -> R.string.error_business_rule_violation
             AppException.OperationNotAllowed -> R.string.error_operation_not_allowed
             AppException.InsufficientBalance -> R.string.error_insufficient_balance
+            AppException.NoSpeechDetected -> R.string.error_no_speech_detected
+            AppException.UnreadableAudio -> R.string.error_unreadable_audio
             AppException.VoiceRoomAlreadyActive -> R.string.voice_room_existing_title
             AppException.VoiceRoomFull -> R.string.voice_room_full
             AppException.VoiceRoomInvalidPin -> R.string.voice_room_pin_incorrect

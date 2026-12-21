@@ -24,6 +24,7 @@ import com.example.speprove.domain.useCases.VoiceUseCase
 import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.common.config.MIN_RECORDING_SECONDS
 import com.example.speprove.presentation.common.config.speakingTimeSeconds
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -488,7 +489,7 @@ class PracticeVM @Inject constructor(
     }
 
     fun submitAudio() {
-        if (isSubmissionBusy() || recordingActive) return
+        if (isSubmissionBusy() || recordingActive || _uiState.value.submitAudioState.recordingRejection != null) return
         val questionId = currentQuestion()?.questionId?.takeIf { it.isNotBlank() }
         if (questionId == null) {
             reportSubmitValidationError(R.string.practice_submit_question_required)
@@ -540,6 +541,7 @@ class PracticeVM @Inject constructor(
             } catch (e: Exception) {
                 ensureActive()
                 val error = e as? AppException ?: AppException.Unknow
+                if (error is AppException.RecordingRejected) uploadedRecording = null
                 if (e !is AppException) Log.e("PracticeVM", "Failed to submit practice recording", e)
                 _uiState.update {
                     it.copy(submitAudioState = UiRequestState.Error(error))

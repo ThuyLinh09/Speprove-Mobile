@@ -108,7 +108,8 @@ private fun AssessmentProgress(stages: Map<AssessmentStage, StageStatus>) {
             val status = stages[stage] ?: StageStatus.PENDING
             val title = when (stage) {
                 AssessmentStage.ASR -> R.string.attempt_stage_asr
-                AssessmentStage.AZURE -> R.string.attempt_stage_azure
+                AssessmentStage.PRONUNCIATION -> R.string.attempt_stage_pronunciation
+                AssessmentStage.FEATURES -> R.string.attempt_stage_features
                 AssessmentStage.JUDGE -> R.string.attempt_stage_judge
             }
             val description = stringResource(

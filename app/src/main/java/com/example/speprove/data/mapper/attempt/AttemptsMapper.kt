@@ -10,7 +10,10 @@ import com.example.speprove.domain.models.attempt.AttemptStatus
 object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
     fun mapStages(stages: List<AttemptResponse.Stage>): Map<AssessmentStage, StageStatus> = buildMap {
         for (stage in stages) {
-            val name = AssessmentStage.entries.firstOrNull { it.name == stage.name } ?: continue
+            val name = when (stage.name) {
+                "AZURE" -> AssessmentStage.PRONUNCIATION
+                else -> AssessmentStage.entries.firstOrNull { it.name == stage.name } ?: continue
+            }
             val status = StageStatus.entries.firstOrNull { it.name == stage.status } ?: continue
             put(name, status)
         }
