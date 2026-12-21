@@ -471,6 +471,29 @@
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
     <string name="practice_suggestion_swipe">Vuốt ngang</string>
     <string name="practice_suggestion_restart">Xem lại</string>
+    <string name="vocabulary_ipa_us">US %1$s</string>
+    <string name="vocabulary_ipa_uk">UK %1$s</string>
+    <string name="cefr_open_guide">Xem các cấp độ CEFR</string>
+    <string name="cefr_guide_title">Các cấp độ CEFR</string>
+    <string name="cefr_a1">Mới bắt đầu</string>
+    <string name="cefr_a2">Sơ cấp</string>
+    <string name="cefr_b1">Trung cấp</string>
+    <string name="cefr_b2">Trên trung cấp</string>
+    <string name="cefr_c1">Nâng cao</string>
+    <string name="cefr_c2">Thành thạo</string>
+    <string name="vocabulary_level_basic">Cơ bản</string>
+    <string name="vocabulary_level_intermediate">Trung cấp</string>
+    <string name="vocabulary_level_advanced">Nâng cao</string>
+    <string name="vocabulary_type_word">Từ</string>
+    <string name="vocabulary_type_noun">Danh từ</string>
+    <string name="vocabulary_type_verb">Động từ</string>
+    <string name="vocabulary_type_adjective">Tính từ</string>
+    <string name="vocabulary_type_adverb">Trạng từ</string>
+    <string name="vocabulary_type_preposition">Giới từ</string>
+    <string name="vocabulary_type_conjunction">Liên từ</string>
+    <string name="vocabulary_type_phrasal_verb">Cụm động từ</string>
+    <string name="vocabulary_type_phrase">Cụm từ</string>
+    <string name="vocabulary_type_idiom">Thành ngữ</string>
 
     <!-- Practice history -->
     <string name="practice_history_title">Lịch sử luyện tập</string>

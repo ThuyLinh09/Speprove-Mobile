@@ -27,6 +27,7 @@ data class PracticeUiState(
     // Suggestion
     val showSuggestionDialog: Boolean = false,
     val vocabularySuggestions: List<VocabularySuggestion> = emptyList(),
+    val suggestionVoiceLocale: String? = null,
     val suggestionAudioStates: Map<String, UiRequestState> = emptyMap(),
 
     // Loading

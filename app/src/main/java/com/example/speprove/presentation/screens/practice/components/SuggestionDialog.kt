@@ -11,20 +11,21 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -76,37 +77,42 @@ fun SuggestionDialog(
     onPlayAudio: (VocabularySuggestion) -> Unit,
     onStopAudio: () -> Unit,
     onGetNextAudio: (Int) -> Unit,
+    voiceLocale: String? = null,
     audioStates: Map<String, UiRequestState> = emptyMap(),
     audioPlayerState: AudioPlayerState = AudioPlayerState()
 ) {
     BackHandler(onBack = onDismiss)
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-
-    ) {
+    Box(Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier.fillMaxSize()
                 .background(MaterialTheme.colorScheme.scrim.copy(0.5f))
                 .clickable(interactionSource = null, indication = null, onClick = onDismiss)
         )
-        Column(
-            modifier = Modifier.fillMaxWidth(0.86f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+            contentAlignment = Alignment.Center
         ) {
+            val compact = maxHeight < 540.dp
             if (suggestions.isNotEmpty()) {
-                SuggestionSwipeHint()
+                SuggestionSwipeHint(
+                    modifier = Modifier.align(Alignment.TopCenter)
+                        .padding(top = if (compact) 4.dp else 16.dp)
+                        .fillMaxWidth(0.86f),
+                    compact = compact
+                )
             }
 
             Box(
                 modifier = Modifier
-                    .aspectRatio(0.72f)
+                    .padding(vertical = if (compact) 56.dp else 96.dp)
+                    .widthIn(max = 360.dp)
+                    .fillMaxWidth(0.94f)
+                    .height(464.dp)
                     .clickable(interactionSource = null, indication = null, onClick = {})
             ) {
                 if (suggestions.isEmpty()) {
                     Surface(
-                        modifier = Modifier.align(Alignment.Center).width(300.dp).height(360.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 32.dp).fillMaxSize(),
                         shape = DialogShape,
                         color = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -128,6 +134,7 @@ fun SuggestionDialog(
                 } else {
                     SuggestionCardDeck(
                         suggestions = suggestions,
+                        voiceLocale = voiceLocale,
                         onPlayAudio = onPlayAudio,
                         onStopAudio = onStopAudio,
                         modifier = Modifier.fillMaxSize(),
@@ -184,6 +191,7 @@ private fun EmptySuggestionsPreview() {
 @Composable
 private fun SuggestionCardDeck(
     suggestions: List<VocabularySuggestion>,
+    voiceLocale: String?,
     onPlayAudio: (VocabularySuggestion) -> Unit,
     onStopAudio: () -> Unit,
     modifier: Modifier = Modifier,
@@ -215,7 +223,7 @@ private fun SuggestionCardDeck(
     val currentNumber = currentIndex + 1
     val totalNumber = suggestions.size
     val isLastCard = currentIndex == suggestions.lastIndex
-    val cardModifier = Modifier.width(300.dp).height(360.dp)
+    val cardModifier = Modifier.padding(horizontal = 16.dp, vertical = 32.dp).fillMaxSize()
     val backCardModifier = cardModifier.offset(y = 10.dp)
     Box(
         modifier = modifier,
@@ -243,6 +251,7 @@ private fun SuggestionCardDeck(
         } else {
             SuggestionCard(
                 suggestion = suggestions[nextIndex],
+                voiceLocale = voiceLocale,
                 onPlayAudio = null,
                 modifier = backCardModifier
             )
@@ -250,6 +259,7 @@ private fun SuggestionCardDeck(
 
         SuggestionCard(
             suggestion = currentSuggestion,
+            voiceLocale = voiceLocale,
             onPlayAudio = {
                 onPlayAudio(currentSuggestion)
             },
@@ -268,13 +278,13 @@ private fun SuggestionCardDeck(
                         .coerceIn(-12f, 12f)
                 }
                 .pointerInput(currentIndex) {
-                    detectDragGestures(
-                        onDrag = { change, dragAmount ->
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, dragAmount ->
                             change.consume()
 
                             scope.launch {
                                 offsetX.snapTo(
-                                    offsetX.value + dragAmount.x
+                                    offsetX.value + dragAmount
                                 )
                             }
                         },
@@ -326,8 +336,9 @@ private fun SuggestionCardDeck(
 }
 
 @Composable
-private fun SuggestionSwipeHint() {
+private fun SuggestionSwipeHint(modifier: Modifier, compact: Boolean) {
     val hintColor = MaterialTheme.extendedColors.suggestionOnScrim
+    val arrowSize = if (compact) 44.dp else 64.dp
     val transition = rememberInfiniteTransition(label = "swipe hint")
     val progress by transition.animateFloat(
         initialValue = 0f,
@@ -337,13 +348,14 @@ private fun SuggestionSwipeHint() {
     )
 
     Row(
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
             contentDescription = null,
-            modifier = Modifier.size(72.dp).graphicsLayer {
+            modifier = Modifier.size(arrowSize).graphicsLayer {
                 translationX = -3.dp.toPx() * progress
                 alpha = 0.75f + 0.25f * progress
             },
@@ -352,14 +364,14 @@ private fun SuggestionSwipeHint() {
         Text(
             text = stringResource(R.string.practice_suggestion_swipe),
             modifier = Modifier.weight(1f, fill = false),
-            style = MaterialTheme.typography.titleLarge,
+            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
             color = hintColor,
             textAlign = TextAlign.Center
         )
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            modifier = Modifier.size(72.dp).graphicsLayer {
+            modifier = Modifier.size(arrowSize).graphicsLayer {
                 translationX = 3.dp.toPx() * progress
                 alpha = 0.75f + 0.25f * progress
             },

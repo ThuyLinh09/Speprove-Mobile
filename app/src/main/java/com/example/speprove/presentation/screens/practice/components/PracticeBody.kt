@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -97,10 +97,6 @@ fun PracticeBody(
     onSubmitAudioClick: () -> Unit,
 
     onSuggestionClick: () -> Unit,
-    onSuggestionDismiss: () -> Unit,
-    onPlaySuggestionAudioClick: (VocabularySuggestion) -> Unit,
-    onStopSuggestionAudio: () -> Unit,
-    onGetNextSuggestionAudio: (Int) -> Unit,
 
     onSubmissionHandled: () -> Unit = {},
     recordingEnabled: Boolean = true,
@@ -197,34 +193,34 @@ fun PracticeBody(
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val disabledTint = if (isRecording) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else null
-                        if (state.vocabularySuggestionState == UiRequestState.Loading) {
-                            CircularProgressIndicator(Modifier.padding(10.dp).size(24.dp), strokeWidth = 2.dp)
-                        } else {
-                            IconButton(
-                                onClick = onSuggestionClick,
-                                enabled = !isRecording
-                            ) {
+                        val disabledTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        val iconFrame = Modifier.size(30.dp)
+                        val loadingHints = state.vocabularySuggestionState == UiRequestState.Loading
+                        IconButton(
+                            onClick = onSuggestionClick,
+                            enabled = !isRecording && !loadingHints
+                        ) {
+                            if (loadingHints) {
+                                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                            } else {
                                 Image(
                                     painter = painterResource(R.drawable.ic_hint),
                                     contentDescription = stringResource(R.string.practice_question_hints),
-                                    modifier = Modifier.size(30.dp),
-                                    colorFilter = disabledTint?.let { ColorFilter.tint(it) }
+                                    modifier = iconFrame.requiredSize(32.dp),
+                                    colorFilter = if (isRecording) ColorFilter.tint(disabledTint) else null
                                 )
                             }
                         }
                         val canBrowse = !isRecording && state.recordedAudio == null
-                        val browseTint = if (canBrowse) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                         IconButton(
                             onClick = { if (canChangeQuestion()) onLeaderboardClick(currentQuestion.questionId) },
                             enabled = canBrowse
                         ) {
-                            Icon(
-                                Icons.Filled.EmojiEvents,
+                            Image(
+                                painter = painterResource(R.drawable.ic_trophy),
                                 contentDescription = stringResource(R.string.leaderboard_title),
-                                modifier = Modifier.size(30.dp),
-                                tint = browseTint
+                                modifier = iconFrame,
+                                colorFilter = if (canBrowse) null else ColorFilter.tint(disabledTint)
                             )
                         }
                         IconButton(
@@ -234,8 +230,8 @@ fun PracticeBody(
                             Icon(
                                 Icons.Filled.History,
                                 contentDescription = stringResource(R.string.practice_question_history),
-                                modifier = Modifier.size(30.dp),
-                                tint = browseTint
+                                modifier = iconFrame.requiredSize(34.dp),
+                                tint = if (canBrowse) MaterialTheme.colorScheme.primary else disabledTint
                             )
                         }
                     }
@@ -482,17 +478,6 @@ fun PracticeBody(
             )
         }
 
-        if (state.showSuggestionDialog) {
-            SuggestionDialog(
-                suggestions = state.vocabularySuggestions,
-                onDismiss = onSuggestionDismiss,
-                onPlayAudio = onPlaySuggestionAudioClick,
-                onStopAudio = onStopSuggestionAudio,
-                onGetNextAudio = onGetNextSuggestionAudio,
-                audioStates = state.suggestionAudioStates,
-                audioPlayerState = audioPlayerState
-            )
-        }
     }
 }
 
@@ -571,9 +556,10 @@ private fun Part1QuestionListPreview() {
 }
 
 @Composable
-private fun Part1PracticePreviewContent(
+internal fun Part1PracticePreviewContent(
     showQuestionList: Boolean,
-    suggestions: List<VocabularySuggestion> = emptyList()
+    suggestions: List<VocabularySuggestion> = emptyList(),
+    voiceLocale: String = "en-GB"
 ) {
     var showSuggestions by remember { mutableStateOf(suggestions.isNotEmpty()) }
     val questions = listOf(
@@ -604,9 +590,7 @@ private fun Part1PracticePreviewContent(
                         detail = PracticeQuestionDetail(questions.first(), "preview", nextId = questions[1].id),
                         detailState = UiRequestState.Success,
                         isQuestionVisible = true,
-                        questionAudioState = UiRequestState.Success,
-                        showSuggestionDialog = showSuggestions,
-                        vocabularySuggestions = suggestions
+                        questionAudioState = UiRequestState.Success
                     ),
                     audioPlayerState = AudioPlayerState(),
                     onAudioClick = {},
@@ -622,16 +606,22 @@ private fun Part1PracticePreviewContent(
                     onDeleteRecording = {},
                     onSubmitAudioClick = {},
                     onSuggestionClick = { showSuggestions = suggestions.isNotEmpty() },
-                    onSuggestionDismiss = { showSuggestions = false },
-                    onPlaySuggestionAudioClick = {},
-                    onStopSuggestionAudio = {},
-                    onGetNextSuggestionAudio = {},
                     onHistoryClick = {},
                     onLeaderboardClick = {},
                     onLoadMoreQuestions = {},
                     initiallyShowQuestionList = showQuestionList
                 )
             }
+        }
+        if (showSuggestions) {
+            SuggestionDialog(
+                suggestions = suggestions,
+                voiceLocale = voiceLocale,
+                onDismiss = { showSuggestions = false },
+                onPlayAudio = {},
+                onStopAudio = {},
+                onGetNextAudio = {}
+            )
         }
     }
 }
@@ -640,8 +630,14 @@ private fun Part1PracticePreviewContent(
 @Preview(name = "Practice suggestions - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun PracticeSuggestionsPreview() {
+    PracticeSuggestionsPreviewContent(voiceLocale = "en-GB")
+}
+
+@Composable
+internal fun PracticeSuggestionsPreviewContent(voiceLocale: String) {
     Part1PracticePreviewContent(
         showQuestionList = false,
+        voiceLocale = voiceLocale,
         suggestions = listOf(
             VocabularySuggestion(
                 id = "hometown-1",
@@ -650,7 +646,10 @@ private fun PracticeSuggestionsPreview() {
                 type = VocabularySuggestionKind.PHRASE,
                 meaning = "Cộng đồng gắn bó",
                 example = "What I enjoy most is the close-knit community in my hometown.",
-                level = VocabularySuggestionLevel.BASIC
+                level = VocabularySuggestionLevel.INTERMEDIATE,
+                ipaUs = "/ˌkloʊsˈnɪt kəˈmjuː.nə.t̬i/",
+                ipaUk = "/ˌkləʊsˈnɪt kəˈmjuː.nə.ti/",
+                cefr = "B2"
             ),
             VocabularySuggestion(
                 id = "hometown-2",
@@ -659,7 +658,8 @@ private fun PracticeSuggestionsPreview() {
                 type = VocabularySuggestionKind.PHRASE,
                 meaning = "Nhịp sống chậm rãi hơn",
                 example = "I appreciate the slower pace of life and the quiet evenings.",
-                level = VocabularySuggestionLevel.INTERMEDIATE
+                level = VocabularySuggestionLevel.INTERMEDIATE,
+                ipaUs = "/ə ˈsloʊ.ɚ peɪs əv laɪf/"
             ),
             VocabularySuggestion(
                 id = "hometown-3",
@@ -739,8 +739,7 @@ private fun Part23PracticePreview(part: Int, recording: Boolean = false) {
                     onRecordClick = { isRecording = !isRecording },
                     onMyAudioClick = {}, onSeekTo = {}, checkRecording = { true },
                     canChangeQuestion = { true }, onDeleteRecording = {}, onSubmitAudioClick = {},
-                    onSuggestionClick = {}, onSuggestionDismiss = {},
-                    onPlaySuggestionAudioClick = {}, onStopSuggestionAudio = {}, onGetNextSuggestionAudio = {},
+                    onSuggestionClick = {},
                     onLeaderboardClick = {},
                     onHistoryClick = {}, onLoadMoreQuestions = {}
                 )

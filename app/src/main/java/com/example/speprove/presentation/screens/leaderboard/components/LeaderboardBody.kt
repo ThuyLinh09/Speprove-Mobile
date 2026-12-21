@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -16,7 +14,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
@@ -78,7 +79,11 @@ internal fun LeaderboardBody(
                             state.entries.isEmpty() && request == UiRequestState.Loading ->
                                 items(3) { SkeletonCard(height = 84.dp, showLeading = true) }
                             state.entries.isEmpty() -> item {
-                                EmptyHistoryCard(stringResource(R.string.leaderboard_empty), Icons.Filled.EmojiEvents)
+                                EmptyHistoryCard(
+                                    message = stringResource(R.string.leaderboard_empty),
+                                    icon = ImageVector.vectorResource(R.drawable.ic_trophy),
+                                    iconTint = Color.Unspecified
+                                )
                             }
                             else -> itemsIndexed(state.entries, key = { _, entry -> entry.id }) { index, entry ->
                                 LeaderboardCard(

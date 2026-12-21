@@ -58,6 +58,7 @@ fun SuggestionCard(
     suggestion: VocabularySuggestion,
     onPlayAudio: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    voiceLocale: String? = null,
     audioRequestState: UiRequestState = UiRequestState.Idle,
     audioPlayerState: AudioPlayerState = AudioPlayerState(),
     onRetryAudio: () -> Unit = {}
@@ -160,38 +161,24 @@ fun SuggestionCard(
                 )
             }
 
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = levelColor.copy(alpha = 0.12f)
-            ) {
-                Text(
-                    text = suggestion.type.value.replace('_', ' '),
-                    modifier = Modifier.padding(
-                        horizontal = 10.dp,
-                        vertical = 5.dp
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = labelColor
-                )
-            }
+            SuggestionLabels(suggestion, voiceLocale, labelColor)
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = suggestion.meaning,
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.onSurface
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(
-                color = colors.outlineVariant
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "“${suggestion.example}”",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                fontStyle = FontStyle.Italic
-            )
+            if (suggestion.example.isNotBlank()) {
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = colors.outlineVariant)
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "“${suggestion.example}”",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    fontStyle = FontStyle.Italic
+                )
+            }
         }
     }
 }
@@ -204,10 +191,13 @@ private fun SuggestionCardPreview() {
         "1",
         "123",
         "document",
-        VocabularySuggestionKind.WORD,
+        VocabularySuggestionKind.NOUN,
         "tài liệu",
         "I keep a copy of every important document.",
-        VocabularySuggestionLevel.BASIC
+        VocabularySuggestionLevel.BASIC,
+        ipaUs = "/ˈdɑː.kjə.mənt/",
+        ipaUk = "/ˈdɒk.jə.mənt/",
+        cefr = "A2"
     )
     SpeproveTheme {
         Surface(color = MaterialTheme.colorScheme.background) {

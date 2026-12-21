@@ -17,6 +17,7 @@ import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
+import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.domain.useCases.AttemptUseCase
@@ -85,6 +86,7 @@ class PracticeVM @Inject constructor(
     private var submitJob: Job? = null
     private var uploadedRecording: UploadedRecording? = null
     private var suggestionListJob: Job? = null
+    private var suggestionVoices: List<Voice>? = null
     private val suggestionAudioJobs = mutableMapOf<String, Job>()
 
     private data class UploadedRecording(val file: File, val audioFileId: String)
@@ -623,6 +625,9 @@ class PracticeVM @Inject constructor(
                         vocabularySuggestions = vocabularySuggestions
                     )
                 }
+                if (vocabularySuggestions.any { it.ipaUs != null && it.ipaUk != null }) {
+                    loadSuggestionVoiceLocale()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AppException) {
@@ -639,6 +644,19 @@ class PracticeVM @Inject constructor(
                     it.copy(vocabularySuggestionState = UiRequestState.Error(AppException.Unknow))
                 }
             }
+        }
+    }
+
+    private suspend fun loadSuggestionVoiceLocale() {
+        try {
+            val voiceId = voiceUseCase.getPreferredVoiceId()
+            val voices = suggestionVoices ?: voiceUseCase.getListVoice().also { suggestionVoices = it }
+            val voice = voices.firstOrNull { it.id == voiceId } ?: voices.firstOrNull { it.isDefault }
+            _uiState.update { it.copy(suggestionVoiceLocale = voice?.locale) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("PracticeVM", "Could not resolve the preferred pronunciation accent", e)
         }
     }
 

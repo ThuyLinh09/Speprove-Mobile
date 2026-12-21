@@ -10,5 +10,8 @@ data class VocabularySuggestionResponse(
     val type: VocabularySuggestionKind?,
     val meaning: String,
     val example: String,
-    val level: VocabularySuggestionLevel?
+    val level: VocabularySuggestionLevel?,
+    val ipaUs: String?,
+    val ipaUk: String?,
+    val cefr: String?
 )

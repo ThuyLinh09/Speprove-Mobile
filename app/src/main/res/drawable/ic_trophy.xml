@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="30"
+    android:viewportHeight="30">
+    <path
+        android:pathData="M8,5.5 H3.5 Q2,5.5 2,7 C2,12 5,15.5 10,16 M22,5.5 H26.5 Q28,5.5 28,7 C28,12 25,15.5 20,16"
+        android:strokeColor="@color/practice_icon_gold"
+        android:strokeWidth="2.4" />
+    <path
+        android:fillColor="@color/practice_icon_gold"
+        android:fillType="evenOdd"
+        android:pathData="M8,2 H22 Q23.5,2 23.5,3.5 V8 C23.5,14.2 20.7,18.2 16.6,19.2 V21 C16.6,23 18,24 20,24 H21 Q22,24 22,25 V27 Q22,28 21,28 H9 Q8,28 8,27 V25 Q8,24 9,24 H10 C12,24 13.4,23 13.4,21 V19.2 C9.3,18.2 6.5,14.2 6.5,8 V3.5 Q6.5,2 8,2 Z
+            M9.15,6 C9.15,9.35 9.46,12.12 11.44,14.54 A0.85,0.85 0,0 0,12.76 13.46 C11.14,11.48 10.85,9.25 10.85,6 A0.85,0.85 0,0 0,9.15 6 Z" />
+</vector>

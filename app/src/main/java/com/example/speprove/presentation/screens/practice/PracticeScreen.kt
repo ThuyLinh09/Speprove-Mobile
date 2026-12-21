@@ -43,6 +43,7 @@ import com.example.speprove.presentation.common.utils.rememberMicrophonePermissi
 import com.example.speprove.presentation.screens.practice.components.PracticeBody
 import com.example.speprove.presentation.screens.practice.components.QuestionBody
 import com.example.speprove.presentation.screens.practice.components.QuestionListStatus
+import com.example.speprove.presentation.screens.practice.components.SuggestionDialog
 
 @Composable
 fun PracticeScreen(
@@ -249,10 +250,6 @@ fun PracticeScreen(
                     onSubmitAudioClick = practiceVM::submitAudio,
                     onSubmissionHandled = practiceVM::onSubmissionHandled,
                     onSuggestionClick = practiceVM::openSuggestions,
-                    onSuggestionDismiss = practiceVM::dismissSuggestions,
-                    onPlaySuggestionAudioClick = practiceVM::playSuggestionAudio,
-                    onStopSuggestionAudio = practiceVM::stopSuggestionAudio,
-                    onGetNextSuggestionAudio = practiceVM::getSuggestionAudio,
                     onHistoryClick = onHistoryClick,
                     onLeaderboardClick = onLeaderboardClick,
                     onSwitchPart = practiceVM::switchPart,
@@ -262,6 +259,18 @@ fun PracticeScreen(
                 )
             }
         }
+    }
+    if (uiState.showSuggestionDialog) {
+        SuggestionDialog(
+            suggestions = uiState.vocabularySuggestions,
+            voiceLocale = uiState.suggestionVoiceLocale,
+            onDismiss = practiceVM::dismissSuggestions,
+            onPlayAudio = practiceVM::playSuggestionAudio,
+            onStopAudio = practiceVM::stopSuggestionAudio,
+            onGetNextAudio = practiceVM::getSuggestionAudio,
+            audioStates = uiState.suggestionAudioStates,
+            audioPlayerState = audioPlayerState
+        )
     }
     if (showInsufficientBalance) {
         InsufficientBalanceDialog(
