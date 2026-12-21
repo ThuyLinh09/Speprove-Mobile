@@ -106,16 +106,19 @@ fun PracticeBody(
     onHistoryClick: (String) -> Unit,
     onLeaderboardClick: (String) -> Unit,
     onLoadMoreQuestions: () -> Unit,
+    onCardExpandedChange: (Question, Boolean) -> Unit = { _, _ -> },
     initiallyShowQuestionList: Boolean = false
 ){
     val detail = state.detail ?: return
     val currentQuestion = detail.question
     val inPart3 = currentQuestion.part == 3
-    val activeQuestions = if (inPart3) state.followUps.orEmpty() else questionList.questions
-    val listState = if (inPart3) state.followUpState else questionList.requestState
+    val activeList = if (inPart3) {
+        PracticeQuestionListState(questions = state.followUps.orEmpty(), requestState = state.followUpState)
+    } else questionList
+    val activeQuestions = activeList.questions
     val questionIndex = activeQuestions.indexOfFirst { it.id == currentQuestion.id }
-    val pagination = questionList.pagination.takeUnless { inPart3 }
-    val loadMoreState = if (inPart3) UiRequestState.Idle else questionList.loadMoreState
+    val pagination = activeList.pagination
+    val loadMoreState = activeList.loadMoreState
     val totalQuestions = maxOf(activeQuestions.size, pagination?.total ?: 0)
     val isRecording = state.audioState == AudioState.RECORDING
     val canBrowse = !isRecording && !state.checkingBalance && state.recordedAudio == null
@@ -449,18 +452,17 @@ fun PracticeBody(
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 if (activeQuestions.isEmpty()) {
-                    QuestionListStatus(listState, onRetryQuestionList)
+                    QuestionListStatus(activeList.requestState, onRetryQuestionList)
                 } else QuestionListSheetContent(
                     part = currentQuestion.part,
-                    questions = activeQuestions,
+                    state = activeList,
                     selectedQuestionId = currentQuestion.id,
                     onQuestionSelected = { question ->
                         onQuestionSelected(question)
                         showQuestionList = false
                     },
                     onDismiss = { showQuestionList = false },
-                    pagination = pagination,
-                    loadMoreState = loadMoreState,
+                    onCardExpandedChange = onCardExpandedChange,
                     onLoadMore = onLoadMoreQuestions,
                     modifier = Modifier.fillMaxHeight()
                 )

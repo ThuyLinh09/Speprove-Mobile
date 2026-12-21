@@ -477,6 +477,9 @@
     <string name="practice_screen_title">Luyện tập</string>
     <string name="practice_part1_list_title">Câu hỏi</string>
     <string name="practice_part2_list_title">Đề Part 2</string>
+    <string name="practice_part3_count">Part 3 · %1$d câu hỏi</string>
+    <string name="practice_part3_expanded">Đã mở rộng</string>
+    <string name="practice_part3_collapsed">Đã thu gọn</string>
     <string name="practice_question_list">Danh sách câu hỏi</string>
     <string name="practice_close_question_list">Đóng</string>
     <string name="practice_question_part">Part %1$d</string>

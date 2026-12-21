@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.screens.practice.components
 
 import android.content.res.Configuration
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,51 +30,50 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
-import com.example.speprove.domain.models.pagination.Pagination
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.loadMoreFooter
+import com.example.speprove.presentation.screens.practice.PracticeQuestionListState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import kotlinx.coroutines.flow.first
 
 @Composable
 internal fun QuestionBody(
-    requestState: UiRequestState,
-    questions: List<Question>,
+    state: PracticeQuestionListState,
     listState: LazyListState,
     heading: String,
     onQuestionSelected: (Question) -> Unit,
     onRetry: () -> Unit,
-    pagination: Pagination? = null,
-    loadMoreState: UiRequestState = UiRequestState.Idle,
+    onCardExpandedChange: (Question, Boolean) -> Unit = { _, _ -> },
     onLoadMore: () -> Unit = {}
 ) {
-    if (requestState != UiRequestState.Success || questions.isEmpty()) {
-        QuestionListStatus(requestState, onRetry)
+    if (state.requestState != UiRequestState.Success || state.questions.isEmpty()) {
+        QuestionListStatus(state.requestState, onRetry)
     } else {
         QuestionListContent(
-            questions = questions,
+            state = state,
             listState = listState,
             heading = heading,
             modifier = Modifier.fillMaxSize(),
             onQuestionSelected = onQuestionSelected,
-            pagination = pagination,
-            loadMoreState = loadMoreState,
+            onCardExpandedChange = onCardExpandedChange,
             onLoadMore = onLoadMore
         )
     }
@@ -136,8 +136,7 @@ private fun QuestionBodyPreview() {
         ) { padding ->
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 QuestionBody(
-                    requestState = UiRequestState.Success,
-                    questions = questions,
+                    state = PracticeQuestionListState(questions = questions, requestState = UiRequestState.Success),
                     listState = rememberLazyListState(),
                     heading = "Câu hỏi",
                     onQuestionSelected = {},
@@ -148,19 +147,64 @@ private fun QuestionBodyPreview() {
     }
 }
 
+@Preview(name = "Part 2 & 3 - Light", widthDp = 393, heightDp = 780)
+@Preview(name = "Part 2 & 3 - Dark", widthDp = 393, heightDp = 780, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Part 2 & 3 - Narrow", widthDp = 320, heightDp = 680, fontScale = 1.2f)
+@Composable
+private fun Part2QuestionListPreview() {
+    fun card(id: String, prompt: String, vararg followUps: String) = Question(
+        id, id, prompt, 2, 1, "event", null,
+        childPart3 = followUps.mapIndexed { index, text ->
+            Question("$id-$index", "$id-$index", text, 3, index + 1, null, null)
+        }
+    )
+    val questions = listOf(
+        card(
+            "trip", "Describe a journey you remember well.",
+            "Why do some people prefer to travel alone?",
+            "How has technology changed the way people plan their trips?"
+        ),
+        card(
+            "festival", "Describe a festival you enjoyed.",
+            "Why are traditional festivals important?",
+            "How do celebrations differ between generations?",
+            "What can visitors learn from local festivals?"
+        ),
+        card("concert", "Describe a concert you attended.")
+    )
+    var expanded by remember { mutableStateOf(mapOf("trip" to UiRequestState.Success)) }
+    SpeproveTheme {
+        Scaffold(topBar = { ToolBarComponent(title = "Events", onBackPress = {}) }) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                QuestionBody(
+                    state = PracticeQuestionListState(
+                        questions = questions, requestState = UiRequestState.Success, expandedCards = expanded
+                    ),
+                    listState = rememberLazyListState(),
+                    heading = stringResource(R.string.practice_part2_list_title),
+                    onQuestionSelected = {},
+                    onRetry = {},
+                    onCardExpandedChange = { card, open ->
+                        expanded = if (open) expanded + (card.id to UiRequestState.Success) else expanded - card.id
+                    }
+                )
+            }
+        }
+    }
+}
+
 @Composable
 internal fun QuestionListSheetContent(
     part: Int,
-    questions: List<Question>,
+    state: PracticeQuestionListState,
     selectedQuestionId: String?,
     onQuestionSelected: (Question) -> Unit,
     onDismiss: () -> Unit,
-    pagination: Pagination?,
-    loadMoreState: UiRequestState,
+    onCardExpandedChange: (Question, Boolean) -> Unit = { _, _ -> },
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val selectedIndex = questions.indexOfFirst { it.id == selectedQuestionId }.coerceAtLeast(0)
+    val selectedIndex = state.questions.indexOfFirst { it.id == selectedQuestionId }.coerceAtLeast(0)
     Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp),
@@ -188,13 +232,12 @@ internal fun QuestionListSheetContent(
             }
         }
         QuestionListContent(
-            questions = questions,
+            state = state,
             selectedQuestionId = selectedQuestionId,
             listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex),
             modifier = Modifier.weight(1f),
             onQuestionSelected = onQuestionSelected,
-            pagination = pagination,
-            loadMoreState = loadMoreState,
+            onCardExpandedChange = onCardExpandedChange,
             onLoadMore = onLoadMore
         )
     }
@@ -224,12 +267,10 @@ private fun QuestionListSheetPreview() {
             ) {
                 QuestionListSheetContent(
                     part = 1,
-                    questions = questions,
+                    state = PracticeQuestionListState(questions = questions, requestState = UiRequestState.Success),
                     selectedQuestionId = questions.first().id,
                     onQuestionSelected = {},
                     onDismiss = {},
-                    pagination = null,
-                    loadMoreState = UiRequestState.Idle,
                     onLoadMore = {}
                 )
             }
@@ -241,16 +282,18 @@ internal const val QUESTION_PREFETCH_DISTANCE = 5
 
 @Composable
 private fun QuestionListContent(
-    questions: List<Question>,
+    state: PracticeQuestionListState,
     onQuestionSelected: (Question) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     heading: String? = null,
     selectedQuestionId: String? = null,
-    pagination: Pagination? = null,
-    loadMoreState: UiRequestState = UiRequestState.Idle,
+    onCardExpandedChange: (Question, Boolean) -> Unit,
     onLoadMore: () -> Unit = {}
 ) {
+    val questions = state.questions
+    val pagination = state.pagination
+    val loadMoreState = state.loadMoreState
     val loadMore by rememberUpdatedState(onLoadMore)
     val headingCount = if (heading == null) 0 else 1
     val prefetchIndex = (questions.lastIndex - QUESTION_PREFETCH_DISTANCE).coerceAtLeast(0) + headingCount
@@ -278,9 +321,11 @@ private fun QuestionListContent(
         itemsIndexed(questions, key = { _, question -> "question-" + question.id }) { index, question ->
             QuestionItem(
                 number = index + 1,
-                content = question.content,
+                question = question,
                 selected = question.id == selectedQuestionId,
-                onClick = { onQuestionSelected(question) }
+                expansion = state.expandedCards[question.id],
+                onExpandedChange = { onCardExpandedChange(question, it) },
+                onQuestionSelected = onQuestionSelected
             )
         }
         loadMoreFooter(
@@ -295,37 +340,35 @@ private fun QuestionListContent(
 @Composable
 private fun QuestionItem(
     number: Int,
-    content: String,
+    question: Question,
     selected: Boolean,
-    onClick: () -> Unit
+    expansion: UiRequestState?,
+    onExpandedChange: (Boolean) -> Unit,
+    onQuestionSelected: (Question) -> Unit
 ) {
     Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().semantics {
-            role = Role.Button
-            this.selected = selected
-        },
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceBright,
         contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         shadowElevation = 1.dp
     ) {
-        Row(
-            modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(text = "$number.", style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = content,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyLarge
-            )
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .clickable(role = Role.Button) { onQuestionSelected(question) }
+                    .semantics { this.selected = selected }
+                    .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(text = "$number.", style = MaterialTheme.typography.bodyLarge)
+                Text(question.content, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                if (selected) {
+                    Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+            }
+            if (question.part == 2) {
+                Part3Section(question, expansion, onExpandedChange, onQuestionSelected)
             }
         }
     }

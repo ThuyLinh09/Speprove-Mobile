@@ -8,7 +8,8 @@ data class Question(
     val order: Int,
     val category: String?,
     val bulletPoints: List<String>?,
-    val childPart3: List<Question>? = null
+    val childPart3: List<Question>? = null,
+    val part3Count: Int? = null
 ) {
     val practiceCreditCost: Int?
         get() = when (part) {

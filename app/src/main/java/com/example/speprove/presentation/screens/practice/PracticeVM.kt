@@ -182,8 +182,7 @@ class PracticeVM @Inject constructor(
             val children = when {
                 parentId == null -> null
                 parentId == followUpParentId && previousChildren != null -> previousChildren
-                question.part == 2 -> questionPager.state.value.questions.firstOrNull { it.id == id }?.childPart3
-                else -> null
+                else -> questionPager.cachedFollowUps(parentId)
             }
             if (parentId != followUpParentId) lastChildId = null
             followUpParentId = parentId
@@ -830,7 +829,7 @@ class PracticeVM @Inject constructor(
         _uiState.update { it.copy(followUpState = UiRequestState.Loading) }
         followUpJob = viewModelScope.launch {
             try {
-                val children = questionUseCase.getFollowUps(detail.forecastId, parentId)
+                val children = questionPager.loadFollowUps(detail.forecastId, parentId)
                 ensureActive()
                 _uiState.update { it.copy(followUps = children, followUpState = UiRequestState.Success) }
                 if (detail.question.part == 2 && screenActive && !_uiState.value.showSuggestionDialog &&

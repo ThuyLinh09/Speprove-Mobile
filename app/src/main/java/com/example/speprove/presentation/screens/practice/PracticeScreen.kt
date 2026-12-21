@@ -224,16 +224,14 @@ fun PracticeScreen(
 
             if (uiState.detailState == UiRequestState.Idle) {
                 QuestionBody(
-                    requestState = questionList.requestState,
-                    questions = questionList.questions,
+                    state = questionList,
                     listState = questionListState,
                     heading = stringResource(
                         if (part == "2") R.string.practice_part2_list_title else R.string.practice_part1_list_title
                     ),
                     onQuestionSelected = practiceVM::selectQuestion,
                     onRetry = questionPager::retry,
-                    pagination = questionList.pagination,
-                    loadMoreState = questionList.loadMoreState,
+                    onCardExpandedChange = questionPager::setCardExpanded,
                     onLoadMore = questionPager::loadMore
                 )
             } else if (uiState.detailState != UiRequestState.Success) {
@@ -270,6 +268,7 @@ fun PracticeScreen(
                     onSwitchPart = practiceVM::switchPart,
                     onNavigateQuestion = practiceVM::openQuestion,
                     onRetryQuestionList = practiceVM::retryQuestionList,
+                    onCardExpandedChange = questionPager::setCardExpanded,
                     onLoadMoreQuestions = questionPager::loadMore
                 )
             }
