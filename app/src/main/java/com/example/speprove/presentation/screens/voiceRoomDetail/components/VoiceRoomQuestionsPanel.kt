@@ -50,20 +50,11 @@ fun VoiceRoomQuestionsPanel(
     study: RoomStudyState,
     onAudio: (RoomAudioClip) -> Unit,
     onOpenQuestion: (Question) -> Unit,
+    onOpenPinnedQuestion: () -> Unit,
     onRetryRoomSync: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val selection = state.selection
-    if (selection.forecast == null) {
-        when (val request = state.forecastState) {
-            UiRequestState.Success -> ListStateMessage(stringResource(R.string.forecast_empty),
-                stringResource(R.string.refresh), onRetry)
-            is UiRequestState.Error -> ListStateMessage(stringResource(ErrorMessageProvider.get(request.exception)),
-                stringResource(R.string.retry), onRetry, isError = true)
-            else -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(12.dp))
-        }
-        return
-    }
     val focus = LocalFocusManager.current
     val back = {
         focus.clearFocus()
@@ -77,6 +68,23 @@ fun VoiceRoomQuestionsPanel(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        roomState.room?.pinnedQuestion?.let { pinned ->
+            item(key = "pinned-question") {
+                PinnedQuestionCard(pinned, study, onAudio, onOpenPinnedQuestion)
+            }
+        }
+        if (selection.forecast == null) {
+            item {
+                when (val request = state.forecastState) {
+                    UiRequestState.Success -> ListStateMessage(stringResource(R.string.forecast_empty),
+                        stringResource(R.string.refresh), onRetry)
+                    is UiRequestState.Error -> ListStateMessage(stringResource(ErrorMessageProvider.get(request.exception)),
+                        stringResource(R.string.retry), onRetry, isError = true)
+                    else -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(12.dp))
+                }
+            }
+            return@LazyColumn
+        }
         item {
             if (selection.showingQuestions) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -127,8 +135,8 @@ fun VoiceRoomQuestionsPanel(
             selection.showingQuestions -> pickerItems(state.questions, { it.id }, onRetry, onLoadMore,
                 R.string.voice_room_question_empty) { question ->
                 val pinnedId = roomState.room?.pinnedQuestion?.questionId
-                val pinned = question.questionId == pinnedId ||
-                    question.childPart3.orEmpty().any { it.questionId == pinnedId }
+                if (question.questionId == pinnedId) return@pickerItems
+                val pinned = question.childPart3.orEmpty().any { it.questionId == pinnedId }
                 val clip = RoomAudioClip(question.questionId)
                 Surface(onClick = { focus.clearFocus(); onOpenQuestion(question) },
                     shape = MaterialTheme.shapes.large,

@@ -210,9 +210,14 @@ fun VoiceRoomDetailScreen(
         mutableStateOf<RoomStudyQuestion?>(null)
     }
     val pinned = state.room?.pinnedQuestion
+    val openPinnedQuestion = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+        if (pinned != null) selectedQuestion = RoomStudyQuestion(pinned)
+    }
     LaunchedEffect(pinned?.questionId) {
         val selected = selectedQuestion
-        if (selected?.pinnedContext != null && selected.questionId != pinned?.questionId) selectedQuestion = null
+        if (selected?.pinned != null && selected.questionId != pinned?.questionId) selectedQuestion = null
     }
     DisposableEffect(studyVM, roomId, state.selectedTab, state.canInteract, selectedQuestion) {
         selectedQuestion?.let { studyVM.showVocabulary(it.questionId) }
@@ -228,11 +233,7 @@ fun VoiceRoomDetailScreen(
         },
         onRoomSettings = voiceRoomDetailVM::showRoomSettings,
         onOpenSettings = if (permissionBlocked) openSettings else null,
-        onOpenPinnedQuestion = {
-            focusManager.clearFocus()
-            keyboardController?.hide()
-            if (pinned != null) selectedQuestion = RoomStudyQuestion(pinned)
-        },
+        onOpenPinnedQuestion = openPinnedQuestion,
         onDraftChange = voiceRoomDetailVM::updateMessageDraft,
         onSend = voiceRoomDetailVM::sendMessage,
         onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
@@ -261,17 +262,22 @@ fun VoiceRoomDetailScreen(
             study = study,
             onAudio = studyVM::toggleAudio,
             onOpenQuestion = { selectedQuestion = RoomStudyQuestion(it) },
+            onOpenPinnedQuestion = openPinnedQuestion,
             onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
         )
     }
     selectedQuestion?.let { question ->
         VoiceRoomQuestionDialog(
             question = question,
+            questions = questionsState.questions,
+            onSelectQuestion = { selectedQuestion = RoomStudyQuestion(it) },
+            onLoadMore = voiceRoomQuestionsVM::loadMore,
             room = state,
             study = study,
             onAudio = studyVM::toggleAudio,
             onVocabulary = studyVM::showVocabulary,
             onLoadFollowUps = voiceRoomQuestionsVM::loadFollowUps,
+            onLoadPinnedQuestions = voiceRoomQuestionsVM::loadPinnedQuestions,
             onPin = voiceRoomDetailVM::pinQuestion,
             onUnpin = voiceRoomDetailVM::unpinQuestion,
             onDismiss = { selectedQuestion = null }

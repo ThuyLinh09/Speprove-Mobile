@@ -96,7 +96,7 @@ internal fun VoiceRoomLayout(
                         title = stringResource(if (chat) R.string.voice_room_chat_tab else R.string.voice_room_questions_tab),
                         onDismiss = { onSelectTab(VoiceRoomDetailTab.ROOM) }
                     ) {
-                        if (room.pinnedQuestion != null) {
+                        if (chat && room.pinnedQuestion != null) {
                             VoiceRoomPinnedQuestion(state, onOpenPinnedQuestion, Modifier.padding(horizontal = ScreenHorizontalPadding))
                         }
                         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -382,7 +382,7 @@ private fun VoiceRoomChatPreview() = RoomPanelPreview(VoiceRoomDetailTab.CHAT)
 
 @Composable
 private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = false) {
-    val firstQuestion = PinnedQuestion("home0", "Where is your hometown?", 1)
+    val firstQuestion = PinnedQuestion("home0", "Where is your hometown?", 1, topicName = "Hometown")
     val room = VoiceRoom(
         id = "1", title = "IELTS Speaking Club",
         topicType = VoiceRoomTopicType.PART_2, level = VoiceRoomLevel.INTERMEDIATE,
@@ -390,7 +390,8 @@ private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = f
         status = VoiceRoomStatus.ACTIVE, currentParticipants = 4, members = emptyList(),
         speakingPolicy = VoiceRoomPolicy.ALL, questionPinPolicy = VoiceRoomPolicy.HOST_ONLY,
         pinnedQuestion = if (showQuestions) firstQuestion
-            else PinnedQuestion("q1", "Describe a place you would like to visit again.", 2),
+            else PinnedQuestion("q1", "Describe a place you visited as a child that you would like to visit again.", 2,
+                category = "PLACE", bulletPoints = listOf("Where it is", "Who you went with", "Why you want to go back")),
         createdAt = "2026-12-03T08:00:00Z"
     )
     val state = VoiceRoomDetailUiState(
@@ -440,7 +441,7 @@ private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = f
                 ),
                 roomState = state, onSearch = {}, onSelectPart = {},
                 onSelectTopic = {}, onSelectCategory = {}, onBack = {}, onRetry = {}, onLoadMore = {},
-                study = RoomStudyState(), onAudio = {}, onOpenQuestion = {}, onRetryRoomSync = {}
+                study = RoomStudyState(), onAudio = {}, onOpenQuestion = {}, onOpenPinnedQuestion = {}, onRetryRoomSync = {}
             )
         }
     }

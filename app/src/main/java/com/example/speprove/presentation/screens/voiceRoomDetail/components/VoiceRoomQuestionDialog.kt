@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,6 +42,7 @@ import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ListStateMessage
+import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.voiceRoomDetail.RoomAudioClip
 import com.example.speprove.presentation.screens.voiceRoomDetail.RoomStudyState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
@@ -54,33 +56,47 @@ internal data class RoomStudyQuestion(
     val part: Int,
     val bulletPoints: List<String>,
     val cueCard: Question? = null,
-    val pinnedContext: List<String>? = null
+    val pinned: PinnedQuestion? = null
 ) {
-    constructor(question: Question) : this(
+    constructor(question: Question, includeFollowUps: Boolean = true) : this(
         question.questionId, question.content, question.part, question.bulletPoints.orEmpty(),
-        cueCard = question.takeIf { it.part == 2 }
+        cueCard = question.takeIf { includeFollowUps && it.part == 2 }
     )
 
     constructor(question: PinnedQuestion) : this(
         question.questionId, question.content, question.part, question.bulletPoints,
-        pinnedContext = listOfNotNull(question.topicName, question.category, question.parentContent)
+        pinned = question
     )
 }
 
 @Composable
 internal fun VoiceRoomQuestionDialog(
     question: RoomStudyQuestion,
+    questions: PagedListState<Question, *>,
+    onSelectQuestion: (Question) -> Unit,
+    onLoadMore: () -> Unit,
     room: VoiceRoomDetailUiState,
     study: RoomStudyState,
     onAudio: (RoomAudioClip) -> Unit,
     onVocabulary: (String?) -> Unit,
     onLoadFollowUps: suspend (Question) -> Question,
+    onLoadPinnedQuestions: suspend (PinnedQuestion) -> List<Question>,
     onPin: (String) -> Unit,
     onUnpin: () -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        VoiceRoomQuestionContent(question, room, study, onAudio, onVocabulary, onLoadFollowUps, onPin, onUnpin, onDismiss)
+        var current by remember(question) { mutableStateOf(question) }
+        VoiceRoomQuestionContent(current, room, study, onAudio, onVocabulary, onLoadFollowUps, onPin, onUnpin, onDismiss) {
+            if (question.pinned != null) {
+                RoomPinnedNavigation(question.pinned, current.questionId, onLoadPinnedQuestions) {
+                    current = it
+                    onVocabulary(it.questionId)
+                }
+            } else if (question.part == 1) {
+                RoomPart1Navigation(question.questionId, questions, onLoadMore, onSelectQuestion)
+            }
+        }
     }
 }
 
@@ -94,7 +110,8 @@ private fun VoiceRoomQuestionContent(
     onLoadFollowUps: suspend (Question) -> Question,
     onPin: (String) -> Unit,
     onUnpin: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    navigation: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
@@ -116,6 +133,12 @@ private fun VoiceRoomQuestionContent(
     val sections = remember(question, children) {
         listOf(question) + children.orEmpty().map { RoomStudyQuestion(it) }
     }
+    var currentIndex by remember(question.questionId) { mutableIntStateOf(0) }
+    fun selectSection(index: Int) {
+        currentIndex = index
+        onVocabulary(sections[index].questionId)
+    }
+
     LaunchedEffect(study.vocabularyQuestionId, study.vocabularyRequest) {
         val index = sections.indexOfFirst { it.questionId == study.vocabularyQuestionId }
         if (index >= 0) listState.scrollToItem(index)
@@ -127,7 +150,7 @@ private fun VoiceRoomQuestionContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(if (question.pinnedContext == null) R.string.voice_room_question_detail
+                    text = stringResource(if (question.pinned == null) R.string.voice_room_question_detail
                         else R.string.voice_room_question_pinned),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge
@@ -145,14 +168,24 @@ private fun VoiceRoomQuestionContent(
                     item(key = "question:${section.questionId}") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (index > 0) HorizontalDivider()
-                            section.pinnedContext.orEmpty().forEach {
-                                Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            section.pinned?.let { pinned ->
+                                listOfNotNull(pinned.topicName, pinned.category, pinned.parentContent).forEach {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                }
                             }
-                            if (index == 0 && !room.canPinQuestions && section.pinnedContext == null) {
+                            if (index == 0 && !room.canPinQuestions && section.pinned == null) {
                                 Text(stringResource(R.string.voice_room_question_host_only),
                                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                             }
-                            RoomQuestionSection(section, room, study, onAudio, onVocabulary, onPin, onUnpin)
+                            RoomQuestionSection(
+                                section, room, study, isCurrent = index == currentIndex,
+                                onAudio = onAudio,
+                                onToggleVocabulary = {
+                                    if (study.vocabularyQuestionId == section.questionId) onVocabulary(null)
+                                    else selectSection(index)
+                                },
+                                onPin = onPin, onUnpin = onUnpin
+                            )
                         }
                     }
                     if (study.vocabularyQuestionId == section.questionId) {
@@ -168,6 +201,11 @@ private fun VoiceRoomQuestionContent(
                 }
             }
             room.pinErrorRes?.let { Text(stringResource(it), color = colors.error) }
+            if (card != null) {
+                RoomQuestionNavigation(currentIndex, sections.size, onSelect = ::selectSection)
+            } else {
+                navigation()
+            }
         }
     }
 }
@@ -177,8 +215,9 @@ private fun RoomQuestionSection(
     question: RoomStudyQuestion,
     room: VoiceRoomDetailUiState,
     study: RoomStudyState,
+    isCurrent: Boolean,
     onAudio: (RoomAudioClip) -> Unit,
-    onVocabulary: (String?) -> Unit,
+    onToggleVocabulary: () -> Unit,
     onPin: (String) -> Unit,
     onUnpin: () -> Unit
 ) {
@@ -189,7 +228,7 @@ private fun RoomQuestionSection(
             stringResource(R.string.practice_question_part, question.part),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
+            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (room.canPinQuestions) {
             TextButton(
@@ -208,25 +247,63 @@ private fun RoomQuestionSection(
     Text(question.content, style = MaterialTheme.typography.bodyLarge)
     question.bulletPoints.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
     RoomStudyAudioError(clip, study)
-    val expanded = study.vocabularyQuestionId == question.questionId
-    RoomVocabularyToggle(expanded) { onVocabulary(if (expanded) null else question.questionId) }
+    RoomVocabularyToggle(study.vocabularyQuestionId == question.questionId, onToggleVocabulary)
 }
 
 @Preview(name = "Room vocabulary - Light", widthDp = 393, heightDp = 780)
 @Preview(name = "Room vocabulary - Dark", widthDp = 393, heightDp = 780, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun RoomVocabularyPreview() {
-    val question = RoomStudyQuestion("q", "What do you like about your hometown?", 1, emptyList())
+private fun RoomVocabularyPreview() = RoomQuestionPreview(pinned = false)
+
+@Preview(name = "Pinned question - Light", widthDp = 393, heightDp = 780)
+@Preview(name = "Pinned question - Dark", widthDp = 393, heightDp = 780, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun RoomPinnedQuestionPreview() = RoomQuestionPreview(pinned = true)
+
+@Composable
+private fun RoomQuestionPreview(pinned: Boolean) {
+    val middle = PinnedQuestion("q", "What do you like about your hometown?", 1, topicName = "Hometown")
+    val questions = listOf(
+        RoomStudyQuestion("q1", "Where is your hometown?", 1, emptyList()),
+        if (pinned) RoomStudyQuestion(middle) else RoomStudyQuestion(middle.questionId, middle.content, 1, emptyList()),
+        RoomStudyQuestion("q3", "Has your hometown changed much?", 1, emptyList())
+    )
+    var index by remember { mutableIntStateOf(1) }
+    val question = questions[index]
     val word = VocabularySuggestion("w", "q", "close-knit", VocabularySuggestionKind.ADJECTIVE,
         "Gắn bó, thân thiết", "We live in a close-knit community.", VocabularySuggestionLevel.INTERMEDIATE,
         ipaUs = "/ˌkloʊsˈnɪt/", ipaUk = "/ˌkləʊsˈnɪt/", cefr = "B2")
-    var expanded by remember { mutableStateOf<String?>("q") }
+    var expanded by remember(question.questionId) { mutableStateOf<String?>(question.questionId) }
     SpeproveTheme {
         VoiceRoomQuestionContent(
             question, VoiceRoomDetailUiState(),
-            RoomStudyState(expanded, listOf(word), UiRequestState.Success, "en-GB"),
+            RoomStudyState(expanded, listOf(word).filter { it.questionId == expanded }, UiRequestState.Success, "en-GB"),
             onAudio = {}, onVocabulary = { expanded = it }, onLoadFollowUps = { it },
             onPin = {}, onUnpin = {}, onDismiss = {}
+        ) {
+            RoomQuestionNavigation(index, questions.size) { index = it }
+        }
+    }
+}
+
+@Preview(name = "Room Part 2 & 3", widthDp = 360, heightDp = 720)
+@Composable
+private fun RoomFollowUpsPreview() {
+    val card = Question(
+        "card", "q2", "Describe a place you like to visit.", 2, 1, "Place",
+        listOf("Where it is", "How often you go there", "Why you like it"),
+        childPart3 = listOf(
+            Question("a", "q3a", "Why do people travel to new places?", 3, 1, null, null),
+            Question("b", "q3b", "How does tourism affect local communities?", 3, 2, null, null)
+        )
+    )
+    var expanded by remember { mutableStateOf<String?>(card.questionId) }
+    SpeproveTheme {
+        VoiceRoomQuestionContent(
+            RoomStudyQuestion(card), VoiceRoomDetailUiState(),
+            RoomStudyState(vocabularyQuestionId = expanded, vocabularyRequest = UiRequestState.Success),
+            onAudio = {}, onVocabulary = { expanded = it }, onLoadFollowUps = { it },
+            onPin = {}, onUnpin = {}, onDismiss = {}, navigation = {}
         )
     }
 }
