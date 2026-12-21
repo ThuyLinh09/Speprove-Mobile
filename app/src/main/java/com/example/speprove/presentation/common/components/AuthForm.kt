@@ -58,6 +58,7 @@ internal fun AuthForm(
     onSubmit: () -> Unit,
     onGoogleLogin: () -> Unit,
     onSwitchForm: () -> Unit,
+    onContinueAsGuest: (() -> Unit)? = null,
     fields: @Composable ColumnScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -110,6 +111,11 @@ internal fun AuthForm(
                         text = stringResource(if (isRegistration) R.string.login else R.string.register),
                         style = typography.labelMedium
                     )
+                }
+            }
+            if (onContinueAsGuest != null) {
+                TextButton(onClick = onContinueAsGuest) {
+                    Text(stringResource(R.string.continue_as_guest), style = typography.labelLarge)
                 }
             }
         }

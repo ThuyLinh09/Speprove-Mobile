@@ -96,7 +96,8 @@ fun MockTestScreen(
     onPaymentClick: () -> Unit = {},
     onViewResult: (String) -> Unit,
     sessionId: String? = null,
-    mockTestVM: MockTestVM = hiltViewModel()
+    mockTestVM: MockTestVM = hiltViewModel(),
+    onGuestLogin: (() -> Unit)? = null
 ) {
     val uiState by mockTestVM.uiState.collectAsStateWithLifecycle()
     val lobbyUiState by mockTestVM.lobbyState.collectAsStateWithLifecycle()
@@ -190,7 +191,7 @@ fun MockTestScreen(
     LaunchedEffect(mockTestVM, sessionToResume, part) {
         if (sessionToResume == null) {
             mockTestVM.getVoices()
-            mockTestVM.checkPendingSessionOnLobbyEntry(part)
+            if (onGuestLogin == null) mockTestVM.checkPendingSessionOnLobbyEntry(part)
         }
     }
     LaunchedEffect(mockTestVM, sessionToResume, part, microphoneGranted) {
@@ -234,6 +235,7 @@ fun MockTestScreen(
                 onSeekTo = mockTestVM :: seekRecordedAudio,
                 type = part,
                 onSelectedVoice = mockTestVM :: selectVoice,
+                onGuestLogin = onGuestLogin,
                 onCreateSession = {
                     mockTestVM.createNewSession(part)
                 },

@@ -29,7 +29,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -72,12 +71,14 @@ fun MockTestSelectionScreen(
     onHistory: () -> Unit,
     onResume: (String, SpeakingSessionType) -> Unit,
     onResult: (String) -> Unit,
-    viewModel: MockTestSelectionVM = hiltViewModel()
+    viewModel: MockTestSelectionVM? = hiltViewModel<MockTestSelectionVM>()
 ) {
-    val recent by viewModel.recentSession.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-    LifecycleResumeEffect(viewModel) {
-        val cleanup = viewModel.cleanUpSubmittedRecordings()
-        onPauseOrDispose { cleanup.cancel() }
+    val recent = viewModel?.let { vm ->
+        LifecycleResumeEffect(vm) {
+            val cleanup = vm.cleanUpSubmittedRecordings()
+            onPauseOrDispose { cleanup.cancel() }
+        }
+        vm.recentSession.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED).value
     }
     MockTestSelectionBody(recent, onPartClick, onHistory) { session ->
         when (session.action) {

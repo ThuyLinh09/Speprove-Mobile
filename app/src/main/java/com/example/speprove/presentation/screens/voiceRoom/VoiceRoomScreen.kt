@@ -24,12 +24,15 @@ import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomB
 @Composable
 fun VoiceRoomScreen(
     voiceRoomVM: VoiceRoomVM = hiltViewModel(),
+    onGuestLogin: (() -> Unit)? = null,
     onNavigateToRoom: (String) -> Unit
 ) {
     val state by voiceRoomVM.uiState.collectAsStateWithLifecycle()
-    LifecycleStartEffect(voiceRoomVM) {
-        voiceRoomVM.onResume()
-        onStopOrDispose { voiceRoomVM.onScreenStopped() }
+    if (onGuestLogin == null) {
+        LifecycleStartEffect(voiceRoomVM) {
+            voiceRoomVM.onResume()
+            onStopOrDispose { voiceRoomVM.onScreenStopped() }
+        }
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val message = state.messageRes?.let { stringResource(it) }
@@ -58,8 +61,10 @@ fun VoiceRoomScreen(
             onClearFilters = voiceRoomVM::clearFilters,
             onRefresh = voiceRoomVM::refresh,
             onLoadMore = voiceRoomVM::loadMore,
-            onCreateRoom = voiceRoomVM::openCreateDialog,
-            onJoinRoom = voiceRoomVM::selectRoom
+            onCreateRoom = onGuestLogin ?: voiceRoomVM::openCreateDialog,
+            onJoinRoom = { room ->
+                if (onGuestLogin != null) onGuestLogin() else voiceRoomVM.selectRoom(room)
+            }
         )
     }
     if (state.showCreateDialog) {

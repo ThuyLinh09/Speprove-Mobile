@@ -19,8 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,16 +59,24 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun MainScreen(
     rootNavController: NavController,
     onNotifications: () -> Unit,
-    notificationVM: NotificationVM = hiltViewModel()
+    onGuestLogin: (() -> Unit)? = null
 ) {
     val navController = rememberNavController()
-    NotificationSync(notificationVM, inboxVisible = false)
-    val unreadCount by notificationVM.unreadCount.collectAsStateWithLifecycle()
+    val unreadCount = if (onGuestLogin == null) {
+        val notificationVM: NotificationVM = hiltViewModel()
+        NotificationSync(notificationVM, inboxVisible = false)
+        notificationVM.unreadCount.collectAsStateWithLifecycle().value
+    } else 0
     MainBody(
         unreadCount = unreadCount,
+        onGuestLogin = onGuestLogin,
         onNotifications = onNotifications,
         currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route,
-        onSelect = { destination ->
+        onSelect = select@{ destination ->
+            if (destination == AppDestinations.PROFILE && onGuestLogin != null) {
+                onGuestLogin()
+                return@select
+            }
             navController.navigate(destination.route) {
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
@@ -76,7 +84,7 @@ fun MainScreen(
             }
         }
     ) {
-        MainNavHost(navController, rootNavController)
+        MainNavHost(navController, rootNavController, onGuestLogin)
     }
 }
 
@@ -86,11 +94,12 @@ private fun MainBody(
     onSelect: (AppDestinations) -> Unit,
     unreadCount: Int = 0,
     onNotifications: () -> Unit = {},
+    onGuestLogin: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        topBar = { MainTopBar(unreadCount = unreadCount, onNotificationClick = onNotifications) }
+        topBar = { MainTopBar(unreadCount = unreadCount, onNotificationClick = onNotifications, onGuestLogin = onGuestLogin) }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             content()
@@ -100,7 +109,11 @@ private fun MainBody(
 }
 
 @Composable
-private fun MainNavHost(navController: NavHostController, rootNavController: NavController) {
+private fun MainNavHost(
+    navController: NavHostController,
+    rootNavController: NavController,
+    onGuestLogin: (() -> Unit)?
+) {
     fun openDetail(route: String) {
         if (rootNavController.currentDestination?.route != ScreenName.MAIN_SCREEN) return
         rootNavController.navigate(route)
@@ -135,7 +148,8 @@ private fun MainNavHost(navController: NavHostController, rootNavController: Nav
         }
         composable(AppDestinations.MOCK_TEST.route) {
             MockTestSelectionScreen(
-                onHistory = { openDetail(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
+                viewModel = if (onGuestLogin == null) hiltViewModel() else null,
+                onHistory = onGuestLogin ?: { openDetail(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
                 onResume = { sessionId, mode ->
                     openDetail(ScreenName.resumeMockTest(sessionId, mode))
                 },
@@ -147,6 +161,7 @@ private fun MainNavHost(navController: NavHostController, rootNavController: Nav
         }
         composable(AppDestinations.VOICE_ROOM.route) {
             VoiceRoomScreen(
+                onGuestLogin = onGuestLogin,
                 onNavigateToRoom = { roomId ->
                     rootNavController.navigate(ScreenName.voiceRoom(roomId)) {
                         launchSingleTop = true
@@ -159,13 +174,14 @@ private fun MainNavHost(navController: NavHostController, rootNavController: Nav
             val accountVM: AccountVM = hiltViewModel(accountOwner)
             AccountScreen(
                 accountVM = accountVM,
+                isGuest = onGuestLogin != null,
                 onMockTestHistory = { openDetail(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
                 onBalanceHistory = { openDetail(ScreenName.ACCOUNT_BALANCE_HISTORY) },
                 onPayment = { openDetail(ScreenName.PAYMENT) },
                 onLogout = {
-                    rootNavController.navigate(ScreenName.LOGIN_SCREEN) {
-                        popUpTo(ScreenName.MAIN_SCREEN) {
-                            inclusive = true
+                    if (rootNavController.currentBackStackEntry === accountOwner) {
+                        rootNavController.navigate(ScreenName.LOGIN_SCREEN) {
+                            popUpTo(ScreenName.MAIN_SCREEN) { inclusive = true }
                         }
                     }
                 },
@@ -179,6 +195,7 @@ fun MainTopBar(
     brandWeight: FontWeight = FontWeight.Medium,
     unreadCount: Int = 0,
     onNotificationClick: () -> Unit = {},
+    onGuestLogin: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surfaceBright) {
@@ -188,7 +205,11 @@ fun MainTopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AppBrand(modifier = Modifier.weight(1f), compact = true, logoSize = 32.dp, compactNameWeight = brandWeight)
-            IconButton(onClick = onNotificationClick, modifier = Modifier.size(48.dp)) {
+            if (onGuestLogin != null) {
+                TextButton(onClick = onGuestLogin) {
+                    Text(stringResource(R.string.guest_login), style = MaterialTheme.typography.labelLarge)
+                }
+            } else IconButton(onClick = onNotificationClick, modifier = Modifier.size(48.dp)) {
                 BadgedBox(badge = {
                     if (unreadCount > 0) {
                         Badge { Text(if (unreadCount > 99) "99+" else unreadCount.toString()) }
@@ -212,8 +233,24 @@ fun MainTopBar(
 @Preview(name = "Main · Dark", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun MainScreenPreview() {
+    MainPreviewContent()
+}
+
+@Preview(name = "Main · Guest", showSystemUi = true)
+@Composable
+private fun GuestMainScreenPreview() {
+    MainPreviewContent(onGuestLogin = {})
+}
+
+@Composable
+private fun MainPreviewContent(onGuestLogin: (() -> Unit)? = null) {
     SpeproveTheme {
-        MainBody(currentRoute = AppDestinations.FORECAST.route, onSelect = {}, unreadCount = 3) {
+        MainBody(
+            currentRoute = AppDestinations.FORECAST.route,
+            onSelect = {},
+            unreadCount = 3,
+            onGuestLogin = onGuestLogin
+        ) {
             ForecastsBody(
                 state = PagedListState(
                     filter = Unit,

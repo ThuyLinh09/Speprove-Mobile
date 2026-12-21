@@ -24,7 +24,8 @@ fun LoginScreen(
     onLoginSuccess: () -> Unit,
     loginVM: LoginVM = hiltViewModel(),
     onNavigateToRegister: () -> Unit,
-    onNavigateToForgotPassword: () -> Unit
+    onNavigateToForgotPassword: () -> Unit,
+    onContinueAsGuest: (() -> Unit)? = null
 ){
     val uiState by loginVM.uiState.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -64,6 +65,7 @@ fun LoginScreen(
                 onGoogleLogin = launchGoogleSignIn,
                 onNavigateToRegister = onNavigateToRegister,
                 onNavigateToForgotPassword = onNavigateToForgotPassword,
+                onContinueAsGuest = onContinueAsGuest?.takeUnless { uiState.loginState == UiRequestState.Loading },
                 state = uiState
             )
             if(uiState.loginState == UiRequestState.Loading){

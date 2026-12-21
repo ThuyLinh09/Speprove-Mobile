@@ -84,10 +84,19 @@ fun AppNavController(
             }
         }
     }
-    val onSignedIn: () -> Unit = {
-        navController.navigate(ScreenName.MAIN_SCREEN) {
-            popUpTo(ScreenName.LOGIN_SCREEN) { inclusive = true }
-            launchSingleTop = true
+    val sessionVersion by tokenStorage.sessionChanges.collectAsStateWithLifecycle()
+    val isGuest = remember(sessionVersion) { tokenStorage.accountSessionGeneration() == null }
+    val onGuestLogin: (() -> Unit)? = if (isGuest) {
+        { navController.navigate(ScreenName.LOGIN_SCREEN) { launchSingleTop = true } }
+    } else null
+    val enterApp: () -> Unit = {
+        if (runCatching { navController.getBackStackEntry(ScreenName.MAIN_SCREEN) }.isSuccess) {
+            navController.popBackStack(ScreenName.LOGIN_SCREEN, inclusive = true)
+        } else {
+            navController.navigate(ScreenName.MAIN_SCREEN) {
+                popUpTo(ScreenName.LOGIN_SCREEN) { inclusive = true }
+                launchSingleTop = true
+            }
         }
     }
     val context = LocalContext.current
@@ -107,8 +116,10 @@ fun AppNavController(
 
     NavHost(navController = navController, startDestination = ScreenName.SPLASH_SCREEN) {
         composable(route = ScreenName.SPLASH_SCREEN) {
+            val initialSession = remember { tokenStorage.accountSessionGeneration() }
             SplashScreen(
                 onNavigateToLogin = {
+                    tokenStorage.clearSessionIfCurrent(initialSession)
                     navController.navigate(route = ScreenName.LOGIN_SCREEN){
                         popUpTo(ScreenName.SPLASH_SCREEN){
                             inclusive = true
@@ -135,7 +146,8 @@ fun AppNavController(
             }
             LoginScreen(
                 loginVM = loginVM,
-                onLoginSuccess = onSignedIn,
+                onLoginSuccess = enterApp,
+                onContinueAsGuest = enterApp,
                 onNavigateToRegister = {
                     navController.navigateFrom(entry, ScreenName.REGISTER_SCREEN)
                 },
@@ -151,7 +163,7 @@ fun AppNavController(
             }
             RegisterScreen(
                 registerVM = hiltViewModel<RegisterVM, RegisterVM.Factory> { it.create(loginState) },
-                onGoogleLoginSuccess = onSignedIn,
+                onGoogleLoginSuccess = enterApp,
                 onRegisterSuccess = { email, resendAvailableAt ->
                     navController.navigate(ScreenName.verifyOtp(OtpType.REGISTER, email, resendAvailableAt)) {
                         popUpTo(ScreenName.REGISTER_SCREEN) {
@@ -324,6 +336,7 @@ fun AppNavController(
             val part = backStackEntry.arguments?.getString("part")
 
             PracticeScreen(
+                onGuestLogin = onGuestLogin,
                 onBackClick = { navController.popBackStack() },
                 onPaymentClick = { navController.navigateFrom(backStackEntry, ScreenName.PAYMENT) },
                 forecastId = forecastId,
@@ -392,7 +405,7 @@ fun AppNavController(
         }
 
         composable(ScreenName.MAIN_SCREEN) { entry ->
-            MainScreen(navController, onNotifications = {
+            MainScreen(navController, onGuestLogin = onGuestLogin, onNotifications = {
                 navController.navigateFrom(entry, ScreenName.NOTIFICATIONS)
             })
         }
@@ -422,6 +435,8 @@ fun AppNavController(
 
             MockTestScreen(
                 part = part,
+                onGuestLogin = onGuestLogin,
+                mockTestVM = hiltViewModel(key = if (isGuest) "guestLobby" else "mockTest"),
                 onViewResult = { navController.showMockTestResult(backStackEntry, it) },
                 onBackClick = { navController.popBackStack() },
                 onPaymentClick = { navController.navigateFrom(backStackEntry, ScreenName.PAYMENT) },

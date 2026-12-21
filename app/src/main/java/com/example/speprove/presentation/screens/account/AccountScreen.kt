@@ -25,20 +25,13 @@ fun AccountScreen(
     onMockTestHistory: () -> Unit,
     onBalanceHistory: () -> Unit,
     onPayment: () -> Unit = {},
-    accountVM: AccountVM = hiltViewModel()
+    accountVM: AccountVM = hiltViewModel(),
+    isGuest: Boolean = false
 ) {
     val state by accountVM.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    LifecycleStartEffect(accountVM) {
-        accountVM.loadProfile()
-        onStopOrDispose { accountVM.cancelProfileLoad() }
-    }
-
-    val context = LocalContext.current
-    val account = state.account
-    LaunchedEffect(state.logoutState) {
-        if (state.logoutState == UiRequestState.Success) {
+    if (isGuest || state.logoutState == UiRequestState.Success) {
+        val context = LocalContext.current
+        LaunchedEffect(Unit) {
             val message = when (val password = state.passwordState) {
                 UiRequestState.Success -> R.string.account_password_sign_in
                 is UiRequestState.Error -> ErrorMessageProvider.get(password.exception)
@@ -47,6 +40,15 @@ fun AccountScreen(
             if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             onLogout()
         }
+        AppLoadingOverlay()
+        return
+    }
+
+    val account = state.account
+    val snackbarHostState = remember { SnackbarHostState() }
+    LifecycleStartEffect(accountVM) {
+        accountVM.loadProfile()
+        onStopOrDispose { accountVM.cancelProfileLoad() }
     }
 
     LaunchedEffect(state.snackbarMessage) {

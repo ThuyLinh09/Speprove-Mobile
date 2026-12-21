@@ -9,12 +9,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +47,7 @@ import com.example.speprove.presentation.screens.practice.components.PracticeBod
 import com.example.speprove.presentation.screens.practice.components.QuestionBody
 import com.example.speprove.presentation.screens.practice.components.QuestionListStatus
 import com.example.speprove.presentation.screens.practice.components.SuggestionDialog
+import kotlinx.coroutines.launch
 
 @Composable
 fun PracticeScreen(
@@ -57,7 +61,8 @@ fun PracticeScreen(
     part2Category: String? = null,
     part: String? = "1",
     targetId: String? = null,
-    topicName: String? = null
+    topicName: String? = null,
+    onGuestLogin: (() -> Unit)? = null
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
     val questionPager = practiceVM.questionPager
@@ -65,6 +70,19 @@ fun PracticeScreen(
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val promptLogin = {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = resources.getString(R.string.guest_practice_login),
+                actionLabel = resources.getString(R.string.guest_login),
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) onGuestLogin?.invoke()
+        }
+    }
     val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var pendingRecordingQuestionId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -87,7 +105,9 @@ fun PracticeScreen(
     val launchMicrophonePermission = rememberMicrophonePermissionLauncher { granted ->
         if (pendingRecordingQuestionId != null) microphonePermissionResult = granted
     }
-    LaunchedEffect(lifecycleOwner, practiceVM, pendingRecordingQuestionId, microphonePermissionResult) {
+    val isGuest = onGuestLogin != null
+    LaunchedEffect(lifecycleOwner, practiceVM, pendingRecordingQuestionId, microphonePermissionResult, isGuest) {
+        if (isGuest) return@LaunchedEffect
         val questionId = pendingRecordingQuestionId ?: return@LaunchedEffect
         val granted = microphonePermissionResult ?: return@LaunchedEffect
         lifecycleOwner.lifecycle.withResumed {
@@ -107,8 +127,9 @@ fun PracticeScreen(
         }
     }
     val openMicrophoneSettings = { context.openMicrophoneSettings(newTask = true) }
-    val requestRecording = {
+    val requestRecording: () -> Unit = {
         when {
+            onGuestLogin != null -> promptLogin()
             uiState.audioState == AudioState.RECORDING -> practiceVM.stopRecording()
             pendingRecordingQuestionId != null || !practiceVM.canStartRecording() -> Unit
             context.hasMicrophonePermission() -> {
@@ -123,11 +144,11 @@ fun PracticeScreen(
             }
         }
     }
-    DisposableEffect(practiceVM, lifecycleOwner, context) {
+    DisposableEffect(practiceVM, lifecycleOwner, context, isGuest) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
-                    practiceVM.onScreenStarted()
+                    practiceVM.onScreenStarted(isGuest)
                     if (context.hasMicrophonePermission()) {
                         microphonePermissionBlocked = false
                         practiceVM.onMicrophonePermissionGranted()
@@ -141,7 +162,6 @@ fun PracticeScreen(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) practiceVM.onScreenStarted()
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             practiceVM.onScreenStopped()
@@ -157,9 +177,6 @@ fun PracticeScreen(
             category = part2Category,
             targetId = targetId
         )
-    }
-    val snackbarHostState = remember {
-        SnackbarHostState()
     }
     LaunchedEffect(uiState.followUpState) {
         if (uiState.selectedQuestion?.part != 2) return@LaunchedEffect
@@ -246,7 +263,9 @@ fun PracticeScreen(
                     onSubmitAudioClick = practiceVM::submitAudio,
                     onSubmissionHandled = practiceVM::onSubmissionHandled,
                     onSuggestionClick = practiceVM::openSuggestions,
-                    onHistoryClick = onHistoryClick,
+                    onHistoryClick = { questionId ->
+                        if (onGuestLogin != null) promptLogin() else onHistoryClick(questionId)
+                    },
                     onLeaderboardClick = onLeaderboardClick,
                     onSwitchPart = practiceVM::switchPart,
                     onNavigateQuestion = practiceVM::openQuestion,

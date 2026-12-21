@@ -87,6 +87,7 @@ fun MockTestLobby(
     isCreatingSession: Boolean = false,
     isCheckingSession: Boolean = false,
     onRetryVoices: () -> Unit = {},
+    onGuestLogin: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
 
@@ -180,7 +181,7 @@ fun MockTestLobby(
                     else -> R.string.mock_test_start
                 }
             ),
-            onClick = { requestMicrophonePermission(MicrophonePermissionAction.START_TEST) },
+            onClick = onGuestLogin ?: { requestMicrophonePermission(MicrophonePermissionAction.START_TEST) },
             enabled = !isCreatingSession && !uiState.isMicTesting
         )
     }
