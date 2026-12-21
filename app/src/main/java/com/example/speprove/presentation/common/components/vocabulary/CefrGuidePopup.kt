@@ -1,9 +1,10 @@
-package com.example.speprove.presentation.screens.practice.components
+package com.example.speprove.presentation.common.components.vocabulary
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,9 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.example.speprove.R
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
+import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 internal enum class CefrLevel(@param:StringRes val title: Int) {
@@ -147,8 +151,19 @@ private fun CefrGuidePreview() {
     }
 }
 
-@Preview(name = "CEFR - Tap B2", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "CEFR - Tap B2", widthDp = 360, heightDp = 260)
 @Composable
 private fun CefrInteractionPreview() {
-    PracticeSuggestionsPreviewContent(voiceLocale = "en-GB")
+    SpeproveTheme {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Box(Modifier.padding(16.dp), contentAlignment = Alignment.CenterStart) {
+                SuggestionLabels(
+                    VocabularySuggestion("word", "q", "close-knit", VocabularySuggestionKind.ADJECTIVE,
+                        "Gắn bó", "", VocabularySuggestionLevel.INTERMEDIATE, cefr = "B2"),
+                    voiceLocale = "en-GB"
+                )
+            }
+        }
+    }
 }
+

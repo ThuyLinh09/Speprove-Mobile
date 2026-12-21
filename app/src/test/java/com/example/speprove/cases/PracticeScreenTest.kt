@@ -107,7 +107,7 @@ class PracticeScreenTest : ComposeCase() {
         val id = historyId
         if (id == null) {
             PracticeScreen({}, onPaymentClick = { fail("Unexpected top-up") }, onHistoryClick = { historyId = it },
-                practiceVM = vm, forecastId = winter.id,
+                onLeaderboardClick = {}, practiceVM = vm, forecastId = winter.id,
                 part1TopicId = topic, part2Category = category, part = if (category == null) "1" else "2")
         } else {
             PracticeHistoryScreen(id, { historyId = null }, history)
@@ -201,7 +201,7 @@ class PracticeScreenTest : ComposeCase() {
         render {
             val selected = target
             when {
-                selected != null -> PracticeScreen({}, onHistoryClick = {}, practiceVM = resumed,
+                selected != null -> PracticeScreen({}, onHistoryClick = {}, onLeaderboardClick = {}, practiceVM = resumed,
                     forecastId = selected.forecastId, targetId = selected.forecastQuestionId)
                 showLibrary -> ForecastsScreen(library, { target = it }, {})
                 else -> Exercise()

@@ -45,6 +45,7 @@ import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.voiceRoom.labelRes
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailTab
+import com.example.speprove.presentation.screens.voiceRoomDetail.RoomStudyState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomMemberAction
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionSelection
@@ -62,7 +63,7 @@ internal fun VoiceRoomLayout(
     onSelectTab: (VoiceRoomDetailTab) -> Unit,
     onRoomSettings: () -> Unit,
     onOpenSettings: (() -> Unit)?,
-    onUnpin: () -> Unit,
+    onOpenPinnedQuestion: () -> Unit,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
     onRetryRoomSync: () -> Unit,
@@ -86,7 +87,7 @@ internal fun VoiceRoomLayout(
                     if (room == null) {
                         ListStateMessage(stringResource(R.string.voice_room_session_missing), stringResource(R.string.back), onBack)
                     } else {
-                        VoiceRoomDetailBody(state, room, onRetryRoomSync, onHostAction, onUnpin)
+                        VoiceRoomDetailBody(state, room, onRetryRoomSync, onHostAction, onOpenPinnedQuestion)
                     }
                 }
                 if (room != null && panelOpen) {
@@ -96,7 +97,7 @@ internal fun VoiceRoomLayout(
                         onDismiss = { onSelectTab(VoiceRoomDetailTab.ROOM) }
                     ) {
                         if (room.pinnedQuestion != null) {
-                            VoiceRoomPinnedQuestion(state, onUnpin, Modifier.padding(horizontal = ScreenHorizontalPadding))
+                            VoiceRoomPinnedQuestion(state, onOpenPinnedQuestion, Modifier.padding(horizontal = ScreenHorizontalPadding))
                         }
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             savedPanels.SaveableStateProvider(state.selectedTab.name) {
@@ -242,7 +243,7 @@ private fun VoiceRoomDetailBody(
     room: VoiceRoom,
     onRetryRoomSync: () -> Unit,
     onHostAction: (VoiceRoomMemberAction, String) -> Unit,
-    onUnpin: () -> Unit
+    onOpenPinnedQuestion: () -> Unit
 ) {
     val audio = state.audio
     val roomScroll = rememberScrollState()
@@ -276,7 +277,7 @@ private fun VoiceRoomDetailBody(
                 actionLabel = stringResource(R.string.retry), onAction = onRetryRoomSync
             )
         }
-        VoiceRoomPinnedQuestion(state, onUnpin)
+        VoiceRoomPinnedQuestion(state, onOpenPinnedQuestion)
         room.welcomeMessage?.takeIf { it.isNotBlank() }?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -413,7 +414,7 @@ private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = f
     SpeproveTheme {
         VoiceRoomLayout(
             state = state, onBack = {}, onSelectTab = {}, onRoomSettings = {}, onOpenSettings = null,
-            onUnpin = {}, onDraftChange = {}, onSend = {}, onRetryRoomSync = {}, onRetry = {},
+            onOpenPinnedQuestion = {}, onDraftChange = {}, onSend = {}, onRetryRoomSync = {}, onRetry = {},
             onHostAction = { _, _ -> }, onMicrophoneClick = {}, onAudioClick = {},
             permissionPending = false, onLeave = {}
         ) {
@@ -439,7 +440,7 @@ private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = f
                 ),
                 roomState = state, onSearch = {}, onSelectPart = {},
                 onSelectTopic = {}, onSelectCategory = {}, onBack = {}, onRetry = {}, onLoadMore = {},
-                onPin = {}, onUnpin = {}, onRetryRoomSync = {}
+                study = RoomStudyState(), onAudio = {}, onOpenQuestion = {}, onRetryRoomSync = {}
             )
         }
     }

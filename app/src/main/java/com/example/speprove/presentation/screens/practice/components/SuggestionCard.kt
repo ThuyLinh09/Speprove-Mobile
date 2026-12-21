@@ -34,8 +34,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -49,9 +47,10 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.vocabulary.SuggestionLabels
+import com.example.speprove.presentation.common.components.vocabulary.accentColor
 import com.example.speprove.presentation.ui.theme.DialogShape
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
-import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun SuggestionCard(
@@ -71,15 +70,7 @@ fun SuggestionCard(
     val hasAudioError = requestError != null || playbackFailed
     val cardShape = RoundedCornerShape(24.dp)
     val colors = MaterialTheme.colorScheme
-    val palette = MaterialTheme.extendedColors
-    val levelColor = when (suggestion.level) {
-        VocabularySuggestionLevel.BASIC -> palette.accentBlue
-        VocabularySuggestionLevel.INTERMEDIATE -> palette.accentIndigo
-        VocabularySuggestionLevel.ADVANCED -> palette.accentViolet
-    }
-    val labelColor = if (colors.surfaceContainer.luminance() > 0.5f) {
-        colors.onSurface.copy(alpha = 0.14f).compositeOver(levelColor)
-    } else levelColor
+    val levelColor = suggestion.level.accentColor()
 
     Card(
         modifier = modifier
@@ -161,7 +152,7 @@ fun SuggestionCard(
                 )
             }
 
-            SuggestionLabels(suggestion, voiceLocale, labelColor)
+            SuggestionLabels(suggestion, voiceLocale)
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = suggestion.meaning,

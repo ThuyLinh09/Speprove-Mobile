@@ -1,37 +1,32 @@
 package com.example.speprove.presentation.screens.voiceRoomDetail.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailTab
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.example.speprove.R
-import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
 
 @Composable
 internal fun VoiceRoomPinnedQuestion(
     state: VoiceRoomDetailUiState,
-    onUnpin: () -> Unit,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val question = state.room?.pinnedQuestion ?: return
-    var showDetails by remember(question.questionId) { mutableStateOf(false) }
     val compact = state.selectedTab != VoiceRoomDetailTab.ROOM
     val colors = MaterialTheme.colorScheme
     val title = stringResource(R.string.voice_room_question_pinned_part, question.part)
     Surface(
-        onClick = { showDetails = true },
+        onClick = onOpen,
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = if (compact) colors.surfaceBright else colors.primaryContainer
@@ -52,26 +47,4 @@ internal fun VoiceRoomPinnedQuestion(
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.voice_room_question_detail))
         }
     }
-    if (showDetails) AlertDialog(onDismissRequest = { showDetails = false },
-        modifier = VoiceRoomDialogModifier,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text(title) },
-        text = {
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOfNotNull(question.topicName, question.category, question.parentContent).forEach {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(question.content, style = MaterialTheme.typography.bodyLarge)
-                question.bulletPoints.forEach { Text("• $it") }
-                state.pinErrorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = { TextButton(onClick = { showDetails = false }) { Text(stringResource(R.string.close)) } },
-        dismissButton = {
-            if (state.canPinQuestions) TextButton(onClick = onUnpin, enabled = state.pinState != UiRequestState.Loading) {
-                Text(stringResource(if (state.pinState == UiRequestState.Loading) R.string.voice_room_question_updating
-                    else R.string.voice_room_question_unpin))
-            }
-        })
 }

@@ -647,6 +647,13 @@
     <string name="voice_room_question_search">Tìm câu hỏi / cue card…</string>
     <string name="voice_room_question_empty">Không có câu hỏi phù hợp.</string>
     <string name="voice_room_question_detail">Chi tiết câu hỏi</string>
+    <string name="voice_room_question_close">Đóng chi tiết câu hỏi</string>
+    <string name="voice_room_listen_question">Nghe câu hỏi</string>
+    <string name="voice_room_listen_word">Nghe phát âm %1$s</string>
+    <string name="voice_room_stop_sample">Dừng nghe</string>
+    <string name="voice_room_vocabulary">Gợi ý từ vựng</string>
+    <string name="voice_room_vocabulary_expanded">Đã mở rộng</string>
+    <string name="voice_room_vocabulary_collapsed">Đã thu gọn</string>
     <string name="voice_room_question_pin">Ghim cho cả phòng</string>
     <string name="voice_room_question_unpin">Bỏ ghim</string>
     <string name="voice_room_question_pinned">Đang ghim</string>

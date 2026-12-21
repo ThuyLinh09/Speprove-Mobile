@@ -1,4 +1,4 @@
-package com.example.speprove.presentation.screens.practice.components
+package com.example.speprove.presentation.common.components.vocabulary
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -24,14 +26,28 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
+import com.example.speprove.presentation.ui.theme.extendedColors
+
+@Composable
+internal fun VocabularySuggestionLevel.accentColor(): Color {
+    val palette = MaterialTheme.extendedColors
+    return when (this) {
+        VocabularySuggestionLevel.BASIC -> palette.accentBlue
+        VocabularySuggestionLevel.INTERMEDIATE -> palette.accentIndigo
+        VocabularySuggestionLevel.ADVANCED -> palette.accentViolet
+    }
+}
 
 @Composable
 internal fun SuggestionLabels(
     suggestion: VocabularySuggestion,
-    voiceLocale: String?,
-    levelColor: Color
+    voiceLocale: String?
 ) {
     val colors = MaterialTheme.colorScheme
+    val accent = suggestion.level.accentColor()
+    val levelColor = if (colors.surfaceContainer.luminance() > 0.5f) {
+        colors.onSurface.copy(alpha = 0.14f).compositeOver(accent)
+    } else accent
     val level = CefrLevel.entries.firstOrNull { it.name == suggestion.cefr }
     var showGuide by rememberSaveable(suggestion.id) { mutableStateOf(false) }
     val ipa = when {
