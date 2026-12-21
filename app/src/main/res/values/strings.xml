@@ -417,7 +417,7 @@
     <string name="payment_scan_qr_instruction">Quét mã QR để chuyển khoản</string>
     <string name="payment_qr_description">Mã QR chuyển khoản</string>
     <string name="payment_qr_unavailable">Không hiển thị được mã QR. Bạn có thể dùng thông tin chuyển khoản bên dưới.</string>
-    <string name="payment_expires_at">Hết hạn lúc %1$s</string>
+    <string name="payment_expires_in">Hết hạn sau %1$02d:%2$02d</string>
     <string name="payment_copy">Sao chép %1$s</string>
     <string name="payment_copied">Đã sao chép</string>
     <string name="payment_bank">Ngân hàng</string>

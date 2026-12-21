@@ -121,7 +121,7 @@ class PaymentVM @Inject constructor(
                 _uiState.update {
                     it.copy(
                         payment = payment,
-                        qrExpired = payment.isQrExpired(),
+                        qrRemainingSeconds = payment.remainingSeconds(),
                         createPaymentState = UiRequestState.Success
                     )
                 }
@@ -181,10 +181,13 @@ class PaymentVM @Inject constructor(
                     retry?.cancel()
                     val restoring = restoringId != null
                     try {
+                        val previousDeadline = _uiState.value.payment?.expiresAtMillis
                         val payment = checkPaymentStatus(owner, id, restoring) ?: break
                         if (payment.status == PaymentStatus.SUCCESS) break
-                        if (restoring) expiry = watchExpiry(payment, requests)
-                        if (payment.status != PaymentStatus.PENDING) expiry?.cancel()
+                        if (payment.status != PaymentStatus.PENDING || payment.expiresAtMillis != previousDeadline) {
+                            expiry?.cancel()
+                            expiry = watchExpiry(payment, requests)
+                        }
                         retryDelay = 2_000L
                     } catch (e: CancellationException) {
                         throw e
@@ -246,7 +249,7 @@ class PaymentVM @Inject constructor(
                 payment = payment,
                 packagesState = if (restoring) UiRequestState.Idle else it.packagesState,
                 paymentStatusState = UiRequestState.Success,
-                qrExpired = payment.isQrExpired()
+                qrRemainingSeconds = payment.remainingSeconds()
             )
         }
         return payment
@@ -254,22 +257,28 @@ class PaymentVM @Inject constructor(
 
     private fun CoroutineScope.watchExpiry(payment: PaymentResult, requests: Channel<Unit>): Job? {
         if (payment.status != PaymentStatus.PENDING) return null
-        val remaining = payment.expiresAtMillis - System.currentTimeMillis()
-        if (remaining <= 0) {
-            _uiState.update { it.copy(qrExpired = true) }
-            return null
-        }
+        val seconds = payment.remainingSeconds()
+        _uiState.update { it.copy(qrRemainingSeconds = seconds) }
+        if (seconds == 0L) return null
         return launch {
-            delay(remaining)
-            _uiState.update { it.copy(qrExpired = true) }
+            var remaining = seconds
+            while (remaining > 0) {
+                val nextTick = payment.expiresAtMillis - (remaining - 1) * 1_000L
+                delay((nextTick - System.currentTimeMillis()).coerceIn(0L, 1_000L))
+                remaining = payment.remainingSeconds()
+                _uiState.update { it.copy(qrRemainingSeconds = remaining) }
+            }
             requests.trySend(Unit)
         }
     }
 
-    private fun PaymentResult.isQrExpired() =
-        status == PaymentStatus.PENDING && System.currentTimeMillis() >= expiresAtMillis
+    private fun PaymentResult.remainingSeconds(): Long {
+        if (status != PaymentStatus.PENDING) return 0
+        val millis = expiresAtMillis - System.currentTimeMillis()
+        return if (millis > 0) (millis + 999) / 1_000 else 0
+    }
 
-    private fun PaymentResult.hasActiveQr() = status == PaymentStatus.PENDING && !isQrExpired()
+    private fun PaymentResult.hasActiveQr() = remainingSeconds() > 0
 
     fun onScreenStarted() {
         screenActive = true
@@ -301,7 +310,7 @@ class PaymentVM @Inject constructor(
             it.copy(
                 payment = null,
                 packageNotice = notice,
-                qrExpired = false,
+                qrRemainingSeconds = 0,
                 packagesState = if (it.packages.isEmpty()) UiRequestState.Idle else it.packagesState,
                 createPaymentState = UiRequestState.Idle,
                 paymentStatusState = UiRequestState.Idle

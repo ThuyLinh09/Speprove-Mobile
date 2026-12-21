@@ -68,7 +68,7 @@ fun PaymentBody(
         } else {
             PaymentDetails(
                 payment = payment,
-                qrExpired = state.qrExpired,
+                remainingSeconds = state.qrRemainingSeconds,
                 modifier = Modifier.padding(padding),
                 onCopy = onCopy,
                 onDone = onDone,
@@ -380,7 +380,8 @@ private fun CreditPackagesPreview() = PaymentPreview(previewPaymentState)
 @PaymentPreviews
 @Preview(name = "Narrow", widthDp = 320, heightDp = 640, fontScale = 1.2f)
 @Composable
-private fun PaymentQrPreview() = PaymentPreview(previewPaymentState.copy(payment = previewPayment()))
+private fun PaymentQrPreview() =
+    PaymentPreview(previewPaymentState.copy(payment = previewPayment(), qrRemainingSeconds = 599))
 
 @PaymentPreviews
 @Composable
@@ -390,4 +391,4 @@ private fun PaymentSuccessPreview() =
 @PaymentPreviews
 @Composable
 private fun PaymentExpiredPreview() =
-    PaymentPreview(previewPaymentState.copy(payment = previewPayment().copy(expiresAtMillis = 0L), qrExpired = true))
+    PaymentPreview(previewPaymentState.copy(payment = previewPayment().copy(expiresAtMillis = 0L)))

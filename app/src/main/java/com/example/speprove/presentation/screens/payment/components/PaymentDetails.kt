@@ -35,14 +35,11 @@ import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun PaymentDetails(
     payment: PaymentResult,
-    qrExpired: Boolean,
+    remainingSeconds: Long,
     modifier: Modifier,
     onCopy: (String) -> Unit,
     onDone: () -> Unit,
@@ -51,16 +48,17 @@ fun PaymentDetails(
     onRetryStatus: () -> Unit
 ) {
     val pending = payment.status == PaymentStatus.PENDING
+    val showQr = pending && remainingSeconds > 0
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenHorizontalPadding, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(
             12.dp,
-            if (pending && !qrExpired) Alignment.Top else Alignment.CenterVertically
+            if (showQr) Alignment.Top else Alignment.CenterVertically
         )
     ) {
-        if (pending && !qrExpired) {
-            PaymentQr(payment, statusState, onRetryStatus)
+        if (showQr) {
+            PaymentQr(payment, remainingSeconds, statusState, onRetryStatus)
             TransferDetails(payment, onCopy)
             return@Column
         }
@@ -145,12 +143,14 @@ private fun PaymentOutcome(payment: PaymentResult) {
 }
 
 @Composable
-private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRetryStatus: () -> Unit) {
+private fun PaymentQr(
+    payment: PaymentResult,
+    remainingSeconds: Long,
+    statusState: UiRequestState,
+    onRetryStatus: () -> Unit
+) {
     val colors = MaterialTheme.colorScheme
     val qr = remember(payment.qrCode) { qrImage(payment.qrCode)?.asImageBitmap() }
-    val expiry = remember(payment.expiresAtMillis) {
-        SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(payment.expiresAtMillis))
-    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -204,21 +204,26 @@ private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRet
                     color = colors.error
                 )
             }
-            Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainer) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(Icons.Outlined.Schedule, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                    Text(
-                        stringResource(R.string.payment_expires_at, expiry),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-            }
+            PaymentCountdown(remainingSeconds)
             PaymentStatusMessage(statusState, onRetryStatus)
+        }
+    }
+}
+
+@Composable
+private fun PaymentCountdown(remainingSeconds: Long) {
+    val colors = MaterialTheme.extendedColors
+    Surface(shape = CircleShape, color = colors.preparingBackground, contentColor = colors.preparingText) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(
+                text = stringResource(R.string.payment_expires_in, remainingSeconds / 60, remainingSeconds % 60),
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+            )
         }
     }
 }
