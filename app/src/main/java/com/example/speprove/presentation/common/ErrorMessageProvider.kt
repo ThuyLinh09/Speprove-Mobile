@@ -67,6 +67,8 @@ object ErrorMessageProvider {
             AppException.TokenExpired -> R.string.error_token_expired
             is AppException.RefreshFailed -> get(exception.reason)
             AppException.SessionExpired -> R.string.error_session_expired
+            AppException.SessionRevoked -> R.string.error_session_revoked
+            AppException.PasswordChanged -> R.string.account_password_sign_in
             AppException.SessionReplaced -> R.string.error_session_replaced
             AppException.TokenMissing -> R.string.error_token_missing
             AppException.OAuthStateInvalid -> R.string.error_oauth_state_invalid

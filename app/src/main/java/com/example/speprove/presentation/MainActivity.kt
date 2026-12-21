@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.remote.NotificationDevice
+import com.example.speprove.data.remote.socket.SessionSocketClient
 import com.example.speprove.presentation.screens.notification.NOTIFICATION_ID
 import com.example.speprove.presentation.screens.notification.notificationIdPattern
 import com.example.speprove.presentation.common.navigation.AppNavController
@@ -34,6 +35,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var tokenStorage: TokenStorage
     @Inject lateinit var notificationDevice: NotificationDevice
+    @Inject lateinit var sessionSocket: SessionSocketClient
     @Inject lateinit var voiceRoomNavigation: VoiceRoomNavigationState
     private var pendingNotification by mutableStateOf<String?>(null)
 
@@ -77,7 +79,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SpeproveTheme {
-                AppNavController(tokenStorage, pendingNotification) { pendingNotification = null }
+                AppNavController(tokenStorage, sessionSocket, pendingNotification) { pendingNotification = null }
             }
         }
     }

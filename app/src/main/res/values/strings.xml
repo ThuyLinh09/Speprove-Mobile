@@ -42,6 +42,7 @@
     <string name="error_invalid_token">Token không hợp lệ.</string>
     <string name="error_token_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
     <string name="error_session_expired">Phiên đăng nhập đã hết hạn.</string>
+    <string name="error_session_revoked">Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.</string>
     <string name="error_session_replaced">Tài khoản đã được đăng nhập trên thiết bị khác.</string>
     <string name="error_token_missing">Không tìm thấy token xác thực.</string>
     <string name="error_oauth_state_invalid">Xác thực OAuth không hợp lệ.</string>

@@ -123,7 +123,7 @@ class ApiContractTest {
     fun `TC-AND-API-005 mark only the selected notification as read`() = runBlocking {
         val selected = notices()[1]
         respond("""{"success":true,"data":{"id":"credit","title":"Payment received","readAt":"2026-01-01"}}""")
-        val updated = NotificationRepositoryImpl(api).markRead(selected.id)
+        val updated = NotificationRepositoryImpl(api, mock()).markRead(selected.id)
         request("PATCH", "notification/credit/read")
         assertEquals(selected.id, updated.id)
         assertFalse(updated.unread)

@@ -37,7 +37,9 @@ fun AccountScreen(
                 is UiRequestState.Error -> ErrorMessageProvider.get(password.exception)
                 else -> null
             }
-            if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            if (state.logoutState == UiRequestState.Success && message != null) {
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
             onLogout()
         }
         AppLoadingOverlay()

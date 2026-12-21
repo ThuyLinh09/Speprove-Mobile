@@ -8,7 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavType
@@ -20,6 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.speprove.R
 import com.example.speprove.data.local.TokenStorage
+import com.example.speprove.data.remote.socket.SessionSocketClient
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.params.auth.OtpType
 import com.example.speprove.presentation.common.ErrorMessageProvider
@@ -64,6 +68,7 @@ private fun NavController.showMockTestResult(source: NavBackStackEntry, sessionI
 @Composable
 fun AppNavController(
     tokenStorage: TokenStorage,
+    sessionSocket: SessionSocketClient,
     pendingNotification: String?,
     consumeNotification: () -> Unit
 ) {
@@ -86,6 +91,14 @@ fun AppNavController(
     }
     val sessionVersion by tokenStorage.sessionChanges.collectAsStateWithLifecycle()
     val isGuest = remember(sessionVersion) { tokenStorage.accountSessionGeneration() == null }
+    if (!isGuest && currentEntry != null && currentEntry?.destination?.route != ScreenName.SPLASH_SCREEN) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(lifecycle, sessionVersion) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                sessionSocket.observe(sessionVersion)
+            }
+        }
+    }
     val onGuestLogin: (() -> Unit)? = if (isGuest) {
         { navController.navigate(ScreenName.LOGIN_SCREEN) { launchSingleTop = true } }
     } else null

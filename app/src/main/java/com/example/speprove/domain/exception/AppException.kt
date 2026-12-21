@@ -1,7 +1,8 @@
 package com.example.speprove.domain.exception
 
 sealed class AppException: Exception(){
-    fun endsSession(): Boolean = this == SessionExpired || this == SessionReplaced || this == TokenReused
+    fun endsSession(): Boolean = this == SessionExpired || this == SessionReplaced ||
+        this == SessionRevoked || this == PasswordChanged || this == TokenReused
 
     // System
     object InternalServer: AppException()
@@ -32,6 +33,8 @@ sealed class AppException: Exception(){
     class RefreshFailed(val reason: AppException) : AppException()
     object SessionExpired: AppException()
     object SessionReplaced: AppException()
+    object SessionRevoked: AppException()
+    object PasswordChanged: AppException()
     object TokenMissing: AppException()
     object OAuthStateInvalid: AppException()
     object GoogleEmailNotVerified: AppException()
