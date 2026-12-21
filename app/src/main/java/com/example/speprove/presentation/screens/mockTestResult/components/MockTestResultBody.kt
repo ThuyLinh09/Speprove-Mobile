@@ -1,10 +1,8 @@
 package com.example.speprove.presentation.screens.mockTestResult.components
 
 import android.content.res.Configuration
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -42,8 +40,10 @@ import com.example.speprove.presentation.common.components.attempt.AttemptAudioS
 import com.example.speprove.presentation.common.components.attempt.AttemptDetailState
 import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.attempt.AttemptStatusBadge
+import com.example.speprove.presentation.common.components.attempt.CriteriaScores
 import com.example.speprove.presentation.common.components.attempt.OverallBand
 import com.example.speprove.presentation.common.components.attempt.bandColors
+import com.example.speprove.presentation.common.components.attempt.scoreProgress
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
@@ -202,35 +202,18 @@ private fun OverallResultCard(session: SpeakingSession) {
     }
 }
 
-private fun scoreProgress(score: Double?) = ((score ?: 0.0) / 9.0).toFloat().coerceIn(0f, 1f)
-
 @Composable
 private fun CriteriaScoreSection(result: SpeakingSessionResult) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
         Column(Modifier.fillMaxWidth().padding(CardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.mock_test_result_criteria), style = MaterialTheme.typography.titleMedium)
-            CriterionRow(stringResource(R.string.fluency), result.fluency)
-            CriterionRow(stringResource(R.string.pronunciation), result.pronunciation)
-            CriterionRow(stringResource(R.string.vocabulary), result.lexical)
-            CriterionRow(stringResource(R.string.grammar), result.grammar)
-        }
-    }
-}
-
-@Composable
-private fun CriterionRow(title: String, score: Double?) {
-    val (track, accent) = bandColors(score)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                score?.let { "%.1f".format(it) } ?: "—",
-                style = MaterialTheme.typography.labelLarge,
-                color = accent
+            CriteriaScores(
+                fluency = result.fluency,
+                pronunciation = result.pronunciation,
+                lexical = result.lexical,
+                grammar = result.grammar,
+                showProgress = true
             )
-        }
-        Box(Modifier.fillMaxWidth().height(6.dp).background(track, CircleShape)) {
-            Box(Modifier.fillMaxWidth(scoreProgress(score)).fillMaxHeight().background(accent, CircleShape))
         }
     }
 }

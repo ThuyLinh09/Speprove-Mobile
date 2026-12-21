@@ -5,9 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.remote.socket.AttemptSocketClient
 import com.example.speprove.data.remote.socket.AttemptSocketClient.Update
+import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptStatus
+import com.example.speprove.domain.params.attempt.ShareAttemptParams
 import com.example.speprove.domain.useCases.AttemptUseCase
+import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioController
 import com.example.speprove.presentation.common.components.attempt.AttemptDetailController
 import com.example.speprove.presentation.common.pagination.PagedListStateHolder
@@ -16,6 +19,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -23,6 +28,12 @@ import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
+
+data class ShareDialogState(
+    val attemptId: String,
+    val makePublic: Boolean,
+    val request: UiRequestState = UiRequestState.Idle
+)
 
 @HiltViewModel
 class PracticeHistoryVM @Inject constructor(
@@ -40,6 +51,8 @@ class PracticeHistoryVM @Inject constructor(
         }
     )
     val history = historyPager.state
+    private val _shareDialog = MutableStateFlow<ShareDialogState?>(null)
+    val shareDialog = _shareDialog.asStateFlow()
     val detail = AttemptDetailController(
         scope = viewModelScope,
         attemptUseCase = attemptUseCase,
@@ -65,17 +78,55 @@ class PracticeHistoryVM @Inject constructor(
 
     fun loadHistory(questionId: String) {
         if (questionId == history.value.filter) return
+        _shareDialog.value = null
         detail.reset()
         audio.reset()
         historyPager.setFilter(questionId)
     }
 
     fun refreshHistory() {
+        if (shareDialog.value != null) return
         val page = history.value
         if (page.filter.isNotBlank() && !page.isLoading) historyPager.refreshLoadedPages()
     }
 
     fun loadMoreHistory() = historyPager.loadMore()
+
+    fun requestShare(id: String) {
+        val page = history.value
+        if (page.isLoading || shareDialog.value != null) return
+        val attempt = page.items.firstOrNull { it.id == id && it.status == AttemptStatus.DONE } ?: return
+        _shareDialog.value = ShareDialogState(id, makePublic = !attempt.isPublic)
+    }
+
+    fun dismissShare() {
+        if (shareDialog.value?.request != UiRequestState.Loading) _shareDialog.value = null
+    }
+
+    fun confirmShare() {
+        val dialog = shareDialog.value ?: return
+        if (dialog.request == UiRequestState.Loading) return
+        val loading = dialog.copy(request = UiRequestState.Loading)
+        _shareDialog.value = loading
+        viewModelScope.launch {
+            try {
+                val updated = attemptUseCase.shareAttempt(dialog.attemptId, ShareAttemptParams(dialog.makePublic))
+                ensureActive()
+                if (shareDialog.value !== loading) return@launch
+                historyPager.updateItem(updated.id) {
+                    it.copy(isPublic = updated.isPublic, updatedAt = updated.updatedAt)
+                }
+                _shareDialog.value = null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (shareDialog.value !== loading) return@launch
+                _shareDialog.value = dialog.copy(
+                    request = UiRequestState.Error(error as? AppException ?: AppException.Unknow)
+                )
+            }
+        }
+    }
 
     suspend fun observePendingAttempts() {
         combine(history, detail.state) { page, detailState ->
@@ -164,6 +215,7 @@ class PracticeHistoryVM @Inject constructor(
         historyPager.updateItem(attempt.id) { summary ->
             if (!summary.accepts(attempt)) summary else summary.copy(
                 status = attempt.status,
+                isPublic = attempt.isPublic,
                 summary = attempt.summary,
                 refundedAt = attempt.refundedAt,
                 failureCode = attempt.failureCode,

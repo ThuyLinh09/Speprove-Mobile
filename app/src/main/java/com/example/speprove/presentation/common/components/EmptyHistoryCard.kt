@@ -16,11 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun EmptyHistoryCard(message: String) {
+fun EmptyHistoryCard(message: String, icon: ImageVector = Icons.Default.History) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -32,7 +33,7 @@ fun EmptyHistoryCard(message: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val color = MaterialTheme.colorScheme.onSurfaceVariant
-            Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(32.dp), tint = color)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp), tint = color)
             Text(text = message, textAlign = TextAlign.Center, color = color)
         }
     }

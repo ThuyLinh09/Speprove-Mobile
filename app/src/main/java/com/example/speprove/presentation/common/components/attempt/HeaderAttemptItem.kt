@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +36,7 @@ import com.example.speprove.presentation.ui.theme.extendedColors
 fun HeaderAttemptItem(
     attempt: Attempt,
     isExpanded: Boolean,
+    onShareClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val failed = attempt.status == AttemptStatus.FAILED
@@ -72,6 +76,19 @@ fun HeaderAttemptItem(
                 }
                 attempt.status == AttemptStatus.DONE -> OverallBand(attempt.summary?.overall)
                 else -> AttemptStatusBadge(attempt.status)
+            }
+        }
+        if (attempt.status == AttemptStatus.DONE && onShareClick != null) {
+            TextButton(onClick = onShareClick) {
+                Icon(
+                    if (attempt.isPublic) Icons.Rounded.Public else Icons.Rounded.Lock,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    stringResource(if (attempt.isPublic) R.string.attempt_public else R.string.attempt_private),
+                    modifier = Modifier.padding(start = 6.dp)
+                )
             }
         }
         if (failed || !isExpanded) {

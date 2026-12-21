@@ -12,6 +12,7 @@ import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
 import com.example.speprove.data.remote.dto.payment.CreatePaymentRequest
 import com.example.speprove.data.remote.dto.payment.PaymentResponse
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
+import com.example.speprove.data.remote.dto.attempt.LeaderboardEntryResponse
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.SocketTicketResponse
@@ -26,6 +27,7 @@ import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
+import com.example.speprove.domain.params.attempt.ShareAttemptParams
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.data.remote.dto.file.InitUploadRequest
@@ -182,6 +184,18 @@ interface ApiInterface {
         @Query("page") page: Int,
         @Query("limit") limit: Int,
     ): Response<ApiResponse<List<AttemptResponse>>>
+
+    @GET(ATTEMPT_LEADERBOARD)
+    suspend fun getLeaderboard(
+        @Query("questionId") questionId: String,
+        @Query("band") band: Int
+    ): Response<ApiResponse<List<LeaderboardEntryResponse>>>
+
+    @PUT(ATTEMPT_SHARE)
+    suspend fun shareAttempt(
+        @Path("id") id: String,
+        @Body params: ShareAttemptParams
+    ): Response<ApiResponse<AttemptResponse>>
 
     @GET("$ATTEMPT/{id}")
     suspend fun getAttemptDetail(

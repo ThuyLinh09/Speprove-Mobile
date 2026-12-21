@@ -27,6 +27,7 @@ import com.example.speprove.presentation.screens.balanceHistory.BalanceHistorySc
 import com.example.speprove.presentation.screens.forecastTopic.ForecastTopicsScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordScreen
 import com.example.speprove.presentation.screens.forgotPassword.ForgotPasswordVM
+import com.example.speprove.presentation.screens.leaderboard.LeaderboardScreen
 import com.example.speprove.presentation.screens.login.LoginScreen
 import com.example.speprove.presentation.screens.login.LoginVM
 import com.example.speprove.presentation.screens.main.MainScreen
@@ -331,6 +332,9 @@ fun AppNavController(
                 part = part,
                 targetId = backStackEntry.arguments?.getString("question"),
                 topicName = backStackEntry.arguments?.getString("topicName"),
+                onLeaderboardClick = { questionId ->
+                    navController.navigateFrom(backStackEntry, ScreenName.leaderboard(questionId))
+                },
                 onHistoryClick = { questionId ->
                     navController.navigateFrom(backStackEntry, ScreenName.practiceHistory(questionId))
                 }
@@ -348,6 +352,13 @@ fun AppNavController(
                 questionId = questionId,
                 onBackClick = { navController.popBackStack() }
             )
+        }
+
+        composable(
+            route = ScreenName.LEADERBOARD,
+            arguments = listOf(navArgument("questionId") { type = NavType.StringType })
+        ) {
+            LeaderboardScreen(onBack = { navController.popBackStack() })
         }
 
         composable(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) { entry ->

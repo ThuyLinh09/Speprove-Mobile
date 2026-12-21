@@ -44,6 +44,7 @@ import com.example.speprove.presentation.common.components.attempt.AttemptAudioS
 import com.example.speprove.presentation.common.components.attempt.AttemptDetailState
 import com.example.speprove.presentation.common.components.attempt.IssueDetailPanel
 import com.example.speprove.presentation.screens.practiceHistory.components.PracticeHistoryBody
+import com.example.speprove.presentation.screens.practiceHistory.components.ShareAttemptDialog
 import com.example.speprove.presentation.common.components.attempt.PronunciationDetailPanel
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -56,6 +57,10 @@ fun PracticeHistoryScreen(
 ) {
     val detailState by practiceHistoryVM.detail.state.collectAsStateWithLifecycle()
     val history by practiceHistoryVM.history.collectAsStateWithLifecycle()
+    val shareDialog by practiceHistoryVM.shareDialog.collectAsStateWithLifecycle()
+    shareDialog?.let {
+        ShareAttemptDialog(it, practiceHistoryVM::confirmShare, practiceHistoryVM::dismissShare)
+    }
     val audio = practiceHistoryVM.audio
     val audioState by audio.state.collectAsStateWithLifecycle()
     val wordAudioPlayerState by audio.wordAudioPlayerState.collectAsStateWithLifecycle()
@@ -102,6 +107,7 @@ fun PracticeHistoryScreen(
                 audioState = audioState,
                 history = history,
                 onAttemptItemClick = practiceHistoryVM::expandItem,
+                onShareClick = practiceHistoryVM::requestShare,
                 onWordClick = { assessment ->
                     val attemptId = detailState.selectedAttempt?.id ?: return@PracticeHistoryBody
                     selectedPronunciation = assessment
@@ -286,6 +292,7 @@ private fun PracticeHistoryPreviewContent(
         PracticeHistoryScaffold(onBackClick = {}) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 PracticeHistoryBody(
+                    onShareClick = {},
                     detailState = detailState,
                     audioState = audioState,
                     history = PagedListState(

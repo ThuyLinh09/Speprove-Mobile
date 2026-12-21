@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -104,6 +106,7 @@ fun PracticeBody(
     onRecordingErrorAction: () -> Unit = onRecordClick,
     recordingErrorActionLabel: Int = R.string.retry,
     onHistoryClick: (String) -> Unit,
+    onLeaderboardClick: (String) -> Unit,
     onLoadMoreQuestions: () -> Unit,
     initiallyShowQuestionList: Boolean = false
 ){
@@ -160,13 +163,14 @@ fun PracticeBody(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     if (currentQuestion.part != 1) {
                         Row(
+                            modifier = Modifier.align(Alignment.CenterVertically),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -187,7 +191,9 @@ fun PracticeBody(
                             }
                         }
                     } else {
-                        PracticePartLabel(part = 1, selected = true)
+                        Box(Modifier.align(Alignment.CenterVertically)) {
+                            PracticePartLabel(part = 1, selected = true)
+                        }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val disabledTint = if (isRecording) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else null
@@ -206,14 +212,29 @@ fun PracticeBody(
                                 )
                             }
                         }
+                        val canBrowse = !isRecording && state.recordedAudio == null
+                        val browseTint = if (canBrowse) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        IconButton(
+                            onClick = { if (canChangeQuestion()) onLeaderboardClick(currentQuestion.questionId) },
+                            enabled = canBrowse
+                        ) {
+                            Icon(
+                                Icons.Filled.EmojiEvents,
+                                contentDescription = stringResource(R.string.leaderboard_title),
+                                modifier = Modifier.size(30.dp),
+                                tint = browseTint
+                            )
+                        }
                         IconButton(
                             onClick = { if (canChangeQuestion()) onHistoryClick(currentQuestion.questionId) },
-                            enabled = !isRecording
+                            enabled = canBrowse
                         ) {
                             Icon(
                                 Icons.Filled.History,
                                 contentDescription = stringResource(R.string.practice_question_history),
-                                tint = disabledTint ?: MaterialTheme.colorScheme.primary
+                                modifier = Modifier.size(30.dp),
+                                tint = browseTint
                             )
                         }
                     }
@@ -599,6 +620,7 @@ private fun Part1PracticePreviewContent(
                     onStopSuggestionAudio = {},
                     onGetNextSuggestionAudio = {},
                     onHistoryClick = {},
+                    onLeaderboardClick = {},
                     onLoadMoreQuestions = {},
                     initiallyShowQuestionList = showQuestionList
                 )
@@ -712,6 +734,7 @@ private fun Part23PracticePreview(part: Int, recording: Boolean = false) {
                     canChangeQuestion = { true }, onDeleteRecording = {}, onSubmitAudioClick = {},
                     onSuggestionClick = {}, onSuggestionDismiss = {},
                     onPlaySuggestionAudioClick = {}, onStopSuggestionAudio = {}, onGetNextSuggestionAudio = {},
+                    onLeaderboardClick = {},
                     onHistoryClick = {}, onLoadMoreQuestions = {}
                 )
             }

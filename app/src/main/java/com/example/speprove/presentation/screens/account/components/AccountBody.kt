@@ -58,6 +58,7 @@ import com.example.speprove.domain.models.account.Account
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.ProfileAvatar
 import com.example.speprove.presentation.common.components.SkeletonBlock
 import com.example.speprove.presentation.common.components.SkeletonCircle
 import com.example.speprove.presentation.common.navigation.AppDestinations

@@ -19,9 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -33,6 +30,7 @@ import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.components.EmptyHistoryCard
+import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.attempt.AttemptAudioState
@@ -57,6 +55,7 @@ fun PracticeHistoryBody(
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onRetryAttempt: (String) -> Unit,
+    onShareClick: (String) -> Unit,
 ) {
     val listState = rememberLazyListState()
     val loadMore by rememberUpdatedState(onLoadMore)
@@ -90,13 +89,12 @@ fun PracticeHistoryBody(
             }
             history.error?.let { error ->
                 item("history-error") {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = stringResource(ErrorMessageProvider.get(error)),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        TextButton(onClick = onRefresh) { Text(stringResource(R.string.retry)) }
-                    }
+                    ListStateMessage(
+                        message = stringResource(ErrorMessageProvider.get(error)),
+                        actionLabel = stringResource(R.string.retry),
+                        onAction = onRefresh,
+                        isError = true
+                    )
                 }
             }
             if (history.items.isEmpty() && history.hasLoaded && history.error == null) {
@@ -110,6 +108,7 @@ fun PracticeHistoryBody(
                     detailAttempt = detailState.selectedAttempt,
                     isExpanded = detailState.expandedId == result.id,
                     onClick = { onAttemptItemClick(result.id) },
+                    onShareClick = { onShareClick(result.id) },
                     onWordClick = onWordClick,
                     onIssueClick = onIssueClick,
                     audioPlayerState = audioState.recording,

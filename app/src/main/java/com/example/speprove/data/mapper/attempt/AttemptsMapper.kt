@@ -23,6 +23,7 @@ object AttemptsMapper: BaseMapper<AttemptResponse, Attempt> {
             order = response.order,
             audioUrl = response.audioUrl?.takeIf { it.isNotBlank() },
             status = response.status ?: AttemptStatus.UNKNOWN,
+            isPublic = response.isPublic == true,
             summary = response.summary,
             refundedAt = response.refundedAt,
             failureCode = response.failure?.code,

@@ -1,9 +1,11 @@
 package com.example.speprove.domain.useCases
 
 import com.example.speprove.domain.models.attempt.Attempt
+import com.example.speprove.domain.models.attempt.LeaderboardEntry
 import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
+import com.example.speprove.domain.params.attempt.ShareAttemptParams
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
 import java.io.File
@@ -24,6 +26,12 @@ class AttemptUseCase @Inject constructor(
         page: Int,
         limit: Int
     ): Page<Attempt> = attemptRepository.getListAttempt(questionId, page, limit)
+
+    suspend fun getLeaderboard(questionId: String, band: Int): List<LeaderboardEntry> =
+        attemptRepository.getLeaderboard(questionId, band)
+
+    suspend fun shareAttempt(id: String, params: ShareAttemptParams): Attempt =
+        attemptRepository.shareAttempt(id, params)
 
     suspend fun getAttemptDetail(id: String): Attempt = attemptRepository.getAttemptDetail(id)
 

@@ -42,6 +42,7 @@ fun AttemptCard(
     playbackErrorUrl: String?,
     detailState: UiRequestState = UiRequestState.Idle,
     onRetryDetail: () -> Unit = {},
+    onShareClick: (() -> Unit)? = null,
     header: (@Composable () -> Unit)? = null,
 ) {
     Card(
@@ -59,6 +60,7 @@ fun AttemptCard(
                 HeaderAttemptItem(
                     attempt = attempt,
                     isExpanded = isExpanded,
+                    onShareClick = onShareClick,
                     onClick = onClick
                 )
             }
