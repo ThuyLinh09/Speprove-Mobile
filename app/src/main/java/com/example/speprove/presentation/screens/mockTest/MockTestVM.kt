@@ -56,7 +56,7 @@ class MockTestVM @Inject constructor(
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
     private val pendingCreations: PendingMockTestCreations,
-    pendingAnswers: PendingMockTestAnswers,
+    private val pendingAnswers: PendingMockTestAnswers,
     @ApplicationContext private val context: Context,
     private val socket: MockTestSocketClient,
 ) : ViewModel() {
@@ -468,7 +468,8 @@ class MockTestVM @Inject constructor(
 
     private fun isExaminerSpeaking(): Boolean =
         _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_INSTRUCTION ||
-            _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_QUESTION
+            _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_QUESTION ||
+            _uiState.value.replay == QuestionReplay.PLAYING
 
     suspend fun observeSession(sessionId: String) {
         socket.updates().collectLatest { event ->
@@ -508,6 +509,7 @@ class MockTestVM @Inject constructor(
     }
 
     private fun stopFailedSession() {
+        _uiState.value.sessionId?.let { pendingAnswers.saveReplay(it, null) }
         questionJob?.cancel()
         submitJob?.cancel()
         answerTimer.stop()
@@ -574,10 +576,12 @@ class MockTestVM @Inject constructor(
                     return@launch
                 }
 
+                val replayed = pendingAnswers.wasReplayed(sessionId, question.id)
                 _uiState.update {
                     it.copy(
                         response = response,
                         question = question,
+                        replay = if (replayed) QuestionReplay.USED else QuestionReplay.AVAILABLE,
                         questionState = UiRequestState.Success,
                         remainingSeconds = 0,
                         elapsedSeconds = 0,
@@ -663,6 +667,34 @@ class MockTestVM @Inject constructor(
                 errorMessage = null,
                 isRecording = false
             )
+        }
+    }
+
+    fun replayQuestion() {
+        val state = _uiState.value
+        val sessionId = state.sessionId ?: return
+        val question = state.question ?: return
+        val url = question.audioUrl?.trim() ?: return
+        if (!screenResumed.value || !state.canReplay || questionJob?.isActive == true) return
+        if (!answerTimer.stopForReplay()) return
+
+        _uiState.update { it.copy(replay = QuestionReplay.PLAYING) }
+        questionJob = viewModelScope.launch {
+            val replay = try {
+                playAudioAndWait(url)
+                ensureActive()
+                pendingAnswers.saveReplay(sessionId, question.id)
+                QuestionReplay.USED
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ensureActive()
+                audioPlayer.release()
+                QuestionReplay.FAILED
+            }
+            screenResumed.first { it }
+            _uiState.update { it.copy(replay = replay) }
+            answerTimer.start(question.part)
         }
     }
 
@@ -892,6 +924,7 @@ class MockTestVM @Inject constructor(
     }
 
     private fun completeAnswerSubmission() {
+        _uiState.value.sessionId?.let { pendingAnswers.saveReplay(it, null) }
         _uiState.update {
             it.copy(
                 recordingStatus = MockTestRecordingStatus.UNAVAILABLE,

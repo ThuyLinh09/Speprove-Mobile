@@ -17,6 +17,8 @@ enum class MockTestPhase {
     FAILED
 }
 
+enum class QuestionReplay { AVAILABLE, PLAYING, USED, FAILED }
+
 enum class MockTestRecordingStatus {
     UNAVAILABLE,
     TEMPORARY,
@@ -37,6 +39,7 @@ data class MockTestUiState(
     val phase: MockTestPhase = MockTestPhase.LOBBY,
     val response: SpeakingSessionQuestion? = null,
     val question: MockTestQuestion? = null,
+    val replay: QuestionReplay = QuestionReplay.AVAILABLE,
     val remainingSeconds: Int = 0,
     val elapsedSeconds: Int = 0,
     val notes: String = "",
@@ -51,4 +54,11 @@ data class MockTestUiState(
     val sessionCreationRecovery: SessionCreationRecovery? = null,
     val questionState: UiRequestState = UiRequestState.Idle,
     val submitState: UiRequestState = UiRequestState.Idle,
-)
+) {
+    val showReplay: Boolean
+        get() = phase == MockTestPhase.TRANSITION && question != null &&
+            (question.part == 1 || question.part == 3) && !question.audioUrl.isNullOrBlank()
+
+    val canReplay: Boolean
+        get() = showReplay && (replay == QuestionReplay.AVAILABLE || replay == QuestionReplay.FAILED)
+}

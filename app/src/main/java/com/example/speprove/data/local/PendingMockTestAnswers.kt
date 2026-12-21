@@ -22,6 +22,17 @@ class PendingMockTestAnswers @Inject constructor(
 ) {
     private val generation = tokens.accountSessionGeneration()
     private val accountId: String? get() = tokens.getAccountIdForSession(generation)
+    private val replays by lazy { context.getSharedPreferences("mock_test_replays", Context.MODE_PRIVATE) }
+
+    fun wasReplayed(sessionId: String, questionId: String): Boolean {
+        val account = accountId ?: return false
+        return replays.getString("$account:$sessionId", null) == questionId
+    }
+
+    fun saveReplay(sessionId: String, questionId: String?) {
+        val account = accountId ?: return
+        replays.edit().putString("$account:$sessionId", questionId).apply()
+    }
 
     fun pendingSessionIds(): List<String> = accountDirectory()?.listFiles().orEmpty().mapNotNull { directory ->
         if (!directory.isDirectory || !directory.name.startsWith(SESSION_PREFIX)) return@mapNotNull null

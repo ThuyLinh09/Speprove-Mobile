@@ -316,6 +316,9 @@
     <string name="mock_test_notes">Ghi chú</string>
     <string name="mock_test_notes_placeholder">Ghi từ khóa và ý tưởng tại đây...</string>
     <string name="mock_test_ready_to_answer">Chuẩn bị trả lời</string>
+    <string name="mock_test_replay_question">Nghe lại câu hỏi</string>
+    <string name="mock_test_replaying_question">Đang nghe lại câu hỏi</string>
+    <string name="mock_test_replay_failed">Không thể phát lại câu hỏi. Bạn có thể thử lại.</string>
     <string name="mock_test_recording_answer">Đang ghi âm câu trả lời</string>
     <string name="mock_test_recording_paused">Chưa ghi âm</string>
     <string name="record_again">Ghi âm lại</string>
