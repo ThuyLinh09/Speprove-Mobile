@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -78,6 +79,7 @@ fun AccountBody(
     onEditProfile: () -> Unit = {},
     onChangePassword: () -> Unit = {},
     onChooseVoice: () -> Unit = {},
+    onMicrophone: () -> Unit = {},
     onRetryProfile: () -> Unit = {},
     onMockTestHistory: () -> Unit = {},
     onBalanceHistory: () -> Unit = {},
@@ -135,6 +137,11 @@ fun AccountBody(
                         value = state.voices.firstOrNull { it.id == state.selectedVoiceId }?.name,
                         onClick = onChooseVoice,
                         enabled = account != null
+                    )
+                    SettingsRow(
+                        icon = Icons.Default.Mic,
+                        title = stringResource(R.string.settings_microphone),
+                        onClick = onMicrophone
                     )
                     SettingsRow(
                         icon = Icons.Default.Lock,

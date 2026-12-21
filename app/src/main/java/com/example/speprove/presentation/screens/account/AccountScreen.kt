@@ -15,6 +15,7 @@ import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.account.components.AccountBody
 import com.example.speprove.presentation.screens.account.components.EditProfileDialog
 import com.example.speprove.presentation.screens.account.components.LogoutConfirmationDialog
+import com.example.speprove.presentation.screens.account.components.MicrophoneSettingsDialog
 import com.example.speprove.presentation.screens.account.components.PasswordDialog
 import com.example.speprove.presentation.screens.account.components.VoiceSelectionDialog
 
@@ -56,6 +57,7 @@ fun AccountScreen(
     }
 
     var showVoiceDialog by rememberSaveable { mutableStateOf(false) }
+    var showMicrophoneDialog by rememberSaveable { mutableStateOf(false) }
     var showEditProfile by rememberSaveable { mutableStateOf(false) }
     var showLogoutConfirmation by remember { mutableStateOf(false) }
     var showPasswordDialog by rememberSaveable { mutableStateOf(false) }
@@ -83,6 +85,7 @@ fun AccountScreen(
         snackbarHostState = snackbarHostState,
         onEditProfile = { showEditProfile = true },
         onChangePassword = { showPasswordDialog = true },
+        onMicrophone = { showMicrophoneDialog = true },
         onChooseVoice = {
             accountVM.resetVoiceUpdateState()
             showVoiceDialog = true
@@ -107,6 +110,9 @@ fun AccountScreen(
                 onConfirm = accountVM::changePassword
             )
         }
+    }
+    if (showMicrophoneDialog) {
+        MicrophoneSettingsDialog(onDismiss = { showMicrophoneDialog = false })
     }
     if (showVoiceDialog && account != null) {
         VoiceSelectionDialog(

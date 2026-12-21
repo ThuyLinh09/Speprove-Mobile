@@ -26,6 +26,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.audio.awaitMicrophoneSample
 import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.common.utils.playVoiceSample
 import kotlinx.coroutines.CancellationException
@@ -46,8 +47,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
-
-internal const val MOCK_TEST_MIC_TEST_SECONDS = 5
 
 @HiltViewModel
 class MockTestVM @Inject constructor(
@@ -191,22 +190,7 @@ class MockTestVM @Inject constructor(
             try {
                 _micLevel.value = 0f
                 audioRecorder.startRecording()
-                repeat(MOCK_TEST_MIC_TEST_SECONDS * 10) {
-                    val amplitude = audioRecorder.getMaxAmplitude()
-                    val level = if (amplitude > 0) {
-                        ((20 * kotlin.math.log10(amplitude / 32767.0) + 60) / 60)
-                            .toFloat().coerceIn(0f, 1f)
-                    } else {
-                        0f
-                    }
-                    _micLevel.value = level
-                    delay(100)
-                }
-                val file = audioRecorder.stopRecording()
-                if (file == null || !file.isUsableRecording()) {
-                    file?.delete()
-                    throw IllegalStateException("Empty microphone test recording")
-                }
+                val file = audioRecorder.awaitMicrophoneSample { _micLevel.value = it }
                 _lobbyState.update {
                     it.copy(isMicTesting = false, recordedAudio = file)
                 }

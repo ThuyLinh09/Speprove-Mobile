@@ -185,6 +185,19 @@
     <string name="settings_balance_history">Lịch sử giao dịch</string>
     <string name="settings_account">Cài đặt</string>
     <string name="settings_voice">Giọng đọc</string>
+    <string name="settings_microphone">Cài đặt micro</string>
+    <string name="microphone_default">Mặc định của hệ thống</string>
+    <string name="microphone_builtin">Micro tích hợp</string>
+    <string name="microphone_top">Cạnh trên</string>
+    <string name="microphone_bottom">Cạnh dưới</string>
+    <string name="microphone_back">Mặt sau</string>
+    <string name="microphone_wired">Tai nghe có dây</string>
+    <string name="microphone_bluetooth">Tai nghe Bluetooth</string>
+    <string name="microphone_usb">Micro USB</string>
+    <string name="microphone_external">Micro ngoài</string>
+    <string name="microphone_missing">Micro đã chọn hiện không kết nối. Ứng dụng sẽ tạm dùng micro mặc định.</string>
+    <string name="microphone_routed">Nguồn thu thực tế: %1$s</string>
+    <string name="microphone_test_permission">Cần cấp quyền micro để thu thử.</string>
     <string name="settings_activity">Hoạt động</string>
     <string name="account_logout">Đăng xuất</string>
 
