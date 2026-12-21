@@ -290,6 +290,7 @@ class VoiceRoomDetailVM @Inject constructor(
     fun onPictureInPictureChanged(isInPictureInPicture: Boolean) {
         if (inPictureInPicture == isInPictureInPicture) return
         inPictureInPicture = isInPictureInPicture
+        if (isInPictureInPicture) _uiState.update { it.copy(pinNoticeId = null) }
         if (screenActive && !inPictureInPicture && _uiState.value.selectedTab == VoiceRoomDetailTab.CHAT) {
             _uiState.update { it.copy(unreadChatCount = 0) }
         }
@@ -543,9 +544,23 @@ class VoiceRoomDetailVM @Inject constructor(
         return copy(pinState = UiRequestState.Success, pinErrorRes = null)
     }
 
-    private fun applyPinnedQuestion(question: PinnedQuestion?) {
-        pinRevision++
-        _uiState.update { it.copy(room = it.room?.copy(pinnedQuestion = question)).reconcilePinError() }
+    fun dismissPinNotice(id: Long) {
+        _uiState.update { if (it.pinNoticeId == id) it.copy(pinNoticeId = null) else it }
+    }
+
+    private fun applyPinnedQuestion(question: PinnedQuestion?, fromSocket: Boolean = false) {
+        val revision = ++pinRevision
+        _uiState.update { state ->
+            val notice = when {
+                question == null -> null
+                question.questionId == state.room?.pinnedQuestion?.questionId -> state.pinNoticeId
+                !fromSocket || !screenActive || inPictureInPicture || !state.canInteract -> null
+                question.pinnedBy != null && question.pinnedBy == state.localParticipantId -> null
+                state.pinState == UiRequestState.Loading && question.questionId == pinTargetId -> null
+                else -> revision
+            }
+            state.copy(room = state.room?.copy(pinnedQuestion = question), pinNoticeId = notice).reconcilePinError()
+        }
     }
 
     fun selectTab(tab: VoiceRoomDetailTab) {
@@ -640,7 +655,7 @@ class VoiceRoomDetailVM @Inject constructor(
                     is VoiceRoomRealtimeEvent.Disconnected -> {
                         val wasSending = _uiState.value.chatSendState == UiRequestState.Loading
                         chatSendJob?.cancel()
-                        _uiState.update { it.copy(realtimeState = UiRequestState.Error(event.error),
+                        _uiState.update { it.copy(realtimeState = UiRequestState.Error(event.error), pinNoticeId = null,
                             chatErrorRes = if (wasSending) R.string.voice_room_chat_send_failed else it.chatErrorRes) }
                     }
                     is VoiceRoomRealtimeEvent.RoomChanged -> if (event.roomId == id) {
@@ -656,7 +671,9 @@ class VoiceRoomDetailVM @Inject constructor(
                             enforceSpeakingPermission()
                         }
                     }
-                    is VoiceRoomRealtimeEvent.QuestionPinned -> if (event.roomId == id) applyPinnedQuestion(event.question)
+                    is VoiceRoomRealtimeEvent.QuestionPinned -> if (event.roomId == id) {
+                        applyPinnedQuestion(event.question, fromSocket = true)
+                    }
                     is VoiceRoomRealtimeEvent.QuestionUnpinned -> if (event.roomId == id) applyPinnedQuestion(null)
                     is VoiceRoomRealtimeEvent.ChatMessageReceived -> addChatMessage(event.message)
                     is VoiceRoomRealtimeEvent.MemberKicked -> {
@@ -679,7 +696,7 @@ class VoiceRoomDetailVM @Inject constructor(
         roomRefreshJob?.cancel()
         roomRefreshJob = null
         roomDirty = false
-        _uiState.update { it.copy(realtimeState = UiRequestState.Idle,
+        _uiState.update { it.copy(realtimeState = UiRequestState.Idle, pinNoticeId = null,
             roomUpdateState = if (it.roomUpdateState == UiRequestState.Loading) UiRequestState.Idle else it.roomUpdateState) }
     }
 
@@ -749,6 +766,9 @@ class VoiceRoomDetailVM @Inject constructor(
                 else latest.copy(pinnedQuestion = state.room?.pinnedQuestion)
             val updated = state.copy(room = if (state.audio.status == VoiceRoomAudioStatus.CONNECTED)
                 synced.copy(currentParticipants = state.audio.participants.size) else synced,
+                pinNoticeId = state.pinNoticeId.takeIf {
+                    synced.pinnedQuestion?.questionId == state.room?.pinnedQuestion?.questionId
+                },
                 memberCanPublish = state.localParticipantId?.let { speakingPermissions[it] },
                 showRoomSettings = state.showRoomSettings && state.localParticipantId == synced.host.id,
                 hostConfirmation = state.hostConfirmation.takeIf { state.localParticipantId == synced.host.id })

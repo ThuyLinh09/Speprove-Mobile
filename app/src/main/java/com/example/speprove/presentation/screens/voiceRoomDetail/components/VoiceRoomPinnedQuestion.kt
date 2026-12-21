@@ -9,6 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
@@ -17,6 +20,16 @@ import com.example.speprove.presentation.screens.voiceRoomDetail.RoomAudioClip
 import com.example.speprove.presentation.screens.voiceRoomDetail.RoomStudyState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailTab
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
+
+@Composable
+internal fun BoxScope.PinnedQuestionSnackbar() {
+    Snackbar(
+        modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+    ) {
+        Text(stringResource(R.string.voice_room_question_pin_notice))
+    }
+}
 
 @Composable
 internal fun VoiceRoomPinnedQuestion(

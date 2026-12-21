@@ -673,6 +673,7 @@
     <string name="voice_room_question_pin">Ghim cho cả phòng</string>
     <string name="voice_room_question_unpin">Bỏ ghim</string>
     <string name="voice_room_question_pinned">Đang ghim</string>
+    <string name="voice_room_question_pin_notice">Đã ghim câu hỏi mới trong phòng</string>
     <string name="voice_room_question_pinned_part">Đang ghim · Part %1$d</string>
     <string name="voice_room_question_updating">Đang cập nhật…</string>
     <string name="voice_room_question_host_only">Chỉ chủ phòng có quyền ghim và bỏ ghim câu hỏi.</string>

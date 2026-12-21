@@ -43,6 +43,7 @@ data class VoiceRoomDetailUiState(
     val hostMessageRes: Int? = null,
     val pinState: UiRequestState = UiRequestState.Idle,
     val pinErrorRes: Int? = null,
+    val pinNoticeId: Long? = null,
     val chatMessages: List<VoiceRoomChatMessage> = emptyList(),
     val messageDraft: String = "",
     val chatSendState: UiRequestState = UiRequestState.Idle,

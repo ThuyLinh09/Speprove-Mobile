@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -210,7 +211,17 @@ fun VoiceRoomDetailScreen(
         mutableStateOf<RoomStudyQuestion?>(null)
     }
     val pinned = state.room?.pinnedQuestion
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(state.pinNoticeId) {
+        val id = state.pinNoticeId ?: return@LaunchedEffect
+        val duration = accessibility?.calculateRecommendedTimeoutMillis(
+            originalTimeoutMillis = 3_000L, containsText = true, containsControls = false
+        ) ?: 3_000L
+        delay(duration)
+        voiceRoomDetailVM.dismissPinNotice(id)
+    }
     val openPinnedQuestion = {
+        state.pinNoticeId?.let(voiceRoomDetailVM::dismissPinNotice)
         focusManager.clearFocus()
         keyboardController?.hide()
         if (pinned != null) selectedQuestion = RoomStudyQuestion(pinned)

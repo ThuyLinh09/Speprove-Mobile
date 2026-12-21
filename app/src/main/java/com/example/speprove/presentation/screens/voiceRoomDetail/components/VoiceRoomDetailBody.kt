@@ -77,6 +77,7 @@ internal fun VoiceRoomLayout(
 ) {
     val room = state.room
     val panelOpen = state.selectedTab != VoiceRoomDetailTab.ROOM
+    val showPinNotice = state.pinNoticeId != null && state.canInteract && room?.pinnedQuestion != null
     val savedPanels = rememberSaveableStateHolder()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.safeDrawingPadding()) {
@@ -104,6 +105,7 @@ internal fun VoiceRoomLayout(
                                 if (chat) VoiceRoomChatPanel(state, onRetryRoomSync)
                                 else questionsPanel()
                             }
+                            if (showPinNotice) PinnedQuestionSnackbar()
                         }
                         if (chat) {
                             Surface(color = MaterialTheme.colorScheme.surfaceBright) {
@@ -111,6 +113,8 @@ internal fun VoiceRoomLayout(
                             }
                         }
                     }
+                } else if (showPinNotice) {
+                    PinnedQuestionSnackbar()
                 }
             }
             if (room != null) {
@@ -380,8 +384,13 @@ private fun VoiceRoomQuestionListPreview() = RoomPanelPreview(VoiceRoomDetailTab
 @Composable
 private fun VoiceRoomChatPreview() = RoomPanelPreview(VoiceRoomDetailTab.CHAT)
 
+@Preview(name = "New pinned question · Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "New pinned question · Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = false) {
+private fun VoiceRoomPinNoticePreview() = RoomPanelPreview(VoiceRoomDetailTab.CHAT, showPinNotice = true)
+
+@Composable
+private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = false, showPinNotice: Boolean = false) {
     val firstQuestion = PinnedQuestion("home0", "Where is your hometown?", 1, topicName = "Hometown")
     val room = VoiceRoom(
         id = "1", title = "IELTS Speaking Club",
@@ -395,6 +404,7 @@ private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = f
         createdAt = "2026-12-03T08:00:00Z"
     )
     val state = VoiceRoomDetailUiState(
+        pinNoticeId = if (showPinNotice) 1L else null,
         selectedTab = tab, unreadChatCount = if (tab == VoiceRoomDetailTab.CHAT) 0 else 2,
         messageDraft = if (tab == VoiceRoomDetailTab.CHAT) "Mình bắt đầu nhé!" else "",
         chatMessages = listOf(
