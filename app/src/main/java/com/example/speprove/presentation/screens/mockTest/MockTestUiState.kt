@@ -19,6 +19,8 @@ enum class MockTestPhase {
 
 enum class QuestionReplay { AVAILABLE, PLAYING, USED, FAILED }
 
+enum class InsufficientBalanceAction { OPEN_PAYMENT, SHOW_DIALOG }
+
 enum class MockTestRecordingStatus {
     UNAVAILABLE,
     TEMPORARY,
@@ -48,13 +50,15 @@ data class MockTestUiState(
     val recordingStatus: MockTestRecordingStatus = MockTestRecordingStatus.UNAVAILABLE,
     val errorMessage: String? = null,
     val submitError: String? = null,
-    val insufficientBalance: Boolean = false,
+    val balanceAction: InsufficientBalanceAction? = null,
     val sessionId: String? = null,
     val createSessionState: UiRequestState = UiRequestState.Idle,
     val sessionCreationRecovery: SessionCreationRecovery? = null,
     val questionState: UiRequestState = UiRequestState.Idle,
     val submitState: UiRequestState = UiRequestState.Idle,
 ) {
+    val insufficientBalance: Boolean get() = balanceAction != null
+
     val showReplay: Boolean
         get() = phase == MockTestPhase.TRANSITION && question != null &&
             (question.part == 1 || question.part == 3) && !question.audioUrl.isNullOrBlank()

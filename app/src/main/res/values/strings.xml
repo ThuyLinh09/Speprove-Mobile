@@ -258,6 +258,8 @@
     <string name="mock_test_start">Bắt Đầu Thi</string>
     <string name="mock_test_creating_session">Đang tạo phiên thi...</string>
     <string name="mock_test_create_session_failed">Không thể tạo phiên thi. Vui lòng thử lại.</string>
+    <string name="mock_test_check_balance_failed">Không thể kiểm tra số dư credit. Vui lòng thử lại.</string>
+    <string name="mock_test_insufficient_balance">Bạn không đủ credit để bắt đầu bài thi. Vui lòng nạp thêm.</string>
     <string name="mock_test_session_paused">Phiên thi đang tạm dừng. Bạn có thể tiếp tục tải câu hỏi.</string>
     <string name="mock_test_cannot_continue">Không thể tiếp tục</string>
     <string name="mock_test_done_title">Hoàn thành bài thi</string>
@@ -457,6 +459,8 @@
     <string name="practice_recording_start_error">Không thể mở micro. Vui lòng thử lại.</string>
     <string name="practice_recording_save_error">Không lưu được bản ghi hợp lệ. Vui lòng ghi âm lại.</string>
     <string name="practice_start_recording">Bắt đầu ghi âm</string>
+    <string name="practice_checking_balance">Đang kiểm tra số dư credit…</string>
+    <string name="practice_insufficient_balance">Chấm câu trả lời Part %1$d cần %2$d credit. Vui lòng nạp thêm để tiếp tục luyện tập.</string>
     <string name="practice_recording_too_short">Bản ghi quá ngắn nên chưa được lưu. Vui lòng ghi âm lại.</string>
     <string name="practice_stop_available_in">Có thể dừng sau %1$d giây</string>
     <string name="practice_recording_countdown">%1$02d:%2$02d · %3$s</string>

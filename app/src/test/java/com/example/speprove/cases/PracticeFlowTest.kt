@@ -13,6 +13,7 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
+import com.example.speprove.domain.repository.AccountRepository
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.useCases.AttemptUseCase
@@ -39,12 +40,14 @@ class PracticeFlowTest {
     private val recorder = mock<AudioRecorder>()
     private val uploads = mock<FileRepository>()
     private val repo = mock<AttemptRepository>()
-    private val attempts = AttemptUseCase(uploads, repo)
+    private val accounts = mock<AccountRepository>()
+    private val attempts = AttemptUseCase(uploads, repo, accounts)
     private val vocabulary = mock<VocabularySuggestionsUseCase>()
     private val first = question("q1", 1)
     private val second = question("q2", 2)
 
     private suspend fun TestScope.recorded(question: Question): PracticeVM {
+        whenever(accounts.getProfile()).thenReturn(user(balance = 20))
         val voices = mock<VoiceUseCase>()
         whenever(voices.getPreferredVoiceId()).thenReturn("v1")
         whenever(questions.getQuestionPage(any())).thenReturn(pageOf(first, second))

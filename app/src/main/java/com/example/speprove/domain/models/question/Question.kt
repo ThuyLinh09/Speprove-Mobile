@@ -9,7 +9,15 @@ data class Question(
     val category: String?,
     val bulletPoints: List<String>?,
     val childPart3: List<Question>? = null
-)
+) {
+    val practiceCreditCost: Int?
+        get() = when (part) {
+            1 -> 5
+            2 -> 20
+            3 -> 10
+            else -> null
+        }
+}
 
 data class PracticeQuestionDetail(
     val question: Question,

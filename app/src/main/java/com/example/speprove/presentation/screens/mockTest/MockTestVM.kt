@@ -289,8 +289,12 @@ class MockTestVM @Inject constructor(
 
             _uiState.update { it.copy(sessionCreationRecovery = null) }
             lastSessionType = part
+            var creationRequested = false
             try {
+                mockTestUseCase.requireSufficientBalance(part)
+                ensureActive()
                 pendingCreations.markPending(part)
+                creationRequested = true
                 val session = mockTestUseCase.createNewSession(
                     CreateNewSessionParams(
                         voiceId = lobbyState.value.selectedVoiceId,
@@ -316,18 +320,26 @@ class MockTestVM @Inject constructor(
             } catch (e: Exception) {
                 ensureActive()
                 val error = e as? AppException ?: AppException.Unknow
-                if (creationResultIsUncertain(error)) {
+                if (creationRequested && creationResultIsUncertain(error)) {
                     _uiState.update { it.copy(sessionCreationRecovery = SessionCreationRecovery.CheckAgain) }
                     showSessionCreationRecovery(findSessionCreationRecovery(part))
                     return@launchSessionCreationAction
                 }
-                if (!checkActiveFirst) pendingCreations.clear(part)
+                if (creationRequested && !checkActiveFirst) pendingCreations.clear(part)
+                val balanceAction = when {
+                    error != AppException.InsufficientBalance -> null
+                    creationRequested -> InsufficientBalanceAction.SHOW_DIALOG
+                    else -> InsufficientBalanceAction.OPEN_PAYMENT
+                }
                 _uiState.update {
                     it.copy(
                         phase = MockTestPhase.LOBBY,
-                        errorMessage = if (e == AppException.InsufficientBalance) null
-                            else errorMessage(e, R.string.mock_test_create_session_failed),
-                        insufficientBalance = e == AppException.InsufficientBalance,
+                        errorMessage = when {
+                            balanceAction != null -> null
+                            creationRequested -> errorMessage(e, R.string.mock_test_create_session_failed)
+                            else -> errorMessage(e, R.string.mock_test_check_balance_failed)
+                        },
+                        balanceAction = balanceAction,
                         createSessionState = UiRequestState.Error(error)
                     )
                 }
@@ -337,13 +349,14 @@ class MockTestVM @Inject constructor(
 
     private fun launchSessionCreationAction(action: suspend CoroutineScope.() -> Unit) {
         val state = _uiState.value
-        if (state.phase != MockTestPhase.LOBBY || state.createSessionState == UiRequestState.Loading ||
+        if (state.phase != MockTestPhase.LOBBY || state.insufficientBalance ||
+            state.createSessionState == UiRequestState.Loading ||
             createSessionJob?.isActive == true
         ) return
 
         stopLobbyAudio()
         _uiState.update {
-            it.copy(createSessionState = UiRequestState.Loading, insufficientBalance = false, errorMessage = null)
+            it.copy(createSessionState = UiRequestState.Loading, errorMessage = null)
         }
         createSessionJob = viewModelScope.launch(block = action)
     }
@@ -952,7 +965,7 @@ class MockTestVM @Inject constructor(
     }
 
     fun dismissInsufficientBalance() {
-        _uiState.update { it.copy(insufficientBalance = false) }
+        _uiState.update { it.copy(balanceAction = null) }
     }
 
     fun retryCurrentAction() {

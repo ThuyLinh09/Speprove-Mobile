@@ -78,6 +78,7 @@ class PracticeVM @Inject constructor(
     private var lastChildId: String? = null
     private var followUpJob: Job? = null
     private var questionAudioJob: Job? = null
+    private var balanceCheckJob: Job? = null
     private var recordingStartedAt: Long? = null
     private var recordingTimer: Job? = null
     private val recordingActive: Boolean get() = recordingStartedAt != null
@@ -92,6 +93,7 @@ class PracticeVM @Inject constructor(
     private fun currentQuestion(): Question? = _uiState.value.selectedQuestion
 
     private fun resetQuestionState() {
+        cancelBalanceCheck()
         detailJob?.cancel()
         followUpJob?.cancel()
         followUpJob = null
@@ -238,7 +240,7 @@ class PracticeVM @Inject constructor(
     }
     fun playQuestion() {
         val state = _uiState.value
-        if (!screenActive || state.showSuggestionDialog || recordingActive ||
+        if (!screenActive || state.showSuggestionDialog || state.checkingBalance || recordingActive ||
             state.recordedAudio != null || isSubmissionBusy()
         ) {
             return
@@ -329,10 +331,37 @@ class PracticeVM @Inject constructor(
         val question = currentQuestion() ?: return
         if (expectedQuestionId != null && question.id != expectedQuestionId) return
         if (!screenActive || !canStartRecording()) return
+        _uiState.update { it.copy(balanceCheckState = UiRequestState.Loading, recordingError = null) }
+        balanceCheckJob = viewModelScope.launch {
+            try {
+                attemptUseCase.requireSufficientBalance(question)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ensureActive()
+                val error = e as? AppException ?: AppException.Unknow
+                _uiState.update { it.copy(balanceCheckState = UiRequestState.Error(error)) }
+                return@launch
+            }
+            ensureActive()
+            _uiState.update { it.copy(balanceCheckState = UiRequestState.Idle) }
+            if (screenActive && currentQuestion()?.id == question.id && canStartRecording()) {
+                beginRecording(question.part)
+            }
+        }
+    }
+
+    fun cancelBalanceCheck() {
+        balanceCheckJob?.cancel()
+        balanceCheckJob = null
+        _uiState.update { if (it.checkingBalance) it.copy(balanceCheckState = UiRequestState.Idle) else it }
+    }
+
+    private fun beginRecording(part: Int) {
         try {
             audioPlayer.release()
             audioRecorder.startRecording()
-            startRecordingTimer(question.part)
+            startRecordingTimer(part)
             _uiState.update {
                 it.copy(
                     audioState = AudioState.RECORDING,
@@ -357,9 +386,12 @@ class PracticeVM @Inject constructor(
         }
     }
 
-    fun canStartRecording(): Boolean = !recordingActive && !isSubmissionBusy() &&
-        _uiState.value.detailState == UiRequestState.Success &&
-        currentQuestion()?.id?.isNotBlank() == true && _uiState.value.recordedAudio == null
+    fun canStartRecording(): Boolean {
+        val state = _uiState.value
+        return !recordingActive && !isSubmissionBusy() && !state.checkingBalance &&
+            !state.showSuggestionDialog && state.detailState == UiRequestState.Success &&
+            state.selectedQuestion?.id?.isNotBlank() == true && state.recordedAudio == null
+    }
 
     private fun startRecordingTimer(part: Int) {
         val startedAt = SystemClock.elapsedRealtime()
@@ -447,6 +479,7 @@ class PracticeVM @Inject constructor(
 
     fun onScreenStopped() {
         screenActive = false
+        cancelBalanceCheck()
         if (recordingActive && !hasMinimumRecordingTime()) {
             cancelActiveRecording()
             _uiState.update { it.copy(recordingError = R.string.practice_recording_too_short) }
@@ -588,6 +621,14 @@ class PracticeVM @Inject constructor(
         }
     }
 
+    fun dismissInsufficientBalance() {
+        if (_uiState.value.balanceCheckError == AppException.InsufficientBalance) {
+            _uiState.update { it.copy(balanceCheckState = UiRequestState.Idle) }
+        } else {
+            dismissSubmitError()
+        }
+    }
+
     private fun reportSubmitValidationError(messageRes: Int) {
         _uiState.update {
             it.copy(submitAudioState = UiRequestState.Error(AppException.Validation), submitValidationError = messageRes)
@@ -599,7 +640,7 @@ class PracticeVM @Inject constructor(
         _uiState.value.submitAudioState == UiRequestState.Success
 
     private fun canShowSuggestionDialog(state: PracticeUiState): Boolean =
-        screenActive && !recordingActive && state.recordedAudio == null && !isSubmissionBusy()
+        screenActive && !recordingActive && !state.checkingBalance && state.recordedAudio == null && !isSubmissionBusy()
 
     fun openSuggestions() {
         if (!canShowSuggestionDialog(_uiState.value)) return

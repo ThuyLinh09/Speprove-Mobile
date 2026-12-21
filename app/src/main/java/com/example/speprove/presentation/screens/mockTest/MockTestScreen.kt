@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.screens.mockTest
 
 import android.content.res.Configuration
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
@@ -425,14 +426,22 @@ fun MockTestScreen(
         )
     }
 
-    if (uiState.insufficientBalance) {
-        InsufficientBalanceDialog(
+    when (uiState.balanceAction) {
+        InsufficientBalanceAction.OPEN_PAYMENT -> LaunchedEffect(lifecycleOwner, mockTestVM) {
+            lifecycleOwner.lifecycle.withResumed {
+                mockTestVM.dismissInsufficientBalance()
+                Toast.makeText(context, R.string.mock_test_insufficient_balance, Toast.LENGTH_LONG).show()
+                onPaymentClick()
+            }
+        }
+        InsufficientBalanceAction.SHOW_DIALOG -> InsufficientBalanceDialog(
             onDismiss = mockTestVM::dismissInsufficientBalance,
             onPayment = {
                 mockTestVM.dismissInsufficientBalance()
                 onPaymentClick()
             }
         )
+        null -> Unit
     }
 
     uiState.errorMessage?.takeIf { uiState.phase != MockTestPhase.FETCHING }?.let { message ->

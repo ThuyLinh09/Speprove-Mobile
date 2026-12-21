@@ -88,7 +88,7 @@ class ApiContractTest {
         respond("""{"success":true,"data":{"fileId":"upload-15","purpose":"SPEAKING_AUDIO","status":"READY"}}""")
         respond("""{"success":true,"data":{"id":"attempt-1","questionId":"q2","audioFileId":"upload-15"}}""")
         val filesApi = retrofit.create(StorageUploadApi::class.java)
-        val attempts = AttemptUseCase(FileRepositoryImpl(api, filesApi), AttemptRepositoryImpl(api))
+        val attempts = AttemptUseCase(FileRepositoryImpl(api, filesApi), AttemptRepositoryImpl(api), mock())
         val file = files.newFile("speech.m4a").apply { writeText("audio-fixture") }
         val uploaded = attempts.uploadAudio(file)
         val params = CreateAttemptParams(questionId = "q2", audioFileId = uploaded)

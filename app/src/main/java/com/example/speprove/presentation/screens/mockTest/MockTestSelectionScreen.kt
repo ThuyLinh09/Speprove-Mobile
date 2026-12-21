@@ -242,7 +242,7 @@ private fun MockTestCard(
                         MockTestDetail(Icons.Default.Description, stringResource(R.string.mock_selection_questions, info.questionCount))
                     }
                     Box(modifier = Modifier.widthIn(min = 56.dp)) {
-                        MockTestCredit(info.credits)
+                        MockTestCredit(info.type.creditCost)
                     }
                 }
             }

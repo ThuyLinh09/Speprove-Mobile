@@ -117,6 +117,7 @@ fun PracticeBody(
     val loadMoreState = if (inPart3) UiRequestState.Idle else questionList.loadMoreState
     val totalQuestions = maxOf(activeQuestions.size, pagination?.total ?: 0)
     val isRecording = state.audioState == AudioState.RECORDING
+    val canBrowse = !isRecording && !state.checkingBalance && state.recordedAudio == null
     val scrollState = rememberScrollState()
     val questionCardScrollState = rememberScrollState()
 
@@ -198,7 +199,7 @@ fun PracticeBody(
                         val loadingHints = state.vocabularySuggestionState == UiRequestState.Loading
                         IconButton(
                             onClick = onSuggestionClick,
-                            enabled = !isRecording && !loadingHints
+                            enabled = canBrowse && !loadingHints
                         ) {
                             if (loadingHints) {
                                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -207,11 +208,10 @@ fun PracticeBody(
                                     painter = painterResource(R.drawable.ic_hint),
                                     contentDescription = stringResource(R.string.practice_question_hints),
                                     modifier = iconFrame.requiredSize(32.dp),
-                                    colorFilter = if (isRecording) ColorFilter.tint(disabledTint) else null
+                                    colorFilter = if (canBrowse) null else ColorFilter.tint(disabledTint)
                                 )
                             }
                         }
-                        val canBrowse = !isRecording && state.recordedAudio == null
                         IconButton(
                             onClick = { if (canChangeQuestion()) onLeaderboardClick(currentQuestion.questionId) },
                             enabled = canBrowse
@@ -346,7 +346,7 @@ fun PracticeBody(
                     is UiRequestState.Error -> PracticeRequestError(
                         message = stringResource(ErrorMessageProvider.get(suggestionState.exception)),
                         onRetry = onSuggestionClick,
-                        actionEnabled = !isRecording
+                        actionEnabled = canBrowse
                     )
                     else -> Unit
                 }
@@ -359,7 +359,9 @@ fun PracticeBody(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    state.recordingError?.let { messageRes ->
+                    val balanceError = state.balanceCheckError?.takeUnless { it == AppException.InsufficientBalance }
+                    val recordingError = state.recordingError ?: balanceError?.let { ErrorMessageProvider.get(it) }
+                    recordingError?.let { messageRes ->
                         PracticeRequestError(
                             message = stringResource(messageRes),
                             onRetry = onRecordingErrorAction,
@@ -368,13 +370,21 @@ fun PracticeBody(
                         )
                     }
                     val waitSeconds = MIN_RECORDING_SECONDS - state.recordingElapsedSeconds
-                    RecordingAudioButton(
-                        isRecording = isRecording,
-                        enabled = recordingEnabled && (!isRecording || waitSeconds <= 0),
-                        size = 80.dp,
-                        onClick = onRecordClick
-                    )
-                    val label = if (isRecording) {
+                    if (state.checkingBalance) {
+                        Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    } else {
+                        RecordingAudioButton(
+                            isRecording = isRecording,
+                            enabled = recordingEnabled && (!isRecording || waitSeconds <= 0),
+                            size = 80.dp,
+                            onClick = onRecordClick
+                        )
+                    }
+                    val label = if (state.checkingBalance) {
+                        stringResource(R.string.practice_checking_balance)
+                    } else if (isRecording) {
                         val remaining = (speakingTimeSeconds(currentQuestion.part) - state.recordingElapsedSeconds)
                             .coerceAtLeast(0)
                         val action = if (waitSeconds > 0) {
@@ -401,7 +411,7 @@ fun PracticeBody(
                     }
                     TextButton(
                         onClick = { if (canChangeQuestion()) showQuestionList = true },
-                        enabled = !isRecording
+                        enabled = canBrowse
                     ) {
                         Icon(
                             Icons.AutoMirrored.Outlined.FormatListBulleted,
