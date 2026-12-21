@@ -40,6 +40,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.speprove.R
 import com.example.speprove.domain.models.forecast.Forecast
+import com.example.speprove.domain.models.forecast.ForecastFilter
 import com.example.speprove.presentation.common.components.AppBrand
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
@@ -253,7 +254,7 @@ private fun MainPreviewContent(onGuestLogin: (() -> Unit)? = null) {
         ) {
             ForecastsBody(
                 state = PagedListState(
-                    filter = Unit,
+                    filter = ForecastFilter(),
                     items = listOf(Forecast("1", stringResource(R.string.forecast_short_name, 3, 2026), null)),
                     hasLoaded = true
                 ),

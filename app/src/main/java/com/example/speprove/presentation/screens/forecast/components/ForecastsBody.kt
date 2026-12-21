@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.data.local.PracticeBookmark
 import com.example.speprove.domain.models.forecast.Forecast
+import com.example.speprove.domain.models.forecast.ForecastFilter
+import com.example.speprove.domain.models.forecast.ForecastOrder
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.loadMoreFooter
@@ -77,11 +79,12 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 
 @Composable
 fun ForecastsBody(
-    state: PagedListState<Forecast, Unit>,
+    state: PagedListState<Forecast, ForecastFilter>,
     onForecastClick: (Forecast) -> Unit,
     bookmark: PracticeBookmark? = null,
     onResumePractice: (PracticeBookmark) -> Unit = {},
     onSearch: (String) -> Unit = {},
+    onFilterChange: (ForecastFilter) -> Unit = {},
     onRetry: () -> Unit = {},
     onLoadMore: () -> Unit = {}
 ) {
@@ -91,6 +94,7 @@ fun ForecastsBody(
     val keyboardController = LocalSoftwareKeyboardController.current
     var searching by rememberSaveable { mutableStateOf(state.search.isNotEmpty()) }
     var previousSearch by rememberSaveable { mutableStateOf(state.search) }
+    var previousFilter by remember { mutableStateOf(state.filter) }
 
     fun closeSearch() {
         searching = false
@@ -98,11 +102,12 @@ fun ForecastsBody(
     }
 
     BackHandler(enabled = searching, onBack = ::closeSearch)
-    LaunchedEffect(state.search) {
-        if (state.search != previousSearch) {
+    LaunchedEffect(state.search, state.filter) {
+        if (state.search != previousSearch || state.filter != previousFilter) {
             val headerIndex = if (bookmark != null) 1 else 0
-            if (listState.firstVisibleItemIndex > headerIndex) listState.scrollToItem(headerIndex)
+            if (listState.firstVisibleItemIndex >= headerIndex) listState.scrollToItem(headerIndex)
             previousSearch = state.search
+            previousFilter = state.filter
         }
     }
     Column(
@@ -134,30 +139,29 @@ fun ForecastsBody(
                 }
             }
             stickyHeader(key = "library") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().background(colors.surface)
-                        .padding(bottom = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(if (searching) R.string.forecast_library_short else R.string.forecast_library),
-                        modifier = (if (searching) Modifier else Modifier.weight(0.45f)).semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Box(
-                        modifier = Modifier.weight(0.55f),
-                        contentAlignment = Alignment.CenterEnd
+                Column(Modifier.fillMaxWidth().background(colors.surface).padding(bottom = 4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ForecastSearchPill(
-                            expanded = searching,
-                            query = state.search,
-                            onQueryChange = onSearch,
-                            onExpand = { searching = true },
-                            onClose = ::closeSearch
+                        Text(
+                            text = stringResource(if (searching) R.string.forecast_library_short else R.string.forecast_library),
+                            modifier = (if (searching) Modifier else Modifier.weight(0.45f)).semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
+                        Box(Modifier.weight(0.55f), contentAlignment = Alignment.CenterEnd) {
+                            ForecastSearchPill(
+                                expanded = searching,
+                                query = state.search,
+                                onQueryChange = onSearch,
+                                onExpand = { searching = true },
+                                onClose = ::closeSearch
+                            )
+                        }
                     }
+                    ForecastFilters(state.filter, onFilterChange)
                 }
             }
             if (state.items.isEmpty() &&
@@ -181,7 +185,10 @@ fun ForecastsBody(
             if (state.requestState == UiRequestState.Success && state.items.isEmpty()) {
                 item(key = "empty") {
                     ListStateMessage(
-                        message = stringResource(if (state.search.isBlank()) R.string.forecast_empty else R.string.forecast_search_empty),
+                        message = stringResource(
+                            if (state.search.isBlank() && state.filter.year == null) R.string.forecast_empty
+                            else R.string.forecast_search_empty
+                        ),
                         actionLabel = if (state.search.isNotEmpty()) stringResource(R.string.clear_search) else null,
                         onAction = { onSearch("") }
                     )
@@ -324,6 +331,7 @@ private fun ForecastSearchPreview() {
 @Composable
 private fun ForecastLibraryPreview(bookmark: PracticeBookmark?, initialQuery: String = "") {
     var query by remember { mutableStateOf(initialQuery) }
+    var filter by remember { mutableStateOf(ForecastFilter()) }
     val forecasts = listOf(
         Forecast("1", "Forecast quý 3 năm 2026", null),
         Forecast("2", "Forecast quý 2 năm 2026", null)
@@ -335,12 +343,15 @@ private fun ForecastLibraryPreview(bookmark: PracticeBookmark?, initialQuery: St
                 ForecastsBody(
                     bookmark = bookmark,
                     state = PagedListState(
-                        filter = Unit,
+                        filter = filter,
                         hasLoaded = true,
                         search = query,
-                        items = forecasts.filter { it.name.contains(query, ignoreCase = true) }
+                        items = forecasts.filter {
+                            it.name.contains(query, ignoreCase = true) && (filter.year == null || filter.year == 2026)
+                        }.let { if (filter.order == ForecastOrder.OLDEST) it.reversed() else it }
                     ),
                     onSearch = { query = it },
+                    onFilterChange = { filter = it },
                     onForecastClick = {}
                 )
             }

@@ -85,7 +85,7 @@ class PracticeScreenTest : ComposeCase() {
                 .thenReturn(PracticeQuestionDetail(first, winter.id, travel.id, nextId = second.id))
             whenever(questions.getPracticeQuestionDetail(second.id))
                 .thenReturn(PracticeQuestionDetail(second, winter.id, travel.id, prevId = first.id))
-            whenever(forecasts.getListForecast(any(), any(), any())).thenAnswer { call ->
+            whenever(forecasts.getListForecast(any(), any(), any(), any())).thenAnswer { call ->
                 pageOf(*listOf(winter, summer).filter { it.name.contains(call.getArgument<String>(2)) }.toTypedArray())
             }
             whenever(forecasts.getListForecastTopic(eq(winter.id), any(), any(), any())).thenAnswer { call ->

@@ -20,23 +20,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -58,6 +50,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.components.AppSearchField
 import com.example.speprove.presentation.common.components.loadMoreFooter
+import com.example.speprove.presentation.common.components.DropdownFilterChip
 import com.example.speprove.presentation.common.components.FilterOption
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SkeletonCard
@@ -142,9 +135,9 @@ fun VoiceRoomBody(
                             placeholder = stringResource(R.string.voice_room_search)
                         )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            RoomFilterChip(
+                            DropdownFilterChip(
                                 options = topicOptions,
-                                selected = rooms.filter.topicType,
+                                active = rooms.filter.topicType != null,
                                 label = rooms.filter.topicType?.let { stringResource(it.labelRes()) }
                                     ?: stringResource(R.string.voice_room_topic_label),
                                 onSelected = {
@@ -152,9 +145,9 @@ fun VoiceRoomBody(
                                     onTopicTypeChange(it)
                                 }
                             )
-                            RoomFilterChip(
+                            DropdownFilterChip(
                                 options = levelOptions,
-                                selected = rooms.filter.level,
+                                active = rooms.filter.level != null,
                                 label = rooms.filter.level?.let { stringResource(it.labelRes()) }
                                     ?: stringResource(R.string.voice_room_level_label),
                                 onSelected = {
@@ -240,37 +233,6 @@ fun VoiceRoomBody(
             !state.showCreateDialog && !state.showExistingRoomDialog && state.pinRoom == null
         if ((refreshing && rooms.items.isNotEmpty()) || joiningFromList) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
-        }
-    }
-}
-
-@Composable
-private fun <T> RoomFilterChip(
-    options: List<FilterOption<T?>>,
-    selected: T?,
-    label: String,
-    onSelected: (T?) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        FilterChip(
-            selected = selected != null,
-            onClick = { expanded = true },
-            label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-            trailingIcon = {
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.label) },
-                    onClick = {
-                        expanded = false
-                        onSelected(option.value)
-                    }
-                )
-            }
         }
     }
 }

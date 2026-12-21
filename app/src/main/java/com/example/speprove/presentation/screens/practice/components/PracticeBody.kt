@@ -65,6 +65,7 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.components.CreditCost
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.common.config.MIN_RECORDING_SECONDS
@@ -393,9 +394,14 @@ fun PracticeBody(
                         stringResource(R.string.practice_recording_countdown, remaining / 60, remaining % 60, action)
                     } else stringResource(R.string.practice_start_recording)
                     Text(text = label, style = MaterialTheme.typography.labelLarge)
+                    if (!isRecording) {
+                        currentQuestion.practiceCreditCost?.let { cost ->
+                            CreditCost(cost, label = stringResource(R.string.practice_grading_fee))
+                        }
+                    }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = if (isRecording) 48.dp else 24.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {

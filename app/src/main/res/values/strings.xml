@@ -463,6 +463,7 @@
     <string name="practice_recording_start_error">Không thể mở micro. Vui lòng thử lại.</string>
     <string name="practice_recording_save_error">Không lưu được bản ghi hợp lệ. Vui lòng ghi âm lại.</string>
     <string name="practice_start_recording">Bắt đầu ghi âm</string>
+    <string name="practice_grading_fee">Phí chấm điểm</string>
     <string name="practice_checking_balance">Đang kiểm tra số dư credit…</string>
     <string name="practice_insufficient_balance">Chấm câu trả lời Part %1$d cần %2$d credit. Vui lòng nạp thêm để tiếp tục luyện tập.</string>
     <string name="practice_recording_too_short">Bản ghi quá ngắn nên chưa được lưu. Vui lòng ghi âm lại.</string>
@@ -543,6 +544,9 @@
     <string name="practice_resume">Luyện tiếp</string>
     <string name="forecast_resume_part">Đang luyện · Part %1$d</string>
     <string name="forecast_collection">Luyện tập</string>
+    <string name="forecast_all_years">Tất cả năm</string>
+    <string name="forecast_newest">Mới nhất</string>
+    <string name="forecast_oldest">Cũ nhất</string>
     <string name="forecast_library">Bộ đề Forecast</string>
     <string name="forecast_library_short">Bộ đề:</string>
     <string name="forecast_search">Tìm bộ đề…</string>

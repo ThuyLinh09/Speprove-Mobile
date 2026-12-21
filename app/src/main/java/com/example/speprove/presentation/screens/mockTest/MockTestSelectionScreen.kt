@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.screens.mockTest
 
 import android.content.res.Configuration
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,11 +42,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,6 +55,7 @@ import com.example.speprove.presentation.common.models.MockTestModeInfo
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
+import com.example.speprove.presentation.common.components.CreditCost
 import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.ui.theme.screenListPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -243,7 +239,7 @@ private fun MockTestCard(
                         MockTestDetail(Icons.Default.Description, stringResource(R.string.mock_selection_questions, info.questionCount))
                     }
                     Box(modifier = Modifier.widthIn(min = 56.dp)) {
-                        MockTestCredit(info.type.creditCost)
+                        CreditCost(info.type.creditCost)
                     }
                 }
             }
@@ -254,19 +250,6 @@ private fun MockTestCard(
                 modifier = Modifier.size(20.dp)
             )
         }
-    }
-}
-
-@Composable
-private fun MockTestCredit(credits: Int) {
-    val cost = pluralStringResource(R.plurals.mock_selection_credit_cost, credits, credits)
-    Row(
-        modifier = Modifier.clearAndSetSemantics { contentDescription = cost },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Image(painterResource(R.drawable.credit), contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(credits.toString(), style = MaterialTheme.typography.labelMedium)
     }
 }
 

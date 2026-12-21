@@ -29,6 +29,7 @@ fun ForecastsScreen(
         onResumePractice = onResumePractice,
         onForecastClick = onForecastClick,
         onSearch = forecastsVM::search,
+        onFilterChange = forecastsVM::setFilter,
         onRetry = forecastsVM::getListForecast,
         onLoadMore = forecastsVM::loadMore
     )

@@ -21,6 +21,7 @@ import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.account.AccountScreen
 import com.example.speprove.presentation.screens.account.AccountVM
+import com.example.speprove.domain.models.forecast.ForecastFilter
 import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
 import com.example.speprove.presentation.screens.login.LoginScreen
 import com.example.speprove.presentation.screens.login.LoginVM
@@ -154,7 +155,7 @@ class AccountScreenTest : ComposeCase() {
             if (!loggedIn) LoginScreen({ loggedIn = true }, login, {}, {})
             else androidx.compose.foundation.layout.Box {
                 if (tab == AppDestinations.PROFILE) Profile()
-                else ForecastsBody(PagedListState(filter = Unit, hasLoaded = true), {})
+                else ForecastsBody(PagedListState(filter = ForecastFilter(), hasLoaded = true), {})
                 BottomNavigationBar(tab.route) { tab = it }
             }
         }
