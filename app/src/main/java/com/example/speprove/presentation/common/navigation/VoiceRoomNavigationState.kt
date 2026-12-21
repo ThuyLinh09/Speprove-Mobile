@@ -10,6 +10,11 @@ class VoiceRoomNavigationState @Inject constructor() {
     private var pendingConnection: VoiceRoomConnection? = null
     private var exitMessageRes: Int? = null
 
+    fun clear() {
+        pendingConnection = null
+        exitMessageRes = null
+    }
+
     fun saveConnection(connection: VoiceRoomConnection) {
         pendingConnection = connection
         exitMessageRes = null

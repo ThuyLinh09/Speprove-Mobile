@@ -5,6 +5,7 @@ import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.AuthInterceptor
 import com.example.speprove.data.remote.RefreshApiInterface
+import com.example.speprove.data.remote.SessionCalls
 import com.example.speprove.data.remote.StorageUploadApi
 import com.example.speprove.data.remote.TokenAuthenticator
 import com.example.speprove.data.remote.CHANGE_PASSWORD
@@ -31,10 +32,11 @@ object NetworkModule {
     @Singleton
     @Provides
     fun getRetrofitClient(
+        calls: SessionCalls,
         @Named("main_client") client: OkHttpClient
     ): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.BASE_URL)
-        .client(client)
+        .callFactory(calls.bind(client))
         .addConverterFactory(GsonConverterFactory.create(createApiGson()))
         .build()
 
@@ -42,11 +44,12 @@ object NetworkModule {
     @Provides
     @Named("refresh_retrofit")
     fun getRefreshRetrofit(
+        calls: SessionCalls,
         @Named("refresh_client") client: OkHttpClient
     ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(BuildConfig.BASE_URL)
-            .client(client)
+            .callFactory(calls.bind(client))
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
@@ -60,13 +63,13 @@ object NetworkModule {
     // Signed storage requests must not carry account credentials or use the API logger.
     @Singleton
     @Provides
-    fun storageUploadApi(retrofit: Retrofit): StorageUploadApi {
+    fun storageUploadApi(retrofit: Retrofit, calls: SessionCalls): StorageUploadApi {
         val client = OkHttpClient.Builder()
             .followRedirects(false)
             .callTimeout(120, TimeUnit.SECONDS)
             .writeTimeout(120, TimeUnit.SECONDS)
             .build()
-        return retrofit.newBuilder().client(client).build().create(StorageUploadApi::class.java)
+        return retrofit.newBuilder().callFactory(calls.bind(client)).build().create(StorageUploadApi::class.java)
     }
 
     @Singleton

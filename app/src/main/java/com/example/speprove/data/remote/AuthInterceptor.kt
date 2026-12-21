@@ -20,7 +20,7 @@ class AuthInterceptor(private val tokenStorage: TokenStorage) : Interceptor {
                 val generation = tokenStorage.accountSessionGeneration()
                 val expected = request.tag(RequestSession::class.java)
                 if (expected != null && expected.generation != generation) {
-                    throw java.io.IOException("Notification session changed")
+                    throw java.io.IOException("Account session changed")
                 }
                 val token = tokenStorage.getAccessToken()
                 if (generation != null && !token.isNullOrBlank()) {

@@ -17,19 +17,24 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.remote.NotificationDevice
 import com.example.speprove.presentation.screens.notification.NOTIFICATION_ID
 import com.example.speprove.presentation.screens.notification.notificationIdPattern
 import com.example.speprove.presentation.common.navigation.AppNavController
+import com.example.speprove.presentation.common.navigation.VoiceRoomNavigationState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var tokenStorage: TokenStorage
     @Inject lateinit var notificationDevice: NotificationDevice
+    @Inject lateinit var voiceRoomNavigation: VoiceRoomNavigationState
     private var pendingNotification by mutableStateOf<String?>(null)
 
     internal val supportsVoiceRoomPictureInPicture by lazy {
@@ -45,6 +50,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pendingNotification = if (savedInstanceState == null) intent.notificationId()
             else savedInstanceState.getString(NOTIFICATION_ID)
+        lifecycleScope.launch {
+            tokenStorage.sessionChanges.drop(1).collect {
+                pendingNotification = null
+                voiceRoomNavigation.clear()
+                updateVoiceRoomPictureInPictureActions(emptyList())
+                setVoiceRoomPictureInPictureEnabled(false)
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             voiceRoomInPictureInPicture = isInPictureInPictureMode
         }

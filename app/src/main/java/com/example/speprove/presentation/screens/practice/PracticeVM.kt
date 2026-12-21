@@ -328,7 +328,8 @@ class PracticeVM @Inject constructor(
     override fun onCleared() {
         onScreenStopped()
         cancelSubmission()
-        Log.d("PracticeVM", "CLEARED ${hashCode()}")
+        _uiState.value.recordedAudio?.delete()
+        uploadedRecording = null
         super.onCleared()
     }
 
