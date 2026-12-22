@@ -149,7 +149,7 @@ private fun MainNavHost(
         }
         composable(AppDestinations.MOCK_TEST.route) {
             MockTestSelectionScreen(
-                viewModel = if (onGuestLogin == null) hiltViewModel() else null,
+                isGuest = onGuestLogin != null,
                 onHistory = onGuestLogin ?: { openDetail(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
                 onResume = { sessionId, mode ->
                     openDetail(ScreenName.resumeMockTest(sessionId, mode))

@@ -4,6 +4,7 @@ import com.example.speprove.data.remote.dto.ApiResponse
 import com.example.speprove.data.remote.dto.account.AccountIdentityResponse
 import com.example.speprove.data.remote.dto.account.AccountResponse
 import com.example.speprove.data.remote.dto.credit.CreditLogResponse
+import com.example.speprove.data.remote.dto.credit.PricingRuleResponse
 import com.example.speprove.data.remote.dto.notification.NotificationResponse
 import com.example.speprove.data.remote.dto.notification.RegisterNotificationDevice
 import com.example.speprove.data.remote.dto.notification.RemoveNotificationDevice
@@ -301,6 +302,9 @@ interface ApiInterface {
     suspend fun markAllNotificationsRead(): Response<ApiResponse<Unit>>
 
     // Credit
+    @GET(PRICING)
+    suspend fun getPricing(): Response<ApiResponse<List<PricingRuleResponse>>>
+
     @GET(CREDIT_LOG)
     suspend fun getCreditLogs(
         @QueryMap pagination: Map<String, String>,

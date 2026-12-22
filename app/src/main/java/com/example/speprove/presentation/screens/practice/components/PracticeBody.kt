@@ -66,6 +66,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.components.CreditCost
+import com.example.speprove.presentation.common.components.PricingStatus
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.audio.AudioPlayButton
 import com.example.speprove.presentation.common.config.MIN_RECORDING_SECONDS
@@ -80,6 +81,9 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 @OptIn(ExperimentalMaterial3Api::class)
 fun PracticeBody(
     state: PracticeUiState,
+    cost: Int?,
+    loadingPrice: Boolean = false,
+    onRetryPricing: () -> Unit = {},
     questionList: PracticeQuestionListState,
     audioPlayerState: AudioPlayerState,
     onAudioClick: () -> Unit,
@@ -111,6 +115,13 @@ fun PracticeBody(
 ){
     val detail = state.detail ?: return
     val currentQuestion = detail.question
+    val gradingFee: @Composable () -> Unit = {
+        if (cost != null) {
+            CreditCost(cost, label = stringResource(R.string.practice_grading_fee))
+        } else {
+            PricingStatus(loadingPrice, onRetryPricing)
+        }
+    }
     val inPart3 = currentQuestion.part == 3
     val activeList = if (inPart3) {
         PracticeQuestionListState(questions = state.followUps.orEmpty(), requestState = state.followUpState)
@@ -397,11 +408,7 @@ fun PracticeBody(
                         stringResource(R.string.practice_recording_countdown, remaining / 60, remaining % 60, action)
                     } else stringResource(R.string.practice_start_recording)
                     Text(text = label, style = MaterialTheme.typography.labelLarge)
-                    if (!isRecording) {
-                        currentQuestion.practiceCreditCost?.let { cost ->
-                            CreditCost(cost, label = stringResource(R.string.practice_grading_fee))
-                        }
-                    }
+                    if (!isRecording && state.recordedAudio == null) gradingFee()
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = if (isRecording) 48.dp else 24.dp),
@@ -474,6 +481,8 @@ fun PracticeBody(
             val playbackErrorRes = state.recordedPlaybackError
                 ?: R.string.practice_recording_playback_error.takeIf { recordedPlayer.error }
             RecordedAudioDialog(
+                gradingFee = gradingFee,
+                priceAvailable = cost != null,
                 currentPosition = recordedPlayer.currentPosition,
                 duration = recordedPlayer.duration,
                 isPlaying = recordedPlayer.isPlaying,
@@ -603,6 +612,7 @@ internal fun Part1PracticePreviewContent(
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 PracticeBody(
+                    cost = 8,
                     questionList = PracticeQuestionListState(questions = questions),
                     state = PracticeUiState(
                         detail = PracticeQuestionDetail(questions.first(), "preview", nextId = questions[1].id),
@@ -734,6 +744,7 @@ private fun Part23PracticePreview(part: Int, recording: Boolean = false) {
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 PracticeBody(
+                    cost = 18,
                     questionList = PracticeQuestionListState(questions = listOf(cueCard)),
                     state = PracticeUiState(
                         detail = if (selectedPart == 2) {

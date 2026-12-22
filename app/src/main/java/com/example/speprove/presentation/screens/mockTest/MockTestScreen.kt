@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.screens.mockTest
 
 import android.content.res.Configuration
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
@@ -62,6 +61,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
@@ -101,6 +101,8 @@ fun MockTestScreen(
 ) {
     val uiState by mockTestVM.uiState.collectAsStateWithLifecycle()
     val lobbyUiState by mockTestVM.lobbyState.collectAsStateWithLifecycle()
+    val pricing by mockTestVM.pricing.state.collectAsStateWithLifecycle()
+    val cost = pricing.prices?.mock?.get(part)
 
     val audioPlayerState by mockTestVM.audioPlayerState.collectAsStateWithLifecycle()
     val micLevel by mockTestVM.micLevel.collectAsStateWithLifecycle()
@@ -146,6 +148,12 @@ fun MockTestScreen(
     val enteringExistingSession = sessionToResume != null && uiState.phase == MockTestPhase.LOBBY
     val waitingForMicrophone = enteringExistingSession && !microphoneGranted
     val screenPhase = if (enteringExistingSession) MockTestPhase.FETCHING else uiState.phase
+    if (screenPhase == MockTestPhase.LOBBY) {
+        LifecycleStartEffect(mockTestVM, part) {
+            mockTestVM.pricing.load()
+            onStopOrDispose { }
+        }
+    }
     val isCreatingSession = uiState.createSessionState == UiRequestState.Loading
     val sessionCreationRecovery = uiState.sessionCreationRecovery
     val rejection = uiState.submitState.recordingRejection
@@ -230,6 +238,9 @@ fun MockTestScreen(
         when (screenPhase) {
             MockTestPhase.LOBBY -> MockTestLobby(
                 uiState = lobbyUiState,
+                cost = cost,
+                loadingPrice = pricing.loading,
+                onRetryPricing = mockTestVM.pricing::load,
                 audioPlayerState = audioPlayerState,
                 onMyAudioClick = mockTestVM :: toggleRecordedAudio,
                 onSeekTo = mockTestVM :: seekRecordedAudio,
@@ -415,7 +426,7 @@ fun MockTestScreen(
                 }
             },
             dismissButton = {
-                if (sessionCreationRecovery == SessionCreationRecovery.NoMatchingSession) {
+                if (sessionCreationRecovery == SessionCreationRecovery.NoMatchingSession && cost != null) {
                     TextButton(onClick = { mockTestVM.retryCreatingSession(part) }) {
                         Text(stringResource(R.string.mock_test_create_another_session))
                     }
@@ -428,22 +439,15 @@ fun MockTestScreen(
         )
     }
 
-    when (uiState.balanceAction) {
-        InsufficientBalanceAction.OPEN_PAYMENT -> LaunchedEffect(lifecycleOwner, mockTestVM) {
-            lifecycleOwner.lifecycle.withResumed {
-                mockTestVM.dismissInsufficientBalance()
-                Toast.makeText(context, R.string.mock_test_insufficient_balance, Toast.LENGTH_LONG).show()
-                onPaymentClick()
-            }
-        }
-        InsufficientBalanceAction.SHOW_DIALOG -> InsufficientBalanceDialog(
+    if (uiState.insufficientBalance) {
+        InsufficientBalanceDialog(
+            message = stringResource(R.string.mock_test_insufficient_balance),
             onDismiss = mockTestVM::dismissInsufficientBalance,
             onPayment = {
                 mockTestVM.dismissInsufficientBalance()
                 onPaymentClick()
             }
         )
-        null -> Unit
     }
 
     uiState.errorMessage?.takeIf { uiState.phase != MockTestPhase.FETCHING }?.let { message ->

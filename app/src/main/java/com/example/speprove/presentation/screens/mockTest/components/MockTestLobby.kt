@@ -55,6 +55,8 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.common.components.CreditCost
+import com.example.speprove.presentation.common.components.PricingStatus
 import com.example.speprove.presentation.common.components.audio.MicrophoneCheck
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
@@ -75,6 +77,9 @@ private enum class MicrophonePermissionAction {
 @Composable
 fun MockTestLobby(
     uiState: MockTestLobbyUiState,
+    cost: Int?,
+    loadingPrice: Boolean = false,
+    onRetryPricing: () -> Unit = {},
     audioPlayerState: AudioPlayerState,
     onMyAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
@@ -133,7 +138,8 @@ fun MockTestLobby(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SelectedModeCard(modeInfo = modeInfo)
+        SelectedModeCard(modeInfo = modeInfo, cost = cost)
+        if (cost == null) PricingStatus(loadingPrice, onRetryPricing)
 
         DeviceSetupCard(
             audioPlayerState = audioPlayerState,
@@ -182,13 +188,13 @@ fun MockTestLobby(
                 }
             ),
             onClick = onGuestLogin ?: { requestMicrophonePermission(MicrophonePermissionAction.START_TEST) },
-            enabled = !isCreatingSession && !uiState.isMicTesting
+            enabled = !isCreatingSession && !uiState.isMicTesting && (onGuestLogin != null || cost != null)
         )
     }
 }
 
 @Composable
-private fun SelectedModeCard(modeInfo: MockTestModeInfo) {
+private fun SelectedModeCard(modeInfo: MockTestModeInfo, cost: Int?) {
     val colors = MaterialTheme.colorScheme
 
     Surface(
@@ -220,6 +226,7 @@ private fun SelectedModeCard(modeInfo: MockTestModeInfo) {
                     icon = Icons.Default.Description,
                     text = stringResource(R.string.mock_selection_questions, modeInfo.questionCount)
                 )
+                if (cost != null) CreditCost(cost)
             }
         }
     }
@@ -564,6 +571,7 @@ private fun MockTestLobbyPreviewContent(isMicTesting: Boolean) {
             }
         ) { padding ->
             MockTestLobby(
+                cost = 42,
                 uiState = MockTestLobbyUiState(
                     voices = listOf(voice),
                     selectedVoiceId = voice.id,

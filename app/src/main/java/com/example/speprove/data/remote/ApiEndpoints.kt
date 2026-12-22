@@ -50,6 +50,9 @@ const val MOCK_TEST = "mock-test"
 const val MOCK_TEST_ACTIVE = "$MOCK_TEST/active-session"
 const val MOCK_TEST_QUESTION = "$MOCK_TEST/{id}/current-question"
 const val MOCK_TEST_DETAILS = "$MOCK_TEST/{id}"
+
+// Credit and payment
+const val PRICING = "pricing"
 const val CREDIT_LOG = "credit-log"
 const val CREDIT_PACKAGE = "credit-package"
 const val PAYMENT = "payment"

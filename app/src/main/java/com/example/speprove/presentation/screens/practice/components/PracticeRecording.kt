@@ -190,6 +190,8 @@ fun RecordedAudioDialog(
     onSeekTo: (Int) -> Unit,
     onDelete: () -> Unit,
     onSubmit: () -> Unit,
+    gradingFee: @Composable () -> Unit,
+    priceAvailable: Boolean,
     isLoading: Boolean = false,
     isSubmitting: Boolean = false,
     errorMessage: String? = null,
@@ -264,8 +266,12 @@ fun RecordedAudioDialog(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
+                if (!isSubmitting) {
+                    gradingFee()
+                    Spacer(Modifier.height(12.dp))
+                }
                 if (onRecordAgain != null) {
-                    Button(onClick = onRecordAgain, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = onRecordAgain, enabled = priceAvailable, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.record_again))
                     }
                     TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
@@ -305,7 +311,7 @@ fun RecordedAudioDialog(
 
                     Button(
                         onClick = onSubmit,
-                        enabled = !isSubmitting && canSubmit,
+                        enabled = !isSubmitting && priceAvailable && canSubmit,
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
@@ -347,7 +353,9 @@ private fun RecordedAudioDialogPreview(){
             {},
             {},
             {},
-            {}
+            {},
+            gradingFee = {},
+            priceAvailable = true
         )
     }
 }

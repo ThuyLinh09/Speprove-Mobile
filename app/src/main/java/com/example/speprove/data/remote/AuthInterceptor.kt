@@ -9,7 +9,7 @@ class RequestSession internal constructor(val generation: Long)
 class AuthInterceptor(private val tokenStorage: TokenStorage) : Interceptor {
     private val publicRoutes = setOf(
         REGISTER, LOGIN, GOOGLE_MOBILE_LOGIN, RESEND_OTP, VERIFY_REGISTER,
-        FORGOT_PASSWORD, VERIFY_FORGOT_PASSWORD, RESET_PASSWORD
+        FORGOT_PASSWORD, VERIFY_FORGOT_PASSWORD, RESET_PASSWORD, PRICING
     )
 
     override fun intercept(chain: Interceptor.Chain): Response {

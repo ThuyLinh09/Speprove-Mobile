@@ -65,6 +65,8 @@ fun PracticeScreen(
     onGuestLogin: (() -> Unit)? = null
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
+    val pricing by practiceVM.pricing.state.collectAsStateWithLifecycle()
+    val cost = uiState.selectedQuestion?.let { pricing.prices?.practice?.get(it.part) }
     val questionPager = practiceVM.questionPager
     val questionList by questionPager.state.collectAsStateWithLifecycle()
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
@@ -243,6 +245,9 @@ fun PracticeScreen(
             } else {
                 PracticeBody(
                     state = uiState,
+                    cost = cost,
+                    loadingPrice = pricing.loading,
+                    onRetryPricing = practiceVM.pricing::load,
                     questionList = questionList,
                     audioPlayerState = audioPlayerState,
                     onQuestionSelected = practiceVM::selectQuestion,
@@ -250,7 +255,8 @@ fun PracticeScreen(
                     onToggleQuestionVisibility = practiceVM::toggleQuestionVisibility,
                     onRecordClick = requestRecording,
                     recordingEnabled = pendingRecordingQuestionId == null &&
-                            (uiState.audioState == AudioState.RECORDING || practiceVM.canStartRecording()),
+                            (uiState.audioState == AudioState.RECORDING ||
+                                ((isGuest || cost != null) && practiceVM.canStartRecording())),
                     onRecordingErrorAction = if (showMicrophoneSettingsAction) openMicrophoneSettings else requestRecording,
                     recordingErrorActionLabel = if (showMicrophoneSettingsAction) R.string.practice_microphone_settings else R.string.retry,
                     onMyAudioClick = practiceVM::toggleRecordedAudio,
@@ -290,9 +296,8 @@ fun PracticeScreen(
     val submitError = (uiState.submitAudioState as? UiRequestState.Error)?.exception
     if (insufficientBeforeRecording || submitError == AppException.InsufficientBalance) {
         val question = uiState.selectedQuestion
-        val cost = question?.practiceCreditCost
         InsufficientBalanceDialog(
-            message = if (insufficientBeforeRecording && cost != null) {
+            message = if (insufficientBeforeRecording && question != null && cost != null) {
                 stringResource(R.string.practice_insufficient_balance, question.part, cost)
             } else stringResource(R.string.insufficient_balance_message),
             onDismiss = practiceVM::dismissInsufficientBalance,

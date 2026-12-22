@@ -70,6 +70,8 @@
     <string name="error_insufficient_balance">Số dư không đủ để thực hiện giao dịch.</string>
     <string name="error_no_speech_detected">Không phát hiện giọng nói trong bản ghi. Hãy kiểm tra micro và ghi âm lại.</string>
     <string name="error_unreadable_audio">Không đọc được tệp âm thanh. Vui lòng ghi âm lại câu trả lời.</string>
+    <string name="pricing_loading">Đang tải bảng giá…</string>
+    <string name="pricing_unavailable">Chưa tải được đầy đủ bảng giá credit.</string>
     <string name="insufficient_balance_title">Bạn không đủ điểm</string>
     <string name="insufficient_balance_message">Nạp thêm điểm để tiếp tục. Nội dung hiện tại sẽ được giữ lại để bạn thử lại sau.</string>
     <string name="insufficient_balance_later">Để sau</string>
@@ -411,6 +413,10 @@
     <string name="payment_title">Thanh toán</string>
     <string name="payment_select_package">Chọn gói credit</string>
     <string name="payment_package_points">%1$,d credit</string>
+    <string name="payment_package_bonus">+%1$d%%</string>
+    <string name="payment_total_received">Tổng nhận</string>
+    <string name="payment_bonus_included">Đã gồm %1$,d credit thưởng</string>
+    <string name="payment_no_bonus">Gói này không có credit thưởng</string>
     <string name="payment_method">Phương thức thanh toán</string>
     <string name="payment_total">Tổng thanh toán</string>
     <string name="payment_create_qr">Tạo mã QR</string>
@@ -533,7 +539,7 @@
     <string name="attempt_hide_info">Bài này sẽ không còn xuất hiện trên Bảng vàng. Bạn vẫn có thể xem và nghe lại bài trong lịch sử luyện tập.</string>
     <string name="leaderboard_title">Bảng vàng</string>
     <string name="leaderboard_band">Band %1$d</string>
-    <string name="leaderboard_top_band">Top 10 người học · Band %1$d</string>
+    <string name="leaderboard_top_band">Top 10 bài nói · Band %1$d</string>
     <string name="leaderboard_empty">Chưa có bài công khai trong nhóm Band này.</string>
     <string name="leaderboard_anonymous">Ẩn danh</string>
     <string name="leaderboard_rank">Hạng %1$d</string>

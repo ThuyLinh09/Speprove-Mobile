@@ -20,9 +20,11 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.domain.useCases.AttemptUseCase
+import com.example.speprove.domain.useCases.CreditUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
 import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
 import com.example.speprove.presentation.common.UiEvent
+import com.example.speprove.presentation.common.PricingStateHolder
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.common.config.MIN_RECORDING_SECONDS
@@ -51,8 +53,10 @@ class PracticeVM @Inject constructor(
     private val attemptUseCase: AttemptUseCase,
     private val voiceUseCase: VoiceUseCase,
     private val vocabularySuggestionsUseCase: VocabularySuggestionsUseCase,
-    private val progress: PracticeProgressStore
+    private val progress: PracticeProgressStore,
+    private val credits: CreditUseCase
 ): ViewModel() {
+    val pricing = PricingStateHolder(viewModelScope, credits)
     private val _uiState = MutableStateFlow(PracticeUiState())
     val uiState: StateFlow<PracticeUiState> = _uiState.asStateFlow()
 
@@ -336,10 +340,11 @@ class PracticeVM @Inject constructor(
         val question = currentQuestion() ?: return
         if (expectedQuestionId != null && question.id != expectedQuestionId) return
         if (guest || !screenActive || !canStartRecording()) return
+        val cost = pricing.state.value.prices?.practice?.get(question.part) ?: return
         _uiState.update { it.copy(balanceCheckState = UiRequestState.Loading, recordingError = null) }
         balanceCheckJob = viewModelScope.launch {
             try {
-                attemptUseCase.requireSufficientBalance(question)
+                credits.requireSufficientBalance(cost)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -480,6 +485,7 @@ class PracticeVM @Inject constructor(
 
     fun onScreenStarted(isGuest: Boolean = false) {
         screenActive = true
+        pricing.load()
         val signedIn = guest && !isGuest
         guest = isGuest
         if (signedIn) {
@@ -543,11 +549,13 @@ class PracticeVM @Inject constructor(
 
     fun submitAudio() {
         if (guest || isSubmissionBusy() || recordingActive || _uiState.value.submitAudioState.recordingRejection != null) return
-        val questionId = currentQuestion()?.questionId?.takeIf { it.isNotBlank() }
-        if (questionId == null) {
+        val question = currentQuestion()
+        if (question == null || question.questionId.isBlank()) {
             reportSubmitValidationError(R.string.practice_submit_question_required)
             return
         }
+        if (pricing.state.value.prices?.practice?.get(question.part) == null) return
+        val questionId = question.questionId
         val audioFile = _uiState.value.recordedAudio
         if (audioFile == null || !audioFile.isUsableRecording()) {
             reportSubmitValidationError(R.string.practice_recording_unavailable)

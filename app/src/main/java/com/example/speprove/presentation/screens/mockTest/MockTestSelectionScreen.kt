@@ -48,7 +48,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.domain.models.credit.Pricing
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
+import com.example.speprove.presentation.common.PricingUiState
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.config.mockTestModeConfigs
 import com.example.speprove.presentation.common.models.MockTestModeInfo
@@ -56,6 +58,7 @@ import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.common.components.CreditCost
+import com.example.speprove.presentation.common.components.PricingStatus
 import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.ui.theme.screenListPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -67,16 +70,19 @@ fun MockTestSelectionScreen(
     onHistory: () -> Unit,
     onResume: (String, SpeakingSessionType) -> Unit,
     onResult: (String) -> Unit,
-    viewModel: MockTestSelectionVM? = hiltViewModel<MockTestSelectionVM>()
+    viewModel: MockTestSelectionVM = hiltViewModel(),
+    isGuest: Boolean = false
 ) {
-    val recent = viewModel?.let { vm ->
-        LifecycleResumeEffect(vm) {
-            val cleanup = vm.cleanUpSubmittedRecordings()
-            onPauseOrDispose { cleanup.cancel() }
-        }
-        vm.recentSession.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED).value
+    LifecycleResumeEffect(viewModel, isGuest) {
+        viewModel.pricing.load()
+        val cleanup = if (isGuest) null else viewModel.cleanUpSubmittedRecordings()
+        onPauseOrDispose { cleanup?.cancel() }
     }
-    MockTestSelectionBody(recent, onPartClick, onHistory) { session ->
+    val recent = if (isGuest) null else {
+        viewModel.recentSession.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED).value
+    }
+    val pricing = viewModel.pricing.state.collectAsStateWithLifecycle().value
+    MockTestSelectionBody(recent, pricing, viewModel.pricing::load, onPartClick, onHistory) { session ->
         when (session.action) {
             SessionAction.Resume -> onResume(session.id, session.mode)
             SessionAction.Result -> onResult(session.id)
@@ -88,6 +94,8 @@ fun MockTestSelectionScreen(
 @Composable
 private fun MockTestSelectionBody(
     recent: RecentMockTest?,
+    pricing: PricingUiState,
+    onRetryPricing: () -> Unit,
     onPartClick: (SpeakingSessionType) -> Unit,
     onHistory: () -> Unit,
     onRecentClick: (RecentMockTest) -> Unit
@@ -121,10 +129,14 @@ private fun MockTestSelectionBody(
                 )
             }
         }
+        val costs = pricing.prices?.mock.orEmpty()
+        if (mockTestModeConfigs.any { it.type !in costs }) {
+            item { PricingStatus(pricing.loading, onRetryPricing) }
+        }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 mockTestModeConfigs.forEach { info ->
-                    MockTestCard(info) { onPartClick(info.type) }
+                    MockTestCard(info, costs[info.type]) { onPartClick(info.type) }
                 }
             }
         }
@@ -186,6 +198,7 @@ private fun RecentSessionRow(session: RecentMockTest, onClick: (RecentMockTest) 
 @Composable
 private fun MockTestCard(
     info: MockTestModeInfo,
+    cost: Int?,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -202,6 +215,7 @@ private fun MockTestCard(
     ) else SolidColor(accent)
     Surface(
         onClick = onClick,
+        enabled = cost != null,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = colors.surfaceBright,
@@ -239,7 +253,7 @@ private fun MockTestCard(
                         MockTestDetail(Icons.Default.Description, stringResource(R.string.mock_selection_questions, info.questionCount))
                     }
                     Box(modifier = Modifier.widthIn(min = 56.dp)) {
-                        CreditCost(info.type.creditCost)
+                        if (cost != null) CreditCost(cost) else Text("—")
                     }
                 }
             }
@@ -293,6 +307,8 @@ private fun MockTestPreviewLayout(recent: RecentMockTest?) {
             Box(Modifier.fillMaxSize().padding(padding)) {
                 MockTestSelectionBody(
                     recent = recent,
+                    pricing = PricingUiState(Pricing(emptyMap(), SpeakingSessionType.entries.associateWith { 42 })),
+                    onRetryPricing = {},
                     onPartClick = {}, onHistory = {}, onRecentClick = {}
                 )
                 BottomNavigationBar(currentRoute = AppDestinations.MOCK_TEST.route, onSelect = {})

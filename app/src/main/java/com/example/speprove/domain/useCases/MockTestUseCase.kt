@@ -1,14 +1,11 @@
 package com.example.speprove.domain.useCases
 
-import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionQuestion
-import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
-import com.example.speprove.domain.repository.AccountRepository
 import com.example.speprove.domain.repository.AttemptRepository
 import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.repository.MockTestRepository
@@ -18,15 +15,8 @@ import javax.inject.Inject
 class MockTestUseCase @Inject constructor(
     private val mockTestRepository: MockTestRepository,
     private val fileRepository: FileRepository,
-    private val attemptRepository: AttemptRepository,
-    private val accountRepository: AccountRepository
+    private val attemptRepository: AttemptRepository
 ) {
-    suspend fun requireSufficientBalance(type: SpeakingSessionType) {
-        if (accountRepository.getProfile().balance < type.creditCost) {
-            throw AppException.InsufficientBalance
-        }
-    }
-
     suspend fun createNewSession(params: CreateNewSessionParams): SpeakingSession =
         mockTestRepository.createNewSession(params)
 

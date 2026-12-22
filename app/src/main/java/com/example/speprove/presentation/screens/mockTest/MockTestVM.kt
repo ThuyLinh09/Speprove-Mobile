@@ -20,11 +20,13 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.data.remote.socket.MockTestSocketClient
 import com.example.speprove.data.remote.socket.MockTestSocketClient.Update
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
+import com.example.speprove.domain.useCases.CreditUseCase
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.PricingStateHolder
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.audio.awaitMicrophoneSample
 import com.example.speprove.presentation.common.recordingRejection
@@ -56,9 +58,11 @@ class MockTestVM @Inject constructor(
     private val audioRecorder: AudioRecorder,
     private val pendingCreations: PendingMockTestCreations,
     private val pendingAnswers: PendingMockTestAnswers,
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val socket: MockTestSocketClient,
+    private val credits: CreditUseCase,
 ) : ViewModel() {
+    val pricing = PricingStateHolder(viewModelScope, credits)
     private val _uiState = MutableStateFlow(MockTestUiState())
     val uiState = _uiState.asStateFlow()
 
@@ -278,6 +282,7 @@ class MockTestVM @Inject constructor(
     }
 
     private fun requestNewSession(part: SpeakingSessionType, checkActiveFirst: Boolean = false) {
+        val cost = pricing.state.value.prices?.mock?.get(part) ?: return
         launchSessionCreationAction {
             if (checkActiveFirst) {
                 val recovery = findSessionCreationRecovery(part)
@@ -291,7 +296,7 @@ class MockTestVM @Inject constructor(
             lastSessionType = part
             var creationRequested = false
             try {
-                mockTestUseCase.requireSufficientBalance(part)
+                credits.requireSufficientBalance(cost)
                 ensureActive()
                 pendingCreations.markPending(part)
                 creationRequested = true
@@ -326,20 +331,14 @@ class MockTestVM @Inject constructor(
                     return@launchSessionCreationAction
                 }
                 if (creationRequested && !checkActiveFirst) pendingCreations.clear(part)
-                val balanceAction = when {
-                    error != AppException.InsufficientBalance -> null
-                    creationRequested -> InsufficientBalanceAction.SHOW_DIALOG
-                    else -> InsufficientBalanceAction.OPEN_PAYMENT
-                }
                 _uiState.update {
                     it.copy(
                         phase = MockTestPhase.LOBBY,
                         errorMessage = when {
-                            balanceAction != null -> null
+                            error == AppException.InsufficientBalance -> null
                             creationRequested -> errorMessage(e, R.string.mock_test_create_session_failed)
                             else -> errorMessage(e, R.string.mock_test_check_balance_failed)
                         },
-                        balanceAction = balanceAction,
                         createSessionState = UiRequestState.Error(error)
                     )
                 }
@@ -965,7 +964,7 @@ class MockTestVM @Inject constructor(
     }
 
     fun dismissInsufficientBalance() {
-        _uiState.update { it.copy(balanceAction = null) }
+        _uiState.update { if (it.insufficientBalance) it.copy(createSessionState = UiRequestState.Idle) else it }
     }
 
     fun retryCurrentAction() {

@@ -4,5 +4,5 @@ data class CreditPackageResponse(
     val id: String,
     val amount: Int,
     val points: Int,
-    val isActive: Boolean = true
+    val bonusPercent: Int
 )
