@@ -23,6 +23,7 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.NOT_STARTED
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.PROCESSING
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus.UNKNOWN
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.ui.theme.CardPadding
@@ -42,7 +43,8 @@ fun MockTestHistoryCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = colors.surfaceBright
+        color = colors.surfaceBright,
+        border = cardBorder()
     ) {
         Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FlowRow(

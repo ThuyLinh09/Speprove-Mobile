@@ -16,8 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -26,17 +24,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
-import com.example.speprove.presentation.ui.theme.extendedColors
-
-@Composable
-internal fun VocabularySuggestionLevel.accentColor(): Color {
-    val palette = MaterialTheme.extendedColors
-    return when (this) {
-        VocabularySuggestionLevel.BASIC -> palette.accentBlue
-        VocabularySuggestionLevel.INTERMEDIATE -> palette.accentIndigo
-        VocabularySuggestionLevel.ADVANCED -> palette.accentViolet
-    }
-}
+import com.example.speprove.presentation.common.components.cardBorder
 
 @Composable
 internal fun SuggestionLabels(
@@ -44,10 +32,6 @@ internal fun SuggestionLabels(
     voiceLocale: String?
 ) {
     val colors = MaterialTheme.colorScheme
-    val accent = suggestion.level.accentColor()
-    val levelColor = if (colors.surfaceContainer.luminance() > 0.5f) {
-        colors.onSurface.copy(alpha = 0.14f).compositeOver(accent)
-    } else accent
     val level = CefrLevel.entries.firstOrNull { it.name == suggestion.cefr }
     var showGuide by rememberSaveable(suggestion.id) { mutableStateOf(false) }
     val ipa = when {
@@ -64,23 +48,23 @@ internal fun SuggestionLabels(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            SuggestionBadge(stringResource(suggestion.type.labelRes()), colors.onSurfaceVariant)
+            SuggestionBadge(stringResource(suggestion.type.labelRes()), isHighlighted = true)
             if (level != null) {
                 Box {
-                    SuggestionBadge(level.name, levelColor, onClick = { showGuide = true })
+                    SuggestionBadge(level.name, onClick = { showGuide = true })
                     if (showGuide) {
                         CefrGuidePopup(level, onDismiss = { showGuide = false })
                     }
                 }
             } else {
-                SuggestionBadge(stringResource(suggestion.level.labelRes()), levelColor)
+                SuggestionBadge(stringResource(suggestion.level.labelRes()))
             }
         }
     }
 }
 
 @Composable
-internal fun SuggestionBadge(text: String, color: Color, onClick: (() -> Unit)? = null) {
+internal fun SuggestionBadge(text: String, isHighlighted: Boolean = false, onClick: (() -> Unit)? = null) {
     val action = if (onClick != null) {
         Modifier.clickable(
             role = Role.Button,
@@ -88,13 +72,18 @@ internal fun SuggestionBadge(text: String, color: Color, onClick: (() -> Unit)? 
             onClick = onClick
         )
     } else Modifier
-    Surface(shape = MaterialTheme.shapes.medium, color = color.copy(alpha = 0.12f)) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = if (isHighlighted) colors.primaryContainer else Color.Transparent,
+        contentColor = if (isHighlighted) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        border = if (isHighlighted) null else cardBorder()
+    ) {
         Text(
             text = text,
             modifier = action.padding(horizontal = 10.dp, vertical = 5.dp),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = color
+            fontWeight = FontWeight.SemiBold
         )
     }
 }

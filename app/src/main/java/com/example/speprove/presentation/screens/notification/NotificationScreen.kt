@@ -51,6 +51,7 @@ import com.example.speprove.domain.models.notification.NotificationRefType
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
@@ -300,13 +301,14 @@ private fun NotificationCard(item: AppNotification, busy: Boolean, onClick: () -
         enabled = !busy && (item.unread || isPayment || isResult),
         modifier = Modifier.fillMaxWidth().semantics { if (item.unread) stateDescription = unreadLabel },
         shape = MaterialTheme.shapes.large,
-        color = colors.surfaceBright
+        color = colors.surfaceBright,
+        border = cardBorder()
     ) {
         Row(Modifier.padding(CardPadding), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 modifier = Modifier.size(40.dp).background(
                     if (item.unread) colors.primaryContainer else colors.surfaceContainer,
-                    MaterialTheme.shapes.medium
+                    CircleShape
                 ),
                 contentAlignment = Alignment.Center
             ) {

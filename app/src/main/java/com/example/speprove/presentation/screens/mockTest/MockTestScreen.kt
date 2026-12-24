@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -11,10 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +56,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -77,6 +83,8 @@ import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
+import com.example.speprove.presentation.common.components.cardBorder
+import com.example.speprove.presentation.common.components.valley
 import com.example.speprove.presentation.common.config.MIN_RECORDING_SECONDS
 import com.example.speprove.presentation.common.utils.hasMicrophonePermission
 import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
@@ -88,6 +96,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun MockTestScreen(
@@ -214,7 +223,11 @@ fun MockTestScreen(
         }
     }
 
+    val onLand = screenPhase != MockTestPhase.LOBBY
     Scaffold(
+        modifier = if (onLand) Modifier.valley() else Modifier,
+        containerColor = if (onLand) Color.Transparent else MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             val showBackButton = waitingForMicrophone ||
                 (screenPhase == MockTestPhase.LOBBY && !isCreatingSession) ||
@@ -231,7 +244,8 @@ fun MockTestScreen(
                     MockTestPhase.DONE -> stringResource(R.string.mock_test_done_title)
                     else -> stringResource(R.string.mock_selection_title)
                 },
-                onBackPress = if (showBackButton) goBack else null
+                onBackPress = if (showBackButton) goBack else null,
+                hasScenery = !onLand
             )
         }
     ) { padding ->
@@ -528,7 +542,7 @@ private fun MockTestAnswerBody(
     val isAnswering = state.phase == MockTestPhase.USER_SPEAKING
     val isPart2 = state.question?.part == 2
     Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = ScreenHorizontalPadding)
+        modifier = Modifier.fillMaxSize().padding(contentPadding).consumeWindowInsets(contentPadding).imePadding().padding(horizontal = ScreenHorizontalPadding)
     ) {
         ExamProgress(state)
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -651,8 +665,10 @@ private fun ExamProgress(state: MockTestUiState) {
         }
         LinearProgressIndicator(
             progress = { (index + 1).toFloat() / total },
-            modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            trackColor = MaterialTheme.extendedColors.path.hillNear,
+            gapSize = 0.dp,
+            drawStopIndicator = {}
         )
     }
 }
@@ -682,7 +698,8 @@ private fun ReplayQuestionButton(state: MockTestUiState, onReplay: () -> Unit) {
     OutlinedButton(
         onClick = onReplay,
         enabled = state.canReplay,
-        modifier = Modifier.padding(top = 12.dp)
+        modifier = Modifier.padding(top = 12.dp),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
     ) {
         if (playing) {
             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -711,10 +728,11 @@ private fun Countdown(seconds: Int, compact: Boolean = false) {
         modifier = Modifier
             .padding(vertical = if (compact) 4.dp else 8.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(MaterialTheme.colorScheme.surfaceBright)
+            .border(cardBorder(), CircleShape)
             .padding(horizontal = 28.dp, vertical = if (compact) 8.dp else 16.dp),
         style = MaterialTheme.typography.headlineMedium,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.Bold
     )
 }
@@ -725,11 +743,12 @@ private fun QuestionCard(question: String, bullets: List<String>) {
     val scrollbarColor = MaterialTheme.colorScheme.onSurfaceVariant
     Card(
         modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceBright,
             contentColor = MaterialTheme.colorScheme.onSurface
-        )
+        ),
+        border = cardBorder()
     ) {
         Box(modifier = Modifier.drawWithContent {
             drawContent()
@@ -774,7 +793,11 @@ private fun NotePanel(
         onValueChange = onValueChange,
         readOnly = readOnly,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+        ),
         label = { Text(stringResource(R.string.mock_test_notes)) },
         placeholder = { Text(stringResource(R.string.mock_test_notes_placeholder)) },
         minLines = 3
@@ -805,7 +828,7 @@ private fun AudioStatusContent(
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.extendedColors.path.leaf,
             textAlign = TextAlign.Center
         )
 
@@ -863,7 +886,12 @@ private fun MockTestPart3Preview() {
 private fun MockTestListeningPreview() {
     val dark = (androidx.compose.ui.platform.LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     SpeproveTheme(darkTheme = dark) {
-        Scaffold(topBar = { ToolBarComponent(title = stringResource(R.string.mock_selection_title)) }) { padding ->
+        Scaffold(
+            modifier = Modifier.valley(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = { ToolBarComponent(stringResource(R.string.mock_selection_title), hasScenery = false) }
+        ) { padding ->
             ExaminerContent(
                 state = MockTestUiState(response = SpeakingSessionQuestion(false, null, 1, 12,
                     MockTestQuestion("preview", 1, "", emptyList(), null))),
@@ -896,7 +924,12 @@ private fun MockTestAnswerPreview(
         audioUrl = "preview"
     )
     SpeproveTheme(darkTheme = dark) {
-        Scaffold(topBar = { ToolBarComponent(title = stringResource(R.string.mock_selection_title)) }) { padding ->
+        Scaffold(
+            modifier = Modifier.valley(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = { ToolBarComponent(stringResource(R.string.mock_selection_title), hasScenery = false) }
+        ) { padding ->
             MockTestAnswerBody(
                 state = MockTestUiState(
                     phase = phase,

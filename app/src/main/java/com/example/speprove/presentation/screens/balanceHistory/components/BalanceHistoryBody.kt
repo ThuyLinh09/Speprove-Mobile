@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -171,7 +171,7 @@ private fun TransactionFilter(selected: CreditLogFilter, onFilter: (CreditLogFil
                 expanded = true
             },
             modifier = Modifier.size(56.dp),
-            shape = RoundedCornerShape(14.dp),
+            shape = CircleShape,
             colors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = if (selected == CreditLogFilter.ALL) colors.surfaceBright else colors.primaryContainer,
                 contentColor = colors.primary

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_background">#0A0A0A</color>
+    <color name="brand_background">#0A120E</color>
     <color name="splash_background">@color/brand_background</color>
 </resources>

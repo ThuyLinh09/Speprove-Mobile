@@ -8,35 +8,37 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.common.components.TabHero
 import com.example.speprove.presentation.common.components.voiceRoom.labelRes
 import com.example.speprove.presentation.common.components.voiceRoom.VoiceRoomCard
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
@@ -57,13 +59,13 @@ import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
-import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomFilter
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomUiState
-import com.example.speprove.presentation.ui.theme.screenListPadding
-import com.example.speprove.presentation.ui.theme.AppButtonShape
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import kotlinx.coroutines.launch
+
+private const val FILTERS_INDEX = 1
 
 @Composable
 fun VoiceRoomBody(
@@ -80,9 +82,11 @@ fun VoiceRoomBody(
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val statusBar = WindowInsets.statusBars.getTop(LocalDensity.current)
+    val sides = Modifier.padding(horizontal = ScreenHorizontalPadding)
     fun resetResultsScroll() {
-        if (listState.firstVisibleItemIndex > 1) {
-            scope.launch { listState.scrollToItem(1) }
+        if (listState.firstVisibleItemIndex > FILTERS_INDEX) {
+            scope.launch { listState.scrollToItem(FILTERS_INDEX, -statusBar) }
         }
     }
     val rooms = state.rooms
@@ -100,32 +104,19 @@ fun VoiceRoomBody(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = screenListPadding(bottom = MainTabBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(bottom = MainTabBottomPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "title") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                TabHero(
+                    stringResource(R.string.voice_room_title),
+                    stringResource(R.string.voice_room_subtitle)
                 ) {
-                    Text(
-                        text = stringResource(R.string.voice_room_title),
-                        style = typography.headlineSmall,
-                        modifier = Modifier.weight(1f).semantics { heading() }
-                    )
-                    Button(
-                        onClick = onCreateRoom,
-                        enabled = !state.isBusy,
-                        shape = AppButtonShape,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.voice_room_create), modifier = Modifier.padding(start = 4.dp))
-                    }
+                    AppButton(stringResource(R.string.voice_room_create), onCreateRoom, enabled = !state.isBusy)
                 }
             }
             item(key = "filters") {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(sides, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         AppSearchField(
                             query = rooms.search,
                             onQueryChange = {
@@ -162,6 +153,7 @@ fun VoiceRoomBody(
                 item(key = "offline") {
                     Text(
                         stringResource(R.string.voice_room_sync_offline),
+                        modifier = sides,
                         style = typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
@@ -169,7 +161,7 @@ fun VoiceRoomBody(
             }
             item(key = "results") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = sides.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -191,7 +183,7 @@ fun VoiceRoomBody(
                 }
             }
             if (rooms.items.isEmpty() && (refreshing || rooms.requestState == UiRequestState.Idle)) {
-                items(4, key = { "skeleton-$it" }) { SkeletonCard(height = 156.dp, showLeading = true) }
+                items(4, key = { "skeleton-$it" }) { SkeletonCard(sides, height = 156.dp) }
             }
             val error = rooms.error
             if (error != null) {
@@ -216,7 +208,7 @@ fun VoiceRoomBody(
                 }
             }
             items(rooms.items, key = { "room-${it.id}" }) { room ->
-                VoiceRoomCard(room, enabled = !state.isBusy, onClick = { onJoinRoom(room) })
+                VoiceRoomCard(room, sides, enabled = !state.isBusy, onClick = { onJoinRoom(room) })
             }
             if (rooms.requestState == UiRequestState.Success) {
                 loadMoreFooter(
@@ -232,7 +224,7 @@ fun VoiceRoomBody(
         val joiningFromList = state.joinState == UiRequestState.Loading &&
             !state.showCreateDialog && !state.showExistingRoomDialog && state.pinRoom == null
         if ((refreshing && rooms.items.isNotEmpty()) || joiningFromList) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
+            LinearProgressIndicator(Modifier.align(Alignment.TopCenter).statusBarsPadding().fillMaxWidth())
         }
     }
 }
@@ -254,27 +246,20 @@ private fun VoiceRoomBodyPreview() {
         createdAt = "2026-12-03T08:00:00Z"
     )
     SpeproveTheme {
-        Scaffold(
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
-            topBar = { MainTopBar() }
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                VoiceRoomBody(
-                    state = VoiceRoomUiState(
-                        rooms = PagedListState(
-                            filter = VoiceRoomFilter(),
-                            hasLoaded = true,
-                            total = 2,
-                            items = listOf(
-                                room,
-                                room.copy(id = "2", title = "Trò chuyện cuối ngày", isPrivate = true,
-                                    topicType = VoiceRoomTopicType.FREE_TALK, currentParticipants = 4)
-                            )
-                        )
+        VoiceRoomBody(
+            state = VoiceRoomUiState(
+                rooms = PagedListState(
+                    filter = VoiceRoomFilter(),
+                    hasLoaded = true,
+                    total = 2,
+                    items = listOf(
+                        room,
+                        room.copy(id = "2", title = "Trò chuyện cuối ngày", isPrivate = true,
+                            topicType = VoiceRoomTopicType.FREE_TALK, currentParticipants = 4)
                     )
                 )
-                BottomNavigationBar(currentRoute = AppDestinations.VOICE_ROOM.route, onSelect = {})
-            }
-        }
+            )
+        )
+        BottomNavigationBar(currentRoute = AppDestinations.VOICE_ROOM.route, onSelect = {})
     }
 }

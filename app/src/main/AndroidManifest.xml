@@ -54,7 +54,8 @@
             android:label="@string/app_name"
             android:screenOrientation="portrait"
             android:supportsPictureInPicture="true"
-            android:theme="@style/Theme.Speprove">
+            android:theme="@style/Theme.Speprove"
+            android:windowSoftInputMode="adjustResize">
             <property
                 android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
                 android:value="true" />

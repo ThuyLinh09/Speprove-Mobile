@@ -25,6 +25,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.ui.theme.CardPadding
 
 @Composable
@@ -48,7 +49,8 @@ fun AttemptCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+        border = cardBorder()
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()

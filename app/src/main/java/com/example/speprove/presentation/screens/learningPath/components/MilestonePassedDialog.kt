@@ -27,7 +27,6 @@ import com.example.speprove.domain.models.learningPath.PathNews
 import com.example.speprove.presentation.common.utils.toBand
 import com.example.speprove.presentation.ui.theme.extendedColors
 
-/** Fills the screen once when a milestone test is passed. */
 @Composable
 internal fun MilestonePassedDialog(
     news: PathNews,

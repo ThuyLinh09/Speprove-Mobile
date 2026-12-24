@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** The estimates shown while a goal is chosen. The goal can be saved without them. */
 class PaceOptionsLoader(private val scope: CoroutineScope, private val learningPath: LearningPathUseCase) {
     private val _options = MutableStateFlow<List<PaceOption>>(emptyList())
     val options = _options.asStateFlow()

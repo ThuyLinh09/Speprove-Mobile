@@ -49,6 +49,7 @@ import com.example.speprove.domain.models.question.Question
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.screens.practice.PracticeQuestionListState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -351,7 +352,7 @@ private fun QuestionItem(
         shape = MaterialTheme.shapes.large,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceBright,
         contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 1.dp
+        border = cardBorder()
     ) {
         Column {
             Row(

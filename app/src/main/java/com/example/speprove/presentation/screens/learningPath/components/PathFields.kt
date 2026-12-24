@@ -104,7 +104,6 @@ internal fun PathCard(
     }
 }
 
-/** A band is a bold number with the color of its height, without a background. */
 @Composable
 internal fun BandScore(band: Double?, style: TextStyle = MaterialTheme.typography.labelLarge) {
     val palette = MaterialTheme.extendedColors
@@ -173,7 +172,6 @@ internal fun ChoiceRow(title: String, selected: Boolean, onClick: () -> Unit, de
     }
 }
 
-/** The last days cannot be taken away: a week has at least three. */
 @Composable
 internal fun StudyDayPicker(days: List<Int>, onChange: (List<Int>) -> Unit) {
     val names = stringArrayResource(R.array.weekdays)

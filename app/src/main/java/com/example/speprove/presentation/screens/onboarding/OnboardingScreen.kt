@@ -3,17 +3,20 @@ package com.example.speprove.presentation.screens.onboarding
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -82,7 +85,6 @@ fun OnboardingScreen(
             }
         }
     }
-    // The answers are saved before the test is offered, so there is no way back to them
     val goBack = {
         if (state.step == SurveyStep.BAND || state.step == SurveyStep.TEST_OFFER) onClose() else viewModel.back()
     }
@@ -109,10 +111,16 @@ private fun OnboardingBody(
                     else stringResource(R.string.survey_step, state.step.ordinal + 1, QUESTION_COUNT),
                     onBackPress = onBack
                 )
-                LinearProgressIndicator(
-                    progress = { state.step.ordinal / QUESTION_COUNT.toFloat() },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val colors = MaterialTheme.colorScheme
+                    repeat(QUESTION_COUNT) { index ->
+                        val color = if (index <= state.step.ordinal) colors.primary else colors.surfaceContainerHighest
+                        Box(Modifier.weight(1f).height(8.dp).background(color, CircleShape))
+                    }
+                }
             }
         },
         bottomBar = {

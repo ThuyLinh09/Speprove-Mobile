@@ -7,6 +7,5 @@ data class SaveGoalParams(
     val examDate: String?,
     val studyDays: List<Int>,
     val pace: Pace,
-    /** Null keeps the level that the server knows. */
     val speakingBand: Double?
 )

@@ -31,11 +31,7 @@ data class ExtendedColors(
     val failedBackground: Color,
     val failedText: Color,
 
-    val accentBlue: Color,
-    val accentIndigo: Color,
-    val accentViolet: Color,
 
-    val suggestionOnScrim: Color,
 
     // Mock test cards
     val mockFullTestAccent: Color,
@@ -73,10 +69,6 @@ val LightExtendedColors = ExtendedColors(
     failedBackground = ErrorContainerLight,
     failedText = OnErrorContainerLight,
 
-    accentBlue = Color(0xFF047857),
-    accentIndigo = Color(0xFF92400E),
-    accentViolet = Color(0xFF991B1B),
-    suggestionOnScrim = Color.White,
 
     mockFullTestAccent = Color(0xFF065F46),
     mockFullTestStripStart = Color(0xFF10B981),
@@ -106,10 +98,6 @@ val DarkExtendedColors = ExtendedColors(
     failedBackground = ErrorContainerDark,
     failedText = OnErrorContainerDark,
 
-    accentBlue = Color(0xFF34D399),
-    accentIndigo = Color(0xFFFCD34D),
-    accentViolet = Color(0xFFFCA5A5),
-    suggestionOnScrim = Color.White,
 
     mockFullTestAccent = Color(0xFF6EE7B7),
     mockFullTestStripStart = Color(0xFF34D399),

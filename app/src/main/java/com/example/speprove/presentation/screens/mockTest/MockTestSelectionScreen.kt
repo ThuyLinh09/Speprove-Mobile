@@ -1,46 +1,45 @@
 package com.example.speprove.presentation.screens.mockTest
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -51,6 +50,11 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.credit.Pricing
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.common.PricingUiState
+import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.common.components.AppCard
+import com.example.speprove.presentation.common.components.RoundIconButton
+import com.example.speprove.presentation.common.components.TabHero
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.config.mockTestModeConfigs
 import com.example.speprove.presentation.common.models.MockTestModeInfo
@@ -59,8 +63,8 @@ import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.common.components.CreditCost
 import com.example.speprove.presentation.common.components.PricingStatus
-import com.example.speprove.presentation.screens.main.MainTopBar
-import com.example.speprove.presentation.ui.theme.screenListPadding
+import com.example.speprove.presentation.ui.theme.CardPadding
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 
@@ -100,45 +104,40 @@ private fun MockTestSelectionBody(
     onHistory: () -> Unit,
     onRecentClick: (RecentMockTest) -> Unit
 ) {
-    val typography = MaterialTheme.typography
+    val costs = pricing.prices?.mock.orEmpty()
+    val (full, parts) = mockTestModeConfigs.partition { it.type == SpeakingSessionType.FULL_TEST }
+    val sides = Modifier.padding(horizontal = ScreenHorizontalPadding)
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = screenListPadding(bottom = MainTabBottomPadding),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(bottom = MainTabBottomPadding)
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.mock_selection_title),
-                    style = typography.headlineSmall,
-                    modifier = Modifier.weight(1f).semantics { heading() }
-                )
-                TextButton(onClick = onHistory) {
-                    Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.mock_selection_history), modifier = Modifier.padding(start = 6.dp))
+            TabHero(
+                stringResource(R.string.mock_selection_title),
+                stringResource(R.string.mock_selection_subtitle),
+                actions = {
+                    RoundIconButton(Icons.Default.History, stringResource(R.string.mock_selection_history), onHistory)
                 }
+            ) {
+                full.forEach { info -> FullTestCard(info, costs[info.type]) { onPartClick(info.type) } }
             }
+        }
+        if (!pricing.loading && mockTestModeConfigs.any { it.type !in costs }) {
+            item { Box(sides.padding(bottom = 12.dp)) { PricingStatus(pricing.loading, onRetryPricing) } }
         }
         if (recent != null) {
-            item { RecentSessionRow(recent, onRecentClick) }
-            item {
-                Text(
-                    stringResource(R.string.mock_selection_choose),
-                    style = typography.titleMedium,
-                    modifier = Modifier.padding(top = 8.dp).semantics { heading() }
-                )
-            }
-        }
-        val costs = pricing.prices?.mock.orEmpty()
-        if (mockTestModeConfigs.any { it.type !in costs }) {
-            item { PricingStatus(pricing.loading, onRetryPricing) }
+            item { Box(sides.padding(bottom = 16.dp)) { RecentSessionRow(recent, onRecentClick) } }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                mockTestModeConfigs.forEach { info ->
-                    MockTestCard(info, costs[info.type]) { onPartClick(info.type) }
-                }
-            }
+            Text(
+                stringResource(R.string.mock_selection_stages),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = sides.padding(bottom = 12.dp).semantics { heading() }
+            )
+        }
+        itemsIndexed(parts, key = { _, info -> info.type }) { index, info ->
+            StageRow(info, index + 1, isLast = index == parts.lastIndex, costs[info.type], sides) { onPartClick(info.type) }
         }
     }
 }
@@ -156,8 +155,8 @@ private fun RecentSessionRow(session: RecentMockTest, onClick: (RecentMockTest) 
     val colors = MaterialTheme.colorScheme
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = lerp(colors.surfaceBright, colors.primary, 0.12f),
-        contentColor = colors.onSurface
+        color = colors.primaryContainer,
+        contentColor = colors.onPrimaryContainer
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
@@ -169,9 +168,9 @@ private fun RecentSessionRow(session: RecentMockTest, onClick: (RecentMockTest) 
                     modifier = Modifier.weight(1f).padding(vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(status, style = MaterialTheme.typography.labelSmall, color = colors.primary)
+                    Text(status, style = MaterialTheme.typography.labelSmall)
                     Text(
-                        stringResource(R.string.mock_selection_part_name, info.partLabel, info.title),
+                        info.partLabel,
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -196,74 +195,88 @@ private fun RecentSessionRow(session: RecentMockTest, onClick: (RecentMockTest) 
 }
 
 @Composable
-private fun MockTestCard(
+private fun FullTestCard(info: MockTestModeInfo, cost: Int?, onClick: () -> Unit) {
+    AppCard(spacing = 12.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(info.partLabel, style = MaterialTheme.typography.titleMedium)
+                MockTestDetails(info)
+            }
+            StageCost(cost)
+        }
+        AppButton(stringResource(R.string.mock_selection_start), onClick, enabled = true)
+    }
+}
+
+@Composable
+private fun StageRow(
     info: MockTestModeInfo,
+    number: Int,
+    isLast: Boolean,
     cost: Int?,
+    modifier: Modifier,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val palette = MaterialTheme.extendedColors
-    val typography = MaterialTheme.typography
-    val accent = when (info.type) {
-        SpeakingSessionType.MOCK_PART_1 -> palette.accentBlue
-        SpeakingSessionType.MOCK_PART_2 -> palette.accentIndigo
-        SpeakingSessionType.MOCK_PART_3 -> palette.accentViolet
-        else -> palette.mockFullTestAccent
-    }
-    val strip = if (info.type == SpeakingSessionType.FULL_TEST) Brush.verticalGradient(
-        listOf(palette.mockFullTestStripStart, accent, palette.mockFullTestStripEnd)
-    ) else SolidColor(accent)
-    Surface(
-        onClick = onClick,
-        enabled = cost != null,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = colors.surfaceBright,
-        contentColor = colors.onSurface
-    ) {
-        Row(
-            modifier = Modifier.drawBehind {
-                val stripWidth = 5.dp.toPx()
-                val left = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - stripWidth
-                drawRect(strip, topLeft = Offset(left, 0f), size = Size(stripWidth, size.height))
-            }.padding(start = 17.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+    val road = MaterialTheme.extendedColors.path.hillNear
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            Modifier.width(48.dp).fillMaxHeight().drawBehind {
+                val middle = size.width / 2
+                val from = if (number == 1) size.height / 2 else 0f
+                val to = if (isLast) size.height / 2 else size.height
+                drawLine(road, Offset(middle, from), Offset(middle, to), 10.dp.toPx())
+            },
+            contentAlignment = Alignment.Center
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    info.partLabel.uppercase(),
-                    style = typography.labelSmall,
-                    color = lerp(accent, colors.onSurface, 0.45f),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(info.title, style = typography.titleSmall)
-                Text(stringResource(info.descriptionRes), style = typography.bodySmall, color = colors.onSurfaceVariant)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FlowRow(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        MockTestDetail(Icons.Default.Schedule, stringResource(R.string.mock_selection_duration, info.durationMinutes))
-                        MockTestDetail(Icons.Default.Description, stringResource(R.string.mock_selection_questions, info.questionCount))
-                    }
-                    Box(modifier = Modifier.widthIn(min = 56.dp)) {
-                        if (cost != null) CreditCost(cost) else Text("—")
-                    }
+            Surface(
+                Modifier.size(48.dp),
+                shape = CircleShape,
+                color = colors.surfaceBright,
+                contentColor = colors.primary,
+                border = BorderStroke(3.dp, colors.primary)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(number.toString(), style = MaterialTheme.typography.labelLarge)
                 }
             }
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForwardIos,
-                contentDescription = null,
-                tint = lerp(accent, colors.onSurface, 0.25f),
-                modifier = Modifier.size(20.dp)
-            )
         }
+        Surface(
+            onClick = onClick,
+            modifier = Modifier.weight(1f).padding(bottom = if (isLast) 0.dp else 12.dp),
+            shape = MaterialTheme.shapes.large,
+            color = colors.surfaceBright,
+            contentColor = colors.onSurface,
+            border = cardBorder()
+        ) {
+            Row(
+                Modifier.padding(horizontal = CardPadding, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(info.partLabel, style = MaterialTheme.typography.labelSmall, color = colors.primary)
+                    Text(info.title, style = MaterialTheme.typography.titleSmall)
+                    MockTestDetails(info)
+                }
+                StageCost(cost)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StageCost(cost: Int?) {
+    Box(Modifier.widthIn(min = 56.dp), contentAlignment = Alignment.CenterEnd) {
+        if (cost != null) CreditCost(cost) else Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun MockTestDetails(info: MockTestModeInfo) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MockTestDetail(Icons.Default.Schedule, stringResource(R.string.mock_selection_duration, info.durationMinutes))
+        MockTestDetail(Icons.Default.Description, stringResource(R.string.mock_selection_questions, info.questionCount))
     }
 }
 
@@ -300,19 +313,12 @@ private fun MockTestSelectionNarrowPreview() {
 @Composable
 private fun MockTestPreviewLayout(recent: RecentMockTest?) {
     SpeproveTheme {
-        Scaffold(
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
-            topBar = { MainTopBar() }
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                MockTestSelectionBody(
-                    recent = recent,
-                    pricing = PricingUiState(Pricing(emptyMap(), SpeakingSessionType.entries.associateWith { 42 })),
-                    onRetryPricing = {},
-                    onPartClick = {}, onHistory = {}, onRecentClick = {}
-                )
-                BottomNavigationBar(currentRoute = AppDestinations.MOCK_TEST.route, onSelect = {})
-            }
-        }
+        MockTestSelectionBody(
+            recent = recent,
+            pricing = PricingUiState(Pricing(emptyMap(), SpeakingSessionType.entries.associateWith { 42 })),
+            onRetryPricing = {},
+            onPartClick = {}, onHistory = {}, onRecentClick = {}
+        )
+        BottomNavigationBar(currentRoute = AppDestinations.MOCK_TEST.route, onSelect = {})
     }
 }

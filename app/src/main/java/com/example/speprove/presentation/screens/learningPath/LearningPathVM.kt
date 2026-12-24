@@ -65,7 +65,6 @@ class LearningPathVM @Inject constructor(
         }
     }
 
-    /** Reads the path when the screen opens, and again while an answer waits for its score. */
     fun startRefreshing() {
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
@@ -108,7 +107,6 @@ class LearningPathVM @Inject constructor(
         tellNews(path)
     }
 
-    /** Tells each reward once on this device; a passed milestone comes before a finished step. */
     private fun tellNews(path: LearningPath) {
         if (_uiState.value.passedMilestone != null) return
         val seen = store.readSeenNews()
@@ -176,11 +174,9 @@ class LearningPathVM @Inject constructor(
         }
     }
 
-    /** Opens the goal, with a suggested band already filled in when there is one. */
     fun editGoal(suggestedBand: Double? = null) {
         val path = _uiState.value.path ?: return
         val goal = path.goal ?: return
-        // A date that has passed cannot be saved again
         val examDate = goal.examDate?.takeIf { it >= todayIso() }
         changeGoal(GoalDraft(goal.copy(examDate = examDate), suggestedBand ?: path.level?.overall))
     }
@@ -207,7 +203,6 @@ class LearningPathVM @Inject constructor(
                         examDate = draft.goal.examDate,
                         studyDays = draft.goal.studyDays,
                         pace = draft.goal.pace,
-                        // The same band sent again would turn a measured level into an entered one
                         speakingBand = draft.speakingBand.takeIf { it != state.path?.level?.overall }
                     )
                 )

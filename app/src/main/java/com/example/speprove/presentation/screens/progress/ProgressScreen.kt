@@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,9 +20,11 @@ import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ListStateMessage
+import com.example.speprove.presentation.common.components.PillTabs
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.screens.progress.components.PathDiary
 import com.example.speprove.presentation.screens.progress.components.ProgressFigures
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 
 @Composable
 fun ProgressScreen(
@@ -39,11 +38,12 @@ fun ProgressScreen(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(topBar = { ToolBarComponent(stringResource(R.string.progress_title), onBack) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            PrimaryTabRow(tab) {
-                listOf(R.string.progress_figures, R.string.progress_diary).forEachIndexed { index, label ->
-                    Tab(tab == index, { tab = index }, text = { Text(stringResource(label)) })
-                }
-            }
+            PillTabs(
+                labels = listOf(stringResource(R.string.progress_figures), stringResource(R.string.progress_diary)),
+                selected = tab,
+                onSelect = { tab = it },
+                modifier = Modifier.padding(horizontal = ScreenHorizontalPadding)
+            )
             val progress = state.progress
             val failure = state.requestState as? UiRequestState.Error
             when {

@@ -6,5 +6,8 @@ data class ForecastResponse(
     val quarter: Int,
     val year: Int,
     val thumbnail: String?,
-    val status: String
+    val status: String,
+    val description: String? = null,
+    val validFrom: String? = null,
+    val validTo: String? = null
 )

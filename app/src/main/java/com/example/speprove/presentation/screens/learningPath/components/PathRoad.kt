@@ -29,16 +29,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -49,12 +49,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.learningPath.StopState
-import com.example.speprove.presentation.ui.theme.PathColors
+import com.example.speprove.presentation.common.components.drawTree
 import com.example.speprove.presentation.ui.theme.extendedColors
 
 internal data class RoadMark(
     val state: StopState,
-    /** In the circle, unless the state has an icon */
     val label: String,
     val title: String,
     val caption: String? = null,
@@ -67,7 +66,6 @@ internal data class RoadMark(
 
 internal data class RoadEnd(val icon: ImageVector, val label: String, val reward: Int = 0)
 
-// The road is drawn in the middle of the screen, in a picture of this width
 private const val ROAD_WIDTH = 390f
 private const val LEFT_STOP = 150f
 private const val RIGHT_STOP = 250f
@@ -82,7 +80,6 @@ private class RoadShape(count: Int, gap: Float, hasEnd: Boolean) {
     val stops = List(count) { Offset(if (it % 2 == 0) LEFT_STOP else RIGHT_STOP, firstY - gap * it) }
     val end = if (hasEnd) Offset(200f, ROAD_TOP) else null
 
-    /** A smooth line that runs straight up at each point. */
     fun line(points: List<Offset>) = Path().apply {
         moveTo(start.x, start.y)
         points.fold(start) { from, to ->
@@ -93,13 +90,12 @@ private class RoadShape(count: Int, gap: Float, hasEnd: Boolean) {
     }
 }
 
-/** The road goes up: the first stop is at the bottom, the reward at the top. */
 @Composable
 internal fun PathRoad(
     marks: List<RoadMark>,
     end: RoadEnd? = null,
-    /** Milestones are further apart, and the pin stays at the last one that was passed */
-    isJourney: Boolean = false
+    isJourney: Boolean = false,
+    covered: Dp = 0.dp
 ) {
     val palette = MaterialTheme.extendedColors.path
     val shape = remember(marks.size, end != null, isJourney) {
@@ -130,7 +126,8 @@ internal fun PathRoad(
                 scale(density, pivot = Offset.Zero) {
                     shape.stops.forEachIndexed { index, stop ->
                         if (index % 3 != 2) {
-                            drawTree(Offset(if (stop.x < ROAD_WIDTH / 2) 338f else 52f, stop.y - 14f), index, palette)
+                            val side = if (stop.x < ROAD_WIDTH / 2) 338f else 52f
+                            drawTree(Offset(side, stop.y - 14f), floatArrayOf(20f, 16f, 18f)[index % 3], palette, index)
                         }
                     }
                     val wide = Stroke(28f, cap = StrokeCap.Round)
@@ -142,7 +139,7 @@ internal fun PathRoad(
             }
         }
         marks.forEachIndexed { index, mark ->
-            RoadStop(mark, shape.stops[index], shift, isHere = index == position)
+            RoadStop(mark, shape.stops[index], shift, isHere = index == position, covered)
         }
         if (end != null && shape.end != null) {
             RoadLabel(shape.end, 52.dp, shift, onLeft = false, end.label, caption = null, end.reward)
@@ -158,14 +155,8 @@ internal fun PathRoad(
     }
 }
 
-private fun DrawScope.drawTree(at: Offset, index: Int, palette: PathColors) {
-    val radius = floatArrayOf(20f, 16f, 18f)[index % 3]
-    drawRect(palette.trunk, Offset(at.x - 2.5f, at.y), Size(5f, radius * 1.9f))
-    drawCircle(palette.trees[index % 3], radius, at)
-}
-
 @Composable
-private fun RoadStop(mark: RoadMark, at: Offset, shift: Dp, isHere: Boolean) {
+private fun RoadStop(mark: RoadMark, at: Offset, shift: Dp, isHere: Boolean, covered: Dp) {
     val colors = MaterialTheme.colorScheme
     val palette = MaterialTheme.extendedColors.path
     val isDone = mark.state == StopState.DONE
@@ -174,7 +165,12 @@ private fun RoadStop(mark: RoadMark, at: Offset, shift: Dp, isHere: Boolean) {
     val left = shift + at.x.dp - size / 2
     val top = at.y.dp - size / 2
     val bringIntoView = remember { BringIntoViewRequester() }
-    if (isHere) LaunchedEffect(at) { bringIntoView.bringIntoView() }
+    if (isHere && covered > 0.dp) {
+        val visible = with(LocalDensity.current) {
+            Rect(0f, -(44.dp.toPx()), size.toPx(), (size + covered + 24.dp).toPx())
+        }
+        LaunchedEffect(at) { bringIntoView.bringIntoView(visible) }
+    }
 
     RoadLabel(at, size, shift, onLeft = at.x < ROAD_WIDTH / 2, mark.title, mark.caption, mark.reward)
     if (mark.isSelected) {

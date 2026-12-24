@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-internal val ScreenHorizontalPadding = 12.dp
-internal val CardPadding = 12.dp
+internal val ScreenHorizontalPadding = 16.dp
+internal val CardPadding = 16.dp
 internal val DialogMargin = 12.dp
 internal val HistoryItemSpacing = 12.dp
 

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -79,7 +78,7 @@ internal fun CreateVoiceRoomDialog(
         title = { Text(stringResource(R.string.voice_room_create)) },
         text = {
             Column(
-                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedTextField(
@@ -92,20 +91,20 @@ internal fun CreateVoiceRoomDialog(
                     isError = title.isNotEmpty() && title.isBlank(),
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text(stringResource(R.string.voice_room_topic_label), style = MaterialTheme.typography.labelLarge)
-                VoiceRoomDropdown(
-                    options = VoiceRoomTopicType.entries.map { FilterOption(it, stringResource(it.labelRes())) },
-                    selected = topic, onSelected = { topic = it }, enabled = editable
+                VoiceRoomOption(
+                    stringResource(R.string.voice_room_topic_label),
+                    VoiceRoomTopicType.entries.map { FilterOption(it, stringResource(it.labelRes())) },
+                    topic, { topic = it }, enabled = editable
                 )
-                Text(stringResource(R.string.voice_room_level_label), style = MaterialTheme.typography.labelLarge)
-                VoiceRoomDropdown(
-                    options = VoiceRoomLevel.entries.map { FilterOption(it, stringResource(it.labelRes())) },
-                    selected = level, onSelected = { level = it }, enabled = editable
+                VoiceRoomOption(
+                    stringResource(R.string.voice_room_level_label),
+                    VoiceRoomLevel.entries.map { FilterOption(it, stringResource(it.labelRes())) },
+                    level, { level = it }, enabled = editable
                 )
-                Text(stringResource(R.string.voice_room_max_participants), style = MaterialTheme.typography.labelLarge)
-                VoiceRoomDropdown(
-                    options = (2..10).map { FilterOption(it, stringResource(R.string.voice_room_people_option, it)) },
-                    selected = maxParticipants, onSelected = { maxParticipants = it }, enabled = editable
+                VoiceRoomOption(
+                    stringResource(R.string.voice_room_max_participants),
+                    (2..10).map { FilterOption(it, stringResource(R.string.voice_room_people_option, it)) },
+                    maxParticipants, { maxParticipants = it }, enabled = editable
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.voice_room_private), modifier = Modifier.weight(1f))

@@ -62,7 +62,7 @@ fun RegisterBody(
             onFocusLost = validateFullName,
             keyboardType = KeyboardType.Text
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(8.dp))
         AuthField(
             label = R.string.email,
             placeholder = R.string.ex_email,
@@ -72,7 +72,7 @@ fun RegisterBody(
             onFocusLost = validateEmail,
             keyboardType = KeyboardType.Email
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(8.dp))
         AuthField(
             label = R.string.password,
             placeholder = R.string.enter_password,
@@ -82,7 +82,7 @@ fun RegisterBody(
             onFocusLost = validatePassword,
             keyboardType = KeyboardType.Password
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(8.dp))
         AuthField(
             label = R.string.confirm_password,
             placeholder = R.string.enter_password,
@@ -93,7 +93,7 @@ fun RegisterBody(
             keyboardType = KeyboardType.Password,
             imeAction = ImeAction.Done
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 

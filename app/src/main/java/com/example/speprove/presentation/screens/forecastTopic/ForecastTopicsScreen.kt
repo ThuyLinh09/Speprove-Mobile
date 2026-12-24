@@ -19,14 +19,11 @@ fun ForecastTopicsScreen(
 ) {
     LaunchedEffect(forecastId) { forecastTopicsVM.getListForecastTopic(forecastId) }
 
-    val overviewState by forecastTopicsVM.overviewState.collectAsStateWithLifecycle()
-    val allPart1State by forecastTopicsVM.uiState.collectAsStateWithLifecycle()
+    val state by forecastTopicsVM.uiState.collectAsStateWithLifecycle()
 
     ForecastTopicsBody(
-        forecastId = forecastId,
         forecastName = forecastName,
-        overviewState = overviewState,
-        allPart1State = allPart1State,
+        state = state,
         onBackClick = onBackClick,
         onPart1TopicClick = onPart1TopicClick,
         onPart2CategoryClick = onPart2CategoryClick,

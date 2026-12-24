@@ -9,7 +9,6 @@ enum class SpeakingSessionType(
     MOCK_PART_3("mock_p3", 3),
     FULL_TEST("full_test", null),
 
-    // Free tests of the learning path
     PLACEMENT("placement", null),
     MILESTONE("milestone", null);
 

@@ -21,14 +21,15 @@ class PricingStateHolder(
 
     fun load() {
         if (request?.isActive == true) return
-        _state.value = PricingUiState(loading = true)
+        val known = _state.value.prices
+        _state.value = PricingUiState(known, loading = true)
         request = scope.launch {
             _state.value = try {
                 PricingUiState(prices = credits.getPricing())
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                PricingUiState()
+                PricingUiState(known)
             }
         }
     }

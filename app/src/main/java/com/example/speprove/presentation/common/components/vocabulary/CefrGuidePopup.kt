@@ -145,7 +145,7 @@ private fun CefrGuidePreview() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SuggestionBadge(CefrLevel.B2.name, MaterialTheme.colorScheme.primary)
+            SuggestionBadge(CefrLevel.B2.name)
             CefrGuideContent(CefrLevel.B2)
         }
     }

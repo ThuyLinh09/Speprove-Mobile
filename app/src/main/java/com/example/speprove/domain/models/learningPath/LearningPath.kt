@@ -52,7 +52,6 @@ data class PathTask(
     val result: CriteriaBands?,
     val firstResult: CriteriaBands?
 ) {
-    /** False when the question has left the forecast. */
     val canOpen: Boolean
         get() = if (type == PathTaskType.MOCK) mockType != null else question?.forecastQuestionId != null
 }
@@ -67,7 +66,6 @@ data class PathSession(
 ) {
     val hasStarted: Boolean get() = tasks.any { it.done || it.scoring }
 
-    /** The first task that can be started. A repeat waits for the score of the first answer. */
     val nextTask: PathTask?
         get() = tasks.firstOrNull { task ->
             !task.done && !task.scoring && task.canOpen &&
@@ -110,7 +108,6 @@ data class PathStep(
 
 data class PathMilestone(val band: Double, val weeks: Int, val state: MilestoneState, val reward: Int)
 
-/** The band is null when no milestone can be reached before the exam. */
 data class TightSchedule(val reachableBand: Double?)
 
 data class PassedMilestone(
@@ -165,7 +162,6 @@ data class ProgressWeek(
 
 data class LearningProgress(val tests: List<ProgressTest>, val weeks: List<ProgressWeek>)
 
-/** The number is null for a starter week. */
 data class PathHistoryWeek(
     val id: String,
     val number: Int?,
@@ -182,6 +178,5 @@ val TARGET_BANDS = 4.0..9.0
 const val DEFAULT_SPEAKING_BAND = 5.0
 private const val DEFAULT_TARGET_BAND = 6.5
 
-/** One band above the current one, or the usual target when it is unknown. */
 fun suggestTargetBand(speakingBand: Double?): Double =
     speakingBand?.plus(1)?.coerceIn(TARGET_BANDS) ?: DEFAULT_TARGET_BAND

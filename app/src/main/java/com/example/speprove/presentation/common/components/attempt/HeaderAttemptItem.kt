@@ -38,6 +38,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.utils.toBand
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
@@ -181,7 +182,7 @@ internal fun OverallBand(
 ) {
     val (backgroundColor, textColor) = bandColors(band)
     AttemptBadge(
-        text = band?.let { stringResource(R.string.mock_selection_band, "%.1f".format(it)) } ?: "—",
+        text = band?.let { stringResource(R.string.mock_selection_band, it.toBand()) } ?: "—",
         backgroundColor = backgroundColor,
         textColor = textColor
     )

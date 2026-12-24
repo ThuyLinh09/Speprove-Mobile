@@ -76,8 +76,10 @@
     <string name="survey_test_later_message">Nếu để sau, tuần đầu của bạn là 5 câu khởi động. Trả lời đủ 5 câu là lộ trình thật tự mở ra.</string>
 
     <!-- Path -->
-    <string name="path_greeting">Chào %1$s, mình đi tiếp nhé</string>
-    <string name="path_greeting_no_name">Mình đi tiếp nhé</string>
+    <string name="path_greeting">Chào %1$s</string>
+    <string name="path_greeting_no_name">Chào bạn</string>
+    <string name="path_greeting_continue">Mình đi tiếp nhé</string>
+    <string name="path_greeting_welcome">Mình cùng luyện nói nhé</string>
     <string name="path_view_step">Chặng này</string>
     <string name="path_view_journey">Cả hành trình</string>
     <string name="path_adjust">Điều chỉnh lộ trình</string>
@@ -148,8 +150,7 @@
     <string name="path_widget_add">Thêm lộ trình ra màn hình chính</string>
 
     <!-- Starter week -->
-    <string name="path_starter_title">Còn %1$d câu nữa là có lộ trình của riêng bạn</string>
-    <string name="path_starter_message">Đây là tuần khởi động. Mình cần nghe đủ %1$d câu để biết bạn nên bắt đầu từ đâu.</string>
+    <string name="path_starter_message">Còn %1$d câu nữa là có lộ trình</string>
     <string name="path_starter_question">Câu %1$d</string>
     <string name="path_starter_answered">Đã trả lời</string>
     <string name="path_starter_next">Tiếp theo</string>
@@ -158,8 +159,8 @@
     <string name="path_cue_card">cue card</string>
     <string name="path_starter_answer">Trả lời câu %1$d</string>
     <string name="path_starter_no_question">Bạn đã trả lời hết câu gợi ý</string>
-    <string name="path_starter_free_choice">Trả lời thêm câu bất kỳ ở Forecast, mình tính luôn vào %1$d câu khởi động.</string>
-    <string name="path_starter_forecast">Chọn câu ở Forecast</string>
+    <string name="path_starter_free_choice">Trả lời thêm câu bất kỳ ở Luyện tập, mình tính luôn vào %1$d câu khởi động.</string>
+    <string name="path_starter_forecast">Chọn câu ở Luyện tập</string>
     <string name="path_starter_faster">Muốn có lộ trình ngay?</string>
     <string name="path_starter_test">Làm bài đo 7 phút, miễn phí</string>
     <string name="path_starter_enter_band">Mình biết band rồi</string>
@@ -170,7 +171,7 @@
     <!-- Level tests -->
     <string name="level_test_summary">Sáu câu ngắn để biết band hiện tại của bạn.</string>
     <string name="level_test_start">Làm bài kiểm tra</string>
-    <string name="level_test_continue">Làm tiếp bài đang dở</string>
+    <string name="level_test_continue">Làm tiếp bài đo trình độ</string>
     <string name="level_test_repeat">Làm lại miễn phí</string>
     <string name="level_test_scoring_open">Xem tiến trình chấm</string>
     <string name="level_test_available">Bài đã mở, miễn phí. Bạn làm lúc nào sẵn sàng cũng được.</string>

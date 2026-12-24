@@ -130,7 +130,6 @@ internal fun WeekCard(week: PathWeek, nextOrder: Int?) {
                 color = colors.onSurfaceVariant
             )
         }
-        // Four days on a row leave room for the names of the days
         week.days.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { day ->
@@ -212,7 +211,6 @@ internal fun GoalCard(path: LearningPath, isBusy: Boolean, onAdjust: () -> Unit,
             }
             TextButton(onAdjust) { Text(stringResource(R.string.path_goal_adjust)) }
         }
-        // Only a band that was entered, not measured, can be checked
         if (level?.source == LevelSource.ENTERED && path.test?.kind == SpeakingSessionType.PLACEMENT &&
             path.test.state == LevelTestState.AVAILABLE
         ) {

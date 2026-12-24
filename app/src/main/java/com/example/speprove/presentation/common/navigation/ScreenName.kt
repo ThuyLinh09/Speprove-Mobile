@@ -23,7 +23,7 @@ object ScreenName {
     const val PROGRESS = "learning-progress"
     const val NOTIFICATIONS = "notifications"
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}?name={name}"
-    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}&words={words}"
+    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}&words={words}&fromPath={fromPath}"
     const val ATTEMPT_SCREEN = "attempt_screen/{questionId}"
     const val LEADERBOARD = "leaderboard/{questionId}"
     const val MOCK_TEST_SCREEN = "mock-test/{part}"
@@ -52,7 +52,8 @@ object ScreenName {
         category: String = "-",
         questionId: String? = null,
         topicName: String? = null,
-        showWords: Boolean = false
+        showWords: Boolean = false,
+        fromPath: Boolean = false
     ): String {
         val path = PRACTICE_SCREEN.substringBefore('?')
             .replace("{forecastId}", Uri.encode(forecastId))
@@ -62,7 +63,8 @@ object ScreenName {
         val query = listOfNotNull(
             questionId?.let { "question=${Uri.encode(it)}" },
             topicName?.let { "topicName=${Uri.encode(it)}" },
-            "words=true".takeIf { showWords }
+            "words=true".takeIf { showWords },
+            "fromPath=true".takeIf { fromPath }
         )
         return if (query.isEmpty()) path else "$path?${query.joinToString("&")}"
     }

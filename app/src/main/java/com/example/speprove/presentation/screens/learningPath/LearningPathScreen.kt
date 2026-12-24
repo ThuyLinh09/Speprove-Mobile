@@ -6,10 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -17,31 +21,30 @@ import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -63,6 +66,10 @@ import com.example.speprove.domain.models.learningPath.StudyGoal
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ListStateMessage
+import com.example.speprove.presentation.common.components.PillTabs
+import com.example.speprove.presentation.common.components.RoundIconButton
+import com.example.speprove.presentation.common.components.TabTitle
+import com.example.speprove.presentation.common.components.valley
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.common.utils.dayInSentence
 import com.example.speprove.presentation.common.utils.dayLabel
@@ -176,6 +183,7 @@ fun LearningPathScreen(
 @Composable
 internal fun GuestLearningPath(onLogin: () -> Unit) {
     Invitation(
+        name = null,
         stringResource(R.string.path_guest_title),
         stringResource(R.string.path_guest_message),
         stringResource(R.string.guest_login),
@@ -184,16 +192,18 @@ internal fun GuestLearningPath(onLogin: () -> Unit) {
 }
 
 @Composable
-private fun Invitation(title: String, message: String, action: String, onAction: () -> Unit) {
-    Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .padding(start = 20.dp, end = 20.dp, bottom = MainTabBottomPadding),
-        contentAlignment = Alignment.Center
-    ) {
-        PathCard(color = MaterialTheme.extendedColors.path.mint, border = null) {
-            Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            Text(message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-            PathButton(action, onClick = onAction)
+private fun Invitation(name: String?, title: String, message: String, action: String, onAction: () -> Unit) {
+    Column(Modifier.fillMaxSize().valley()) {
+        PathHeader(name, stringResource(R.string.path_greeting_welcome))
+        Box(
+            Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, bottom = MainTabBottomPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            PathCard {
+                Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                Text(message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                PathButton(action, onClick = onAction)
+            }
         }
     }
 }
@@ -217,33 +227,41 @@ internal fun LearningPathBody(state: LearningPathUiState, actions: LearningPathA
             )
         }
         path.goal == null -> Invitation(
+            state.givenName,
             stringResource(R.string.path_survey_title),
             stringResource(R.string.path_survey_message),
             stringResource(R.string.path_survey_start),
             actions.onSurvey
         )
-        path.starterParts != null -> StarterPath(path, path.starterParts, state.isBusy, actions)
+        path.starterParts != null -> StarterPath(path, path.starterParts, state.givenName, state.isBusy, actions)
         else -> ActivePath(path, state.givenName, state.isBusy, actions)
     }
 }
 
 @Composable
-private fun PathHeader(title: String, message: String?, trailing: @Composable () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            if (message != null) {
-                Text(
-                    message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.extendedColors.path.leaf
-                )
-            }
+private fun PathHeader(name: String?, message: String, trailing: @Composable () -> Unit = {}) {
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+        TabTitle(
+            if (name == null) stringResource(R.string.path_greeting_no_name) else stringResource(R.string.path_greeting, name),
+            message,
+            trailing
+        )
+    }
+}
+
+@Composable
+private fun PathPage(panel: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.(Dp) -> Unit) {
+    val density = LocalDensity.current
+    var panelHeight by remember { mutableStateOf(0.dp) }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.extendedColors.path.hillNear)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            content(panelHeight)
+            Spacer(Modifier.height(panelHeight))
         }
-        trailing()
+        Column(
+            Modifier.align(Alignment.BottomCenter).onSizeChanged { panelHeight = with(density) { it.height.toDp() } },
+            content = panel
+        )
     }
 }
 
@@ -256,100 +274,100 @@ private fun ActivePath(path: LearningPath, name: String?, isBusy: Boolean, actio
     val nextStop = stops.firstOrNull { it.state == StopState.NEXT }
     val selected = stops.firstOrNull { it.number == picked } ?: nextStop
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Column(Modifier.background(MaterialTheme.extendedColors.path.mint)) {
-                PathHeader(
-                    if (name == null) stringResource(R.string.path_greeting_no_name)
-                    else stringResource(R.string.path_greeting, name),
-                    message = null
+    PathPage(
+        panel = {
+            val panel = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = MainTabBottomPadding - 12.dp)
+            val isOther = selected != nextStop
+            val session = if (isOther) selected?.session else path.session
+            val focus = path.week?.focus
+            when {
+                session != null && isOther -> SessionPanel(
+                    stringResource(R.string.path_session_on, session.order, session.date.dayInSentence(resources)),
+                    session, focus = null, modifier = panel
                 ) {
-                    IconButton(actions.onProgress) {
-                        Icon(Icons.AutoMirrored.Rounded.ShowChart, stringResource(R.string.path_progress_open))
-                    }
-                    IconButton({ actions.onAdjust(null) }) {
-                        Icon(Icons.Rounded.Tune, stringResource(R.string.path_adjust))
-                    }
+                    PathOutlinedButton(stringResource(R.string.path_session_next)) { picked = null }
                 }
-                if (path.milestones.isNotEmpty()) {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        listOf(R.string.path_view_step, R.string.path_view_journey).forEachIndexed { index, label ->
-                            SegmentedButton(
-                                selected = showJourney == (index == 1),
-                                onClick = { showJourney = index == 1 },
-                                shape = SegmentedButtonDefaults.itemShape(index, 2)
-                            ) { Text(stringResource(label)) }
-                        }
-                    }
+                session != null -> SessionPanel(
+                    if (session.date <= todayIso()) stringResource(R.string.path_session_today)
+                    else stringResource(R.string.path_session_on, session.order, session.date.dayInSentence(resources)),
+                    session, focus, panel,
+                    reason = focus?.let { stringResource(R.string.path_focus_reason, stringResource(it.inSentenceRes())) }
+                        ?: stringResource(R.string.path_no_focus_reason)
+                ) {
+                    NextTaskActions(session, isBusy, actions.onOpenTask, actions.onFinishWords)
                 }
-                if (showJourney && path.milestones.isNotEmpty()) {
-                    PathRoad(journeyMarks(path), isJourney = true)
-                } else if (stops.isNotEmpty()) {
-                    PathRoad(
-                        marks = stops.map { stop ->
-                            RoadMark(
-                                state = stop.state,
-                                label = stop.number.toString(),
-                                title = stringResource(R.string.path_session_number, stop.number),
-                                caption = if (stop.state == StopState.DONE) stringResource(R.string.path_done)
-                                    else stop.date?.dayLabel(resources),
-                                isSelected = stop.number == selected?.number,
-                                onSelect = { picked = stop.number }
-                            )
-                        },
-                        end = RoadEnd(
-                            Icons.Rounded.CardGiftcard,
-                            stringResource(R.string.path_reward),
-                            path.step?.reward ?: 0
-                        )
+                selected != null -> PathCard(panel) {
+                    Text(
+                        selected.date?.let {
+                            stringResource(R.string.path_session_on, selected.number, it.dayInSentence(resources))
+                        } ?: stringResource(R.string.path_session_number, selected.number),
+                        style = MaterialTheme.typography.titleSmall
                     )
+                    Text(
+                        stringResource(
+                            if (selected.state == StopState.DONE) R.string.path_session_done else R.string.path_session_later
+                        ),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    if (isOther) PathOutlinedButton(stringResource(R.string.path_session_next)) { picked = null }
                 }
-            }
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PathNotices(path, isBusy, actions.onAdjust, actions.onOpenTest, actions.onOpenTestResult)
-                path.week?.let { WeekCard(it, nextStop?.number) }
-                GoalCard(path, isBusy, { actions.onAdjust(null) }, actions.onOpenTest)
-                TextButton(actions.onAddWidget, Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(stringResource(R.string.path_widget_add))
-                }
+                else -> Box(Modifier.padding(bottom = MainTabBottomPadding - 24.dp))
             }
         }
-        val panel = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = MainTabBottomPadding - 12.dp)
-        val isOther = selected != nextStop
-        val session = if (isOther) selected?.session else path.session
-        val focus = path.week?.focus
-        when {
-            session != null && isOther -> SessionPanel(
-                stringResource(R.string.path_session_on, session.order, session.date.dayInSentence(resources)),
-                session, focus = null, modifier = panel
+    ) { covered ->
+        Column(Modifier.background(MaterialTheme.extendedColors.path.mint)) {
+            PathHeader(
+                name,
+                stringResource(R.string.path_greeting_continue)
             ) {
-                PathOutlinedButton(stringResource(R.string.path_session_next)) { picked = null }
-            }
-            session != null -> SessionPanel(
-                if (session.date <= todayIso()) stringResource(R.string.path_session_today)
-                else stringResource(R.string.path_session_on, session.order, session.date.dayInSentence(resources)),
-                session, focus, panel,
-                reason = focus?.let { stringResource(R.string.path_focus_reason, stringResource(it.inSentenceRes())) }
-                    ?: stringResource(R.string.path_no_focus_reason)
-            ) {
-                NextTaskActions(session, isBusy, actions.onOpenTask, actions.onFinishWords)
-            }
-            selected != null -> PathCard(panel) {
-                Text(
-                    selected.date?.let {
-                        stringResource(R.string.path_session_on, selected.number, it.dayInSentence(resources))
-                    } ?: stringResource(R.string.path_session_number, selected.number),
-                    style = MaterialTheme.typography.titleSmall
+                RoundIconButton(
+                    Icons.AutoMirrored.Rounded.ShowChart, stringResource(R.string.path_progress_open), actions.onProgress
                 )
-                Text(
-                    stringResource(
-                        if (selected.state == StopState.DONE) R.string.path_session_done else R.string.path_session_later
+                RoundIconButton(Icons.Rounded.Tune, stringResource(R.string.path_adjust), { actions.onAdjust(null) })
+            }
+            if (path.milestones.isNotEmpty()) {
+                PillTabs(
+                    listOf(stringResource(R.string.path_view_step), stringResource(R.string.path_view_journey)),
+                    selected = if (showJourney) 1 else 0,
+                    onSelect = { showJourney = it == 1 },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+            if (showJourney && path.milestones.isNotEmpty()) {
+                PathRoad(journeyMarks(path), isJourney = true, covered = covered)
+            } else if (stops.isNotEmpty()) {
+                PathRoad(
+                    marks = stops.map { stop ->
+                        RoadMark(
+                            state = stop.state,
+                            label = stop.number.toString(),
+                            title = stringResource(R.string.path_session_number, stop.number),
+                            caption = if (stop.state == StopState.DONE) stringResource(R.string.path_done)
+                                else stop.date?.dayLabel(resources),
+                            isSelected = stop.number == selected?.number,
+                            onSelect = { picked = stop.number }
+                        )
+                    },
+                    end = RoadEnd(
+                        Icons.Rounded.CardGiftcard,
+                        stringResource(R.string.path_reward),
+                        path.step?.reward ?: 0
                     ),
-                    style = MaterialTheme.typography.bodySmall
+                    covered = covered
                 )
-                if (isOther) PathOutlinedButton(stringResource(R.string.path_session_next)) { picked = null }
             }
-            else -> Box(Modifier.padding(bottom = MainTabBottomPadding - 24.dp))
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PathNotices(path, isBusy, actions.onAdjust, actions.onOpenTest, actions.onOpenTestResult)
+            path.week?.let { WeekCard(it, nextStop?.number) }
+            GoalCard(path, isBusy, { actions.onAdjust(null) }, actions.onOpenTest)
+            TextButton(
+                actions.onAddWidget,
+                Modifier.align(Alignment.CenterHorizontally),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.extendedColors.path.pole)
+            ) {
+                Text(stringResource(R.string.path_widget_add))
+            }
         }
     }
 }
@@ -391,23 +409,58 @@ private fun partName(part: Int): String =
 private fun StarterPath(
     path: LearningPath,
     starterParts: List<StarterPart>,
+    name: String?,
     isBusy: Boolean,
     actions: LearningPathActions
 ) {
     val parts = starterParts.sortedByDescending { it.done }
     val doneCount = parts.count { it.done }
     val task = path.session?.nextTask
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState())
-    ) {
+    PathPage(
+        panel = {
+            PathCard(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = MainTabBottomPadding - 12.dp)) {
+                if (task != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.path_starter_next_question, partName(task.part)),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        CreditAmount(task.points)
+                    }
+                    Text(
+                        task.question?.content.orEmpty(),
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    PathButton(stringResource(R.string.path_starter_answer, doneCount + 1), !isBusy) {
+                        actions.onOpenTask(task)
+                    }
+                } else {
+                    Text(
+                        stringResource(
+                            if (path.isWaitingForScore) R.string.path_scoring_last else R.string.path_starter_no_question
+                        ),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        stringResource(R.string.path_starter_free_choice, parts.size),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    PathButton(stringResource(R.string.path_starter_forecast), onClick = actions.onForecast)
+                }
+            }
+        }
+    ) { covered ->
         Column(Modifier.background(MaterialTheme.extendedColors.path.mint)) {
             PathHeader(
-                stringResource(R.string.path_starter_title, parts.size - doneCount),
-                stringResource(R.string.path_starter_message, parts.size)
+                name,
+                if (doneCount < parts.size) stringResource(R.string.path_starter_message, parts.size - doneCount)
+                else stringResource(R.string.path_starter_no_question)
             ) {
-                IconButton({ actions.onAdjust(null) }) {
-                    Icon(Icons.Rounded.Tune, stringResource(R.string.path_adjust))
-                }
+                RoundIconButton(Icons.Rounded.Tune, stringResource(R.string.path_adjust), { actions.onAdjust(null) })
             }
             PathRoad(
                 marks = parts.mapIndexed { index, part ->
@@ -426,41 +479,14 @@ private fun StarterPath(
                         }
                     )
                 },
-                end = RoadEnd(Icons.Rounded.Flag, stringResource(R.string.path_starter_end))
+                end = RoadEnd(Icons.Rounded.Flag, stringResource(R.string.path_starter_end)),
+                covered = covered
             )
         }
         Column(
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MainTabBottomPadding),
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            PathCard {
-                if (task != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.path_starter_next_question, partName(task.part)),
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        CreditAmount(task.points)
-                    }
-                    Text(task.question?.content.orEmpty(), style = MaterialTheme.typography.bodyMedium)
-                    PathButton(stringResource(R.string.path_starter_answer, doneCount + 1), !isBusy) {
-                        actions.onOpenTask(task)
-                    }
-                } else {
-                    Text(
-                        stringResource(
-                            if (path.isWaitingForScore) R.string.path_scoring_last else R.string.path_starter_no_question
-                        ),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        stringResource(R.string.path_starter_free_choice, parts.size),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    PathButton(stringResource(R.string.path_starter_forecast), onClick = actions.onForecast)
-                }
-            }
             PathCard {
                 Text(stringResource(R.string.path_starter_faster), style = MaterialTheme.typography.titleSmall)
                 path.test?.let { test ->

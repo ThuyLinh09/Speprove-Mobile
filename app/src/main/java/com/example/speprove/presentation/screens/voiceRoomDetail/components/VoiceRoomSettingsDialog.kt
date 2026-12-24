@@ -19,7 +19,7 @@ import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.FilterOption
 import com.example.speprove.presentation.common.components.voiceRoom.labelRes
-import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomDropdown
+import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomOption
 import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomPinField
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
 import com.example.speprove.presentation.screens.voiceRoomDetail.isValidFor
@@ -54,20 +54,20 @@ internal fun VoiceRoomSettingsDialog(
         ),
         title = { Text(stringResource(R.string.voice_room_settings)) },
         text = {
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+            Column(Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(value = title, onValueChange = { title = it.take(100) }, enabled = !busy,
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text(stringResource(R.string.voice_room_name_label)) },
                     isError = title.isNotEmpty() && title.isBlank())
-                Text(stringResource(R.string.voice_room_topic_label), style = MaterialTheme.typography.labelLarge)
-                VoiceRoomDropdown(VoiceRoomTopicType.entries.map { FilterOption(it, stringResource(it.labelRes())) },
+                VoiceRoomOption(
+                    stringResource(R.string.voice_room_topic_label),VoiceRoomTopicType.entries.map { FilterOption(it, stringResource(it.labelRes())) },
                     topic, { topic = it }, enabled = !busy)
-                Text(stringResource(R.string.voice_room_level_label), style = MaterialTheme.typography.labelLarge)
-                VoiceRoomDropdown(VoiceRoomLevel.entries.map { FilterOption(it, stringResource(it.labelRes())) },
+                VoiceRoomOption(
+                    stringResource(R.string.voice_room_level_label),VoiceRoomLevel.entries.map { FilterOption(it, stringResource(it.labelRes())) },
                     level, { level = it }, enabled = !busy)
-                Text(stringResource(R.string.voice_room_max_participants), style = MaterialTheme.typography.labelLarge)
-                VoiceRoomDropdown((maxOf(2, room.currentParticipants)..10).map {
+                VoiceRoomOption(
+                    stringResource(R.string.voice_room_max_participants),(maxOf(2, room.currentParticipants)..10).map {
                     FilterOption(it, stringResource(R.string.voice_room_people_option, it))
                 }, maximum, { maximum = it }, enabled = !busy)
                 if (maximum < room.currentParticipants) Text(

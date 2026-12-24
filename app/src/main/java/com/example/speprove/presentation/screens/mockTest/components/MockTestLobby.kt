@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
@@ -59,6 +58,8 @@ import com.example.speprove.presentation.common.components.CreditCost
 import com.example.speprove.presentation.common.components.PricingStatus
 import com.example.speprove.presentation.common.components.audio.MicrophoneCheck
 import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.cardBorder
+import com.example.speprove.presentation.common.components.scenery
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.models.MockTestModeInfo
 import com.example.speprove.presentation.common.utils.hasMicrophonePermission
@@ -66,6 +67,7 @@ import com.example.speprove.presentation.common.utils.rememberMicrophonePermissi
 import com.example.speprove.presentation.screens.mockTest.LobbyDeviceAction
 import com.example.speprove.presentation.screens.mockTest.MockTestLobbyUiState
 import com.example.speprove.presentation.ui.theme.CardPadding
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import java.io.File
 
@@ -135,7 +137,7 @@ fun MockTestLobby(
             .fillMaxSize()
             .background(colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(10.dp),
+            .padding(ScreenHorizontalPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SelectedModeCard(modeInfo = modeInfo, cost = cost)
@@ -200,11 +202,10 @@ private fun SelectedModeCard(modeInfo: MockTestModeInfo, cost: Int?) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = colors.surfaceBright,
         contentColor = colors.onSurface
     ) {
         Column(
-            modifier = Modifier.padding(CardPadding),
+            modifier = Modifier.scenery(blend = false).padding(CardPadding),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
@@ -260,12 +261,9 @@ private fun GeneralExamGuidelines() {
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceContainerLow
+            containerColor = colors.surfaceBright
         ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = colors.outlineVariant.copy(alpha = 0.65f)
-        ),
+        border = cardBorder(),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 0.dp
         )
@@ -357,14 +355,11 @@ private fun DeviceSetupCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceContainerLow
+            containerColor = colors.surfaceBright
         ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = colors.outlineVariant.copy(alpha = 0.65f)
-        ),
+        border = cardBorder(),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
+            defaultElevation = 0.dp
         )
     ) {
         Column(
@@ -461,7 +456,7 @@ private fun VoiceDropdown(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(enabled = enabled && !isLoading) { expanded = true },
-            shape = RoundedCornerShape(10.dp),
+            shape = MaterialTheme.shapes.medium,
             color = colors.surface,
             border = BorderStroke(
                 1.dp,

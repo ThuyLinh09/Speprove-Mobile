@@ -144,7 +144,10 @@ fun AudioPlayback(
             colors = SliderDefaults.colors(
                 activeTrackColor = colors.primary,
                 inactiveTrackColor = colors.outline.copy(0.5f),
-                thumbColor = colors.primary
+                thumbColor = colors.primary,
+                disabledThumbColor = colors.primary,
+                disabledActiveTrackColor = colors.primary,
+                disabledInactiveTrackColor = colors.outlineVariant
             ),
             modifier = Modifier
                 .weight(1f)
@@ -152,11 +155,13 @@ fun AudioPlayback(
                 .padding(horizontal = 4.dp)
                 .graphicsLayer { scaleY = 0.65f }
         )
-        Text(
-            text = "${formatTime(positionMs)}/${formatTime(durationMs)}",
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurfaceVariant
-        )
+        if (durationMs > 0) {
+            Text(
+                text = "${formatTime(positionMs)}/${formatTime(durationMs)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant
+            )
+        }
     }
 }
 

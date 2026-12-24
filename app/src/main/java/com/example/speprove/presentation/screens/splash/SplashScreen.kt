@@ -1,7 +1,6 @@
 package com.example.speprove.presentation.screens.splash
 
 import android.content.res.Configuration
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +36,7 @@ import com.example.speprove.R
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.components.AppBrand
+import com.example.speprove.presentation.common.components.valley
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import kotlinx.coroutines.delay
 
@@ -72,7 +72,7 @@ private fun SplashContent(state: SplashUiState, showLoading: Boolean = true, onR
         minOf((space - logoHeight) / 2, space - height).coerceAtLeast(0)
     }
     Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        modifier = Modifier.fillMaxSize().valley(0.6f)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,

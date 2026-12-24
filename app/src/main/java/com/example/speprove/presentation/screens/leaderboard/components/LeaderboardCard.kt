@@ -30,6 +30,7 @@ import com.example.speprove.presentation.common.components.ProfileAvatar
 import com.example.speprove.presentation.common.components.attempt.CriteriaScores
 import com.example.speprove.presentation.common.components.attempt.OverallBand
 import com.example.speprove.presentation.common.components.audio.HistoryRecordingPlayback
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.ui.theme.CardPadding
 
@@ -44,7 +45,7 @@ internal fun LeaderboardCard(
     onPlay: () -> Unit,
     onSeek: (Int) -> Unit
 ) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright, border = cardBorder()) {
         Column(Modifier.fillMaxWidth()) {
             LeaderboardCardHeader(entry, rank, expanded, onToggle)
             if (expanded) {
@@ -124,8 +125,7 @@ private fun LeaderboardCardDetails(
             fluency = entry.scores.fluency,
             pronunciation = entry.scores.pronunciation,
             lexical = entry.scores.lexical,
-            grammar = entry.scores.grammar,
-            showProgress = false
+            grammar = entry.scores.grammar
         )
         entry.transcript?.let { transcript ->
             HorizontalDivider()

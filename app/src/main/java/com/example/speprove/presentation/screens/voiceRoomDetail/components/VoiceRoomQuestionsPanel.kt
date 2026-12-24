@@ -20,6 +20,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.presentation.common.components.PillTabs
+import com.example.speprove.presentation.common.components.TILES_PER_ROW
+import com.example.speprove.presentation.common.components.TileRow
+import com.example.speprove.presentation.common.components.cardBorder
+import com.example.speprove.presentation.screens.forecastTopic.components.TopicTile
+import com.example.speprove.presentation.screens.forecastTopic.components.icon
+import com.example.speprove.presentation.screens.forecastTopic.components.rememberTopicIcon
 import com.example.speprove.presentation.screens.voiceRoomDetail.RoomAudioClip
 import com.example.speprove.presentation.screens.voiceRoomDetail.RoomStudyState
 import com.example.speprove.domain.models.forecast.ForecastTopic
@@ -29,8 +36,6 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppSearchField
 import com.example.speprove.presentation.common.components.ListStateMessage
-import com.example.speprove.presentation.screens.forecastTopic.components.Part2CategoryItems
-import com.example.speprove.presentation.screens.forecastTopic.components.TopicChoiceCard
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionsUiState
@@ -96,19 +101,14 @@ fun VoiceRoomQuestionsPanel(
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             } else {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf(R.string.forecast_topics_part1, R.string.forecast_topics_part23).forEachIndexed { index, label ->
-                        SegmentedButton(
-                            selected = selection.part == index + 1,
-                            onClick = {
-                                focus.clearFocus()
-                                onSelectPart(index + 1)
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(index, 2),
-                            icon = {}
-                        ) { Text(stringResource(label), style = MaterialTheme.typography.labelMedium) }
+                PillTabs(
+                    labels = listOf(stringResource(R.string.forecast_topics_part1), stringResource(R.string.forecast_topics_part23)),
+                    selected = selection.part - 1,
+                    onSelect = { index ->
+                        focus.clearFocus()
+                        onSelectPart(index + 1)
                     }
-                }
+                )
             }
         }
         if (selection.part == 1 || selection.showingQuestions) {
@@ -141,7 +141,8 @@ fun VoiceRoomQuestionsPanel(
                 Surface(onClick = { focus.clearFocus(); onOpenQuestion(question) },
                     shape = MaterialTheme.shapes.large,
                     color = if (pinned) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceBright) {
+                        else MaterialTheme.colorScheme.surfaceBright,
+                    border = cardBorder()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = CardPadding, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
@@ -159,11 +160,13 @@ fun VoiceRoomQuestionsPanel(
             }
             selection.part == 1 -> pickerItems(state.topics, { it.id }, onRetry, onLoadMore,
                 if (state.topics.search.isBlank()) R.string.forecast_topic_empty else R.string.forecast_topic_search_empty) { topic ->
-                TopicChoiceCard(topic.topic.name, onClick = { focus.clearFocus(); onSelectTopic(topic) },
-                    modifier = Modifier.fillMaxWidth(), horizontalPadding = 12.dp)
+                TopicTile(topic.topic.name, rememberTopicIcon(topic.topic.name),
+                    { focus.clearFocus(); onSelectTopic(topic) }, Modifier.fillMaxWidth())
             }
-            else -> item {
-                Part2CategoryItems { value -> onSelectCategory(Part2Category.entries.first { it.value == value }) }
+            else -> items(Part2Category.entries.chunked(TILES_PER_ROW), key = { it.first().value }) { row ->
+                TileRow(row) { category, tile ->
+                    TopicTile(category.label, category.icon, { onSelectCategory(category) }, tile)
+                }
             }
         }
     }

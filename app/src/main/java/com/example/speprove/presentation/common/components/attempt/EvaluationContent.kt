@@ -1,21 +1,18 @@
 package com.example.speprove.presentation.common.components.attempt
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -43,8 +40,6 @@ fun EvaluationContent(
             EvaluationTab.FLUENCY -> {
                 attempt.evaluation?.fluency?.let { evaluation ->
 
-                    EvaluationBand(evaluation.band)
-
                     FluencyTranscript(
                         transcript = attempt.transcript ?: "",
                         pauses = attempt.fluencyMetrics?.pauses.orEmpty()
@@ -60,8 +55,7 @@ fun EvaluationContent(
             EvaluationTab.PRONUNCIATION -> {
                 attempt.evaluation?.pronunciation?.let { evaluation ->
 
-                    EvaluationBand(evaluation.band)
-
+                    TranscriptLegend()
                     PronunciationTranscript(
                         transcript = attempt.transcript ?: "",
                         wordAssessments = attempt.wordAssessments.orEmpty(),
@@ -78,8 +72,7 @@ fun EvaluationContent(
             EvaluationTab.VOCABULARY -> {
                 attempt.evaluation?.lexical?.let { evaluation ->
 
-                    EvaluationBand(evaluation.band)
-
+                    if (evaluation.issues.orEmpty().isNotEmpty()) TranscriptLegend()
                     IssueTranscript(
                         transcript = attempt.transcript ?: "",
                         issues = evaluation.issues.orEmpty(),
@@ -96,8 +89,7 @@ fun EvaluationContent(
             EvaluationTab.GRAMMAR -> {
                 attempt.evaluation?.grammar?.let { evaluation ->
 
-                    EvaluationBand(evaluation.band)
-
+                    if (evaluation.issues.orEmpty().isNotEmpty()) TranscriptLegend()
                     IssueTranscript(
                         transcript = attempt.transcript ?: "",
                         issues = evaluation.issues.orEmpty(),
@@ -110,55 +102,6 @@ fun EvaluationContent(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun EvaluationBand(
-    band: Double?
-) {
-    val extendedColors = MaterialTheme.extendedColors
-
-    val (backgroundColor, textColor) = when {
-        band == null -> {
-            MaterialTheme.colorScheme.surfaceVariant to
-                    MaterialTheme.colorScheme.onSurfaceVariant
-        }
-
-        band >= 7.0 -> {
-            extendedColors.bandHighBackground to
-                    extendedColors.bandHighText
-        }
-
-        band >= 6.0 -> {
-            extendedColors.bandMediumBackground to
-                    extendedColors.bandMediumText
-        }
-
-        else -> {
-            extendedColors.bandLowBackground to
-                    extendedColors.bandLowText
-        }
-    }
-
-    Surface(
-        modifier = Modifier.size(36.dp),
-        shape = CircleShape,
-        color = backgroundColor,
-        border = BorderStroke(
-            width = 1.dp,
-            color = textColor.copy(0.6f)
-        )
-    ) {
-        Box(
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = band?.let { "%.1f".format(it) } ?: "—",
-                style = MaterialTheme.typography.labelMedium,
-                color = textColor
-            )
         }
     }
 }
@@ -213,6 +156,24 @@ private fun FeedbackSection(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TranscriptLegend() {
+    val colors = MaterialTheme.extendedColors
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(R.string.transcript_major, colors.issueMajorBackground, colors.issueMajorText),
+            Triple(R.string.transcript_minor, colors.issueMinorBackground, colors.issueMinorText)
+        ).forEach { (label, background, text) ->
+            Text(
+                stringResource(label),
+                Modifier.background(background, CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = text
+            )
         }
     }
 }

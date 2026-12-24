@@ -8,7 +8,6 @@ data class SpeakingSessionResult(
     val overall: Double?,
     val estimated: Boolean = false,
     val byPart: List<PartResult>? = null,
-    /** Before rounding to half a band */
     val average: Double? = null
 ) {
     data class PartResult(val part: Int, val overall: Double?)

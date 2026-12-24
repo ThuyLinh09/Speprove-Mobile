@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
@@ -42,6 +43,8 @@ import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.voiceRoom.*
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ListStateMessage
+import com.example.speprove.presentation.common.components.cardBorder
+import com.example.speprove.presentation.common.components.valley
 import com.example.speprove.presentation.common.components.voiceRoom.labelRes
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailTab
@@ -53,6 +56,7 @@ import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuesti
 import com.example.speprove.presentation.ui.theme.DialogMargin
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 internal val VoiceRoomDialogModifier = Modifier.padding(horizontal = DialogMargin).widthIn(max = 560.dp).fillMaxWidth()
 
@@ -79,7 +83,7 @@ internal fun VoiceRoomLayout(
     val panelOpen = state.selectedTab != VoiceRoomDetailTab.ROOM
     val showPinNotice = state.pinNoticeId != null && state.canInteract && room?.pinnedQuestion != null
     val savedPanels = rememberSaveableStateHolder()
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize().valley(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
         Column(Modifier.safeDrawingPadding()) {
             Box(Modifier.weight(1f)) {
                 Column(if (panelOpen) Modifier.fillMaxWidth().fillMaxHeight(RoomPreviewFraction)
@@ -139,7 +143,7 @@ private fun RoomTools(unread: Int, onSelectTab: (VoiceRoomDetailTab) -> Unit) {
                 modifier = Modifier.weight(1f),
                 shape = MaterialTheme.shapes.large,
                 color = colors.surfaceBright,
-                shadowElevation = 1.dp
+                border = cardBorder()
             ) {
                 Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -166,7 +170,7 @@ private fun RoomHeader(
 ) {
     val room = state.room
     val colors = MaterialTheme.colorScheme
-    Surface(color = colors.surfaceBright) {
+    Surface(color = Color.Transparent, contentColor = colors.onSurface) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -283,7 +287,7 @@ private fun VoiceRoomDetailBody(
         }
         VoiceRoomPinnedQuestion(state, onOpenPinnedQuestion)
         room.welcomeMessage?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.extendedColors.path.leaf)
         }
         if (audio.participants.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -323,7 +327,7 @@ private fun ParticipantTile(
     val isHost = participant.id == room.host.id
     val compact = state.selectedTab != VoiceRoomDetailTab.ROOM
     val avatar = room.members.firstOrNull { it.id == participant.id }?.avatar ?: room.host.avatar.takeIf { isHost }
-    Surface(modifier, shape = MaterialTheme.shapes.large, color = colors.surfaceBright) {
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = colors.surfaceBright, border = cardBorder()) {
         Box {
             Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 8.dp else 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {

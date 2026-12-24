@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -39,6 +40,7 @@ import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
+import com.example.speprove.presentation.common.components.valley
 import com.example.speprove.presentation.common.utils.hasMicrophonePermission
 import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
 import com.example.speprove.presentation.common.utils.openMicrophoneSettings
@@ -63,6 +65,7 @@ fun PracticeScreen(
     targetId: String? = null,
     topicName: String? = null,
     showWords: Boolean = false,
+    remembersQuestion: Boolean = true,
     onGuestLogin: (() -> Unit)? = null
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
@@ -173,6 +176,7 @@ fun PracticeScreen(
 
 
     LaunchedEffect(practiceVM, forecastId, part1TopicId, part2Category, part, targetId) {
+        practiceVM.remembersQuestion = remembersQuestion
         questionPager.load(
             forecastId = forecastId,
             part = part?.toIntOrNull(),
@@ -207,16 +211,17 @@ fun PracticeScreen(
         }
     }
 
-
-
+    val isPicking = uiState.detailState == UiRequestState.Idle
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxSize().then(if (isPicking) Modifier else Modifier.valley()),
+        containerColor = if (isPicking) MaterialTheme.colorScheme.background else Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             val categoryName = Part2Category.entries.firstOrNull { it.value == part2Category }?.label
             ToolBarComponent(
                 title = topicName?.takeIf { it.isNotBlank() } ?: categoryName ?: stringResource(R.string.practice_screen_title),
                 onBackPress = closePractice,
+                hasScenery = isPicking
             )
         },
         snackbarHost = {
@@ -232,7 +237,7 @@ fun PracticeScreen(
                 .padding(paddingValues)
         ) {
 
-            if (uiState.detailState == UiRequestState.Idle) {
+            if (isPicking) {
                 QuestionBody(
                     state = questionList,
                     listState = questionListState,

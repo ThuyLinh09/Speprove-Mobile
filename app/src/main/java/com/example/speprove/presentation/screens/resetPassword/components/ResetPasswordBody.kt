@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -59,7 +58,7 @@ fun ResetPasswordBody(
         else -> null
     }
 
-    AuthPage(logoSize = 32.dp, brandWeight = FontWeight.Medium, horizontalPadding = 20.dp) {
+    AuthPage {
         Column(
             modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally

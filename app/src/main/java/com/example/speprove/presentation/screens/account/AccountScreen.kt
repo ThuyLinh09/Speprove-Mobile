@@ -26,7 +26,8 @@ fun AccountScreen(
     onBalanceHistory: () -> Unit,
     onPayment: () -> Unit = {},
     accountVM: AccountVM = hiltViewModel(),
-    isGuest: Boolean = false
+    isGuest: Boolean = false,
+    targetBand: Double? = null
 ) {
     val state by accountVM.uiState.collectAsStateWithLifecycle()
     if (isGuest || state.logoutState == UiRequestState.Success) {
@@ -86,6 +87,7 @@ fun AccountScreen(
     }
     AccountBody(
         state = state,
+        targetBand = targetBand,
         snackbarHostState = snackbarHostState,
         onEditProfile = { showEditProfile = true },
         onChangePassword = { showPasswordDialog = true },

@@ -9,7 +9,6 @@ import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** What the home screen widget shows without a request. */
 data class LearningPathSnapshot(
     val stage: PathStage,
     val order: Int?,
@@ -52,7 +51,6 @@ class LearningPathStore @Inject constructor(
         notifyChanged()
     }
 
-    /** Null for a guest and for an account that has not opened its path here. */
     fun read(): LearningPathSnapshot? {
         val raw = preferences.getString(SNAPSHOT_KEY + (tokens.getAccountId() ?: return null), null) ?: return null
         return runCatching {

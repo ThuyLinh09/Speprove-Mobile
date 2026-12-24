@@ -1,26 +1,18 @@
 package com.example.speprove.presentation.screens.main
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,10 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -43,12 +34,14 @@ import androidx.navigation.compose.rememberNavController
 import com.example.speprove.R
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.forecast.ForecastFilter
-import com.example.speprove.presentation.common.components.AppBrand
+import com.example.speprove.presentation.common.components.LocalTabActions
+import com.example.speprove.presentation.common.components.RoundIconButton
 import com.example.speprove.presentation.common.navigation.AppDestinations
 import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.navigation.ScreenName
 import com.example.speprove.presentation.screens.account.AccountScreen
 import com.example.speprove.presentation.screens.account.AccountVM
+import com.example.speprove.presentation.screens.account.StudyGoalVM
 import com.example.speprove.presentation.screens.forecast.ForecastsScreen
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
@@ -113,14 +106,15 @@ private fun MainBody(
     onGuestLogin: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    Scaffold(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        topBar = { MainTopBar(unreadCount = unreadCount, onNotificationClick = onNotifications, onGuestLogin = onGuestLogin) }
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            content()
-            BottomNavigationBar(currentRoute, onSelect)
-        }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        CompositionLocalProvider(
+            LocalTabActions provides {
+                if (onGuestLogin != null) GuestLoginButton(onGuestLogin)
+                else NotificationsButton(unreadCount, onNotifications)
+            },
+            content = content
+        )
+        BottomNavigationBar(currentRoute, onSelect)
     }
 }
 
@@ -131,7 +125,6 @@ private fun MainNavHost(
     onGuestLogin: (() -> Unit)?,
     onForecast: () -> Unit
 ) {
-    // A guest has no path, so the first tab stays the one where they can practice
     val startTab = rememberSaveable {
         if (onGuestLogin == null) AppDestinations.LEARNING_PATH.route else AppDestinations.FORECAST.route
     }
@@ -160,7 +153,8 @@ private fun MainNavHost(
                                 event.forecastId,
                                 part = event.part,
                                 questionId = event.questionId,
-                                showWords = event.showWords
+                                showWords = event.showWords,
+                                fromPath = true
                             )
                         )
                         is LearningPathEvent.OpenMockTest -> openDetail(ScreenName.mockTest(event.type))
@@ -222,8 +216,16 @@ private fun MainNavHost(
         composable(AppDestinations.PROFILE.route) { entry ->
             val accountOwner = remember(entry) { rootNavController.getBackStackEntry(ScreenName.MAIN_SCREEN) }
             val accountVM: AccountVM = hiltViewModel(accountOwner)
+            val goalVM: StudyGoalVM = hiltViewModel()
+            if (onGuestLogin == null) {
+                LifecycleStartEffect(goalVM) {
+                    goalVM.load()
+                    onStopOrDispose {}
+                }
+            }
             AccountScreen(
                 accountVM = accountVM,
+                targetBand = goalVM.targetBand.collectAsStateWithLifecycle().value,
                 isGuest = onGuestLogin != null,
                 onMockTestHistory = { openDetail(ScreenName.ACCOUNT_MOCK_TEST_HISTORY) },
                 onBalanceHistory = { openDetail(ScreenName.ACCOUNT_BALANCE_HISTORY) },
@@ -241,40 +243,21 @@ private fun MainNavHost(
 }
 
 @Composable
-fun MainTopBar(
-    brandWeight: FontWeight = FontWeight.Medium,
-    unreadCount: Int = 0,
-    onNotificationClick: () -> Unit = {},
-    onGuestLogin: (() -> Unit)? = null,
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(color = colors.surfaceBright) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AppBrand(modifier = Modifier.weight(1f), compact = true, logoSize = 32.dp, compactNameWeight = brandWeight)
-            if (onGuestLogin != null) {
-                TextButton(onClick = onGuestLogin) {
-                    Text(stringResource(R.string.guest_login), style = MaterialTheme.typography.labelLarge)
-                }
-            } else IconButton(onClick = onNotificationClick, modifier = Modifier.size(48.dp)) {
-                BadgedBox(badge = {
-                    if (unreadCount > 0) {
-                        Badge { Text(if (unreadCount > 99) "99+" else unreadCount.toString()) }
-                    }
-                }) {
-                    Icon(
-                        imageVector = Icons.Default.NotificationsNone,
-                        contentDescription = if (unreadCount > 0) {
-                            stringResource(R.string.notifications_unread, unreadCount)
-                        } else stringResource(R.string.notifications),
-                        modifier = Modifier.size(24.dp),
-                        tint = colors.onSurface
-                    )
-                }
-            }
+private fun GuestLoginButton(onClick: () -> Unit) {
+    Button(onClick) { Text(stringResource(R.string.guest_login), style = MaterialTheme.typography.labelMedium) }
+}
+
+@Composable
+private fun NotificationsButton(unreadCount: Int, onClick: () -> Unit) {
+    Box {
+        RoundIconButton(
+            Icons.Default.NotificationsNone,
+            if (unreadCount > 0) stringResource(R.string.notifications_unread, unreadCount)
+            else stringResource(R.string.notifications),
+            onClick
+        )
+        if (unreadCount > 0) {
+            Badge(Modifier.align(Alignment.TopEnd)) { Text(if (unreadCount > 99) "99+" else unreadCount.toString()) }
         }
     }
 }

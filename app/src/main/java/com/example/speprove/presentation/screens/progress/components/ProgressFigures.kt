@@ -46,7 +46,6 @@ import kotlin.math.roundToInt
 
 private class WeekValue(val week: Int, val value: Double)
 
-/** The first and the last week that have a figure. */
 private class Trend(val first: WeekValue, val last: WeekValue) {
     val gain = ((last.value - first.value) * 10).roundToInt() / 10.0
 }
@@ -104,7 +103,6 @@ internal fun ProgressFigures(progress: LearningProgress, milestoneBand: Double?,
     }
 }
 
-/** The criterion that grew most, or how to get one. */
 @Composable
 private fun Summary(weeks: List<ProgressWeek>) {
     val best = Criterion.entries
@@ -181,7 +179,6 @@ private fun CriterionChart(
                 )
             }
         }
-        // The figures above say the same to a screen reader
         Canvas(Modifier.fillMaxWidth().height(120.dp)) {
             val axis = size.height - 24.dp.toPx()
             val dot = 5.dp.toPx()

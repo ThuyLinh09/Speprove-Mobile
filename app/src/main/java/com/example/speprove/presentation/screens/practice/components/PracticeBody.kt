@@ -1,25 +1,22 @@
 package com.example.speprove.presentation.screens.practice.components
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -27,10 +24,16 @@ import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
@@ -48,9 +51,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
@@ -63,6 +72,11 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionKind
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.NodeIcon
+import com.example.speprove.presentation.common.components.PillTabs
+import com.example.speprove.presentation.common.components.cardBorder
+import com.example.speprove.presentation.common.components.onRoad
+import com.example.speprove.presentation.common.components.valley
 import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.components.CreditCost
@@ -75,7 +89,9 @@ import com.example.speprove.presentation.screens.practice.AudioState
 import com.example.speprove.presentation.screens.practice.PracticeQuestionListState
 import com.example.speprove.presentation.screens.practice.PracticeUiState
 import com.example.speprove.presentation.ui.theme.BottomSheetShape
+import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -176,79 +192,43 @@ fun PracticeBody(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                if (currentQuestion.part != 1) {
+                    PillTabs(
+                        labels = listOf(2, 3).map { stringResource(R.string.practice_question_part, it) },
+                        selected = currentQuestion.part - 2,
+                        onSelect = { onSwitchPart(it + 2) },
+                        isEnabled = { index ->
+                            !isRecording && when (index) {
+                                0 -> !inPart3 || detail.parent?.id != null
+                                else -> inPart3 || (state.followUps?.isEmpty() != true &&
+                                    state.followUpState != UiRequestState.Loading)
+                            }
+                        }
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (currentQuestion.part != 1) {
-                        Row(
-                            modifier = Modifier.align(Alignment.CenterVertically),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            listOf(2, 3).forEach { part ->
-                                PracticePartLabel(
-                                    part = part,
-                                    selected = currentQuestion.part == part,
-                                    onClick = { onSwitchPart(part) },
-                                    enabled = !isRecording && when (part) {
-                                        2 -> !inPart3 || detail.parent?.id != null
-                                        else -> inPart3 || (state.followUps?.isEmpty() != true &&
-                                            state.followUpState != UiRequestState.Loading)
-                                    }
-                                )
-                            }
-                            if (state.followUpState == UiRequestState.Loading) {
-                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                            }
-                        }
-                    } else {
-                        Box(Modifier.align(Alignment.CenterVertically)) {
-                            PracticePartLabel(part = 1, selected = true)
-                        }
+                    if (currentQuestion.part == 1) {
+                        Text(stringResource(R.string.practice_question_part, 1), style = MaterialTheme.typography.labelLarge)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val disabledTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        val iconFrame = Modifier.size(30.dp)
-                        val loadingHints = state.vocabularySuggestionState == UiRequestState.Loading
-                        IconButton(
-                            onClick = onSuggestionClick,
-                            enabled = canBrowse && !loadingHints
-                        ) {
-                            if (loadingHints) {
-                                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                            } else {
-                                Image(
-                                    painter = painterResource(R.drawable.ic_hint),
-                                    contentDescription = stringResource(R.string.practice_question_hints),
-                                    modifier = iconFrame.requiredSize(32.dp),
-                                    colorFilter = if (canBrowse) null else ColorFilter.tint(disabledTint)
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = { if (canChangeQuestion()) onLeaderboardClick(currentQuestion.questionId) },
-                            enabled = canBrowse
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_trophy),
-                                contentDescription = stringResource(R.string.leaderboard_title),
-                                modifier = iconFrame,
-                                colorFilter = if (canBrowse) null else ColorFilter.tint(disabledTint)
-                            )
-                        }
-                        IconButton(
-                            onClick = { if (canChangeQuestion()) onHistoryClick(currentQuestion.questionId) },
-                            enabled = canBrowse
-                        ) {
-                            Icon(
-                                Icons.Filled.History,
-                                contentDescription = stringResource(R.string.practice_question_history),
-                                modifier = iconFrame.requiredSize(34.dp),
-                                tint = if (canBrowse) MaterialTheme.colorScheme.primary else disabledTint
-                            )
-                        }
+                    if (state.followUpState == UiRequestState.Loading) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                    if (questionIndex >= 0) {
+                        LinearProgressIndicator(
+                            progress = { (questionIndex + 1f) / totalQuestions },
+                            modifier = Modifier.weight(1f).height(8.dp).clearAndSetSemantics {},
+                            trackColor = MaterialTheme.extendedColors.path.hillNear,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {}
+                        )
+                        Text(
+                            stringResource(R.string.practice_question_position, questionIndex + 1, totalQuestions),
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
                 if (inPart3) {
@@ -256,26 +236,24 @@ fun PracticeBody(
                         text = detail.parent?.content.orEmpty(),
                         modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.extendedColors.path.leaf
                     )
                 }
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp)
-                        .heightIn(min = 128.dp, max = 360.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 128.dp, max = 360.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceBright,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
-                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
-                ){
+                    border = cardBorder()
+                ) {
                     Column(
                         modifier = Modifier.fillMaxWidth()
                             .verticalScroll(questionCardScrollState)
-                            .padding(10.dp)
+                            .padding(CardPadding),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -319,16 +297,6 @@ fun PracticeBody(
                         }
 
 
-                        if (questionIndex >= 0) {
-                            Text(
-                                text = stringResource(R.string.practice_question_position, questionIndex + 1, totalQuestions),
-                                modifier = Modifier.align(Alignment.Center),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        }
-
                         val questionAudioError = state.questionAudioState as? UiRequestState.Error
                         val questionPlaybackFailed = state.audioState == AudioState.PLAYING_QUESTION && audioPlayerState.error
                         if (questionAudioError != null || questionPlaybackFailed) {
@@ -351,6 +319,21 @@ fun PracticeBody(
                         )
                     }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val loadingHints = state.vocabularySuggestionState == UiRequestState.Loading
+                    PracticeTool(
+                        Icons.Rounded.Lightbulb, R.string.practice_question_hints, onSuggestionClick,
+                        enabled = canBrowse && !loadingHints, isLoading = loadingHints
+                    )
+                    PracticeTool(
+                        Icons.Rounded.EmojiEvents, R.string.leaderboard_title,
+                        { if (canChangeQuestion()) onLeaderboardClick(currentQuestion.questionId) }, canBrowse
+                    )
+                    PracticeTool(
+                        Icons.Rounded.History, R.string.practice_question_history,
+                        { if (canChangeQuestion()) onHistoryClick(currentQuestion.questionId) }, canBrowse
+                    )
+                }
 
                 if (state.recordedAudio == null && submitErrorMessage != null) {
                     Text(submitErrorMessage, color = MaterialTheme.colorScheme.error)
@@ -367,7 +350,7 @@ fun PracticeBody(
                 }
             }
             Column(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Column(
@@ -378,6 +361,7 @@ fun PracticeBody(
                     val recordingError = state.recordingError ?: balanceError?.let { ErrorMessageProvider.get(it) }
                     recordingError?.let { messageRes ->
                         PracticeRequestError(
+                            modifier = Modifier.padding(horizontal = 16.dp),
                             message = stringResource(messageRes),
                             onRetry = onRecordingErrorAction,
                             actionLabel = recordingErrorActionLabel,
@@ -385,17 +369,18 @@ fun PracticeBody(
                         )
                     }
                     val waitSeconds = MIN_RECORDING_SECONDS - state.recordingElapsedSeconds
-                    if (state.checkingBalance) {
-                        Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
+                    Box(Modifier.fillMaxWidth().onRoad(), contentAlignment = Alignment.Center) {
+                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceBright) {
+                            Box(Modifier.padding(5.dp).size(80.dp), contentAlignment = Alignment.Center) {
+                                if (state.checkingBalance) CircularProgressIndicator()
+                                else RecordingAudioButton(
+                                    isRecording = isRecording,
+                                    enabled = recordingEnabled && (!isRecording || waitSeconds <= 0),
+                                    size = 80.dp,
+                                    onClick = onRecordClick
+                                )
+                            }
                         }
-                    } else {
-                        RecordingAudioButton(
-                            isRecording = isRecording,
-                            enabled = recordingEnabled && (!isRecording || waitSeconds <= 0),
-                            size = 80.dp,
-                            onClick = onRecordClick
-                        )
                     }
                     val label = if (state.checkingBalance) {
                         stringResource(R.string.practice_checking_balance)
@@ -407,46 +392,45 @@ fun PracticeBody(
                         } else stringResource(R.string.practice_stop_recording)
                         stringResource(R.string.practice_recording_countdown, remaining / 60, remaining % 60, action)
                     } else stringResource(R.string.practice_start_recording)
-                    Text(text = label, style = MaterialTheme.typography.labelLarge)
-                    if (!isRecording && state.recordedAudio == null) gradingFee()
+                    Surface(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceBright,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        Column(
+                            Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(text = label, style = MaterialTheme.typography.labelLarge)
+                            if (!isRecording && state.recordedAudio == null) gradingFee()
+                        }
+                    }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = if (isRecording) 48.dp else 24.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = if (isRecording) 40.dp else 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TextButton(
+                    val isCueCard = currentQuestion.part == 2
+                    QuestionButton(
+                        stringResource(if (isCueCard) R.string.practice_previous_cue_card else R.string.practice_previous_question),
+                        enabled = detail.prevId != null && !isRecording,
                         onClick = { detail.prevId?.let(onNavigateQuestion) },
-                        enabled = detail.prevId != null && !isRecording
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(
-                            stringResource(if (currentQuestion.part == 2) R.string.practice_previous_cue_card else R.string.practice_previous_question),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                    TextButton(
+                        before = Icons.AutoMirrored.Filled.KeyboardArrowLeft
+                    )
+                    QuestionButton(
+                        stringResource(R.string.practice_part1_list_title),
+                        enabled = canBrowse,
                         onClick = { if (canChangeQuestion()) showQuestionList = true },
-                        enabled = canBrowse
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.FormatListBulleted,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.practice_part1_list_title))
-                    }
-                    TextButton(
+                        before = Icons.AutoMirrored.Outlined.FormatListBulleted
+                    )
+                    QuestionButton(
+                        stringResource(if (isCueCard) R.string.practice_next_cue_card else R.string.practice_next_question),
+                        enabled = detail.nextId != null && !isRecording,
                         onClick = { detail.nextId?.let(onNavigateQuestion) },
-                        enabled = detail.nextId != null && !isRecording
-                    ) {
-                        Text(
-                            stringResource(if (currentQuestion.part == 2) R.string.practice_next_cue_card else R.string.practice_next_question),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(18.dp))
-                    }
+                        after = Icons.AutoMirrored.Filled.KeyboardArrowRight
+                    )
                 }
             }
         }
@@ -509,38 +493,67 @@ fun PracticeBody(
 }
 
 @Composable
-private fun PracticePartLabel(
-    part: Int,
-    selected: Boolean,
-    onClick: (() -> Unit)? = null,
-    enabled: Boolean = true
+private fun RowScope.PracticeTool(
+    icon: ImageVector,
+    label: Int,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    isLoading: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(50)
-    val label: @Composable () -> Unit = {
-        Text(
-            text = stringResource(R.string.practice_question_part, part),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.labelLarge
-        )
+    val name = stringResource(label)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.weight(1f).semantics {
+            role = Role.Button
+            contentDescription = name
+        },
+        enabled = enabled,
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceBright,
+        contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
+        border = cardBorder()
+    ) {
+        Column(
+            Modifier.padding(horizontal = 4.dp, vertical = 10.dp).clearAndSetSemantics {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                when {
+                    isLoading -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    enabled -> NodeIcon(icon, 36.dp)
+                    else -> NodeIcon(icon, 36.dp, colors.surfaceContainerHigh, colors.onSurface.copy(alpha = 0.38f))
+                }
+            }
+            Text(name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        }
     }
+}
 
-    if (onClick == null) {
-        Surface(
-            shape = shape,
-            color = colors.secondaryContainer,
-            contentColor = colors.onSecondaryContainer,
-            content = label
-        )
-    } else {
-        Surface(
-            onClick = onClick,
-            enabled = enabled,
-            shape = shape,
-            color = if (selected) colors.primary else colors.surfaceContainerHigh,
-            contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-            content = label
-        )
+@Composable
+private fun RowScope.QuestionButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    before: ImageVector? = null,
+    after: ImageVector? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+        enabled = enabled,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = colors.surfaceBright,
+            contentColor = colors.onSurface,
+            disabledContainerColor = colors.surfaceBright.copy(alpha = 0.6f)
+        ),
+        contentPadding = PaddingValues(horizontal = 8.dp)
+    ) {
+        if (before != null) Icon(before, null, Modifier.padding(end = 4.dp).size(18.dp))
+        Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        if (after != null) Icon(after, null, Modifier.padding(start = 4.dp).size(18.dp))
     }
 }
 
@@ -548,11 +561,12 @@ private fun PracticePartLabel(
 private fun PracticeRequestError(
     message: String,
     onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
     actionLabel: Int = R.string.retry,
     actionEnabled: Boolean = true
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -607,8 +621,9 @@ internal fun Part1PracticePreviewContent(
     }
     SpeproveTheme {
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = { ToolBarComponent(title = "Hometown", onBackPress = {}) }
+            modifier = Modifier.valley(),
+            containerColor = Color.Transparent,
+            topBar = { ToolBarComponent(title = "Hometown", onBackPress = {}, hasScenery = false) }
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 PracticeBody(

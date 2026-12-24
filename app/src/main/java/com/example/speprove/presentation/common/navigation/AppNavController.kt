@@ -348,6 +348,10 @@ fun AppNavController(
                     type = NavType.BoolType
                     defaultValue = false
                 },
+                navArgument("fromPath") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
                 navArgument("part") { type = NavType.StringType }
             )
         ) { backStackEntry ->
@@ -367,6 +371,7 @@ fun AppNavController(
                 targetId = backStackEntry.arguments?.getString("question"),
                 topicName = backStackEntry.arguments?.getString("topicName"),
                 showWords = backStackEntry.arguments?.getBoolean("words") == true,
+                remembersQuestion = backStackEntry.arguments?.getBoolean("fromPath") != true,
                 onLeaderboardClick = { questionId ->
                     navController.navigateFrom(backStackEntry, ScreenName.leaderboard(questionId))
                 },

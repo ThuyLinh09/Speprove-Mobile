@@ -13,21 +13,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
@@ -46,14 +49,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
@@ -65,17 +69,21 @@ import com.example.speprove.data.local.PracticeBookmark
 import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.forecast.ForecastFilter
 import com.example.speprove.domain.models.forecast.ForecastOrder
+import com.example.speprove.domain.models.forecast.ForecastSize
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.components.NodeIcon
+import com.example.speprove.presentation.common.components.TabHero
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.common.components.loadMoreFooter
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.navigation.MainTabBottomPadding
 import com.example.speprove.presentation.common.pagination.PagedListState
-import com.example.speprove.presentation.screens.main.MainTopBar
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
-import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+
+private const val LIBRARY_INDEX = 1
 
 @Composable
 fun ForecastsBody(
@@ -86,7 +94,9 @@ fun ForecastsBody(
     onSearch: (String) -> Unit = {},
     onFilterChange: (ForecastFilter) -> Unit = {},
     onRetry: () -> Unit = {},
-    onLoadMore: () -> Unit = {}
+    onLoadMore: () -> Unit = {},
+    sizes: Map<String, ForecastSize> = emptyMap(),
+    onForecastShown: (String) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
@@ -102,16 +112,16 @@ fun ForecastsBody(
     }
 
     BackHandler(enabled = searching, onBack = ::closeSearch)
+    val statusBar = WindowInsets.statusBars.getTop(LocalDensity.current)
     LaunchedEffect(state.search, state.filter) {
         if (state.search != previousSearch || state.filter != previousFilter) {
-            val headerIndex = if (bookmark != null) 1 else 0
-            if (listState.firstVisibleItemIndex >= headerIndex) listState.scrollToItem(headerIndex)
+            if (listState.firstVisibleItemIndex >= LIBRARY_INDEX) listState.scrollToItem(LIBRARY_INDEX, -statusBar)
             previousSearch = state.search
             previousFilter = state.filter
         }
     }
-    Column(
-        Modifier.fillMaxSize().background(colors.surface)
+    Box(
+        Modifier.fillMaxSize().background(colors.background)
             .pointerInput(searching, focusManager, keyboardController) {
                 if (searching) {
                     detectTapGestures(onTap = {
@@ -120,26 +130,21 @@ fun ForecastsBody(
                     })
                 }
             }
-            .padding(horizontal = ScreenHorizontalPadding)
     ) {
-        Text(
-            text = stringResource(R.string.forecast_collection),
-            style = MaterialTheme.typography.headlineSmall,
-            color = colors.onSurface,
-            modifier = Modifier.padding(top = 20.dp).semantics { heading() }
-        )
+        val sides = Modifier.padding(horizontal = ScreenHorizontalPadding)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = MainTabBottomPadding)
+            contentPadding = PaddingValues(bottom = MainTabBottomPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (bookmark != null) {
-                item(key = "resume") {
-                    ResumePracticeRow(bookmark, onClick = { onResumePractice(bookmark) })
+            item(key = "hero") {
+                TabHero(stringResource(R.string.forecast_collection), stringResource(R.string.forecast_subtitle)) {
+                    if (bookmark != null) ResumePracticeCard(bookmark, onClick = { onResumePractice(bookmark) })
                 }
             }
-            stickyHeader(key = "library") {
-                Column(Modifier.fillMaxWidth().background(colors.surface).padding(bottom = 4.dp)) {
+            item(key = "library") {
+                Column(sides) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -147,11 +152,11 @@ fun ForecastsBody(
                     ) {
                         Text(
                             text = stringResource(if (searching) R.string.forecast_library_short else R.string.forecast_library),
-                            modifier = (if (searching) Modifier else Modifier.weight(0.45f)).semantics { heading() },
+                            modifier = (if (searching) Modifier else Modifier.weight(0.6f)).semantics { heading() },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        Box(Modifier.weight(0.55f), contentAlignment = Alignment.CenterEnd) {
+                        Box(Modifier.weight(0.4f), contentAlignment = Alignment.CenterEnd) {
                             ForecastSearchPill(
                                 expanded = searching,
                                 query = state.search,
@@ -168,7 +173,7 @@ fun ForecastsBody(
                 (state.isLoading || state.requestState == UiRequestState.Idle)
             ) {
                 items(4, key = { "skeleton-$it" }) {
-                    SkeletonCard(modifier = Modifier.padding(vertical = 4.dp), height = 100.dp)
+                    SkeletonCard(sides, height = 168.dp, showLeading = false)
                 }
             }
             val error = state.error
@@ -194,16 +199,9 @@ fun ForecastsBody(
                     )
                 }
             }
-            itemsIndexed(state.items, key = { _, forecast -> "forecast-${forecast.id}" }) { index, forecast ->
-                val topRadius = if (index == 0) 16.dp else 0.dp
-                val bottomRadius = if (index == state.items.lastIndex) 16.dp else 0.dp
-                Box(
-                    Modifier.padding(top = if (index == 0) 0.dp else 2.dp)
-                        .clip(RoundedCornerShape(topRadius, topRadius, bottomRadius, bottomRadius))
-                        .background(colors.surfaceBright)
-                ) {
-                    ForecastItem(forecast, onClick = { onForecastClick(forecast) })
-                }
+            items(state.items, key = { "forecast-${it.id}" }) { forecast ->
+                LaunchedEffect(forecast.id) { onForecastShown(forecast.id) }
+                ForecastItem(forecast, sizes[forecast.id], onClick = { onForecastClick(forecast) }, sides)
             }
             if (state.requestState == UiRequestState.Success) {
                 loadMoreFooter(
@@ -236,7 +234,10 @@ private fun ForecastSearchPill(
             .then(if (expanded) Modifier else Modifier.clickable(role = Role.Button, onClick = onExpand))
             .animateContentSize(animationSpec = tween(180), alignment = Alignment.CenterEnd)
     ) {
-        Box(Modifier.matchParentSize().padding(vertical = 4.dp).border(1.dp, colors.primary, shape))
+        Box(
+            Modifier.matchParentSize().padding(vertical = 2.dp)
+                .background(colors.surfaceBright, shape).border(cardBorder(), shape)
+        )
         Row(
             modifier = Modifier.heightIn(min = 48.dp).padding(start = 12.dp, end = if (expanded) 0.dp else 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -275,35 +276,36 @@ private fun ForecastSearchPill(
 }
 
 @Composable
-private fun ResumePracticeRow(bookmark: PracticeBookmark, onClick: () -> Unit) {
-    val label = stringResource(R.string.practice_resume)
+private fun ResumePracticeCard(bookmark: PracticeBookmark, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-            .clip(MaterialTheme.shapes.large)
-            .background(colors.primary.copy(alpha = 0.12f).compositeOver(colors.surface))
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = CardPadding, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceBright,
+        contentColor = colors.onSurface,
+        border = cardBorder()
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(R.string.forecast_resume_part, bookmark.part),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                bookmark.content,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-        Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)),
-            contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
-                modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            NodeIcon(Icons.Default.Mic, size = 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.forecast_resume_part, bookmark.part),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.primary
+                )
+                Text(
+                    bookmark.content,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.onSurfaceVariant)
         }
     }
 }
@@ -333,15 +335,15 @@ private fun ForecastLibraryPreview(bookmark: PracticeBookmark?, initialQuery: St
     var query by remember { mutableStateOf(initialQuery) }
     var filter by remember { mutableStateOf(ForecastFilter()) }
     val forecasts = listOf(
-        Forecast("1", "Forecast quý 3 năm 2026", null),
-        Forecast("2", "Forecast quý 2 năm 2026", null)
+        Forecast("1", "Forecast quý 3 năm 2026", null, 3, 2026, validFrom = "2026-09-01", validTo = "2026-12-31"),
+        Forecast("2", "Forecast quý 2 năm 2026", null, 2, 2026, validFrom = "2026-05-01", validTo = "2026-08-31")
     )
     SpeproveTheme {
         Surface {
             Column {
-                MainTopBar()
                 ForecastsBody(
                     bookmark = bookmark,
+                    sizes = mapOf("1" to ForecastSize(35, 61)),
                     state = PagedListState(
                         filter = filter,
                         hasLoaded = true,

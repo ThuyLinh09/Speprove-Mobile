@@ -30,6 +30,7 @@ import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
@@ -72,8 +73,7 @@ fun PaymentDetails(
         AppButton(
             title = stringResource(if (paid) R.string.payment_complete else R.string.payment_choose_again),
             onClick = if (paid) onDone else onClosePayment,
-            enabled = true,
-            compactShadow = true
+            enabled = true
         )
     }
 }
@@ -91,6 +91,7 @@ private fun PaymentOutcome(payment: PaymentResult) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceBright,
+        border = cardBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -154,7 +155,8 @@ private fun PaymentQr(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = colors.surfaceBright
+        color = colors.surfaceBright,
+        border = cardBorder()
     ) {
         Column(
             Modifier.padding(horizontal = CardPadding, vertical = 16.dp),
@@ -233,7 +235,8 @@ private fun TransferDetails(payment: PaymentResult, onCopy: (String) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceBright
+        color = MaterialTheme.colorScheme.surfaceBright,
+        border = cardBorder()
     ) {
         Column(Modifier.padding(vertical = 6.dp)) {
             Text(

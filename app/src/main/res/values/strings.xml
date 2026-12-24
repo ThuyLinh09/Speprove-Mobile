@@ -1,7 +1,7 @@
 <resources>
     <!-- App -->
     <string name="app_name">Speprove</string>
-    <string name="tab_forecast">Forecast</string>
+    <string name="tab_forecast">Luyện tập</string>
     <string name="notifications">Thông báo</string>
     <string name="notification_channel_id" translatable="false">speprove_updates</string>
     <string name="notifications_enable">Bật thông báo trên điện thoại</string>
@@ -72,8 +72,8 @@
     <string name="error_unreadable_audio">Không đọc được tệp âm thanh. Vui lòng ghi âm lại câu trả lời.</string>
     <string name="pricing_loading">Đang tải bảng giá…</string>
     <string name="pricing_unavailable">Chưa tải được đầy đủ bảng giá credit.</string>
-    <string name="insufficient_balance_title">Bạn không đủ điểm</string>
-    <string name="insufficient_balance_message">Nạp thêm điểm để tiếp tục. Nội dung hiện tại sẽ được giữ lại để bạn thử lại sau.</string>
+    <string name="insufficient_balance_title">Bạn không đủ credit</string>
+    <string name="insufficient_balance_message">Nạp thêm credit để tiếp tục. Nội dung hiện tại sẽ được giữ lại để bạn thử lại sau.</string>
     <string name="insufficient_balance_later">Để sau</string>
 
     <!-- EXTERNAL -->
@@ -253,6 +253,8 @@
     <string name="attempt_stage_asr">Chuyển giọng nói thành văn bản</string>
     <string name="attempt_stage_pronunciation">Đánh giá phát âm</string>
     <string name="attempt_stage_features">Phân tích đặc trưng giọng nói</string>
+    <string name="transcript_major">Lỗi nặng</string>
+    <string name="transcript_minor">Lỗi nhẹ</string>
     <string name="attempt_stage_judge">Chấm điểm bốn tiêu chí</string>
     <string name="attempt_stage_pending">Đang chờ</string>
     <string name="attempt_stage_done">Đã hoàn thành</string>
@@ -286,8 +288,6 @@
 
     <string name="mock_test_guidelines_title">Lưu ý trước khi thi</string>
     <string name="mock_selection_title">Thi thử</string>
-    <string name="mock_selection_choose">Chọn bài thi</string>
-    <string name="mock_selection_part_name">%1$s · %2$s</string>
     <string name="mock_selection_full_summary">Thi lần lượt cả ba phần.</string>
     <string name="mock_selection_part1_summary">Trả lời về các chủ đề quen thuộc.</string>
     <string name="mock_selection_part2_summary">Nói về chủ đề trên thẻ gợi ý.</string>
@@ -494,6 +494,7 @@
     <string name="practice_play_question">Nghe câu hỏi</string>
     <string name="practice_playing_question">Đang phát câu hỏi</string>
     <string name="practice_show_question">Hiện câu hỏi</string>
+    <string name="practice_question_hidden">Câu hỏi đang ẩn. Hãy nghe trước, rồi bấm vào mắt để xem.</string>
     <string name="practice_hide_question">Ẩn câu hỏi</string>
     <string name="practice_previous_question">Câu trước</string>
     <string name="practice_next_question">Câu sau</string>
@@ -503,8 +504,12 @@
     <string name="practice_question_history">Lịch sử</string>
     <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
-    <string name="practice_suggestion_swipe">Vuốt ngang</string>
-    <string name="practice_suggestion_restart">Xem lại</string>
+    <string name="practice_suggestion_title">Gợi ý từ vựng</string>
+    <string name="practice_suggestion_example">Ví dụ</string>
+    <string name="practice_suggestion_done">Bạn đã xem hết %1$d từ</string>
+    <string name="practice_suggestion_previous">Từ trước</string>
+    <string name="practice_suggestion_next">Từ sau</string>
+    <string name="practice_suggestion_restart">Xem lại từ đầu</string>
     <string name="vocabulary_ipa_us">US %1$s</string>
     <string name="vocabulary_ipa_uk">UK %1$s</string>
     <string name="cefr_open_guide">Xem các cấp độ CEFR</string>
@@ -551,8 +556,7 @@
     <string name="practice_history_recording_error">Không thể phát bản ghi.</string>
 
     <!-- Forecast -->
-    <string name="practice_resume">Luyện tiếp</string>
-    <string name="forecast_resume_part">Đang luyện · Part %1$d</string>
+    <string name="forecast_resume_part">Đang luyện dở · Part %1$d</string>
     <string name="forecast_collection">Luyện tập</string>
     <string name="forecast_all_years">Tất cả năm</string>
     <string name="forecast_newest">Mới nhất</string>
@@ -564,7 +568,6 @@
     <string name="forecast_topics_title">Chủ đề</string>
     <string name="forecast_short_name">Forecast Q%1$d %2$d</string>
     <string name="forecast_topics_part1">Part 1</string>
-    <string name="forecast_topics_view_all">Xem tất cả</string>
     <string name="forecast_topics_part23">Part 2 &amp; 3</string>
     <string name="forecast_empty">Chưa có bộ đề nào.</string>
     <string name="forecast_search_empty">Không tìm thấy bộ đề phù hợp.</string>
@@ -732,4 +735,20 @@
     <string name="voice_room_transfer_requires_speaking">Hãy cấp quyền phát biểu cho thành viên này trước khi chuyển quyền chủ phòng.</string>
     <string name="voice_room_member_action_rejected">Không thể thực hiện. Thành viên có thể đã rời phòng hoặc trạng thái phòng đã thay đổi.</string>
     <string name="voice_room_host_permission_lost">Bạn không còn quyền quản lý phòng. Đang cập nhật lại thông tin.</string>
+
+    <!-- Phần đầu của các tab -->
+    <string name="forecast_subtitle">Chọn bộ đề hoặc học tiếp câu dở</string>
+    <string name="forecast_topics_subtitle">Chọn chủ đề bạn muốn nói</string>
+    <string name="forecast_quarter">Dự đoán quý %1$d/%2$d</string>
+    <string name="forecast_period">Áp dụng %1$s – %2$s</string>
+    <string name="forecast_topic_count">%1$d chủ đề Part 1</string>
+    <string name="forecast_cue_card_count">%1$d đề Part 2, kèm Part 3</string>
+    <string name="forecast_kind">IELTS Speaking</string>
+    <string name="forecast_quarter_mark">Q%1$d</string>
+    <string name="mock_selection_subtitle">Tập như thi thật với giám khảo AI</string>
+    <string name="mock_selection_start">Vào phòng thi</string>
+    <string name="mock_selection_stages">Hoặc luyện từng chặng</string>
+    <string name="voice_room_subtitle">Nói cùng người học khác</string>
+    <string name="account_subtitle">Hồ sơ, credit và cài đặt</string>
+    <string name="account_target">Mục tiêu band %1$s</string>
 </resources>

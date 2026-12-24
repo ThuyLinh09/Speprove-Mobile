@@ -12,7 +12,6 @@ interface LearningPathRepository {
     suspend fun saveGoal(params: SaveGoalParams): LearningPath
     suspend fun getPaceOptions(speakingBand: Double?, targetBand: Double): List<PaceOption>
 
-    /** Returns the ID of the free test, which is the unfinished one if there is one. */
     suspend fun startLevelTest(): String
     suspend fun completeTask(taskId: String): LearningPath
     suspend fun getProgress(): LearningProgress

@@ -3,6 +3,7 @@ package com.example.speprove.presentation.screens.mockTestResult.components
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -43,8 +44,8 @@ import com.example.speprove.presentation.common.components.attempt.AttemptCard
 import com.example.speprove.presentation.common.components.attempt.AttemptStatusBadge
 import com.example.speprove.presentation.common.components.attempt.CriteriaScores
 import com.example.speprove.presentation.common.components.attempt.OverallBand
-import com.example.speprove.presentation.common.components.attempt.bandColors
-import com.example.speprove.presentation.common.components.attempt.scoreProgress
+import com.example.speprove.presentation.common.components.cardBorder
+import com.example.speprove.presentation.common.components.scenery
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.utils.toBand
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
@@ -153,7 +154,6 @@ private fun LevelTestNote(session: SpeakingSession, result: SpeakingSessionResul
     Surface(shape = MaterialTheme.shapes.large, color = palette.mint, contentColor = palette.leaf) {
         Column(Modifier.fillMaxWidth().padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             (result.average ?: result.overall)?.let { average ->
-                // The half band that holds the average
                 val from = (floor(average / BAND_STEP) * BAND_STEP).coerceAtMost(9 - BAND_STEP)
                 Text(
                     stringResource(R.string.level_test_range, "${from.toBand()}–${(from + BAND_STEP).toBand()}"),
@@ -171,30 +171,26 @@ private fun LevelTestNote(session: SpeakingSession, result: SpeakingSessionResul
 @Composable
 private fun OverallResultCard(session: SpeakingSession) {
     val score = session.result?.overall
-    val (track, accent) = bandColors(score)
     val mode = session.type?.let(::getMockTestModeInfo)
     val date = remember(session.finishedAt, session.startedAt) {
         (session.finishedAt ?: session.startedAt)?.takeIf { it.isNotBlank() }?.toDisplayDateTime()
     }
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, contentColor = MaterialTheme.colorScheme.onSurface) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(CardPadding),
+            modifier = Modifier.fillMaxWidth().scenery(blend = false).padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = { scoreProgress(score) },
-                    modifier = Modifier.size(116.dp),
-                    color = accent,
-                    trackColor = track,
-                    strokeWidth = 8.dp
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceBright) {
+                Column(
+                    Modifier.size(108.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Text(
-                        score?.let { "%.1f".format(it) } ?: "—",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = accent
+                        score?.toBand() ?: "—",
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         stringResource(R.string.mock_test_result_overall),
@@ -221,7 +217,7 @@ private fun OverallResultCard(session: SpeakingSession) {
                 Text(
                     date ?: stringResource(R.string.mock_test_history_date_unknown),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.extendedColors.path.leaf
                 )
             }
         }
@@ -230,15 +226,14 @@ private fun OverallResultCard(session: SpeakingSession) {
 
 @Composable
 private fun CriteriaScoreSection(result: SpeakingSessionResult) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright, border = cardBorder()) {
         Column(Modifier.fillMaxWidth().padding(CardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.mock_test_result_criteria), style = MaterialTheme.typography.titleMedium)
             CriteriaScores(
                 fluency = result.fluency,
                 pronunciation = result.pronunciation,
                 lexical = result.lexical,
-                grammar = result.grammar,
-                showProgress = true
+                grammar = result.grammar
             )
         }
     }

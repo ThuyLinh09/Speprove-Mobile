@@ -28,10 +28,8 @@ import javax.inject.Inject
 
 const val EXTRA_OPEN_LEARNING_PATH = "openLearningPath"
 
-// A broadcast receiver has about ten seconds
 private const val REFRESH_TIMEOUT_MS = 8_000L
 
-/** The next session on the home screen. It shows the last known path at once, then asks the server. */
 @AndroidEntryPoint
 class LearningPathWidget : AppWidgetProvider() {
     @Inject lateinit var store: LearningPathStore
@@ -48,7 +46,6 @@ class LearningPathWidget : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                // Saving the new path sends the broadcast that shows it
                 withTimeoutOrNull(REFRESH_TIMEOUT_MS) { learningPath.getLearningPath() }
             } catch (error: Exception) {
                 Log.w("LearningPathWidget", "Could not refresh the widget: ${error.javaClass.simpleName}")
@@ -117,7 +114,6 @@ private fun RemoteViews.setOptionalText(id: Int, text: String?) {
     setViewVisibility(id, if (text == null) View.GONE else View.VISIBLE)
 }
 
-/** Asks the launcher to add the widget. False when it cannot, so the learner has to do it by hand. */
 internal fun requestLearningPathWidget(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
     val manager = AppWidgetManager.getInstance(context)

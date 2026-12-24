@@ -23,7 +23,6 @@ internal fun todayIso(): String = isoFormat().format(Date())
 private fun String.toDay(): Calendar? = runCatching { isoFormat().parse(take(10)) }.getOrNull()
     ?.let { date -> Calendar.getInstance().apply { time = date } }
 
-/** Numbered as the API numbers them: 1 is Monday. */
 private fun Calendar.weekday(): Int = (get(Calendar.DAY_OF_WEEK) + 5) % DAYS_PER_WEEK + 1
 
 private fun daysFromToday(day: Calendar): Int {
@@ -40,7 +39,6 @@ internal fun String.toShortDate(): String =
 internal fun String.toFullDate(): String =
     toDay()?.let { SimpleDateFormat("dd/MM/yyyy", Locale.US).format(it.time) } ?: this
 
-/** "Hôm nay", a weekday of this week, "Thứ Hai tới" for next week, else the date. */
 internal fun String.dayLabel(resources: Resources): String {
     val day = toDay() ?: return ""
     val distance = daysFromToday(day)
@@ -55,11 +53,9 @@ internal fun String.dayLabel(resources: Resources): String {
     }
 }
 
-/** The same label after other words: "Buổi 3, thứ Sáu". */
 internal fun String.dayInSentence(resources: Resources): String =
     dayLabel(resources).replaceFirstChar { it.lowercase() }
 
-/** The date picker counts in UTC. */
 internal fun String.toPickerMillis(): Long? =
     runCatching { isoFormat(TimeZone.getTimeZone("UTC")).parse(this)?.time }.getOrNull()
 

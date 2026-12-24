@@ -86,6 +86,7 @@ class PracticeVM @Inject constructor(
     private var recordingStartedAt: Long? = null
     private var recordingTimer: Job? = null
     private val recordingActive: Boolean get() = recordingStartedAt != null
+    internal var remembersQuestion = true
     private var screenActive = false
     private var guest = false
     private var submitJob: Job? = null
@@ -146,7 +147,7 @@ class PracticeVM @Inject constructor(
         requestedId = null
         followUpParentId = null
         lastChildId = null
-        _uiState.value = PracticeUiState()
+        _uiState.update { PracticeUiState(isQuestionVisible = it.isQuestionVisible) }
     }
 
     fun retryQuestion() {
@@ -159,7 +160,13 @@ class PracticeVM @Inject constructor(
         val previousChildren = _uiState.value.followUps
         resetQuestionState()
         requestedId = id
-        _uiState.value = PracticeUiState(detailState = UiRequestState.Loading, followUps = previousChildren)
+        _uiState.update {
+            PracticeUiState(
+                detailState = UiRequestState.Loading,
+                followUps = previousChildren,
+                isQuestionVisible = it.isQuestionVisible
+            )
+        }
         detailJob = viewModelScope.launch {
             val detail = try {
                 val result = detailCache[id] ?: questionUseCase.getPracticeQuestionDetail(id)
@@ -198,7 +205,7 @@ class PracticeVM @Inject constructor(
                     followUps = children ?: question.childPart3
                 )
             }
-            progress.save(PracticeBookmark(detail.forecastId, id, question.part, question.content))
+            if (remembersQuestion) progress.save(PracticeBookmark(detail.forecastId, id, question.part, question.content))
             loadQuestionAudio()
             if (question.part == 3) {
                 if (children == null) loadPart3()

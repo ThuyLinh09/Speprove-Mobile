@@ -32,7 +32,6 @@ class LearningPathRepositoryImpl @Inject constructor(
     override suspend fun getLearningPath(): LearningPath = requestPath { api.getLearningPath() }
 
     override suspend fun saveGoal(params: SaveGoalParams): LearningPath {
-        // The API needs an explicit null for an open exam date, which Gson leaves out
         val body = JSONObject()
             .put("targetBand", params.targetBand)
             .put("examDate", params.examDate ?: JSONObject.NULL)

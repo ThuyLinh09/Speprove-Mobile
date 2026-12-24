@@ -26,9 +26,7 @@ enum class SurveyStep { BAND, TARGET, EXAM, DAYS, PACE, TEST_OFFER }
 
 data class OnboardingUiState(
     val step: SurveyStep = SurveyStep.BAND,
-    /** Null when the learner does not know it */
     val speakingBand: Double? = null,
-    /** Null until another one than the suggested target is chosen */
     val chosenTarget: Double? = null,
     val hasExamDate: Boolean = false,
     val examDate: String? = null,
@@ -82,7 +80,6 @@ class OnboardingVM @Inject constructor(private val learningPath: LearningPathUse
                 speakingBand = state.speakingBand
             )
         )
-        // Without a band there is no path yet, so the free test is offered
         if (path.stage == PathStage.STARTER) _uiState.update { it.copy(step = SurveyStep.TEST_OFFER) }
         else _events.send(OnboardingEvent.Finish)
     }

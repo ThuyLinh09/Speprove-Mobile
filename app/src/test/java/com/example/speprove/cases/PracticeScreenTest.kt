@@ -140,7 +140,6 @@ class PracticeScreenTest : ComposeCase() {
         advanceMainLooper()
         text(summer.name).assertDoesNotExist()
         text(winter.name).performClick()
-        click(R.string.forecast_topics_view_all)
         field().performTextInput("Travel")
         advanceMainLooper()
         text("Music").assertDoesNotExist()
@@ -180,7 +179,6 @@ class PracticeScreenTest : ComposeCase() {
     @Test
     fun `TC-AND-UI-005 clear an unmatched topic query and recover Travel`() {
         topics()
-        click(R.string.forecast_topics_view_all)
         field().performTextInput("ZZZ999")
         advanceMainLooper()
         node(R.string.forecast_topic_search_empty).assertExists()
@@ -324,9 +322,9 @@ class PracticeScreenTest : ComposeCase() {
         for (card in cards) {
             text(card.text).assertExists()
             text(card.meaning).assertExists()
-            text("“${card.example}”").assertExists()
+            text(card.example).assertExists()
             ui.onAllNodesWithText(label(R.string.vocabulary_type_word)).onFirst().assertExists()
-            text(card.meaning).performTouchInput { swipe(center, centerRight + androidx.compose.ui.geometry.Offset(600f, 0f)) }
+            text(card.meaning).performTouchInput { swipe(center, centerLeft - androidx.compose.ui.geometry.Offset(600f, 0f)) }
             settle()
         }
         click(R.string.practice_suggestion_restart)

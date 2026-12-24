@@ -38,6 +38,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.SkeletonCard
 import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.screens.payment.PaymentUiState
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.CardPadding
@@ -159,7 +160,8 @@ private fun PackageSelection(
         if (state.packagesState == UiRequestState.Success && selected != null) {
             Surface(
                 color = colors.surfaceBright,
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                border = cardBorder()
             ) {
                 Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FlowRow(
@@ -193,8 +195,7 @@ private fun PackageSelection(
                             else -> stringResource(R.string.payment_create_qr)
                         },
                         onClick = onCreate,
-                        enabled = !creating,
-                        compactShadow = true
+                        enabled = !creating
                     )
                 }
             }
@@ -246,7 +247,7 @@ private fun PaymentMethods(
 @Composable
 private fun PackageMessage(message: String, error: Boolean, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceBright) {
+    Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceBright, border = cardBorder()) {
         Column(Modifier.padding(CardPadding), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 message,
@@ -273,7 +274,7 @@ private fun PackageOption(
     Surface(
         shape = MaterialTheme.shapes.large,
         color = if (selected) colors.primaryContainer else colors.surfaceBright,
-        border = if (selected) BorderStroke(1.dp, colors.primary) else null
+        border = if (selected) BorderStroke(2.dp, colors.primary) else cardBorder()
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -336,7 +337,7 @@ private fun PackageOption(
 @Composable
 private fun PackageSummary(pack: CreditPackage) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceBright) {
+    Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceBright, border = cardBorder()) {
         Column(
             modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(CardPadding),
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -377,7 +378,8 @@ private fun PaymentOptionRow(
     val gap = if (compact) 8.dp else 12.dp
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = colors.surfaceBright
+        color = colors.surfaceBright,
+        border = cardBorder()
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
