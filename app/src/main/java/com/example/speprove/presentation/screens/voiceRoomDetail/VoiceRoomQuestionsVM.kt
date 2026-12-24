@@ -88,33 +88,37 @@ class VoiceRoomQuestionsVM @Inject constructor(
     suspend fun loadPinnedQuestions(pinned: PinnedQuestion): List<Question> {
         val forecastId = currentForecast()?.id ?: return emptyList()
         return when (pinned.part) {
-            1 -> {
-                val name = pinned.topicName?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
-                val topics = forecastUseCase.getListForecastTopic(forecastId, page = 1, limit = 100, search = name)
-                for (topic in topics.items) {
-                    if (!topic.topic.name.trim().equals(name, ignoreCase = true)) continue
-                    val group = questionUseCase.getQuestionPage(
-                        GetQuestionsParams(forecastId, part = 1, page = 1, limit = 20, topicId = topic.id)
-                    ).items
-                    if (group.any { it.questionId == pinned.questionId }) return group
-                }
-                emptyList()
-            }
+            1 -> loadPinnedTopic(forecastId, pinned)
             2 -> questionUseCase.getFollowUps(forecastId, pinned.questionId)
-            3 -> {
-                val parent = pinned.parentContent?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
-                val cards = questionUseCase.getQuestionPage(
-                    GetQuestionsParams(forecastId, part = 2, page = 1, limit = 100, search = parent)
-                )
-                for (card in cards.items) {
-                    if (!card.content.trim().equals(parent, ignoreCase = true)) continue
-                    val children = questionUseCase.getFollowUps(forecastId, card.questionId)
-                    if (children.any { it.questionId == pinned.questionId }) return listOf(card) + children
-                }
-                emptyList()
-            }
+            3 -> loadPinnedCard(forecastId, pinned)
             else -> emptyList()
         }
+    }
+
+    private suspend fun loadPinnedTopic(forecastId: String, pinned: PinnedQuestion): List<Question> {
+        val name = pinned.topicName?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        val topics = forecastUseCase.getListForecastTopic(forecastId, page = 1, limit = 100, search = name)
+        for (topic in topics.items) {
+            if (!topic.topic.name.trim().equals(name, ignoreCase = true)) continue
+            val group = questionUseCase.getQuestionPage(
+                GetQuestionsParams(forecastId, part = 1, page = 1, limit = 20, topicId = topic.id)
+            ).items
+            if (group.any { it.questionId == pinned.questionId }) return group
+        }
+        return emptyList()
+    }
+
+    private suspend fun loadPinnedCard(forecastId: String, pinned: PinnedQuestion): List<Question> {
+        val parent = pinned.parentContent?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        val cards = questionUseCase.getQuestionPage(
+            GetQuestionsParams(forecastId, part = 2, page = 1, limit = 100, search = parent)
+        )
+        for (card in cards.items) {
+            if (!card.content.trim().equals(parent, ignoreCase = true)) continue
+            val children = questionUseCase.getFollowUps(forecastId, card.questionId)
+            if (children.any { it.questionId == pinned.questionId }) return listOf(card) + children
+        }
+        return emptyList()
     }
 
     suspend fun loadFollowUps(card: Question): Question {
