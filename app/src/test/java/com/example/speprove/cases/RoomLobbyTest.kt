@@ -64,7 +64,7 @@ class RoomLobbyTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-UI-030 public creation opens the new room without PIN`() {
+    fun `TC-AND-UI-030 public creation opens the new room`() {
         val created = room().copy(id = "new", title = "Travel C", maxParticipants = 3,
             host = VoiceRoomHost("an", "An", null))
         runBlocking {
@@ -90,27 +90,26 @@ class RoomLobbyTest : ComposeCase() {
         }
         assertEquals("an", entered?.room?.host?.id)
         assertEquals("new", entered?.room?.id)
-        node(R.string.voice_room_pin_title).assertDoesNotExist()
     }
 
     @Test
-    fun `TC-AND-UI-031 invalid PIN can be corrected without losing a leading zero`() {
-        val privateRoom = room().copy(isPrivate = true)
+    fun `TC-AND-UI-031 an expired invite can be replaced with a new link`() {
+        val id = "6b2bc069e06d781144a6a98f"
+        val privateRoom = room().copy(id = id, isPrivate = true)
         runBlocking {
-            whenever(rooms.joinRoom("room", JoinVoiceRoomParams("123456"))).thenAnswer { throw AppException.VoiceRoomInvalidPin }
-            whenever(rooms.joinRoom("room", JoinVoiceRoomParams("012345")))
+            whenever(rooms.joinRoom(id, JoinVoiceRoomParams("old"))).thenAnswer { throw AppException.VoiceRoomInviteInvalid }
+            whenever(rooms.joinRoom(id, JoinVoiceRoomParams("new")))
                 .thenReturn(VoiceRoomConnection(privateRoom, "key", "url", null))
         }
-        lobby(privateRoom)
-        text("Travel A").performClick()
-        ui.onAllNodes(hasSetTextAction()).onLast().performTextInput("123456")
+        lobby()
+        click(R.string.voice_room_join_by_link)
+        ui.onAllNodes(hasSetTextAction()).onLast().performTextInput("https://speprove.app/voice-rooms/$id?invite=old")
         click(R.string.voice_room_join)
-        node(R.string.voice_room_pin_incorrect).assertExists()
+        node(R.string.voice_room_invite_invalid).assertExists()
         assertNull(entered)
-        ui.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("012345")
+        ui.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("https://speprove.app/voice-rooms/$id?invite=new")
         click(R.string.voice_room_join)
         settle()
         assertEquals(privateRoom, entered?.room)
-        assertEquals("minh", entered?.room?.host?.id)
     }
 }

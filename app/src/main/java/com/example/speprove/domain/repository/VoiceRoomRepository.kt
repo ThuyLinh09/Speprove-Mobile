@@ -25,6 +25,7 @@ interface VoiceRoomRepository {
     suspend fun createRoom(params: CreateVoiceRoomParams): VoiceRoom
     suspend fun updateRoom(id: String, params: UpdateVoiceRoomParams): VoiceRoom
     suspend fun joinRoom(id: String, params: JoinVoiceRoomParams): VoiceRoomConnection
+    suspend fun renewInviteCode(id: String): String
     suspend fun leaveRoom(id: String)
     suspend fun closeRoom(id: String)
     suspend fun transferHost(id: String, params: VoiceRoomParticipantParams): VoiceRoom

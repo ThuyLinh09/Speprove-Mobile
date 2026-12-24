@@ -60,7 +60,9 @@ fun MainScreen(
     onNotifications: () -> Unit,
     onGuestLogin: (() -> Unit)? = null,
     openLearningPath: Boolean = false,
-    consumeOpenLearningPath: () -> Unit = {}
+    consumeOpenLearningPath: () -> Unit = {},
+    pendingInvite: String? = null,
+    consumeInvite: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val openTab = { destination: AppDestinations ->
@@ -74,6 +76,9 @@ fun MainScreen(
         if (!openLearningPath) return@LaunchedEffect
         openTab(AppDestinations.LEARNING_PATH)
         consumeOpenLearningPath()
+    }
+    LaunchedEffect(pendingInvite) {
+        if (pendingInvite != null) openTab(AppDestinations.VOICE_ROOM)
     }
     val unreadCount = if (onGuestLogin == null) {
         val notificationVM: NotificationVM = hiltViewModel()
@@ -93,7 +98,7 @@ fun MainScreen(
             openTab(destination)
         }
     ) {
-        MainNavHost(navController, rootNavController, onGuestLogin) { openTab(AppDestinations.FORECAST) }
+        MainNavHost(navController, rootNavController, onGuestLogin, pendingInvite, consumeInvite) { openTab(AppDestinations.FORECAST) }
     }
 }
 
@@ -123,6 +128,8 @@ private fun MainNavHost(
     navController: NavHostController,
     rootNavController: NavController,
     onGuestLogin: (() -> Unit)?,
+    pendingInvite: String?,
+    consumeInvite: () -> Unit,
     onForecast: () -> Unit
 ) {
     val startTab = rememberSaveable {
@@ -206,6 +213,8 @@ private fun MainNavHost(
         composable(AppDestinations.VOICE_ROOM.route) {
             VoiceRoomScreen(
                 onGuestLogin = onGuestLogin,
+                pendingInvite = pendingInvite,
+                consumeInvite = consumeInvite,
                 onNavigateToRoom = { roomId ->
                     rootNavController.navigate(ScreenName.voiceRoom(roomId)) {
                         launchSingleTop = true

@@ -68,20 +68,12 @@ class VoiceRoomRepositoryImpl @Inject constructor(
         VoiceRoomMapper.toDomain(ApiRequest.requireData { api.updateVoiceRoom(id, params) })
 
     override suspend fun joinRoom(id: String, params: JoinVoiceRoomParams): VoiceRoomConnection {
-        val data = ApiRequest.requireData(mapHttpError = { statusCode, message ->
-            // The backend distinguishes these 403 responses by message.
-            when (statusCode) {
-                403 -> when {
-                    message == "Invalid PIN code" -> AppException.VoiceRoomInvalidPin
-                    message?.startsWith("Room is full (") == true -> AppException.VoiceRoomFull
-                    else -> AppException.Forbidden
-                }
-                404 -> AppException.NotFound
-                else -> null
-            }
-        }) { api.joinVoiceRoom(id, params) }
+        val data = ApiRequest.requireData{ api.joinVoiceRoom(id, params) }
         return VoiceRoomConnectionMapper.toDomain(data)
     }
+
+    override suspend fun renewInviteCode(id: String): String =
+        ApiRequest.requireData { api.renewVoiceRoomInvite(id) }.inviteCode
 
     override suspend fun leaveRoom(id: String) {
         ApiRequest.requireSuccess { api.leaveVoiceRoom(id) }

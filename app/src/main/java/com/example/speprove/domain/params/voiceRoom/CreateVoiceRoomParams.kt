@@ -8,6 +8,5 @@ data class CreateVoiceRoomParams(
     val topicType: VoiceRoomTopicType = VoiceRoomTopicType.FREE_TALK,
     val level: VoiceRoomLevel = VoiceRoomLevel.ALL,
     val maxParticipants: Int = 2,
-    val isPrivate: Boolean = false,
-    val pinCode: String? = null
+    val isPrivate: Boolean = false
 )

@@ -54,6 +54,9 @@ object NetworkExceptionMapper {
             ErrorCodes.INSUFFICIENT_BALANCE -> AppException.InsufficientBalance
             ErrorCodes.NO_SPEECH_DETECTED -> AppException.NoSpeechDetected
             ErrorCodes.UNREADABLE_AUDIO -> AppException.UnreadableAudio
+            ErrorCodes.VOICE_ROOM_FULL -> AppException.VoiceRoomFull
+            ErrorCodes.VOICE_ROOM_REMOVED -> AppException.VoiceRoomRemoved
+            ErrorCodes.VOICE_ROOM_INVITE_INVALID -> AppException.VoiceRoomInviteInvalid
 
             // EXTERNAL
             ErrorCodes.EXTERNAL_SERVICE_ERROR -> AppException.ExternalService

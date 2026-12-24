@@ -50,6 +50,9 @@ object ErrorCodes {
     const val INSUFFICIENT_BALANCE = "BUS_003"
     const val NO_SPEECH_DETECTED = "BUS_004"
     const val UNREADABLE_AUDIO = "BUS_005"
+    const val VOICE_ROOM_FULL = "BUS_006"
+    const val VOICE_ROOM_REMOVED = "BUS_007"
+    const val VOICE_ROOM_INVITE_INVALID = "BUS_008"
 
     // EXTERNAL
     const val EXTERNAL_SERVICE_ERROR = "EXT_001"

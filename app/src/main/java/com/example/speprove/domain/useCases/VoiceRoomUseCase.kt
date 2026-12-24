@@ -44,6 +44,8 @@ class VoiceRoomUseCase @Inject constructor(private val repository: VoiceRoomRepo
     suspend fun joinRoom(id: String, params: JoinVoiceRoomParams = JoinVoiceRoomParams()): VoiceRoomConnection =
         repository.joinRoom(id, params)
 
+    suspend fun renewInviteCode(id: String): String = repository.renewInviteCode(id)
+
     suspend fun leaveRoom(id: String) = repository.leaveRoom(id)
 
     suspend fun closeRoom(id: String) = repository.closeRoom(id)

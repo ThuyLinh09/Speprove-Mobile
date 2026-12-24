@@ -20,7 +20,6 @@ import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.FilterOption
 import com.example.speprove.presentation.common.components.voiceRoom.labelRes
 import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomOption
-import com.example.speprove.presentation.screens.voiceRoom.components.VoiceRoomPinField
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailUiState
 import com.example.speprove.presentation.screens.voiceRoomDetail.isValidFor
 
@@ -36,15 +35,12 @@ internal fun VoiceRoomSettingsDialog(
     var level by rememberSaveable(room.id) { mutableStateOf(room.level) }
     var maximum by rememberSaveable(room.id) { mutableStateOf(room.maxParticipants) }
     var privateRoom by rememberSaveable(room.id) { mutableStateOf(room.isPrivate) }
-    var pin by remember(room.id) { mutableStateOf(room.pinCode.orEmpty()) }
-    var pinEdited by remember(room.id) { mutableStateOf(false) }
     var speakingPolicy by rememberSaveable(room.id) { mutableStateOf(room.speakingPolicy) }
     var questionPinPolicy by rememberSaveable(room.id) { mutableStateOf(room.questionPinPolicy) }
     var welcome by rememberSaveable(room.id) { mutableStateOf(room.welcomeMessage.orEmpty()) }
-    LaunchedEffect(room.pinCode) { if (!pinEdited) pin = room.pinCode.orEmpty() }
     val busy = state.hostBusy || state.isLeaving
     val params = UpdateVoiceRoomParams(title.trim(), topic, level, maximum, privateRoom,
-        pin.takeIf { privateRoom }, speakingPolicy, questionPinPolicy, welcome.trim())
+        speakingPolicy, questionPinPolicy, welcome.trim())
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() },
         modifier = VoiceRoomDialogModifier,
         properties = DialogProperties(
@@ -77,7 +73,8 @@ internal fun VoiceRoomSettingsDialog(
                     Text(stringResource(R.string.voice_room_private), modifier = Modifier.weight(1f))
                     Switch(checked = privateRoom, onCheckedChange = { privateRoom = it }, enabled = !busy)
                 }
-                if (privateRoom) VoiceRoomPinField(pin, { pinEdited = true; pin = it }, enabled = !busy)
+                if (privateRoom) Text(stringResource(R.string.voice_room_private_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 PolicySwitch(stringResource(R.string.voice_room_allow_speaking), speakingPolicy, !busy) { speakingPolicy = it }
                 PolicySwitch(stringResource(R.string.voice_room_allow_question_pin), questionPinPolicy, !busy) { questionPinPolicy = it }
                 Text(stringResource(R.string.voice_room_speaking_policy_hint), style = MaterialTheme.typography.bodySmall,

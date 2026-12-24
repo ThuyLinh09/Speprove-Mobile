@@ -99,7 +99,8 @@ object ErrorMessageProvider {
             AppException.UnreadableAudio -> R.string.error_unreadable_audio
             AppException.VoiceRoomAlreadyActive -> R.string.voice_room_existing_title
             AppException.VoiceRoomFull -> R.string.voice_room_full
-            AppException.VoiceRoomInvalidPin -> R.string.voice_room_pin_incorrect
+            AppException.VoiceRoomInviteInvalid -> R.string.voice_room_invite_invalid
+            AppException.VoiceRoomRemoved -> R.string.voice_room_removed
 
             // EXTERNAL
             AppException.ExternalService -> R.string.error_external_service

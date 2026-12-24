@@ -24,13 +24,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.R
 import com.example.speprove.data.audio.VoiceRoomAudioStatus
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomInvite
 import com.example.speprove.presentation.MainActivity
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.utils.hasMicrophonePermission
 import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
 import com.example.speprove.presentation.common.utils.openMicrophoneSettings
 import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
-import com.example.speprove.presentation.screens.voiceRoom.components.JoinVoiceRoomDialog
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomInviteDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomPictureInPictureContent
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomQuestionsPanel
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.RoomStudyQuestion
@@ -234,6 +235,8 @@ fun VoiceRoomDetailScreen(
         selectedQuestion?.let { studyVM.showVocabulary(it.questionId) }
         onDispose { studyVM.clearStudy() }
     }
+    val inviteLink = state.room?.let(VoiceRoomInvite::linkTo)
+    var showInvite by rememberSaveable { mutableStateOf(false) }
     VoiceRoomLayout(
         state = state,
         onBack = onBackClick,
@@ -242,6 +245,7 @@ fun VoiceRoomDetailScreen(
             keyboardController?.hide()
             voiceRoomDetailVM.selectTab(tab)
         },
+        onInvite = if (inviteLink != null) ({ showInvite = true }) else null,
         onRoomSettings = voiceRoomDetailVM::showRoomSettings,
         onOpenSettings = if (permissionBlocked) openSettings else null,
         onOpenPinnedQuestion = openPinnedQuestion,
@@ -294,15 +298,8 @@ fun VoiceRoomDetailScreen(
             onDismiss = { selectedQuestion = null }
         )
     }
-    state.rejoinPinState?.let { request ->
-        JoinVoiceRoomDialog(
-            roomId = roomId,
-            roomTitle = state.room?.title.orEmpty(),
-            requestState = request,
-            errorRes = null,
-            onDismiss = voiceRoomDetailVM::dismissRejoinPin,
-            onConfirm = { voiceRoomDetailVM.connect(it) }
-        )
+    if (showInvite && inviteLink != null) {
+        VoiceRoomInviteDialog(state, inviteLink, voiceRoomDetailVM::renewInvite) { showInvite = false }
     }
     if (state.isHost && state.showRoomSettings) VoiceRoomSettingsDialog(state,
         voiceRoomDetailVM::dismissRoomSettings, voiceRoomDetailVM::saveRoomSettings)

@@ -67,6 +67,12 @@ private fun NavController.showMockTestResult(source: NavBackStackEntry, sessionI
     }
 }
 
+private val screensLeftForInvite = setOf(
+    ScreenName.FORECAST_TOPIC_SCREEN, ScreenName.ATTEMPT_SCREEN, ScreenName.LEADERBOARD, ScreenName.PROGRESS,
+    ScreenName.MOCK_TEST_RESULT_SCREEN, ScreenName.NOTIFICATIONS, ScreenName.ACCOUNT_MOCK_TEST_HISTORY,
+    ScreenName.ACCOUNT_BALANCE_HISTORY
+)
+
 @Composable
 fun AppNavController(
     tokenStorage: TokenStorage,
@@ -74,7 +80,9 @@ fun AppNavController(
     pendingNotification: String?,
     consumeNotification: () -> Unit,
     openLearningPath: Boolean = false,
-    consumeOpenLearningPath: () -> Unit = {}
+    consumeOpenLearningPath: () -> Unit = {},
+    pendingInvite: String? = null,
+    consumeInvite: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val currentEntry by navController.currentBackStackEntryAsState()
@@ -91,6 +99,11 @@ fun AppNavController(
                 }
                 navController.navigate(ScreenName.NOTIFICATIONS) { launchSingleTop = true }
             }
+        }
+    }
+    LaunchedEffect(pendingInvite, currentEntry) {
+        if (pendingInvite != null && currentEntry?.destination?.route in screensLeftForInvite) {
+            navController.popBackStack(ScreenName.MAIN_SCREEN, inclusive = false)
         }
     }
     val sessionVersion by tokenStorage.sessionChanges.collectAsStateWithLifecycle()
@@ -437,7 +450,9 @@ fun AppNavController(
                 onGuestLogin = onGuestLogin,
                 onNotifications = { navController.navigateFrom(entry, ScreenName.NOTIFICATIONS) },
                 openLearningPath = openLearningPath,
-                consumeOpenLearningPath = consumeOpenLearningPath
+                consumeOpenLearningPath = consumeOpenLearningPath,
+                pendingInvite = pendingInvite,
+                consumeInvite = consumeInvite
             )
         }
         composable(ScreenName.ONBOARDING) { entry ->

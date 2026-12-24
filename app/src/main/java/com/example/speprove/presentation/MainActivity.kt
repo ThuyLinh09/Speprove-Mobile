@@ -21,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.remote.NotificationDevice
 import com.example.speprove.data.remote.socket.SessionSocketClient
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomInvite
 import com.example.speprove.presentation.screens.notification.NOTIFICATION_ID
 import com.example.speprove.presentation.screens.notification.notificationIdPattern
 import com.example.speprove.presentation.common.navigation.AppNavController
@@ -32,6 +33,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val INVITE_LINK = "voiceRoomInvite"
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var tokenStorage: TokenStorage
@@ -40,6 +43,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var voiceRoomNavigation: VoiceRoomNavigationState
     private var pendingNotification by mutableStateOf<String?>(null)
     private var openLearningPath by mutableStateOf(false)
+    private var pendingInvite by mutableStateOf<String?>(null)
 
     internal val supportsVoiceRoomPictureInPicture by lazy {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -54,6 +58,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pendingNotification = if (savedInstanceState == null) intent.notificationId()
             else savedInstanceState.getString(NOTIFICATION_ID)
+        pendingInvite = if (savedInstanceState == null) intent.inviteLink() else savedInstanceState.getString(INVITE_LINK)
         lifecycleScope.launch {
             tokenStorage.sessionChanges.drop(1).collect {
                 pendingNotification = null
@@ -87,7 +92,9 @@ class MainActivity : ComponentActivity() {
                     pendingNotification = pendingNotification,
                     consumeNotification = { pendingNotification = null },
                     openLearningPath = openLearningPath,
-                    consumeOpenLearningPath = { openLearningPath = false }
+                    consumeOpenLearningPath = { openLearningPath = false },
+                    pendingInvite = pendingInvite,
+                    consumeInvite = { pendingInvite = null }
                 )
             }
         }
@@ -101,13 +108,18 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.notificationId()?.let { pendingNotification = it }
+        intent.inviteLink()?.let { pendingInvite = it }
         if (intent.getBooleanExtra(EXTRA_OPEN_LEARNING_PATH, false)) openLearningPath = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(NOTIFICATION_ID, pendingNotification)
+        outState.putString(INVITE_LINK, pendingInvite)
         super.onSaveInstanceState(outState)
     }
+
+    private fun Intent.inviteLink(): String? =
+        dataString?.takeIf { action == Intent.ACTION_VIEW && VoiceRoomInvite.parse(it) != null }
 
     private fun Intent.notificationId(): String? =
         getStringExtra(NOTIFICATION_ID)?.takeIf(notificationIdPattern::matches)

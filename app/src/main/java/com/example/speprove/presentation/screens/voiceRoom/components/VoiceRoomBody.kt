@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -21,10 +22,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.TabHero
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.common.components.voiceRoom.labelRes
 import com.example.speprove.presentation.common.components.voiceRoom.VoiceRoomCard
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
@@ -78,6 +82,7 @@ fun VoiceRoomBody(
     onRefresh: () -> Unit = {},
     onLoadMore: () -> Unit = {},
     onCreateRoom: () -> Unit = {},
+    onJoinByLink: () -> Unit = {},
     onJoinRoom: (VoiceRoom) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
@@ -112,7 +117,21 @@ fun VoiceRoomBody(
                     stringResource(R.string.voice_room_title),
                     stringResource(R.string.voice_room_subtitle)
                 ) {
-                    AppButton(stringResource(R.string.voice_room_create), onCreateRoom, enabled = !state.isBusy)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            AppButton(stringResource(R.string.voice_room_create), onCreateRoom, enabled = !state.isBusy)
+                        }
+                        OutlinedButton(
+                            onClick = onJoinByLink,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                            enabled = !state.isBusy,
+                            border = cardBorder(),
+                            colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surfaceBright),
+                            contentPadding = PaddingValues(horizontal = 12.dp)
+                        ) {
+                            Text(stringResource(R.string.voice_room_join_by_link), style = typography.labelLarge)
+                        }
+                    }
                 }
             }
             item(key = "filters") {
@@ -222,7 +241,7 @@ fun VoiceRoomBody(
             }
         }
         val joiningFromList = state.joinState == UiRequestState.Loading &&
-            !state.showCreateDialog && !state.showExistingRoomDialog && state.pinRoom == null
+            !state.showCreateDialog && !state.showExistingRoomDialog && !state.showInviteDialog
         if ((refreshing && rooms.items.isNotEmpty()) || joiningFromList) {
             LinearProgressIndicator(Modifier.align(Alignment.TopCenter).statusBarsPadding().fillMaxWidth())
         }

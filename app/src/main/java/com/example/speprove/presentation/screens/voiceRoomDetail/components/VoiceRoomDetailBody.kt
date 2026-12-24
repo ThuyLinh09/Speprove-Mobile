@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -65,6 +66,7 @@ internal fun VoiceRoomLayout(
     state: VoiceRoomDetailUiState,
     onBack: () -> Unit,
     onSelectTab: (VoiceRoomDetailTab) -> Unit,
+    onInvite: (() -> Unit)?,
     onRoomSettings: () -> Unit,
     onOpenSettings: (() -> Unit)?,
     onOpenPinnedQuestion: () -> Unit,
@@ -88,7 +90,7 @@ internal fun VoiceRoomLayout(
             Box(Modifier.weight(1f)) {
                 Column(if (panelOpen) Modifier.fillMaxWidth().fillMaxHeight(RoomPreviewFraction)
                     .clearAndSetSemantics {} else Modifier.fillMaxSize()) {
-                    RoomHeader(state, onBack, onRoomSettings)
+                    RoomHeader(state, onBack, onInvite, onRoomSettings)
                     if (room == null) {
                         ListStateMessage(stringResource(R.string.voice_room_session_missing), stringResource(R.string.back), onBack)
                     } else {
@@ -166,6 +168,7 @@ private fun RoomTools(unread: Int, onSelectTab: (VoiceRoomDetailTab) -> Unit) {
 private fun RoomHeader(
     state: VoiceRoomDetailUiState,
     onBack: () -> Unit,
+    onInvite: (() -> Unit)?,
     onRoomSettings: () -> Unit
 ) {
     val room = state.room
@@ -189,11 +192,16 @@ private fun RoomHeader(
                         style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
             }
+            if (onInvite != null) {
+                IconButton(onClick = onInvite, enabled = state.canInteract) {
+                    Icon(Icons.Default.PersonAdd, stringResource(R.string.voice_room_invite_title), tint = colors.onSurfaceVariant)
+                }
+            }
             if (state.isHost) {
                 IconButton(onClick = onRoomSettings, enabled = state.canManageRoom) {
                     Icon(Icons.Default.Settings, stringResource(R.string.voice_room_settings), tint = colors.onSurfaceVariant)
                 }
-            } else Spacer(Modifier.size(48.dp))
+            } else if (onInvite == null) Spacer(Modifier.size(48.dp))
         }
     }
 }
@@ -428,7 +436,7 @@ private fun RoomPanelPreview(tab: VoiceRoomDetailTab, showQuestions: Boolean = f
 
     SpeproveTheme {
         VoiceRoomLayout(
-            state = state, onBack = {}, onSelectTab = {}, onRoomSettings = {}, onOpenSettings = null,
+            state = state, onBack = {}, onSelectTab = {}, onInvite = {}, onRoomSettings = {}, onOpenSettings = null,
             onOpenPinnedQuestion = {}, onDraftChange = {}, onSend = {}, onRetryRoomSync = {}, onRetry = {},
             onHostAction = { _, _ -> }, onMicrophoneClick = {}, onAudioClick = {},
             permissionPending = false, onLeave = {}

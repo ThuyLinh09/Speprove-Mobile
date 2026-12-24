@@ -16,7 +16,6 @@ import com.example.speprove.domain.models.voiceRoom.VoiceRoomChatMessage
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomConnection
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomHost
-import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
 import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
@@ -136,16 +135,11 @@ class VoiceRoomDetailVM @Inject constructor(
         if (screenActive) connect()
     }
 
-    fun dismissRejoinPin() {
-        if (_uiState.value.rejoinPinState != null && connectJob?.isActive != true) exitFromServer(null)
-    }
-
-    fun connect(pinCode: String? = null) {
+    fun connect() {
         val credentials = connection ?: return
         val state = _uiState.value
         val audio = audioClient.state.value
         if (!screenActive || state.isLeaving || connectJob?.isActive == true ||
-            (state.rejoinPinState != null && pinCode == null) ||
             audio.status !in listOf(VoiceRoomAudioStatus.IDLE, VoiceRoomAudioStatus.DISCONNECTED)
         ) return
         if (audio.disconnectReason in listOf(VoiceRoomDisconnectReason.ROOM_CLOSED,
@@ -153,15 +147,14 @@ class VoiceRoomDetailVM @Inject constructor(
         ) return
         val expiresAt = credentials.expiresAtEpochSeconds
         val renew = when {
-            state.requiresRejoin || pinCode != null -> true
+            state.requiresRejoin -> true
             expiresAt != null -> expiresAt <= System.currentTimeMillis() / 1_000 + 30
             else -> audio.disconnectReason == VoiceRoomDisconnectReason.CONNECTION_FAILED
         }
         microphoneJob?.cancel()
         speakingPermissions.clear()
         _uiState.update { it.copy(requiresRejoin = renew, microphoneState = UiRequestState.Idle, microphoneErrorRes = null,
-            memberCanPublish = null,
-            rejoinPinState = if (pinCode != null) UiRequestState.Loading else null) }
+            memberCanPublish = null) }
         if (renew) stopRealtime() else startRealtime()
         audioClient.disconnect()
         connectJob = viewModelScope.launch {
@@ -169,13 +162,13 @@ class VoiceRoomDetailVM @Inject constructor(
                 withTimeout(30_000) {
                     val active = if (renew) {
                         val id = credentials.room.id
-                        val fresh = voiceRoomUseCase.joinRoom(id, JoinVoiceRoomParams(pinCode))
+                        val fresh = voiceRoomUseCase.joinRoom(id)
                         ensureActive()
                         if (fresh.room.id != id) throw AppException.InvalidServerResponse
                         connection = fresh
                         appliedRoomVersion = ++roomRequestVersion
                         applyRoom(fresh.room)
-                        _uiState.update { it.copy(requiresRejoin = false, rejoinPinState = null) }
+                        _uiState.update { it.copy(requiresRejoin = false) }
                         startRealtime()
                         requestRoomRefresh()
                         fresh
@@ -189,7 +182,7 @@ class VoiceRoomDetailVM @Inject constructor(
                 }
             } catch (error: TimeoutCancellationException) {
                 ensureActive()
-                connectionFailed(AppException.ServiceTimeout)
+                connectionFailed()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -197,22 +190,18 @@ class VoiceRoomDetailVM @Inject constructor(
                 when (error) {
                     AppException.NotFound, AppException.ResourceGone -> exitFromServer(R.string.voice_room_closed)
                     AppException.VoiceRoomFull -> exitFromServer(R.string.voice_room_full)
-                    AppException.VoiceRoomInvalidPin -> {
-                        audioClient.disconnect(VoiceRoomDisconnectReason.CONNECTION_FAILED)
-                        _uiState.update { it.copy(rejoinPinState = if (pinCode == null) UiRequestState.Idle
-                            else UiRequestState.Error(AppException.VoiceRoomInvalidPin)) }
-                    }
-                    else -> connectionFailed(error as? AppException ?: AppException.Unknow)
+                    AppException.VoiceRoomRemoved -> exitFromServer(R.string.voice_room_removed)
+                    AppException.VoiceRoomInviteInvalid -> exitFromServer(R.string.voice_room_invite_invalid)
+                    else -> connectionFailed()
                 }
             }
         }
     }
 
-    private fun connectionFailed(error: AppException) {
+    private fun connectionFailed() {
         if (audioClient.state.value.status != VoiceRoomAudioStatus.DISCONNECTED) {
             audioClient.disconnect(VoiceRoomDisconnectReason.CONNECTION_FAILED)
         }
-        _uiState.update { it.copy(rejoinPinState = it.rejoinPinState?.let { UiRequestState.Error(error) }) }
     }
 
     fun setMicrophonePermission(granted: Boolean) {
@@ -279,7 +268,7 @@ class VoiceRoomDetailVM @Inject constructor(
 
     fun onScreenStarted() {
         screenActive = true
-        if (isLeaving() || _uiState.value.rejoinPinState != null) return
+        if (isLeaving()) return
         if (!inPictureInPicture && _uiState.value.selectedTab == VoiceRoomDetailTab.CHAT) {
             _uiState.update { it.copy(unreadChatCount = 0) }
         }
@@ -303,8 +292,7 @@ class VoiceRoomDetailVM @Inject constructor(
         connectJob?.cancel()
         microphoneJob?.cancel()
         audioClient.disconnect(reason)
-        _uiState.update { it.copy(microphoneState = UiRequestState.Idle,
-            rejoinPinState = it.rejoinPinState?.let { UiRequestState.Idle }) }
+        _uiState.update { it.copy(microphoneState = UiRequestState.Idle) }
     }
 
     fun leaveRoom() {
@@ -375,6 +363,11 @@ class VoiceRoomDetailVM @Inject constructor(
             hostActionState = UiRequestState.Idle, hostMessageRes = null) }
     }
 
+    fun renewInvite() = runHostAction(VoiceRoomHostAction.RenewInvite) { id ->
+        val code = voiceRoomUseCase.renewInviteCode(id)
+        _uiState.update { it.copy(room = it.room?.copy(inviteCode = code)) }
+    }
+
     fun closeRoom() = runHostAction(VoiceRoomHostAction.Close, voiceRoomUseCase::closeRoom)
 
     fun dismissHostConfirmation() {
@@ -441,6 +434,7 @@ class VoiceRoomDetailVM @Inject constructor(
                 val message = when (action) {
                     VoiceRoomHostAction.Close -> return@launch exitFromServer(R.string.voice_room_closed_by_you)
                     VoiceRoomHostAction.Update -> R.string.voice_room_settings_saved
+                    VoiceRoomHostAction.RenewInvite -> R.string.voice_room_invite_renewed
                     is VoiceRoomMemberAction -> action.successRes
                 }
                 appliedRoomVersion = ++roomRequestVersion
@@ -475,7 +469,7 @@ class VoiceRoomDetailVM @Inject constructor(
         hostRevision++
         appliedRoomVersion = ++roomRequestVersion
         _uiState.update { state -> state.copy(room = state.room?.let { room ->
-            room.copy(host = host, pinCode = if (state.localParticipantId == host.id) room.pinCode else null)
+            room.copy(host = host, inviteCode = room.inviteCode.takeIf { state.localParticipantId == host.id })
         }, showRoomSettings = false, hostConfirmation = null) }
         enforceSpeakingPermission()
         requestRoomRefresh()
@@ -802,7 +796,7 @@ class VoiceRoomDetailVM @Inject constructor(
         connection = null
         navigationState.setExitMessage(messageRes)
         _uiState.update { it.copy(room = null, leaveState = UiRequestState.Success, exitMessageRes = messageRes,
-            rejoinPinState = null, microphoneState = UiRequestState.Idle) }
+            microphoneState = UiRequestState.Idle) }
     }
 
     private fun microphoneFailed(messageRes: Int) {

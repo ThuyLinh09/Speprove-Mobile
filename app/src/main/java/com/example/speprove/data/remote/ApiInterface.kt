@@ -14,6 +14,7 @@ import com.example.speprove.data.remote.dto.payment.CreatePaymentRequest
 import com.example.speprove.data.remote.dto.payment.PaymentResponse
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.data.remote.dto.attempt.LeaderboardEntryResponse
+import com.example.speprove.data.remote.dto.voiceRoom.InviteCodeResponse
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.SocketTicketResponse
@@ -378,6 +379,9 @@ interface ApiInterface {
         @Path("id") id: String,
         @Body params: JoinVoiceRoomParams
     ): Response<ApiResponse<JoinVoiceRoomResponse>>
+
+    @POST(VOICE_ROOM_INVITE_CODE)
+    suspend fun renewVoiceRoomInvite(@Path("id") id: String): Response<ApiResponse<InviteCodeResponse>>
 
     @POST(VOICE_ROOM_LEAVE)
     suspend fun leaveVoiceRoom(@Path("id") id: String): Response<ApiResponse<Unit>>

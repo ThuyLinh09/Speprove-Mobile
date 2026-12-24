@@ -65,7 +65,8 @@ sealed class AppException: Exception(){
     object UnreadableAudio : RecordingRejected()
     object VoiceRoomAlreadyActive: AppException()
     object VoiceRoomFull: AppException()
-    object VoiceRoomInvalidPin: AppException()
+    object VoiceRoomInviteInvalid: AppException()
+    object VoiceRoomRemoved: AppException()
 
     // External
     object ExternalService: AppException()

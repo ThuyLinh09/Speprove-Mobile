@@ -20,7 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,11 +60,9 @@ internal fun CreateVoiceRoomDialog(
     var level by rememberSaveable(createdRoom?.id) { mutableStateOf(createdRoom?.level ?: VoiceRoomLevel.ALL) }
     var maxParticipants by rememberSaveable(createdRoom?.id) { mutableStateOf(createdRoom?.maxParticipants ?: 2) }
     var isPrivate by rememberSaveable(createdRoom?.id) { mutableStateOf(createdRoom?.isPrivate ?: false) }
-    var pinCode by remember(createdRoom?.id) { mutableStateOf(createdRoom?.pinCode.orEmpty()) }
     val busy = checkingCreatedRoom || createState == UiRequestState.Loading || joinState == UiRequestState.Loading
     val editable = !busy && createdRoom == null && !creationUncertain
-    val valid = title.trim().isNotEmpty() && title.trim().length <= 100 &&
-        (!isPrivate || pinCode.length == 6)
+    val valid = title.trim().isNotEmpty() && title.trim().length <= 100
     val canRetryCreation = creationUncertain && creationCheckMessageRes == R.string.voice_room_creation_not_found
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -111,7 +108,11 @@ internal fun CreateVoiceRoomDialog(
                     Switch(checked = isPrivate, onCheckedChange = { isPrivate = it }, enabled = editable)
                 }
                 if (isPrivate) {
-                    VoiceRoomPinField(value = pinCode, onValueChange = { pinCode = it }, enabled = editable)
+                    Text(
+                        stringResource(R.string.voice_room_private_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 if (createdRoom != null) {
                     Text(stringResource(R.string.voice_room_created_retry), style = MaterialTheme.typography.bodySmall)
@@ -141,8 +142,7 @@ internal fun CreateVoiceRoomDialog(
                     when {
                         canRetryCreation -> onRetryCreation()
                         creationUncertain -> onCheckCreatedRoom()
-                        else -> onConfirm(CreateVoiceRoomParams(title.trim(), topic, level, maxParticipants,
-                            isPrivate, pinCode.takeIf { isPrivate }))
+                        else -> onConfirm(CreateVoiceRoomParams(title.trim(), topic, level, maxParticipants, isPrivate))
                     }
                 }
             ) {

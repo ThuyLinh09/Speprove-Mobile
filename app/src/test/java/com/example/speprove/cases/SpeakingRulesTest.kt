@@ -9,6 +9,7 @@ import com.example.speprove.data.remote.dto.attempt.AttemptResponse
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.AttemptSummary
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomInvite
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 import com.example.speprove.domain.useCases.MockTestUseCase
@@ -82,11 +83,12 @@ class SpeakingRulesTest {
     }
 
     @Test
-    fun `TC-AND-UNIT-013 only a six digit PIN is accepted`() {
-        val pins = listOf("12345", "12a456", "012345", "1234567")
-        assertEquals(listOf("012345"), pins.filter {
-            accepted(CreateVoiceRoomParams("Travel", isPrivate = true, pinCode = it))
-        })
+    fun `TC-AND-UNIT-013 only a Speprove room link is read as an invite`() {
+        val id = "6b2bc069e06d781144a6a98f"
+        assertEquals(VoiceRoomInvite(id, "a-B_9"), VoiceRoomInvite.parse("Join https://speprove.app/voice-rooms/$id?invite=a-B_9"))
+        assertEquals(VoiceRoomInvite(id), VoiceRoomInvite.parse("https://speprove.app/voice-rooms/$id"))
+        assertEquals(null, VoiceRoomInvite.parse("https://example.com/voice-rooms/$id?invite=a"))
+        assertEquals(null, VoiceRoomInvite.parse("https://speprove.app/voice-rooms/new"))
     }
 
     @Test

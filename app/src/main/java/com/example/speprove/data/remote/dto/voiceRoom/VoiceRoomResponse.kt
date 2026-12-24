@@ -19,7 +19,7 @@ data class VoiceRoomResponse(
     val speakingPolicy: VoiceRoomPolicy?,
     val questionPinPolicy: VoiceRoomPolicy?,
     val createdAt: String,
-    val pinCode: String? = null,
+    val inviteCode: String? = null,
     val welcomeMessage: String? = null,
     val pinnedQuestion: PinnedQuestionResponse? = null
 )
