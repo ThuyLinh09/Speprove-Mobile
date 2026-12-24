@@ -56,6 +56,7 @@ class PracticeScreenTest : ComposeCase() {
     private val player = mock<AudioPlayer>()
     private val recorder = mock<AudioRecorder>()
     private val attempts = mock<AttemptUseCase>()
+    private val credits = TestCredits(balance = 5)
     private val words = mock<VocabularySuggestionsUseCase>()
     private val voices = mock<VoiceUseCase>()
     private val progress = mock<PracticeProgressStore>()
@@ -72,7 +73,7 @@ class PracticeScreenTest : ComposeCase() {
     private lateinit var history: PracticeHistoryVM
     private var historyId by mutableStateOf<String?>(null)
 
-    private fun practice() = track(PracticeVM(questions, player, recorder, attempts, voices, words, progress))
+    private fun practice() = track(PracticeVM(questions, player, recorder, attempts, voices, words, progress, credits.useCase))
 
     @Before
     fun setup() {
@@ -167,6 +168,7 @@ class PracticeScreenTest : ComposeCase() {
         text(cue.content).performClick()
         text(label(R.string.practice_question_part, 3)).performClick()
         click(R.string.practice_part1_list_title)
+        assertEquals(children, vm.uiState.value.followUps)
         text(children.last().content).performClick()
         settle()
         icon(R.string.practice_show_question).performClick()
@@ -263,7 +265,10 @@ class PracticeScreenTest : ComposeCase() {
         whenever(recorder.stopRecording()).thenReturn(file)
         runBlocking {
             whenever(attempts.uploadAudio(file)).thenReturn("deferred")
-            whenever(attempts.createAttempt(any())).thenAnswer { throw AppException.InsufficientBalance }
+            whenever(attempts.createAttempt(any())).thenAnswer {
+                if (credits.balance < 5) throw AppException.InsufficientBalance
+                "accepted"
+            }
         }
         render { Exercise() }
         text(first.content).performClick()
@@ -271,7 +276,9 @@ class PracticeScreenTest : ComposeCase() {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
         settle()
         icon(R.string.practice_stop_recording).performClick()
+        credits.balance = 4
         click(R.string.submit)
+        node(R.string.insufficient_balance_title).assertExists()
         click(R.string.insufficient_balance_later)
         settle()
         node(R.string.insufficient_balance_title).assertDoesNotExist()
@@ -318,7 +325,7 @@ class PracticeScreenTest : ComposeCase() {
             text(card.text).assertExists()
             text(card.meaning).assertExists()
             text("“${card.example}”").assertExists()
-            ui.onAllNodesWithText("word").onFirst().assertExists()
+            ui.onAllNodesWithText(label(R.string.vocabulary_type_word)).onFirst().assertExists()
             text(card.meaning).performTouchInput { swipe(center, centerRight + androidx.compose.ui.geometry.Offset(600f, 0f)) }
             settle()
         }

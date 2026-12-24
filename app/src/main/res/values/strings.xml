@@ -533,6 +533,7 @@
     <string name="practice_history_title">Lịch sử luyện tập</string>
     <string name="attempt_public">Công khai</string>
     <string name="attempt_private">Riêng tư</string>
+    <string name="attempt_change_visibility">Thay đổi quyền riêng tư của bài luyện tập</string>
     <string name="attempt_publish_title">Công khai bài luyện tập?</string>
     <string name="attempt_publish_info">Bài của bạn có thể xuất hiện trên Bảng vàng của câu hỏi này. Bất kỳ ai cũng có thể nghe bản ghi, xem tên, ảnh đại diện, điểm và trích đoạn bài nói của bạn trên bảng.</string>
     <string name="attempt_hide_title">Chuyển bài về riêng tư?</string>

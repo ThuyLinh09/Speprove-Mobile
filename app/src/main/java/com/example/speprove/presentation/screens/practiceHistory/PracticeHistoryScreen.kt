@@ -194,6 +194,7 @@ private fun PracticeHistoryScaffold(
 }
 
 @Preview(name = "Practice history - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Practice history - Narrow", widthDp = 320, heightDp = 740, fontScale = 1.2f)
 @Preview(
     name = "Practice history - Dark",
     widthDp = 393,
@@ -251,8 +252,14 @@ private fun PracticeHistoryScreenPreview() {
         evaluation = null
     )
     val attempts = listOf(
-        processing,
+        completed.copy(
+            id = "attempt-4",
+            createdAt = "2026-12-12T09:30:00Z",
+            summary = completed.summary?.copy(estimated = false),
+            isPublic = true
+        ),
         completed,
+        processing,
         processing.copy(
             id = "attempt-1", status = AttemptStatus.FAILED, createdAt = "2026-12-12T09:00:00Z",
             failureCode = "STAGE_TIMEOUT", refundedAt = "2026-12-12T09:01:00Z", stages = emptyMap()

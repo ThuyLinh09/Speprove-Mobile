@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.AttemptStatus
+import com.example.speprove.domain.models.credit.Pricing
 import com.example.speprove.domain.models.file.FilePurpose
+import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.models.question.PracticeQuestionDetail
 import com.example.speprove.domain.models.question.Question
 import com.example.speprove.domain.models.vocabulary.VocabularySuggestion
@@ -15,8 +17,10 @@ import com.example.speprove.domain.models.vocabulary.VocabularySuggestionLevel
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
 import com.example.speprove.domain.repository.AccountRepository
 import com.example.speprove.domain.repository.AttemptRepository
+import com.example.speprove.domain.repository.CreditRepository
 import com.example.speprove.domain.repository.FileRepository
 import com.example.speprove.domain.useCases.AttemptUseCase
+import com.example.speprove.domain.useCases.CreditUseCase
 import com.example.speprove.domain.useCases.QuestionUseCase
 import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
@@ -26,12 +30,36 @@ import com.example.speprove.presentation.screens.practice.PracticeVM
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryVM
 import com.example.speprove.testing.*
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.mockito.kotlin.*
+
+// Local repositories keep pricing and balance checks on the production CreditUseCase.
+internal class TestCredits(var balance: Int = 100) {
+    private val accounts = mock<AccountRepository>()
+    private val repository = mock<CreditRepository>()
+    val useCase = CreditUseCase(repository, accounts)
+
+    init {
+        val pricing = Pricing(
+            practice = mapOf(1 to 5, 2 to 5, 3 to 5),
+            mock = mapOf(
+                SpeakingSessionType.MOCK_PART_1 to 40,
+                SpeakingSessionType.MOCK_PART_2 to 20,
+                SpeakingSessionType.MOCK_PART_3 to 50,
+                SpeakingSessionType.FULL_TEST to 100
+            )
+        )
+        runBlocking {
+            whenever(repository.getPricing()).thenReturn(pricing)
+            whenever(accounts.getProfile()).thenAnswer { user(balance = balance) }
+        }
+    }
+}
 
 class PracticeFlowTest {
     @get:Rule val main = MainDispatcherRule()
@@ -40,21 +68,20 @@ class PracticeFlowTest {
     private val recorder = mock<AudioRecorder>()
     private val uploads = mock<FileRepository>()
     private val repo = mock<AttemptRepository>()
-    private val accounts = mock<AccountRepository>()
-    private val attempts = AttemptUseCase(uploads, repo, accounts)
+    private val credits = TestCredits(balance = 5)
+    private val attempts = AttemptUseCase(uploads, repo)
     private val vocabulary = mock<VocabularySuggestionsUseCase>()
     private val first = question("q1", 1)
     private val second = question("q2", 2)
 
     private suspend fun TestScope.recorded(question: Question): PracticeVM {
-        whenever(accounts.getProfile()).thenReturn(user(balance = 20))
         val voices = mock<VoiceUseCase>()
         whenever(voices.getPreferredVoiceId()).thenReturn("v1")
         whenever(questions.getQuestionPage(any())).thenReturn(pageOf(first, second))
         whenever(questions.getPracticeQuestionDetail(question.id))
             .thenReturn(PracticeQuestionDetail(question, "forecast", topicId = "travel"))
         whenever(questions.getAudioQuestion(question.questionId, "v1")).thenReturn("audio")
-        val vm = PracticeVM(questions, mock(), recorder, attempts, voices, vocabulary, mock())
+        val vm = PracticeVM(questions, mock(), recorder, attempts, voices, vocabulary, mock(), credits.useCase)
         vm.onScreenStarted()
         vm.questionPager.load("forecast", 1, "travel", null, null)
         runCurrent()
@@ -73,7 +100,11 @@ class PracticeFlowTest {
     @Test
     fun `TC-AND-INT-005 deferring top up keeps the unanswered recording`() = main.runClockTest {
         val vm = recorded(first)
-        whenever(repo.createAttempt(any())).thenAnswer { throw AppException.InsufficientBalance }
+        credits.balance = 4
+        whenever(repo.createAttempt(any())).thenAnswer {
+            if (credits.balance < 5) throw AppException.InsufficientBalance
+            "accepted"
+        }
         vm.submitAudio()
         runCurrent()
         assertEquals(UiRequestState.Error(AppException.InsufficientBalance), vm.uiState.value.submitAudioState)
@@ -108,7 +139,7 @@ class PracticeFlowTest {
 
     @Test
     fun `TC-AND-INT-007 new question clears the previous suggestions`() = runTest {
-        val vm = PracticeVM(questions, mock(), recorder, attempts, mock(), vocabulary, mock())
+        val vm = PracticeVM(questions, mock(), recorder, attempts, mock(), vocabulary, mock(), credits.useCase)
         val words = listOf("trip", "journey").map {
             VocabularySuggestion(it, first.questionId, it, VocabularySuggestionKind.WORD, "meaning", "example", VocabularySuggestionLevel.BASIC)
         }

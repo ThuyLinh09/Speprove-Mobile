@@ -92,5 +92,5 @@ class MockTestSelectionVM @Inject constructor(
     }
 
     private fun SpeakingSession.toRecentMockTest(action: SessionAction): RecentMockTest? =
-        type?.let { mode -> RecentMockTest(id, mode, action, result?.overall) }
+        type?.takeUnless { it.isLevelTest }?.let { mode -> RecentMockTest(id, mode, action, result?.overall) }
 }

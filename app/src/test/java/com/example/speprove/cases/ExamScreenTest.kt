@@ -10,7 +10,6 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.data.local.PendingMockTestAnswers
 import com.example.speprove.data.remote.socket.MockTestSocketClient
-import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.attempt.Evaluation
 import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
 import com.example.speprove.domain.models.payment.CreditPackage
@@ -61,6 +60,7 @@ class ExamScreenTest : ComposeCase() {
     private val recorder = mock<AudioRecorder>()
     private val pending = mock<PendingMockTestAnswers>()
     private val updates = MutableSharedFlow<MockTestSocketClient.Update>(extraBufferCapacity = 1)
+    private val credits = TestCredits()
     private val part1 = SpeakingSessionType.MOCK_PART_1
     private val current = session("exam", SpeakingSessionStatus.IN_PROGRESS)
     private val examiner = Voice("v2", "Sam", 1, "en-GB", false)
@@ -77,7 +77,8 @@ class ExamScreenTest : ComposeCase() {
     }
 
     private fun exam() = track(MockTestVM(exams, voices, speaker, recorder, mock(), pending,
-        RuntimeEnvironment.getApplication(), mock { on { updates() } doReturn this@ExamScreenTest.updates }))
+        RuntimeEnvironment.getApplication(), mock { on { updates() } doReturn this@ExamScreenTest.updates },
+        credits.useCase))
 
     private fun prompt(part: Int = 1, index: Int = 0) = SpeakingSessionQuestion(false, null, index, index + 1,
         MockTestQuestion("q$index", part, "A trip", listOf("Where you went"), "audio-$index"))
@@ -106,19 +107,20 @@ class ExamScreenTest : ComposeCase() {
         runBlocking {
             whenever(profiles.getAccountId()).thenReturn("an")
             whenever(payments.getPackages()).thenReturn(listOf(CreditPackage("pack", 50000, 50)))
-            whenever(exams.createNewSession(any())).thenAnswer { throw AppException.InsufficientBalance }
+            credits.balance = 39
         }
         val payment = track(PaymentVM(payments, profiles, mock(), mock()))
         var paying by mutableStateOf(false)
         render {
             if (paying) PaymentScreen({}, payment)
-            else MockTestScreen(SpeakingSessionType.FULL_TEST, {}, { paying = true }, onViewResult = {}, mockTestVM = vm)
+            else MockTestScreen(part1, {}, { paying = true }, onViewResult = {}, mockTestVM = vm)
         }
         click(R.string.mock_test_start)
         node(R.string.insufficient_balance_title).assertExists()
         click(R.string.payment_top_up)
-        text(label(R.string.payment_package_points, 50)).assertExists()
+        ui.onNode(hasText(label(R.string.payment_package_points, 50)) and isSelected()).assertExists()
         assertNull(vm.uiState.value.sessionId)
+        runBlocking { verify(exams, never()).createNewSession(any()) }
         verify(recorder, never()).startRecording()
     }
 
@@ -143,7 +145,7 @@ class ExamScreenTest : ComposeCase() {
     @Test
     fun `TC-AND-UI-018 each selection shows its price and opens the matching lobby`() {
         runBlocking { whenever(exams.getSpeakingSessions(1, 50)).thenReturn(pageOf()) }
-        val picker = track(MockTestSelectionVM(exams, mock(), mock()))
+        val picker = track(MockTestSelectionVM(exams, mock(), mock(), credits.useCase))
         val lobby = exam()
         var selected by mutableStateOf<SpeakingSessionType?>(null)
         render {
@@ -153,6 +155,8 @@ class ExamScreenTest : ComposeCase() {
         }
         val costs = mapOf(SpeakingSessionType.FULL_TEST to 100, part1 to 40,
             SpeakingSessionType.MOCK_PART_2 to 20, SpeakingSessionType.MOCK_PART_3 to 50)
+        val questions = mapOf(SpeakingSessionType.FULL_TEST to 14, part1 to 9,
+            SpeakingSessionType.MOCK_PART_2 to 1, SpeakingSessionType.MOCK_PART_3 to 4)
         assertEquals(costs.keys, mockTestModeConfigs.map { it.type }.toSet())
         for (mode in mockTestModeConfigs) {
             val price = costs.getValue(mode.type)
@@ -163,7 +167,7 @@ class ExamScreenTest : ComposeCase() {
             assertEquals(mode.type, selected)
             text(mode.partLabel).assertExists()
             text(mode.title).assertExists()
-            text(label(R.string.mock_selection_questions, mode.questionCount)).assertExists()
+            text(label(R.string.mock_selection_questions, questions.getValue(mode.type))).assertExists()
             text(label(R.string.mock_selection_duration, mode.durationMinutes)).assertExists()
             ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
             settle()
@@ -177,7 +181,10 @@ class ExamScreenTest : ComposeCase() {
         val vm = start()
         runBlocking { verify(exams).createNewSession(CreateNewSessionParams("v2", part1)) }
         verify(recorder, never()).startRecording()
-        elapse(4)
+        assertEquals(3, vm.uiState.value.remainingSeconds)
+        elapse(2)
+        verify(recorder, never()).startRecording()
+        elapse(1)
         node(R.string.mock_test_recording_answer).assertExists()
         verify(recorder).startRecording()
         assertTrue(vm.uiState.value.isRecording)

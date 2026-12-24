@@ -34,6 +34,18 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <receiver
+            android:name=".presentation.widget.LearningPathWidget"
+            android:exported="false"
+            android:label="@string/tab_learning_path">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.speprove.app.LEARNING_PATH_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/learning_path_widget_info" />
+        </receiver>
         <activity
             android:name=".presentation.MainActivity"
             android:launchMode="singleTop"

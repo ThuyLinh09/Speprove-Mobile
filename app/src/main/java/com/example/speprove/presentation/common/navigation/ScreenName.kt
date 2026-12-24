@@ -19,9 +19,11 @@ object ScreenName {
     const val PASSWORD_RECOVERY_GRAPH = "password_recovery"
     const val VOICE_ROOM_SCREEN = "voice-room/{roomId}"
     const val MAIN_SCREEN = "main_screen"
+    const val ONBOARDING = "onboarding"
+    const val PROGRESS = "learning-progress"
     const val NOTIFICATIONS = "notifications"
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}?name={name}"
-    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}"
+    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}&words={words}"
     const val ATTEMPT_SCREEN = "attempt_screen/{questionId}"
     const val LEADERBOARD = "leaderboard/{questionId}"
     const val MOCK_TEST_SCREEN = "mock-test/{part}"
@@ -49,7 +51,8 @@ object ScreenName {
         part: Int = 1,
         category: String = "-",
         questionId: String? = null,
-        topicName: String? = null
+        topicName: String? = null,
+        showWords: Boolean = false
     ): String {
         val path = PRACTICE_SCREEN.substringBefore('?')
             .replace("{forecastId}", Uri.encode(forecastId))
@@ -58,7 +61,8 @@ object ScreenName {
             .replace("{category}", Uri.encode(category))
         val query = listOfNotNull(
             questionId?.let { "question=${Uri.encode(it)}" },
-            topicName?.let { "topicName=${Uri.encode(it)}" }
+            topicName?.let { "topicName=${Uri.encode(it)}" },
+            "words=true".takeIf { showWords }
         )
         return if (query.isEmpty()) path else "$path?${query.joinToString("&")}"
     }

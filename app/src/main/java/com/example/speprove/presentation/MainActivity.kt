@@ -26,6 +26,7 @@ import com.example.speprove.presentation.screens.notification.notificationIdPatt
 import com.example.speprove.presentation.common.navigation.AppNavController
 import com.example.speprove.presentation.common.navigation.VoiceRoomNavigationState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.widget.EXTRA_OPEN_LEARNING_PATH
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var sessionSocket: SessionSocketClient
     @Inject lateinit var voiceRoomNavigation: VoiceRoomNavigationState
     private var pendingNotification by mutableStateOf<String?>(null)
+    private var openLearningPath by mutableStateOf(false)
 
     internal val supportsVoiceRoomPictureInPicture by lazy {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -79,7 +81,14 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SpeproveTheme {
-                AppNavController(tokenStorage, sessionSocket, pendingNotification) { pendingNotification = null }
+                AppNavController(
+                    tokenStorage = tokenStorage,
+                    sessionSocket = sessionSocket,
+                    pendingNotification = pendingNotification,
+                    consumeNotification = { pendingNotification = null },
+                    openLearningPath = openLearningPath,
+                    consumeOpenLearningPath = { openLearningPath = false }
+                )
             }
         }
     }
@@ -92,6 +101,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.notificationId()?.let { pendingNotification = it }
+        if (intent.getBooleanExtra(EXTRA_OPEN_LEARNING_PATH, false)) openLearningPath = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

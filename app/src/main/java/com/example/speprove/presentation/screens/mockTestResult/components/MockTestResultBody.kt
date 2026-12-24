@@ -30,6 +30,7 @@ import com.example.speprove.domain.models.attempt.AttemptWordAssessment
 import com.example.speprove.domain.models.attempt.Evaluation
 import com.example.speprove.domain.models.attempt.IssueCriterionEvaluation
 import com.example.speprove.domain.models.attempt.SimpleCriterionEvaluation
+import com.example.speprove.domain.models.learningPath.BAND_STEP
 import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionResult
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
@@ -45,11 +46,14 @@ import com.example.speprove.presentation.common.components.attempt.OverallBand
 import com.example.speprove.presentation.common.components.attempt.bandColors
 import com.example.speprove.presentation.common.components.attempt.scoreProgress
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
+import com.example.speprove.presentation.common.utils.toBand
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultUiState
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
+import kotlin.math.floor
 
 @Composable
 internal fun MockTestResultTopBar(onBack: () -> Unit) {
@@ -83,6 +87,7 @@ fun MockTestResultBody(
         }
 
         OverallResultCard(session)
+        if (session.type?.isLevelTest == true) LevelTestNote(session, result)
         CriteriaScoreSection(result)
 
         val parts = remember(session.attempts) {
@@ -138,6 +143,27 @@ fun MockTestResultBody(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LevelTestNote(session: SpeakingSession, result: SpeakingSessionResult) {
+    val palette = MaterialTheme.extendedColors.path
+    Surface(shape = MaterialTheme.shapes.large, color = palette.mint, contentColor = palette.leaf) {
+        Column(Modifier.fillMaxWidth().padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            (result.average ?: result.overall)?.let { average ->
+                // The half band that holds the average
+                val from = (floor(average / BAND_STEP) * BAND_STEP).coerceAtMost(9 - BAND_STEP)
+                Text(
+                    stringResource(R.string.level_test_range, "${from.toBand()}–${(from + BAND_STEP).toBand()}"),
+                    style = MaterialTheme.typography.titleSmall
+                )
+            }
+            Text(
+                stringResource(R.string.level_test_disclaimer, session.totalQuestions),
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }

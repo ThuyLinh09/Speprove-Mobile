@@ -21,7 +21,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -50,6 +52,9 @@ import com.example.speprove.presentation.screens.account.AccountVM
 import com.example.speprove.presentation.screens.forecast.ForecastsScreen
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
+import com.example.speprove.presentation.screens.learningPath.GuestLearningPath
+import com.example.speprove.presentation.screens.learningPath.LearningPathEvent
+import com.example.speprove.presentation.screens.learningPath.LearningPathScreen
 import com.example.speprove.presentation.screens.mockTest.MockTestSelectionScreen
 import com.example.speprove.presentation.screens.notification.NotificationSync
 import com.example.speprove.presentation.screens.notification.NotificationVM
@@ -60,9 +65,23 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun MainScreen(
     rootNavController: NavController,
     onNotifications: () -> Unit,
-    onGuestLogin: (() -> Unit)? = null
+    onGuestLogin: (() -> Unit)? = null,
+    openLearningPath: Boolean = false,
+    consumeOpenLearningPath: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+    val openTab = { destination: AppDestinations ->
+        navController.navigate(destination.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    LaunchedEffect(openLearningPath) {
+        if (!openLearningPath) return@LaunchedEffect
+        openTab(AppDestinations.LEARNING_PATH)
+        consumeOpenLearningPath()
+    }
     val unreadCount = if (onGuestLogin == null) {
         val notificationVM: NotificationVM = hiltViewModel()
         NotificationSync(notificationVM, inboxVisible = false)
@@ -78,14 +97,10 @@ fun MainScreen(
                 onGuestLogin()
                 return@select
             }
-            navController.navigate(destination.route) {
-                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
+            openTab(destination)
         }
     ) {
-        MainNavHost(navController, rootNavController, onGuestLogin)
+        MainNavHost(navController, rootNavController, onGuestLogin) { openTab(AppDestinations.FORECAST) }
     }
 }
 
@@ -113,8 +128,14 @@ private fun MainBody(
 private fun MainNavHost(
     navController: NavHostController,
     rootNavController: NavController,
-    onGuestLogin: (() -> Unit)?
+    onGuestLogin: (() -> Unit)?,
+    onForecast: () -> Unit
 ) {
+    // A guest has no path, so the first tab stays the one where they can practice
+    val startTab = rememberSaveable {
+        if (onGuestLogin == null) AppDestinations.LEARNING_PATH.route else AppDestinations.FORECAST.route
+    }
+
     fun openDetail(route: String) {
         if (rootNavController.currentDestination?.route != ScreenName.MAIN_SCREEN) return
         rootNavController.navigate(route)
@@ -122,9 +143,37 @@ private fun MainNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = AppDestinations.FORECAST.route,
+        startDestination = startTab,
         modifier = Modifier.fillMaxSize(),
     ) {
+        composable(AppDestinations.LEARNING_PATH.route) {
+            if (onGuestLogin != null) {
+                GuestLearningPath(onGuestLogin)
+                return@composable
+            }
+            LearningPathScreen(
+                onEvent = { event ->
+                    when (event) {
+                        LearningPathEvent.OpenSurvey -> openDetail(ScreenName.ONBOARDING)
+                        is LearningPathEvent.OpenQuestion -> openDetail(
+                            ScreenName.practice(
+                                event.forecastId,
+                                part = event.part,
+                                questionId = event.questionId,
+                                showWords = event.showWords
+                            )
+                        )
+                        is LearningPathEvent.OpenMockTest -> openDetail(ScreenName.mockTest(event.type))
+                        is LearningPathEvent.OpenLevelTest ->
+                            openDetail(ScreenName.resumeMockTest(event.id, event.kind))
+                        is LearningPathEvent.ShowMessage -> Unit
+                    }
+                },
+                onForecast = onForecast,
+                onProgress = { openDetail(ScreenName.PROGRESS) },
+                onOpenTestResult = { openDetail(ScreenName.mockTestResult(it)) }
+            )
+        }
         composable(AppDestinations.FORECAST.route) {
             val resources = LocalResources.current
             ForecastsScreen(

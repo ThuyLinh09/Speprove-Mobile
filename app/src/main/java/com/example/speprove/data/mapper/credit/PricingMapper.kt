@@ -14,7 +14,9 @@ object PricingMapper : BaseMapper<List<PricingRuleResponse>, Pricing> {
             when (rule.type) {
                 "PRACTICE" -> rule.part?.let { practice[it] = rule.points }
                 "MOCK" -> {
-                    val mode = SpeakingSessionType.entries.firstOrNull { it.pricingPart == rule.part } ?: continue
+                    val mode = SpeakingSessionType.entries.firstOrNull {
+                        !it.isLevelTest && it.pricingPart == rule.part
+                    } ?: continue
                     mock[mode] = rule.points
                 }
             }

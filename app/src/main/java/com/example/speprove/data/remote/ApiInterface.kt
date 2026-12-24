@@ -54,6 +54,12 @@ import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
 import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 
+import com.example.speprove.data.remote.dto.learningPath.LearningPathResponse
+import com.example.speprove.data.remote.dto.learningPath.LearningProgressResponse
+import com.example.speprove.data.remote.dto.learningPath.LevelTestResponse
+import com.example.speprove.data.remote.dto.learningPath.PaceOptionResponse
+import com.example.speprove.data.remote.dto.learningPath.PathHistoryWeekResponse
+
 import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -273,6 +279,33 @@ interface ApiInterface {
     suspend fun getSpeakingSession(
         @Path("id") id: String
     ): Response<ApiResponse<SpeakingSessionResponse>>
+
+    // Learning path
+    @GET(LEARNING_PATH)
+    suspend fun getLearningPath(): Response<ApiResponse<LearningPathResponse>>
+
+    @PUT(LEARNING_GOAL)
+    suspend fun saveLearningGoal(@Body body: RequestBody): Response<ApiResponse<LearningPathResponse>>
+
+    @GET(LEARNING_PACE_OPTIONS)
+    suspend fun getPaceOptions(
+        @Query("from") speakingBand: Double?,
+        @Query("target") targetBand: Double
+    ): Response<ApiResponse<List<PaceOptionResponse>>>
+
+    @POST(LEARNING_LEVEL_TEST)
+    suspend fun startLevelTest(): Response<ApiResponse<LevelTestResponse>>
+
+    @PUT(LEARNING_TASK_COMPLETE)
+    suspend fun completePathTask(@Path("id") taskId: String): Response<ApiResponse<LearningPathResponse>>
+
+    @GET(LEARNING_PROGRESS)
+    suspend fun getLearningProgress(): Response<ApiResponse<LearningProgressResponse>>
+
+    @GET(LEARNING_WEEKS)
+    suspend fun getLearningWeeks(
+        @QueryMap pagination: Map<String, String>
+    ): Response<ApiResponse<List<PathHistoryWeekResponse>>>
 
     @GET(NOTIFICATION)
     suspend fun getNotifications(

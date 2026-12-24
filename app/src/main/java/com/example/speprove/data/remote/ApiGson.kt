@@ -4,6 +4,7 @@ import com.example.speprove.domain.models.attempt.AlignmentStatus
 import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.domain.models.attempt.IssueSeverity
 import com.example.speprove.domain.models.file.FilePurpose
+import com.example.speprove.domain.models.learningPath.Criterion
 import com.example.speprove.domain.models.notification.NotificationRefType
 import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
@@ -21,6 +22,7 @@ import com.google.gson.JsonSerializer
 
 internal fun createApiGson(): Gson = GsonBuilder()
     .registerEnumValues(AlignmentStatus::value)
+    .registerEnumValues(Criterion::value, exact = true)
     .registerEnumValues(AttemptStatus::name, exact = true)
     .registerEnumValues(IssueSeverity::value)
     .registerEnumValues(FilePurpose::value, exact = true)

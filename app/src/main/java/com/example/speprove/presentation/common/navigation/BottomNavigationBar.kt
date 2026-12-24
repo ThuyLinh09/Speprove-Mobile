@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.common.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -44,7 +45,8 @@ internal fun BottomNavigationBar(currentRoute: String?, onSelect: (AppDestinatio
                 .fillMaxWidth()
                 .height(BarHeight)
                 .clip(RoundedCornerShape(24.dp))
-                .background(colors.inverseSurface),
+                .background(colors.surfaceBright)
+                .border(1.dp, colors.surfaceContainerHighest, RoundedCornerShape(24.dp)),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -72,8 +74,8 @@ internal fun BottomNavigationBar(currentRoute: String?, onSelect: (AppDestinatio
                             Icon(
                                 imageVector = destination.icon,
                                 contentDescription = stringResource(destination.labelRes),
-                                tint = if (selected) colors.onPrimaryContainer else colors.inverseOnSurface.copy(alpha = 0.65f),
-                                modifier = Modifier.size(36.dp)
+                                tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                                modifier = Modifier.size(28.dp)
                             )
                         }
                     },

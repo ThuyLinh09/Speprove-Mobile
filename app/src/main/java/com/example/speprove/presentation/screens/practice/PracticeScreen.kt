@@ -62,6 +62,7 @@ fun PracticeScreen(
     part: String? = "1",
     targetId: String? = null,
     topicName: String? = null,
+    showWords: Boolean = false,
     onGuestLogin: (() -> Unit)? = null
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
@@ -179,6 +180,13 @@ fun PracticeScreen(
             category = part2Category,
             targetId = targetId
         )
+    }
+    var wordsShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(practiceVM, showWords, uiState.detailState) {
+        if (showWords && !wordsShown && uiState.detailState == UiRequestState.Success) {
+            wordsShown = true
+            practiceVM.openSuggestions()
+        }
     }
     LaunchedEffect(uiState.followUpState) {
         if (uiState.selectedQuestion?.part != 2) return@LaunchedEffect

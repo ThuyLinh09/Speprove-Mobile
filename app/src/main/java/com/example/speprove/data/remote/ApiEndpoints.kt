@@ -51,6 +51,15 @@ const val MOCK_TEST_ACTIVE = "$MOCK_TEST/active-session"
 const val MOCK_TEST_QUESTION = "$MOCK_TEST/{id}/current-question"
 const val MOCK_TEST_DETAILS = "$MOCK_TEST/{id}"
 
+// learning path
+const val LEARNING_PATH = "learning-path/me"
+const val LEARNING_GOAL = "learning-path/goal"
+const val LEARNING_PACE_OPTIONS = "learning-path/pace-options"
+const val LEARNING_LEVEL_TEST = "learning-path/test"
+const val LEARNING_TASK_COMPLETE = "learning-path/task/{id}/complete"
+const val LEARNING_PROGRESS = "learning-path/progress"
+const val LEARNING_WEEKS = "learning-path/week"
+
 // Credit and payment
 const val PRICING = "pricing"
 const val CREDIT_LOG = "credit-log"

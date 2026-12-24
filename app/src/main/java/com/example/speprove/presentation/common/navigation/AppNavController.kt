@@ -39,9 +39,11 @@ import com.example.speprove.presentation.screens.mockTest.MockTestScreen
 import com.example.speprove.presentation.screens.mockTestHistory.MockTestHistoryScreen
 import com.example.speprove.presentation.screens.mockTestResult.MockTestResultScreen
 import com.example.speprove.presentation.screens.notification.NotificationScreen
+import com.example.speprove.presentation.screens.onboarding.OnboardingScreen
 import com.example.speprove.presentation.screens.payment.PaymentScreen
 import com.example.speprove.presentation.screens.practice.PracticeScreen
 import com.example.speprove.presentation.screens.practiceHistory.PracticeHistoryScreen
+import com.example.speprove.presentation.screens.progress.ProgressScreen
 import com.example.speprove.presentation.screens.register.RegisterScreen
 import com.example.speprove.presentation.screens.register.RegisterVM
 import com.example.speprove.presentation.screens.resetPassword.ResetPasswordScreen
@@ -70,7 +72,9 @@ fun AppNavController(
     tokenStorage: TokenStorage,
     sessionSocket: SessionSocketClient,
     pendingNotification: String?,
-    consumeNotification: () -> Unit
+    consumeNotification: () -> Unit,
+    openLearningPath: Boolean = false,
+    consumeOpenLearningPath: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val currentEntry by navController.currentBackStackEntryAsState()
@@ -340,6 +344,10 @@ fun AppNavController(
                     nullable = true
                     defaultValue = null
                 },
+                navArgument("words") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
                 navArgument("part") { type = NavType.StringType }
             )
         ) { backStackEntry ->
@@ -358,6 +366,7 @@ fun AppNavController(
                 part = part,
                 targetId = backStackEntry.arguments?.getString("question"),
                 topicName = backStackEntry.arguments?.getString("topicName"),
+                showWords = backStackEntry.arguments?.getBoolean("words") == true,
                 onLeaderboardClick = { questionId ->
                     navController.navigateFrom(backStackEntry, ScreenName.leaderboard(questionId))
                 },
@@ -418,9 +427,32 @@ fun AppNavController(
         }
 
         composable(ScreenName.MAIN_SCREEN) { entry ->
-            MainScreen(navController, onGuestLogin = onGuestLogin, onNotifications = {
-                navController.navigateFrom(entry, ScreenName.NOTIFICATIONS)
-            })
+            MainScreen(
+                rootNavController = navController,
+                onGuestLogin = onGuestLogin,
+                onNotifications = { navController.navigateFrom(entry, ScreenName.NOTIFICATIONS) },
+                openLearningPath = openLearningPath,
+                consumeOpenLearningPath = consumeOpenLearningPath
+            )
+        }
+        composable(ScreenName.ONBOARDING) { entry ->
+            OnboardingScreen(
+                onClose = { if (navController.currentBackStackEntry === entry) navController.popBackStack() },
+                onOpenLevelTest = { id ->
+                    if (navController.currentBackStackEntry === entry) {
+                        navController.navigate(ScreenName.resumeMockTest(id, SpeakingSessionType.PLACEMENT)) {
+                            popUpTo(ScreenName.ONBOARDING) { inclusive = true }
+                        }
+                    }
+                }
+            )
+        }
+        composable(ScreenName.PROGRESS) { entry ->
+            ProgressScreen(
+                onBack = { navController.popBackStack() },
+                onOpenTest = { navController.navigateFrom(entry, ScreenName.mockTestResult(it)) },
+                onOpenAnswers = { navController.navigateFrom(entry, ScreenName.practiceHistory(it)) }
+            )
         }
         composable(ScreenName.NOTIFICATIONS) { entry ->
             val main = remember(entry) { navController.getBackStackEntry(ScreenName.MAIN_SCREEN) }

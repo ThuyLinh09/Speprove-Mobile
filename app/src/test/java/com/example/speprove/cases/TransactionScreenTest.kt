@@ -42,7 +42,9 @@ class TransactionScreenTest : ComposeCase() {
         }
         val vm = track(PaymentVM(payments, profiles, mock(), socket))
         render { PaymentScreen({}, vm) }
-        text(label(R.string.payment_package_points, 50)).performClick()
+        val pack = hasText(label(R.string.payment_package_points, 50)) and hasClickAction()
+        ui.onNode(pack).performClick()
+        ui.onNode(pack).assertIsSelected()
         node(R.string.payment_bank_transfer).assertExists()
         click(R.string.payment_create_qr)
         settle()

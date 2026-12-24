@@ -39,8 +39,27 @@ val mockTestModeConfigs = listOf(
     ),
 )
 
+private val levelTestConfigs = listOf(
+    MockTestModeInfo(
+        type = SpeakingSessionType.PLACEMENT,
+        partLabel = "Bài đo trình độ",
+        title = "Placement Test",
+        descriptionRes = R.string.level_test_summary,
+        durationMinutes = "7",
+        questionCount = 6,
+    ),
+    MockTestModeInfo(
+        type = SpeakingSessionType.MILESTONE,
+        partLabel = "Bài kiểm tra mốc",
+        title = "Milestone Test",
+        descriptionRes = R.string.level_test_summary,
+        durationMinutes = "7",
+        questionCount = 6,
+    ),
+)
+
 fun getMockTestModeInfo(
     type: SpeakingSessionType
 ): MockTestModeInfo {
-    return mockTestModeConfigs.first { it.type == type }
+    return (mockTestModeConfigs + levelTestConfigs).first { it.type == type }
 }

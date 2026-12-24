@@ -22,7 +22,8 @@ class SessionCleanup @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val tokens: TokenStorage,
     private val calls: SessionCalls,
-    private val recorder: AudioRecorder
+    private val recorder: AudioRecorder,
+    private val learningPath: LearningPathStore
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -35,6 +36,7 @@ class SessionCleanup @Inject constructor(
                 if (ended == null || ended == previous) return@collectLatest
 
                 calls.cancel(ended)
+                learningPath.notifyChanged()
                 if (previous != null) return@collectLatest
                 val cutoff = System.currentTimeMillis()
                 recorder.cancelRecording()

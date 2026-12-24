@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_background">#F7F9FF</color>
-    <color name="splash_background">#EFF2F7</color>
+    <color name="brand_background">#F5F5F5</color>
+    <color name="splash_background">#F5F5F5</color>
     <color name="practice_icon_gold">#FFC107</color>
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>

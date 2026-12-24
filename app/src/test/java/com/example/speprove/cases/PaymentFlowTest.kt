@@ -58,10 +58,21 @@ class PaymentFlowTest {
     fun `TC-AND-INT-009 expired payment cannot credit the account`() = runTest {
         val order = openOrder()
         val expired = order.copy(status = PaymentStatus.EXPIRED)
-        whenever(payments.getPayment("order")).thenReturn(order, expired)
-        advanceTimeBy(61_000)
+        // Only the simulated provider shares the coroutine clock. The QR uses wall time.
+        val deadline = testScheduler.currentTime + 60_000L
+        whenever(payments.getPayment("order")).thenAnswer {
+            if (testScheduler.currentTime < deadline) order else expired
+        }
+        advanceTimeBy(59_000)
         runCurrent()
+        verify(payments).getPayment("order")
+        assertEquals(order, vm.uiState.value.payment)
+        advanceTimeBy(1_000)
+        signals.emit(PaymentSocketClient.Signal.REFRESH)
+        runCurrent()
+        verify(payments, times(2)).getPayment("order")
         assertEquals(expired, vm.uiState.value.payment)
+        assertEquals(0L, vm.uiState.value.qrRemainingSeconds)
         vm.retryPaymentStatus()
         runCurrent()
         assertEquals(PaymentStatus.EXPIRED, vm.uiState.value.payment?.status)
