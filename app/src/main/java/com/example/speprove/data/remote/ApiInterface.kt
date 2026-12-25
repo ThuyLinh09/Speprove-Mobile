@@ -3,6 +3,7 @@ package com.example.speprove.data.remote
 import com.example.speprove.data.remote.dto.ApiResponse
 import com.example.speprove.data.remote.dto.account.AccountIdentityResponse
 import com.example.speprove.data.remote.dto.account.AccountResponse
+import com.example.speprove.data.remote.dto.account.IntroductionResponse
 import com.example.speprove.data.remote.dto.credit.CreditLogResponse
 import com.example.speprove.data.remote.dto.credit.PricingRuleResponse
 import com.example.speprove.data.remote.dto.notification.NotificationResponse
@@ -379,6 +380,12 @@ interface ApiInterface {
         @Path("id") id: String,
         @Body params: JoinVoiceRoomParams
     ): Response<ApiResponse<JoinVoiceRoomResponse>>
+
+    @GET(VOICE_ROOM_PARTICIPANT)
+    suspend fun getVoiceRoomIntroduction(
+        @Path("id") id: String,
+        @Path("userId") userId: String
+    ): Response<ApiResponse<IntroductionResponse>>
 
     @POST(VOICE_ROOM_INVITE_CODE)
     suspend fun renewVoiceRoomInvite(@Path("id") id: String): Response<ApiResponse<InviteCodeResponse>>

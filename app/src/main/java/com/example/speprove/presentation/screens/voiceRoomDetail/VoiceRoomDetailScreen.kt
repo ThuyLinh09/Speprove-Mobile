@@ -40,6 +40,7 @@ import com.example.speprove.presentation.screens.voiceRoomDetail.components.Voic
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomHostConfirmationDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomLayout
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomExitDialog
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomMemberDialog
 import kotlinx.coroutines.delay
 
 @Composable
@@ -165,10 +166,7 @@ fun VoiceRoomDetailScreen(
             participants.firstOrNull { it.isSpeaking } ?: participants.firstOrNull { !it.isLocal }
                 ?: participants.firstOrNull()
         } else null
-        val avatar = speaker?.let { participant ->
-            state.room?.members?.firstOrNull { it.id == participant.id }?.avatar
-                ?: state.room?.host?.takeIf { it.id == participant.id }?.avatar
-        }
+        val avatar = speaker?.let { state.room?.avatarOf(it.id) }
         val issueRes = when {
             state.leaveState == UiRequestState.Success -> when (state.exitMessageRes) {
                 R.string.voice_room_closed, R.string.voice_room_closed_by_you -> R.string.voice_room_pip_room_ended
@@ -237,6 +235,7 @@ fun VoiceRoomDetailScreen(
     }
     val inviteLink = state.room?.let(VoiceRoomInvite::linkTo)
     var showInvite by rememberSaveable { mutableStateOf(false) }
+    var selectedMember by rememberSaveable(roomId) { mutableStateOf<String?>(null) }
     VoiceRoomLayout(
         state = state,
         onBack = onBackClick,
@@ -257,7 +256,8 @@ fun VoiceRoomDetailScreen(
         onMicrophoneClick = onMicrophoneClick,
         onAudioClick = voiceRoomDetailVM::toggleRoomAudio,
         permissionPending = permissionPending,
-        onLeave = requestExit
+        onLeave = requestExit,
+        onMemberClick = { selectedMember = it }
     ) {
         VoiceRoomQuestionsPanel(
             state = questionsState, roomState = state,
@@ -297,6 +297,11 @@ fun VoiceRoomDetailScreen(
             onUnpin = voiceRoomDetailVM::unpinQuestion,
             onDismiss = { selectedQuestion = null }
         )
+    }
+    val member = state.audio.participants.firstOrNull { it.id == selectedMember }
+    val room = state.room
+    if (room != null && member != null && state.canInteract) {
+        VoiceRoomMemberDialog(room, member, onDismiss = { selectedMember = null })
     }
     if (showInvite && inviteLink != null) {
         VoiceRoomInviteDialog(state, inviteLink, voiceRoomDetailVM::renewInvite) { showInvite = false }

@@ -15,6 +15,7 @@ import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
 import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomChatMessage
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.account.Introduction
 import com.example.speprove.domain.repository.VoiceRoomRepository
 import javax.inject.Inject
 
@@ -43,6 +44,8 @@ class VoiceRoomUseCase @Inject constructor(private val repository: VoiceRoomRepo
 
     suspend fun joinRoom(id: String, params: JoinVoiceRoomParams = JoinVoiceRoomParams()): VoiceRoomConnection =
         repository.joinRoom(id, params)
+
+    suspend fun getIntroduction(id: String, userId: String): Introduction = repository.getIntroduction(id, userId)
 
     suspend fun renewInviteCode(id: String): String = repository.renewInviteCode(id)
 

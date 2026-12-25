@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +55,7 @@ import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetail
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomMemberAction
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionSelection
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionsUiState
+import com.example.speprove.presentation.screens.voiceRoomDetail.avatarOf
 import com.example.speprove.presentation.ui.theme.DialogMargin
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -79,6 +81,7 @@ internal fun VoiceRoomLayout(
     onAudioClick: () -> Unit,
     permissionPending: Boolean,
     onLeave: () -> Unit,
+    onMemberClick: (String) -> Unit = {},
     questionsPanel: @Composable () -> Unit
 ) {
     val room = state.room
@@ -94,7 +97,9 @@ internal fun VoiceRoomLayout(
                     if (room == null) {
                         ListStateMessage(stringResource(R.string.voice_room_session_missing), stringResource(R.string.back), onBack)
                     } else {
-                        VoiceRoomDetailBody(state, room, onRetryRoomSync, onHostAction, onOpenPinnedQuestion)
+                        VoiceRoomDetailBody(
+                            state, room, onRetryRoomSync, onHostAction, onOpenPinnedQuestion, onMemberClick
+                        )
                     }
                 }
                 if (room != null && panelOpen) {
@@ -259,7 +264,8 @@ private fun VoiceRoomDetailBody(
     room: VoiceRoom,
     onRetryRoomSync: () -> Unit,
     onHostAction: (VoiceRoomMemberAction, String) -> Unit,
-    onOpenPinnedQuestion: () -> Unit
+    onOpenPinnedQuestion: () -> Unit,
+    onMemberClick: (String) -> Unit
 ) {
     val audio = state.audio
     val roomScroll = rememberScrollState()
@@ -270,7 +276,7 @@ private fun VoiceRoomDetailBody(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             visible.forEach { member ->
-                ParticipantTile(member, room, state, onHostAction, Modifier.weight(1f).widthIn(max = 176.dp))
+                ParticipantTile(member, room, state, onHostAction, onMemberClick, Modifier.weight(1f).widthIn(max = 176.dp))
             }
             if (members.size > visible.size) {
                 Text("+${members.size - visible.size}", style = MaterialTheme.typography.labelMedium)
@@ -311,7 +317,10 @@ private fun VoiceRoomDetailBody(
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         participants.forEach { participant ->
                             key(participant.id) {
-                                ParticipantTile(participant, room, state, onHostAction, Modifier.weight(1f).fillMaxHeight())
+                                ParticipantTile(
+                                    participant, room, state, onHostAction, onMemberClick,
+                                    Modifier.weight(1f).fillMaxHeight()
+                                )
                             }
                         }
                         if (participants.size == 1) Spacer(Modifier.weight(1f))
@@ -328,16 +337,22 @@ private fun ParticipantTile(
     room: VoiceRoom,
     state: VoiceRoomDetailUiState,
     onHostAction: (VoiceRoomMemberAction, String) -> Unit,
+    onMemberClick: (String) -> Unit,
     modifier: Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     val name = participant.name.ifBlank { stringResource(R.string.voice_room_participant) }
     val isHost = participant.id == room.host.id
     val compact = state.selectedTab != VoiceRoomDetailTab.ROOM
-    val avatar = room.members.firstOrNull { it.id == participant.id }?.avatar ?: room.host.avatar.takeIf { isHost }
+    val avatar = room.avatarOf(participant.id)
+    val openMember = Modifier.clickable(
+        enabled = !compact && participant.id.isNotBlank(),
+        onClickLabel = stringResource(R.string.voice_room_view_introduction),
+        role = Role.Button
+    ) { onMemberClick(participant.id) }
     Surface(modifier, shape = MaterialTheme.shapes.large, color = colors.surfaceBright, border = cardBorder()) {
         Box {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 8.dp else 16.dp),
+            Column(openMember.then(if (compact) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).padding(horizontal = 8.dp, vertical = if (compact) 8.dp else 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box {
                     val ring = if (participant.isSpeaking) colors.primary else colors.surfaceContainerHigh

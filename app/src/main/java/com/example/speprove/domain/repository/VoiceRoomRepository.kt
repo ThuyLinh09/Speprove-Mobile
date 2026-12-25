@@ -1,4 +1,5 @@
 package com.example.speprove.domain.repository
+import com.example.speprove.domain.models.account.Introduction
 
 import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
@@ -25,6 +26,7 @@ interface VoiceRoomRepository {
     suspend fun createRoom(params: CreateVoiceRoomParams): VoiceRoom
     suspend fun updateRoom(id: String, params: UpdateVoiceRoomParams): VoiceRoom
     suspend fun joinRoom(id: String, params: JoinVoiceRoomParams): VoiceRoomConnection
+    suspend fun getIntroduction(id: String, userId: String): Introduction
     suspend fun renewInviteCode(id: String): String
     suspend fun leaveRoom(id: String)
     suspend fun closeRoom(id: String)

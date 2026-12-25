@@ -34,6 +34,9 @@ data class VoiceRoomHostConfirmation(
     val participantName: String
 )
 
+internal fun VoiceRoom.avatarOf(memberId: String): String? =
+    members.firstOrNull { it.id == memberId }?.avatar ?: host.avatar.takeIf { memberId == host.id }
+
 data class VoiceRoomDetailUiState(
     val room: VoiceRoom? = null,
     val selectedTab: VoiceRoomDetailTab = VoiceRoomDetailTab.ROOM,
