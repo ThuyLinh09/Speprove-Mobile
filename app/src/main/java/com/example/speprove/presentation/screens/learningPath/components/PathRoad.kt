@@ -2,18 +2,17 @@ package com.example.speprove.presentation.screens.learningPath.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.LocationOn
@@ -23,13 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -73,12 +70,17 @@ private const val ROAD_TOP = 52f
 private const val ROAD_BOTTOM = 84f
 private const val HILLS_HEIGHT = 636f
 
-private class RoadShape(count: Int, gap: Float, hasEnd: Boolean) {
-    private val firstY = ROAD_TOP + gap * (if (hasEnd) count else count - 1)
-    val height = firstY + ROAD_BOTTOM
+private const val CURRENT_STOP_POSITION = 0.62f
+
+private class RoadShape(count: Int, gap: Float, hasEnd: Boolean, minHeight: Float) {
+    private val length = gap * (if (hasEnd) count else count - 1)
+    private val margin = ((minHeight - ROAD_TOP - length - ROAD_BOTTOM) / 2).coerceAtLeast(0f)
+    private val endY = ROAD_TOP + margin
+    private val firstY = endY + length
+    val height = firstY + ROAD_BOTTOM + margin
     val start = Offset(200f, height + 20f)
     val stops = List(count) { Offset(if (it % 2 == 0) LEFT_STOP else RIGHT_STOP, firstY - gap * it) }
-    val end = if (hasEnd) Offset(200f, ROAD_TOP) else null
+    val end = if (hasEnd) Offset(200f, endY) else null
 
     fun line(points: List<Offset>) = Path().apply {
         moveTo(start.x, start.y)
@@ -94,12 +96,12 @@ private class RoadShape(count: Int, gap: Float, hasEnd: Boolean) {
 internal fun PathRoad(
     marks: List<RoadMark>,
     end: RoadEnd? = null,
-    isJourney: Boolean = false,
-    covered: Dp = 0.dp
-) {
+    isJourney: Boolean = false
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val palette = MaterialTheme.extendedColors.path
-    val shape = remember(marks.size, end != null, isJourney) {
-        RoadShape(marks.size, if (isJourney) 104f else 74f, end != null)
+    val viewport = maxHeight
+    val shape = remember(marks.size, end != null, isJourney, viewport) {
+        RoadShape(marks.size, if (isJourney) 104f else 74f, end != null, viewport.value)
     }
     val next = marks.indexOfFirst { it.state == StopState.NEXT }
     val lastDone = marks.indexOfLast { it.state == StopState.DONE }
@@ -114,8 +116,14 @@ internal fun PathRoad(
     val whole = remember(shape) { shape.line(shape.stops + listOfNotNull(shape.end)) }
     val done = remember(shape, position) { shape.line(shape.stops.take(position + 1)) }
 
-    BoxWithConstraints(Modifier.fillMaxWidth().height(shape.height.dp).clipToBounds()) {
-        val shift = (maxWidth - ROAD_WIDTH.dp) / 2
+    val screenDensity = LocalDensity.current
+    val scroll = remember(marks.size, isJourney, position) {
+        val currentY = shape.stops[position.coerceAtLeast(0)].y.dp
+        val top = (currentY - viewport * CURRENT_STOP_POSITION).coerceAtLeast(0.dp)
+        ScrollState(with(screenDensity) { top.roundToPx() })
+    }
+    val shift = (maxWidth - ROAD_WIDTH.dp) / 2
+    Box(Modifier.fillMaxSize().verticalScroll(scroll).height(shape.height.dp).clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
             scale(size.width / ROAD_WIDTH, size.height / HILLS_HEIGHT, pivot = Offset.Zero) {
                 drawPath(hills[0], palette.hillFar)
@@ -139,7 +147,7 @@ internal fun PathRoad(
             }
         }
         marks.forEachIndexed { index, mark ->
-            RoadStop(mark, shape.stops[index], shift, isHere = index == position, covered)
+            RoadStop(mark, shape.stops[index], shift, isHere = index == position)
         }
         if (end != null && shape.end != null) {
             RoadLabel(shape.end, 52.dp, shift, onLeft = false, end.label, caption = null, end.reward)
@@ -156,7 +164,7 @@ internal fun PathRoad(
 }
 
 @Composable
-private fun RoadStop(mark: RoadMark, at: Offset, shift: Dp, isHere: Boolean, covered: Dp) {
+private fun RoadStop(mark: RoadMark, at: Offset, shift: Dp, isHere: Boolean) {
     val colors = MaterialTheme.colorScheme
     val palette = MaterialTheme.extendedColors.path
     val isDone = mark.state == StopState.DONE
@@ -164,13 +172,6 @@ private fun RoadStop(mark: RoadMark, at: Offset, shift: Dp, isHere: Boolean, cov
     val size = if (isNext && mark.usesIcon) 62.dp else 54.dp
     val left = shift + at.x.dp - size / 2
     val top = at.y.dp - size / 2
-    val bringIntoView = remember { BringIntoViewRequester() }
-    if (isHere && covered > 0.dp) {
-        val visible = with(LocalDensity.current) {
-            Rect(0f, -(44.dp.toPx()), size.toPx(), (size + covered + 24.dp).toPx())
-        }
-        LaunchedEffect(at) { bringIntoView.bringIntoView(visible) }
-    }
 
     RoadLabel(at, size, shift, onLeft = at.x < ROAD_WIDTH / 2, mark.title, mark.caption, mark.reward)
     if (mark.isSelected) {
@@ -198,7 +199,6 @@ private fun RoadStop(mark: RoadMark, at: Offset, shift: Dp, isHere: Boolean, cov
     })
     val description = listOfNotNull(mark.title, mark.caption).joinToString()
     val modifier = Modifier.offset(left, top).size(size)
-        .bringIntoViewRequester(bringIntoView)
         .semantics { contentDescription = description }
     val circle: @Composable () -> Unit = {
         Box(contentAlignment = Alignment.Center) {

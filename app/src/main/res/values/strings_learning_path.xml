@@ -177,6 +177,7 @@
     <string name="path_completed_message">Đặt mục tiêu cao hơn để mở các mốc mới.</string>
     <string name="path_completed_action">Đặt mục tiêu mới</string>
     <string name="path_tight_title">Ngày thi hơi gấp so với mục tiêu</string>
+    <string name="path_notice_more">%1$s (+%2$d)</string>
     <string name="path_tight_none">Từ giờ tới ngày thi chưa đủ thời gian để lên nửa band. Bạn có thể học thêm ngày, tăng nhịp học hoặc đổi mục tiêu.</string>
     <string name="path_tight_reachable">Theo nhịp hiện tại, tới ngày thi bạn kịp mốc %1$s. Bạn có thể học thêm ngày, tăng nhịp học hoặc đổi mục tiêu.</string>
     <string name="path_hint_title">Bạn đang nói ở khoảng band %1$s</string>
@@ -301,6 +302,7 @@
     <string name="widget_small_next">%1$s học</string>
     <string name="widget_offer_title">Lộ trình của bạn đã sẵn sàng!</string>
     <string name="widget_offer_message">Bạn có muốn thêm lộ trình ra màn hình chính không? Mở điện thoại lên là thấy buổi học tiếp theo.</string>
+    <string name="widget_offer_short">Mở điện thoại lên là thấy buổi học tiếp theo.</string>
     <string name="widget_offer_add">Thêm ngay</string>
     <string name="widget_offer_later">Để sau</string>
     <string name="widget_unsupported">Nhấn giữ màn hình chính, chọn Tiện ích rồi tìm Speprove.</string>

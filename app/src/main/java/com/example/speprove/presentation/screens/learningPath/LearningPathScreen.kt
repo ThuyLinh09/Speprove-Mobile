@@ -3,19 +3,14 @@ package com.example.speprove.presentation.screens.learningPath
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.CardGiftcard
@@ -37,15 +32,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -56,14 +48,25 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.speprove.R
 import com.example.speprove.domain.models.learningPath.BAND_STEP
 import com.example.speprove.domain.models.learningPath.LearningPath
+import com.example.speprove.domain.models.learningPath.LevelTest
 import com.example.speprove.domain.models.learningPath.LevelTestState
 import com.example.speprove.domain.models.learningPath.MilestoneState
 import com.example.speprove.domain.models.learningPath.Pace
+import com.example.speprove.domain.models.learningPath.PathMilestone
+import com.example.speprove.domain.models.learningPath.PathQuestion
+import com.example.speprove.domain.models.learningPath.PathSession
 import com.example.speprove.domain.models.learningPath.PathStage
+import com.example.speprove.domain.models.learningPath.PathStep
+import com.example.speprove.domain.models.learningPath.PathStop
 import com.example.speprove.domain.models.learningPath.PathTask
+import com.example.speprove.domain.models.learningPath.PathTaskType
+import com.example.speprove.domain.models.learningPath.PathWeek
 import com.example.speprove.domain.models.learningPath.StarterPart
 import com.example.speprove.domain.models.learningPath.StopState
+import com.example.speprove.domain.models.learningPath.StudyDay
+import com.example.speprove.domain.models.learningPath.StudyDayState
 import com.example.speprove.domain.models.learningPath.StudyGoal
+import com.example.speprove.domain.models.learningPath.TightSchedule
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ListStateMessage
@@ -82,9 +85,12 @@ import com.example.speprove.presentation.screens.learningPath.components.Milesto
 import com.example.speprove.presentation.screens.learningPath.components.NextTaskActions
 import com.example.speprove.presentation.screens.learningPath.components.PathButton
 import com.example.speprove.presentation.screens.learningPath.components.PathCard
-import com.example.speprove.presentation.screens.learningPath.components.PathNotices
+import com.example.speprove.presentation.screens.learningPath.components.PathNoticeCard
+import com.example.speprove.presentation.screens.learningPath.components.PathNoticeLine
+import com.example.speprove.presentation.screens.learningPath.components.PathNoticeSheet
 import com.example.speprove.presentation.screens.learningPath.components.PathOutlinedButton
 import com.example.speprove.presentation.screens.learningPath.components.PathRoad
+import com.example.speprove.presentation.screens.learningPath.components.PathSheet
 import com.example.speprove.presentation.screens.learningPath.components.RoadEnd
 import com.example.speprove.presentation.screens.learningPath.components.RoadMark
 import com.example.speprove.presentation.screens.learningPath.components.SessionPanel
@@ -92,6 +98,7 @@ import com.example.speprove.presentation.screens.learningPath.components.WeekDot
 import com.example.speprove.presentation.screens.learningPath.components.actionLabel
 import com.example.speprove.presentation.screens.learningPath.components.inSentenceRes
 import com.example.speprove.presentation.screens.learningPath.components.open
+import com.example.speprove.presentation.screens.learningPath.components.pathNotices
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
 import com.example.speprove.presentation.widget.canOfferLearningPathWidget
@@ -196,18 +203,32 @@ private fun WidgetOffer(onClose: () -> Unit) {
         LaunchedEffect(Unit) { onClose() }
         return
     }
+    WidgetOfferDialog(
+        onAdd = {
+            requestLearningPathWidget(context)
+            onClose()
+        },
+        onClose = onClose
+    )
+}
+
+@Composable
+private fun WidgetOfferDialog(onAdd: () -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.widget_offer_title)) },
         text = { Text(stringResource(R.string.widget_offer_message)) },
         confirmButton = {
-            Button(onClick = {
-                requestLearningPathWidget(context)
-                onClose()
-            }) { Text(stringResource(R.string.widget_offer_add)) }
+            Button(onClick = onAdd) { Text(stringResource(R.string.widget_offer_add)) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.widget_offer_later)) } }
     )
+}
+
+@Preview(name = "Widget offer", widthDp = 393, heightDp = 852)
+@Composable
+private fun WidgetOfferPreview() {
+    SpeproveTheme { WidgetOfferDialog(onAdd = {}, onClose = {}) }
 }
 
 @Composable
@@ -280,18 +301,16 @@ private fun PathHeader(name: String?, message: String, trailing: @Composable () 
 }
 
 @Composable
-private fun PathPage(panel: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.(Dp) -> Unit) {
-    val density = LocalDensity.current
-    var panelHeight by remember { mutableStateOf(0.dp) }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.extendedColors.path.hillNear)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            content(panelHeight)
-            Spacer(Modifier.height(panelHeight))
-        }
-        Column(
-            Modifier.align(Alignment.BottomCenter).onSizeChanged { panelHeight = with(density) { it.height.toDp() } },
-            content = panel
-        )
+private fun PathPage(
+    header: @Composable ColumnScope.() -> Unit,
+    panel: @Composable ColumnScope.() -> Unit,
+    road: @Composable () -> Unit
+) {
+    val palette = MaterialTheme.extendedColors.path
+    Column(Modifier.fillMaxSize().background(palette.hillNear)) {
+        Column(Modifier.background(palette.mint), content = header)
+        Box(Modifier.weight(1f).fillMaxWidth().background(palette.mint)) { road() }
+        Column(content = panel)
     }
 }
 
@@ -303,10 +322,39 @@ private fun ActivePath(path: LearningPath, name: String?, isBusy: Boolean, actio
     val stops = path.step?.stops.orEmpty()
     val nextStop = stops.firstOrNull { it.state == StopState.NEXT }
     val selected = stops.firstOrNull { it.number == picked } ?: nextStop
+    val isJourney = path.milestones.isNotEmpty() && (showJourney || stops.isEmpty())
+    val notices = pathNotices(path, isBusy, actions.onAdjust, actions.onOpenTest, actions.onOpenTestResult)
+    val mainNotice = notices.firstOrNull().takeIf { selected == null && path.session == null }
+    val otherNotices = notices.filter { it !== mainNotice }
+    var showNotices by rememberSaveable { mutableStateOf(false) }
+    if (showNotices && otherNotices.isNotEmpty()) PathNoticeSheet(otherNotices) { showNotices = false }
 
     PathPage(
+        header = {
+            PathHeader(name, stringResource(R.string.path_greeting_continue)) {
+                RoundIconButton(
+                    Icons.AutoMirrored.Rounded.ShowChart, stringResource(R.string.path_progress_open), actions.onProgress
+                )
+                RoundIconButton(Icons.Rounded.Tune, stringResource(R.string.path_adjust), { actions.onAdjust(null) })
+            }
+            path.week?.let { WeekDots(it, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
+            otherNotices.firstOrNull()?.let { notice ->
+                PathNoticeLine(
+                    if (otherNotices.size == 1) notice.title
+                    else stringResource(R.string.path_notice_more, notice.title, otherNotices.size - 1)
+                ) { showNotices = true }
+            }
+            if (path.milestones.isNotEmpty()) {
+                PillTabs(
+                    listOf(stringResource(R.string.path_view_step), stringResource(R.string.path_view_journey)),
+                    selected = if (isJourney) 1 else 0,
+                    onSelect = { showJourney = it == 1 },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+        },
         panel = {
-            val panel = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = MainTabBottomPadding - 12.dp)
+            val panel = Modifier.padding(start = 12.dp, end = 12.dp, bottom = MainTabBottomPadding - 12.dp)
             val isOther = selected != nextStop
             val session = if (isOther) selected?.session else path.session
             val focus = path.week?.focus
@@ -341,55 +389,32 @@ private fun ActivePath(path: LearningPath, name: String?, isBusy: Boolean, actio
                     )
                     if (isOther) PathOutlinedButton(stringResource(R.string.path_session_next)) { picked = null }
                 }
+                mainNotice != null -> PathNoticeCard(mainNotice, panel)
                 else -> Box(Modifier.padding(bottom = MainTabBottomPadding - 24.dp))
             }
         }
-    ) { covered ->
-        Column(Modifier.background(MaterialTheme.extendedColors.path.mint)) {
-            PathHeader(
-                name,
-                stringResource(R.string.path_greeting_continue)
-            ) {
-                RoundIconButton(
-                    Icons.AutoMirrored.Rounded.ShowChart, stringResource(R.string.path_progress_open), actions.onProgress
+    ) {
+        if (isJourney) {
+            PathRoad(journeyMarks(path), isJourney = true)
+        } else if (stops.isNotEmpty()) {
+            PathRoad(
+                marks = stops.map { stop ->
+                    RoadMark(
+                        state = stop.state,
+                        label = stop.number.toString(),
+                        title = stringResource(R.string.path_session_number, stop.number),
+                        caption = if (stop.state == StopState.DONE) stringResource(R.string.path_done)
+                            else stop.date?.dayLabel(resources),
+                        isSelected = stop.number == selected?.number,
+                        onSelect = { picked = stop.number }
+                    )
+                },
+                end = RoadEnd(
+                    Icons.Rounded.CardGiftcard,
+                    stringResource(R.string.path_reward),
+                    path.step?.reward ?: 0
                 )
-                RoundIconButton(Icons.Rounded.Tune, stringResource(R.string.path_adjust), { actions.onAdjust(null) })
-            }
-            path.week?.let { WeekDots(it, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
-            if (path.milestones.isNotEmpty()) {
-                PillTabs(
-                    listOf(stringResource(R.string.path_view_step), stringResource(R.string.path_view_journey)),
-                    selected = if (showJourney) 1 else 0,
-                    onSelect = { showJourney = it == 1 },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-            }
-            if (showJourney && path.milestones.isNotEmpty()) {
-                PathRoad(journeyMarks(path), isJourney = true, covered = covered)
-            } else if (stops.isNotEmpty()) {
-                PathRoad(
-                    marks = stops.map { stop ->
-                        RoadMark(
-                            state = stop.state,
-                            label = stop.number.toString(),
-                            title = stringResource(R.string.path_session_number, stop.number),
-                            caption = if (stop.state == StopState.DONE) stringResource(R.string.path_done)
-                                else stop.date?.dayLabel(resources),
-                            isSelected = stop.number == selected?.number,
-                            onSelect = { picked = stop.number }
-                        )
-                    },
-                    end = RoadEnd(
-                        Icons.Rounded.CardGiftcard,
-                        stringResource(R.string.path_reward),
-                        path.step?.reward ?: 0
-                    ),
-                    covered = covered
-                )
-            }
-        }
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PathNotices(path, isBusy, actions.onAdjust, actions.onOpenTest, actions.onOpenTestResult)
+            )
         }
     }
 }
@@ -438,9 +463,21 @@ private fun StarterPath(
     val parts = starterParts.sortedByDescending { it.done }
     val doneCount = parts.count { it.done }
     val task = path.session?.nextTask
+    var showFaster by rememberSaveable { mutableStateOf(false) }
+    if (showFaster) FasterStartSheet(path.test, isBusy, actions) { showFaster = false }
     PathPage(
+        header = {
+            PathHeader(
+                name,
+                if (doneCount < parts.size) stringResource(R.string.path_starter_message, parts.size - doneCount)
+                else stringResource(R.string.path_starter_no_question)
+            ) {
+                RoundIconButton(Icons.Rounded.Tune, stringResource(R.string.path_adjust), { actions.onAdjust(null) })
+            }
+            PathNoticeLine(stringResource(R.string.path_starter_faster)) { showFaster = true }
+        },
         panel = {
-            PathCard(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = MainTabBottomPadding - 12.dp)) {
+            PathCard(Modifier.padding(start = 12.dp, end = 12.dp, bottom = MainTabBottomPadding - 12.dp)) {
                 if (task != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -475,55 +512,48 @@ private fun StarterPath(
                 }
             }
         }
-    ) { covered ->
-        Column(Modifier.background(MaterialTheme.extendedColors.path.mint)) {
-            PathHeader(
-                name,
-                if (doneCount < parts.size) stringResource(R.string.path_starter_message, parts.size - doneCount)
-                else stringResource(R.string.path_starter_no_question)
-            ) {
-                RoundIconButton(Icons.Rounded.Tune, stringResource(R.string.path_adjust), { actions.onAdjust(null) })
-            }
-            PathRoad(
-                marks = parts.mapIndexed { index, part ->
-                    RoadMark(
-                        state = when {
-                            part.done -> StopState.DONE
-                            index == doneCount -> StopState.NEXT
-                            else -> StopState.LATER
-                        },
-                        label = (index + 1).toString(),
-                        title = stringResource(R.string.path_starter_question, index + 1),
-                        caption = when {
-                            part.done -> stringResource(R.string.path_starter_answered)
-                            index == doneCount -> stringResource(R.string.path_starter_next)
-                            else -> partName(part.part)
-                        }
-                    )
-                },
-                end = RoadEnd(Icons.Rounded.Flag, stringResource(R.string.path_starter_end)),
-                covered = covered
-            )
-        }
-        Column(
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            PathCard {
-                Text(stringResource(R.string.path_starter_faster), style = MaterialTheme.typography.titleSmall)
-                path.test?.let { test ->
-                    when (test.state) {
-                        LevelTestState.SCORING -> R.string.path_starter_test_scoring
-                        LevelTestState.FAILED -> R.string.path_starter_test_failed
-                        LevelTestState.SILENT -> R.string.path_starter_test_silent
-                        else -> null
-                    }?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
-                    PathOutlinedButton(test.actionLabel(stringResource(R.string.path_starter_test)), !isBusy) {
-                        test.open(actions.onOpenTest, actions.onOpenTestResult)
+    ) {
+        PathRoad(
+            marks = parts.mapIndexed { index, part ->
+                RoadMark(
+                    state = when {
+                        part.done -> StopState.DONE
+                        index == doneCount -> StopState.NEXT
+                        else -> StopState.LATER
+                    },
+                    label = (index + 1).toString(),
+                    title = stringResource(R.string.path_starter_question, index + 1),
+                    caption = when {
+                        part.done -> stringResource(R.string.path_starter_answered)
+                        index == doneCount -> stringResource(R.string.path_starter_next)
+                        else -> partName(part.part)
                     }
-                }
-                PathOutlinedButton(stringResource(R.string.path_starter_enter_band)) { actions.onAdjust(null) }
+                )
+            },
+            end = RoadEnd(Icons.Rounded.Flag, stringResource(R.string.path_starter_end))
+        )
+    }
+}
+
+@Composable
+private fun FasterStartSheet(test: LevelTest?, isBusy: Boolean, actions: LearningPathActions, onDismiss: () -> Unit) {
+    PathSheet(onDismiss) {
+        Text(stringResource(R.string.path_starter_faster), style = MaterialTheme.typography.titleMedium)
+        if (test != null) {
+            when (test.state) {
+                LevelTestState.SCORING -> R.string.path_starter_test_scoring
+                LevelTestState.FAILED -> R.string.path_starter_test_failed
+                LevelTestState.SILENT -> R.string.path_starter_test_silent
+                else -> null
+            }?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+            PathButton(test.actionLabel(stringResource(R.string.path_starter_test)), !isBusy) {
+                onDismiss()
+                test.open(actions.onOpenTest, actions.onOpenTestResult)
             }
+        }
+        PathOutlinedButton(stringResource(R.string.path_starter_enter_band)) {
+            onDismiss()
+            actions.onAdjust(null)
         }
     }
 }
@@ -545,6 +575,66 @@ private fun StarterPathPreview() {
         )
     }
 }
+
+@Preview(name = "Active path · Light", widthDp = 393, heightDp = 852)
+@Preview(name = "Active path · Dark", widthDp = 393, heightDp = 852, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Active path · Small", widthDp = 360, heightDp = 640)
+@Composable
+private fun ActivePathPreview() {
+    val stops = List(7) { index ->
+        PathStop(
+            number = index + 1,
+            state = when {
+                index < 2 -> StopState.DONE
+                index == 2 -> StopState.NEXT
+                else -> StopState.LATER
+            },
+            date = "2027-01-${(4 + index * 2).toString().padStart(2, '0')}",
+            session = null
+        )
+    }
+    SpeproveTheme {
+        LearningPathBody(
+            LearningPathUiState(
+                path = LearningPath(
+                    stage = PathStage.ACTIVE,
+                    goal = previewGoal,
+                    session = PathSession(order = 3, date = "2027-01-08", minutes = 15, points = 10, tasks = listOf(previewTask)),
+                    week = PathWeek(
+                        sessionsDone = 2,
+                        sessionsPlanned = 3,
+                        focus = null,
+                        days = listOf(
+                            StudyDay("2027-01-04", StudyDayState.DONE),
+                            StudyDay("2027-01-06", StudyDayState.DONE),
+                            StudyDay("2027-01-08", StudyDayState.NEXT)
+                        )
+                    ),
+                    step = PathStep(number = 1, sessionsDone = 2, sessionsPlanned = 7, reward = 20, stops = stops),
+                    milestones = listOf(PathMilestone(6.5, weeks = 6, state = MilestoneState.CURRENT, reward = 20)),
+                    tight = TightSchedule(reachableBand = null)
+                )
+            ),
+            LearningPathActions()
+        )
+    }
+}
+
+private val previewTask = PathTask(
+    id = "task",
+    type = PathTaskType.ANSWER,
+    part = 1,
+    points = 10,
+    done = false,
+    scoring = false,
+    wordCount = 0,
+    question = PathQuestion("question", "forecastQuestion", "Are there many tall buildings where you live?"),
+    mockType = null,
+    attemptId = null,
+    mockTestId = null,
+    result = null,
+    firstResult = null
+)
 
 private val previewGoal = StudyGoal(
     targetBand = 6.5,
