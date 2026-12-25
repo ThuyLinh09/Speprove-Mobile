@@ -17,11 +17,12 @@ class StudyGoalVM @Inject constructor(private val useCase: LearningPathUseCase) 
 
     fun load() {
         viewModelScope.launch {
-            try {
-                _targetBand.value = useCase.getLearningPath().goal?.targetBand
+            _targetBand.value = try {
+                useCase.getLearningPath().goal?.targetBand
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                _targetBand.value
             }
         }
     }

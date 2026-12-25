@@ -359,10 +359,10 @@ fun PracticeBody(
                 ) {
                     val balanceError = state.balanceCheckError?.takeUnless { it == AppException.InsufficientBalance }
                     val recordingError = state.recordingError ?: balanceError?.let { ErrorMessageProvider.get(it) }
-                    recordingError?.let { messageRes ->
+                    if (recordingError != null) {
                         PracticeRequestError(
                             modifier = Modifier.padding(horizontal = 16.dp),
-                            message = stringResource(messageRes),
+                            message = stringResource(recordingError),
                             onRetry = onRecordingErrorAction,
                             actionLabel = recordingErrorActionLabel,
                             actionEnabled = recordingEnabled
@@ -669,6 +669,8 @@ internal fun Part1PracticePreviewContent(
     }
 }
 
+private const val PREVIEW_QUESTION_ID = "preview-question-1"
+
 @Preview(name = "Practice suggestions - Light", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Practice suggestions - Dark", widthDp = 393, heightDp = 780, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
@@ -684,7 +686,7 @@ internal fun PracticeSuggestionsPreviewContent(voiceLocale: String) {
         suggestions = listOf(
             VocabularySuggestion(
                 id = "hometown-1",
-                questionId = "preview-question-1",
+                questionId = PREVIEW_QUESTION_ID,
                 text = "Close-knit community",
                 type = VocabularySuggestionKind.PHRASE,
                 meaning = "Cộng đồng gắn bó",
@@ -696,7 +698,7 @@ internal fun PracticeSuggestionsPreviewContent(voiceLocale: String) {
             ),
             VocabularySuggestion(
                 id = "hometown-2",
-                questionId = "preview-question-1",
+                questionId = PREVIEW_QUESTION_ID,
                 text = "A slower pace of life",
                 type = VocabularySuggestionKind.PHRASE,
                 meaning = "Nhịp sống chậm rãi hơn",
@@ -706,7 +708,7 @@ internal fun PracticeSuggestionsPreviewContent(voiceLocale: String) {
             ),
             VocabularySuggestion(
                 id = "hometown-3",
-                questionId = "preview-question-1",
+                questionId = PREVIEW_QUESTION_ID,
                 text = "Sense of belonging",
                 type = VocabularySuggestionKind.PHRASE,
                 meaning = "Cảm giác thân thuộc",

@@ -145,20 +145,7 @@ private fun VoiceRoomQuestionContent(
     }
     Surface(modifier = VoiceRoomDialogModifier, shape = DialogShape, color = colors.surfaceBright, contentColor = colors.onSurface) {
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(if (question.pinned == null) R.string.voice_room_question_detail
-                        else R.string.voice_room_question_pinned),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.voice_room_question_close))
-                }
-            }
+            QuestionDialogHeader(question.pinned != null, onDismiss)
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f, fill = false),
@@ -168,15 +155,7 @@ private fun VoiceRoomQuestionContent(
                     item(key = "question:${section.questionId}") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (index > 0) HorizontalDivider()
-                            section.pinned?.let { pinned ->
-                                listOfNotNull(pinned.topicName, pinned.category, pinned.parentContent).forEach {
-                                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                                }
-                            }
-                            if (index == 0 && !room.canPinQuestions && section.pinned == null) {
-                                Text(stringResource(R.string.voice_room_question_host_only),
-                                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                            }
+                            QuestionContext(section, showHostOnly = index == 0 && !room.canPinQuestions)
                             RoomQuestionSection(
                                 section, room, study, isCurrent = index == currentIndex,
                                 onAudio = onAudio,
@@ -193,11 +172,7 @@ private fun VoiceRoomQuestionContent(
                     }
                 }
                 if (card != null && children == null) item {
-                    if (error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    else ListStateMessage(
-                        stringResource(ErrorMessageProvider.get(error)),
-                        stringResource(R.string.retry), { failure = null }, isError = true
-                    )
+                    FollowUpStatus(error) { failure = null }
                 }
             }
             room.pinErrorRes?.let { Text(stringResource(it), color = colors.error) }
@@ -208,6 +183,45 @@ private fun VoiceRoomQuestionContent(
             }
         }
     }
+}
+
+@Composable
+private fun QuestionDialogHeader(pinned: Boolean, onDismiss: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(if (pinned) R.string.voice_room_question_pinned else R.string.voice_room_question_detail),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleLarge
+        )
+        IconButton(onClick = onDismiss) {
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.voice_room_question_close))
+        }
+    }
+}
+
+@Composable
+private fun QuestionContext(section: RoomStudyQuestion, showHostOnly: Boolean) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val pinned = section.pinned
+    if (pinned != null) {
+        listOfNotNull(pinned.topicName, pinned.category, pinned.parentContent).forEach {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = color)
+        }
+    } else if (showHostOnly) {
+        Text(stringResource(R.string.voice_room_question_host_only), style = MaterialTheme.typography.bodySmall, color = color)
+    }
+}
+
+@Composable
+private fun FollowUpStatus(error: AppException?, onRetry: () -> Unit) {
+    if (error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+    else ListStateMessage(
+        stringResource(ErrorMessageProvider.get(error)),
+        stringResource(R.string.retry), onRetry, isError = true
+    )
 }
 
 @Composable

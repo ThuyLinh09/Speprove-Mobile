@@ -12,6 +12,7 @@ import com.example.speprove.presentation.common.UiRequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,29 +60,36 @@ class VoiceRoomStudyVM @Inject constructor(
         }
         if (questionId == null) return
         vocabularyJob = viewModelScope.launch {
-            val words = try {
-                suggestions.getSuggestions(questionId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ensureActive()
-                _state.update { it.copy(vocabularyRequest = UiRequestState.Error(e as? AppException ?: AppException.Unknow)) }
-                return@launch
-            }
-            ensureActive()
-            _state.update { it.copy(vocabulary = words, vocabularyRequest = UiRequestState.Success) }
-            if (words.any { it.ipaUs != null && it.ipaUk != null }) {
-                val locale = try {
-                    voices.getPreferredVoiceLocale()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    return@launch
-                }
-                ensureActive()
-                _state.update { it.copy(voiceLocale = locale) }
-            }
+            val words = loadWords(questionId) ?: return@launch
+            if (words.any { it.ipaUs != null && it.ipaUk != null }) loadVoiceLocale()
         }
+    }
+
+    private suspend fun loadWords(questionId: String): List<VocabularySuggestion>? {
+        val words = try {
+            suggestions.getSuggestions(questionId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            _state.update { it.copy(vocabularyRequest = UiRequestState.Error(e as? AppException ?: AppException.Unknow)) }
+            return null
+        }
+        currentCoroutineContext().ensureActive()
+        _state.update { it.copy(vocabulary = words, vocabularyRequest = UiRequestState.Success) }
+        return words
+    }
+
+    private suspend fun loadVoiceLocale() {
+        val locale = try {
+            voices.getPreferredVoiceLocale()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        currentCoroutineContext().ensureActive()
+        _state.update { it.copy(voiceLocale = locale) }
     }
 
     fun toggleAudio(clip: RoomAudioClip) {
@@ -91,21 +99,7 @@ class VoiceRoomStudyVM @Inject constructor(
         _state.update { it.copy(clip = clip, playback = UiRequestState.Loading) }
         audioJob = viewModelScope.launch {
             try {
-                val voiceId = voices.getPreferredVoiceId()
-                val url = if (clip.vocabularyId == null) {
-                    questions.getAudioQuestion(clip.questionId, voiceId)
-                } else {
-                    suggestions.getSuggestionAudio(clip.vocabularyId, voiceId)
-                }
-                ensureActive()
-                player.play(url)
-                val ready = withTimeoutOrNull(20_000) { player.state.first { !it.isLoading } }
-                if (ready == null) throw AppException.ServiceTimeout
-                if (ready.error) throw AppException.InvalidServerResponse
-                _state.update { it.copy(playback = UiRequestState.Success) }
-                if (player.state.first { it.isComplete || it.error }.error) throw AppException.InvalidServerResponse
-                player.release()
-                _state.update { it.copy(clip = null, playback = UiRequestState.Idle) }
+                playClip(clip)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -114,6 +108,24 @@ class VoiceRoomStudyVM @Inject constructor(
                 _state.update { it.copy(playback = UiRequestState.Error(e as? AppException ?: AppException.Unknow)) }
             }
         }
+    }
+
+    private suspend fun playClip(clip: RoomAudioClip) {
+        val voiceId = voices.getPreferredVoiceId()
+        val url = if (clip.vocabularyId == null) {
+            questions.getAudioQuestion(clip.questionId, voiceId)
+        } else {
+            suggestions.getSuggestionAudio(clip.vocabularyId, voiceId)
+        }
+        currentCoroutineContext().ensureActive()
+        player.play(url)
+        val ready = withTimeoutOrNull(20_000) { player.state.first { !it.isLoading } }
+            ?: throw AppException.ServiceTimeout
+        if (ready.error) throw AppException.InvalidServerResponse
+        _state.update { it.copy(playback = UiRequestState.Success) }
+        if (player.state.first { it.isComplete || it.error }.error) throw AppException.InvalidServerResponse
+        player.release()
+        _state.update { it.copy(clip = null, playback = UiRequestState.Idle) }
     }
 
     fun stopAudio() {

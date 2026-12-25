@@ -34,6 +34,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -137,20 +138,8 @@ class VoiceRoomDetailVM @Inject constructor(
 
     fun connect() {
         val credentials = connection ?: return
-        val state = _uiState.value
-        val audio = audioClient.state.value
-        if (!screenActive || state.isLeaving || connectJob?.isActive == true ||
-            audio.status !in listOf(VoiceRoomAudioStatus.IDLE, VoiceRoomAudioStatus.DISCONNECTED)
-        ) return
-        if (audio.disconnectReason in listOf(VoiceRoomDisconnectReason.ROOM_CLOSED,
-                VoiceRoomDisconnectReason.REMOVED, VoiceRoomDisconnectReason.DUPLICATE_IDENTITY)
-        ) return
-        val expiresAt = credentials.expiresAtEpochSeconds
-        val renew = when {
-            state.requiresRejoin -> true
-            expiresAt != null -> expiresAt <= System.currentTimeMillis() / 1_000 + 30
-            else -> audio.disconnectReason == VoiceRoomDisconnectReason.CONNECTION_FAILED
-        }
+        if (!canConnect()) return
+        val renew = needsRejoin(credentials)
         microphoneJob?.cancel()
         speakingPermissions.clear()
         _uiState.update { it.copy(requiresRejoin = renew, microphoneState = UiRequestState.Idle, microphoneErrorRes = null,
@@ -160,23 +149,8 @@ class VoiceRoomDetailVM @Inject constructor(
         connectJob = viewModelScope.launch {
             try {
                 withTimeout(30_000) {
-                    val active = if (renew) {
-                        val id = credentials.room.id
-                        val fresh = voiceRoomUseCase.joinRoom(id)
-                        ensureActive()
-                        if (fresh.room.id != id) throw AppException.InvalidServerResponse
-                        connection = fresh
-                        appliedRoomVersion = ++roomRequestVersion
-                        applyRoom(fresh.room)
-                        _uiState.update { it.copy(requiresRejoin = false) }
-                        startRealtime()
-                        requestRoomRefresh()
-                        fresh
-                    } else {
-                        // Check that the room is still open before reusing a token.
-                        fetchRoomDetails()
-                        credentials
-                    }
+                    // Check that the room is still open before reusing a token.
+                    val active = if (renew) rejoin(credentials.room.id) else credentials.also { fetchRoomDetails() }
                     ensureActive()
                     audioClient.connect(active.serverUrl, active.token, roomAudioMuted)
                 }
@@ -187,14 +161,48 @@ class VoiceRoomDetailVM @Inject constructor(
                 throw error
             } catch (error: Exception) {
                 ensureActive()
-                when (error) {
-                    AppException.NotFound, AppException.ResourceGone -> exitFromServer(R.string.voice_room_closed)
-                    AppException.VoiceRoomFull -> exitFromServer(R.string.voice_room_full)
-                    AppException.VoiceRoomRemoved -> exitFromServer(R.string.voice_room_removed)
-                    AppException.VoiceRoomInviteInvalid -> exitFromServer(R.string.voice_room_invite_invalid)
-                    else -> connectionFailed()
-                }
+                onConnectError(error)
             }
+        }
+    }
+
+    private fun canConnect(): Boolean {
+        val audio = audioClient.state.value
+        if (!screenActive || _uiState.value.isLeaving || connectJob?.isActive == true) return false
+        return audio.status in listOf(VoiceRoomAudioStatus.IDLE, VoiceRoomAudioStatus.DISCONNECTED) &&
+            audio.disconnectReason !in listOf(VoiceRoomDisconnectReason.ROOM_CLOSED,
+                VoiceRoomDisconnectReason.REMOVED, VoiceRoomDisconnectReason.DUPLICATE_IDENTITY)
+    }
+
+    private fun needsRejoin(credentials: VoiceRoomConnection): Boolean {
+        val expiresAt = credentials.expiresAtEpochSeconds
+        return when {
+            _uiState.value.requiresRejoin -> true
+            expiresAt != null -> expiresAt <= System.currentTimeMillis() / 1_000 + 30
+            else -> audioClient.state.value.disconnectReason == VoiceRoomDisconnectReason.CONNECTION_FAILED
+        }
+    }
+
+    private suspend fun rejoin(id: String): VoiceRoomConnection {
+        val fresh = voiceRoomUseCase.joinRoom(id)
+        currentCoroutineContext().ensureActive()
+        if (fresh.room.id != id) throw AppException.InvalidServerResponse
+        connection = fresh
+        appliedRoomVersion = ++roomRequestVersion
+        applyRoom(fresh.room)
+        _uiState.update { it.copy(requiresRejoin = false) }
+        startRealtime()
+        requestRoomRefresh()
+        return fresh
+    }
+
+    private fun onConnectError(error: Exception) {
+        when (error) {
+            AppException.NotFound, AppException.ResourceGone -> exitFromServer(R.string.voice_room_closed)
+            AppException.VoiceRoomFull -> exitFromServer(R.string.voice_room_full)
+            AppException.VoiceRoomRemoved -> exitFromServer(R.string.voice_room_removed)
+            AppException.VoiceRoomInviteInvalid -> exitFromServer(R.string.voice_room_invite_invalid)
+            else -> connectionFailed()
         }
     }
 

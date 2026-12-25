@@ -1,5 +1,6 @@
 package com.example.speprove.presentation.common.audio
 
+import android.util.Log
 import com.example.speprove.data.audio.AudioRecorder
 import com.example.speprove.data.audio.isUsableRecording
 import kotlinx.coroutines.delay
@@ -19,7 +20,7 @@ internal suspend fun AudioRecorder.awaitMicrophoneSample(onLevel: (Float) -> Uni
     }
     val file = stopRecording()
     if (file == null || !file.isUsableRecording()) {
-        file?.delete()
+        if (file?.delete() == false) Log.w("MicrophoneSample", "Could not delete the test recording")
         throw IllegalStateException("Empty microphone test recording")
     }
     return file

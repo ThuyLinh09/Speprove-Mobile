@@ -156,12 +156,11 @@ private fun MainNavHost(
                     when (event) {
                         LearningPathEvent.OpenSurvey -> openDetail(ScreenName.ONBOARDING)
                         is LearningPathEvent.OpenQuestion -> openDetail(
-                            ScreenName.practice(
+                            ScreenName.pathPractice(
                                 event.forecastId,
                                 part = event.part,
                                 questionId = event.questionId,
-                                showWords = event.showWords,
-                                fromPath = true
+                                showWords = event.showWords
                             )
                         )
                         is LearningPathEvent.OpenMockTest -> openDetail(ScreenName.mockTest(event.type))

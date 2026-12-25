@@ -51,9 +51,7 @@ object ScreenName {
         part: Int = 1,
         category: String = "-",
         questionId: String? = null,
-        topicName: String? = null,
-        showWords: Boolean = false,
-        fromPath: Boolean = false
+        topicName: String? = null
     ): String {
         val path = PRACTICE_SCREEN.substringBefore('?')
             .replace("{forecastId}", Uri.encode(forecastId))
@@ -62,12 +60,13 @@ object ScreenName {
             .replace("{category}", Uri.encode(category))
         val query = listOfNotNull(
             questionId?.let { "question=${Uri.encode(it)}" },
-            topicName?.let { "topicName=${Uri.encode(it)}" },
-            "words=true".takeIf { showWords },
-            "fromPath=true".takeIf { fromPath }
+            topicName?.let { "topicName=${Uri.encode(it)}" }
         )
         return if (query.isEmpty()) path else "$path?${query.joinToString("&")}"
     }
+
+    fun pathPractice(forecastId: String, part: Int, questionId: String, showWords: Boolean): String =
+        practice(forecastId, part = part, questionId = questionId) + "&words=$showWords&fromPath=true"
 
     fun leaderboard(questionId: String) =
         LEADERBOARD.replace("{questionId}", Uri.encode(questionId))

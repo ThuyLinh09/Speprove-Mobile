@@ -59,7 +59,8 @@ fun SuggestionCard(
     onRetryAudio: () -> Unit = {}
 ) {
     val scrollState = key(suggestion.id) { rememberScrollState() }
-    val isCurrentAudio = !suggestion.audioUrl.isNullOrBlank() && suggestion.audioUrl == audioPlayerState.url
+    val hasAudio = !suggestion.audioUrl.isNullOrBlank()
+    val isCurrentAudio = hasAudio && suggestion.audioUrl == audioPlayerState.url
     val isAudioLoading = audioRequestState == UiRequestState.Loading || (isCurrentAudio && audioPlayerState.isLoading)
     val requestError = audioRequestState as? UiRequestState.Error
     val playbackFailed = isCurrentAudio && audioPlayerState.error
@@ -84,25 +85,12 @@ fun SuggestionCard(
                         modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
                         style = MaterialTheme.typography.headlineSmall
                     )
-                    if (isAudioLoading) {
-                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                        }
-                    } else {
-                        FilledIconButton(
-                            onClick = if (hasAudioError && suggestion.audioUrl.isNullOrBlank()) onRetryAudio else onPlayAudio,
-                            enabled = hasAudioError || (!suggestion.audioUrl.isNullOrBlank() && !(isCurrentAudio && audioPlayerState.isPlaying)),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = colors.primaryContainer,
-                                contentColor = colors.onPrimaryContainer
-                            )
-                        ) {
-                            Icon(
-                                imageVector = if (hasAudioError) Icons.Rounded.Refresh else Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = stringResource(if (hasAudioError) R.string.retry else R.string.pronunciation)
-                            )
-                        }
-                    }
+                    SuggestionAudioButton(
+                        loading = isAudioLoading,
+                        failed = hasAudioError,
+                        enabled = hasAudioError || (hasAudio && !(isCurrentAudio && audioPlayerState.isPlaying)),
+                        onClick = if (hasAudioError && !hasAudio) onRetryAudio else onPlayAudio
+                    )
                 }
                 if (hasAudioError) {
                     Text(
@@ -118,26 +106,53 @@ fun SuggestionCard(
                 SuggestionLabels(suggestion, voiceLocale)
                 Text(suggestion.meaning, Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyLarge)
             }
-            if (suggestion.example.isNotBlank()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = colors.secondaryContainer,
-                    contentColor = colors.onSurface
-                ) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                        Text(
-                            stringResource(R.string.practice_suggestion_example),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant
-                        )
-                        Text(
-                            highlightWord(suggestion.example, suggestion.text, colors.primary),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
+            if (suggestion.example.isNotBlank()) SuggestionExample(suggestion)
+        }
+    }
+}
+
+@Composable
+private fun SuggestionAudioButton(loading: Boolean, failed: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    if (loading) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+        }
+        return
+    }
+    FilledIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    ) {
+        Icon(
+            imageVector = if (failed) Icons.Rounded.Refresh else Icons.AutoMirrored.Rounded.VolumeUp,
+            contentDescription = stringResource(if (failed) R.string.retry else R.string.pronunciation)
+        )
+    }
+}
+
+@Composable
+private fun SuggestionExample(suggestion: VocabularySuggestion) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.secondaryContainer,
+        contentColor = colors.onSurface
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(
+                stringResource(R.string.practice_suggestion_example),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant
+            )
+            Text(
+                highlightWord(suggestion.example, suggestion.text, colors.primary),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
