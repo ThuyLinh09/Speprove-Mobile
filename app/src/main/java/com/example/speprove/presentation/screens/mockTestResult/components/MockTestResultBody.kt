@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.screens.mockTestResult.components
 
 import android.content.res.Configuration
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,7 +74,8 @@ fun MockTestResultBody(
     onAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
     onReloadResult: () -> Unit,
-    onRetryAttempt: (String) -> Unit
+    onRetryAttempt: (String) -> Unit,
+    onAddWidget: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier.fillMaxSize()
@@ -89,6 +92,9 @@ fun MockTestResultBody(
 
         OverallResultCard(session)
         if (session.type?.isLevelTest == true) LevelTestNote(session, result)
+        if (session.type == SpeakingSessionType.PLACEMENT && onAddWidget != null) {
+            WidgetInvitation(onAddWidget)
+        }
         CriteriaScoreSection(result)
 
         val parts = remember(session.attempts) {
@@ -164,6 +170,35 @@ private fun LevelTestNote(session: SpeakingSession, result: SpeakingSessionResul
                 stringResource(R.string.level_test_disclaimer, session.totalQuestions),
                 style = MaterialTheme.typography.bodySmall
             )
+        }
+    }
+}
+
+@Composable
+private fun WidgetInvitation(onAdd: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Column(Modifier.fillMaxWidth().padding(CardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Image(
+                    painterResource(R.drawable.widget_preview),
+                    contentDescription = null,
+                    modifier = Modifier.width(124.dp)
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.widget_offer_title), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.widget_offer_short), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Button(onAdd, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.path_widget_add))
+            }
         }
     }
 }
@@ -343,6 +378,36 @@ private fun MockTestResultBodyPreview() {
                     onSeekTo = {},
                     onReloadResult = {},
                     onRetryAttempt = {}
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Band test · Light", widthDp = 393, heightDp = 852)
+@Preview(name = "Band test · Dark", widthDp = 393, heightDp = 852, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun BandTestResultPreview() {
+    val session = remember {
+        mockTestResultPreviewSession().let {
+            it.copy(type = SpeakingSessionType.PLACEMENT, attempts = it.attempts.drop(7).take(5), totalQuestions = 5)
+        }
+    }
+    SpeproveTheme {
+        Scaffold(topBar = { MockTestResultTopBar(onBack = {}) }) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                MockTestResultBody(
+                    state = MockTestResultUiState(resultState = UiRequestState.Success, session = session),
+                    detailState = AttemptDetailState(),
+                    audioState = AttemptAudioState(),
+                    onAttemptItemClick = {},
+                    onWordClick = {},
+                    onIssueClick = {},
+                    onAudioClick = {},
+                    onSeekTo = {},
+                    onReloadResult = {},
+                    onRetryAttempt = {},
+                    onAddWidget = {}
                 )
             }
         }
