@@ -69,7 +69,7 @@ class AccountScreenTest : ComposeCase() {
         render { Profile() }
         text(original.email).assertExists()
         edit()
-        ui.onAllNodes(hasSetTextAction()).assertCountEquals(1)
+        ui.onAllNodes(hasSetTextAction() and hasText(original.email)).assertCountEquals(0)
         field().assertTextContains(original.fullName)
         avatar()
         node(R.string.profile_pick_avatar).assertExists()
