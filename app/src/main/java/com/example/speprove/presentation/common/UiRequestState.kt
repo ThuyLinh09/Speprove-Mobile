@@ -11,6 +11,9 @@ sealed interface UiRequestState {
     data class Error(val exception: AppException) : UiRequestState
 }
 
+val UiRequestState.recordingRejection: AppException.RecordingRejected?
+    get() = (this as? UiRequestState.Error)?.exception as? AppException.RecordingRejected
+
 internal suspend inline fun countDownUntil(deadline: Long, onTick: (Int) -> Unit) {
     var remaining = deadline - SystemClock.elapsedRealtime()
     while (remaining > 0L) {

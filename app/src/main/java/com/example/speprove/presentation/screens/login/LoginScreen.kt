@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.login
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -24,7 +25,8 @@ fun LoginScreen(
     onLoginSuccess: () -> Unit,
     loginVM: LoginVM = hiltViewModel(),
     onNavigateToRegister: () -> Unit,
-    onNavigateToForgotPassword: () -> Unit
+    onNavigateToForgotPassword: () -> Unit,
+    onContinueAsGuest: (() -> Unit)? = null
 ){
     val uiState by loginVM.uiState.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -38,9 +40,7 @@ fun LoginScreen(
             onLoginSuccess()
         }
     }
-    Scaffold(
-        modifier = Modifier.fillMaxSize()
-    ) { paddingValues ->
+    Scaffold(Modifier.fillMaxSize(), contentWindowInsets = WindowInsets(0, 0, 0, 0)) { paddingValues ->
         Box(
             modifier = Modifier
                 .padding(paddingValues)
@@ -64,6 +64,7 @@ fun LoginScreen(
                 onGoogleLogin = launchGoogleSignIn,
                 onNavigateToRegister = onNavigateToRegister,
                 onNavigateToForgotPassword = onNavigateToForgotPassword,
+                onContinueAsGuest = onContinueAsGuest?.takeUnless { uiState.loginState == UiRequestState.Loading },
                 state = uiState
             )
             if(uiState.loginState == UiRequestState.Loading){

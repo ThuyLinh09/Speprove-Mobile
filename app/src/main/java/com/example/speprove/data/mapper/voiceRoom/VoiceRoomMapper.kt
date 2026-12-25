@@ -22,7 +22,7 @@ object VoiceRoomMapper : BaseMapper<VoiceRoomResponse, VoiceRoom> {
         speakingPolicy = response.speakingPolicy ?: throw AppException.InvalidServerResponse,
         questionPinPolicy = response.questionPinPolicy ?: throw AppException.InvalidServerResponse,
         createdAt = response.createdAt,
-        pinCode = response.pinCode,
+        inviteCode = response.inviteCode,
         welcomeMessage = response.welcomeMessage,
         pinnedQuestion = response.pinnedQuestion?.let(PinnedQuestionMapper::toDomainOrNull)
     )

@@ -3,6 +3,7 @@ package com.example.speprove.presentation.common.components.attempt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,21 +11,34 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptStatus
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.utils.toBand
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
@@ -33,21 +47,23 @@ import com.example.speprove.presentation.ui.theme.extendedColors
 fun HeaderAttemptItem(
     attempt: Attempt,
     isExpanded: Boolean,
+    onShareClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val failed = attempt.status == AttemptStatus.FAILED
+    val shareAction = onShareClick?.takeIf { attempt.status == AttemptStatus.DONE }
     Column(
         modifier = Modifier.fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = CardPadding, vertical = 18.dp),
+            .padding(horizontal = CardPadding, vertical = if (shareAction != null) 12.dp else 18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.align(Alignment.CenterVertically).padding(end = 8.dp)) {
                 Text(
                     text = attempt.createdAt.toDisplayDateTime(),
                     style = MaterialTheme.typography.bodySmall,
@@ -70,7 +86,15 @@ fun HeaderAttemptItem(
                         colors.completedText
                     )
                 }
-                attempt.status == AttemptStatus.DONE -> OverallBand(attempt.summary?.overall)
+                attempt.status == AttemptStatus.DONE -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    OverallBand(attempt.summary?.overall)
+                    if (shareAction != null) {
+                        AttemptPrivacyButton(attempt.isPublic, shareAction)
+                    }
+                }
                 else -> AttemptStatusBadge(attempt.status)
             }
         }
@@ -98,6 +122,33 @@ fun HeaderAttemptItem(
                     )
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AttemptPrivacyButton(isPublic: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val visibility = stringResource(if (isPublic) R.string.attempt_public else R.string.attempt_private)
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(visibility) } },
+        state = rememberTooltipState()
+    ) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            modifier = Modifier.semantics { stateDescription = visibility },
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = if (isPublic) colors.primaryContainer else colors.surfaceContainerHigh,
+                contentColor = if (isPublic) colors.primary else colors.onSurfaceVariant
+            )
+        ) {
+            Icon(
+                imageVector = if (isPublic) Icons.Rounded.Public else Icons.Rounded.Lock,
+                contentDescription = stringResource(R.string.attempt_change_visibility),
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
@@ -131,7 +182,7 @@ internal fun OverallBand(
 ) {
     val (backgroundColor, textColor) = bandColors(band)
     AttemptBadge(
-        text = band?.let { stringResource(R.string.mock_selection_band, "%.1f".format(it)) } ?: "—",
+        text = band?.let { stringResource(R.string.mock_selection_band, it.toBand()) } ?: "—",
         backgroundColor = backgroundColor,
         textColor = textColor
     )

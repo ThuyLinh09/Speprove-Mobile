@@ -1,9 +1,7 @@
 package com.example.speprove.presentation.screens.forecastTopic.components
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
@@ -12,9 +10,11 @@ import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ListStateMessage
 import com.example.speprove.presentation.common.components.SkeletonCard
+import com.example.speprove.presentation.common.components.TILES_PER_ROW
+import com.example.speprove.presentation.common.components.TileRow
 import com.example.speprove.presentation.common.pagination.PagedListState
 
-fun LazyListScope.part1TopicItems(
+internal fun LazyListScope.part1TopicItems(
     state: PagedListState<ForecastTopic, String>,
     onTopicClick: (ForecastTopic) -> Unit,
     onRetry: () -> Unit,
@@ -23,7 +23,9 @@ fun LazyListScope.part1TopicItems(
     if (state.items.isEmpty() &&
         (state.isLoading || state.requestState == UiRequestState.Idle)
     ) {
-        items(5, key = { "skeleton-$it" }) { SkeletonCard(height = 52.dp, showLeading = false) }
+        items(4, key = { "skeleton-$it" }) {
+            TileRow(listOf(0, 1)) { _, modifier -> SkeletonCard(modifier, height = 124.dp, showLeading = false) }
+        }
     }
     val error = state.error
     if (error != null) {
@@ -47,12 +49,9 @@ fun LazyListScope.part1TopicItems(
             )
         }
     }
-    items(state.items, key = { "topic-${it.id}" }) { topic ->
-        TopicChoiceCard(
-            text = topic.topic.name,
-            onClick = { onTopicClick(topic) },
-            modifier = Modifier.fillMaxWidth(),
-            maxLines = 2
-        )
+    items(state.items.chunked(TILES_PER_ROW), key = { "topic-${it.first().id}" }) { row ->
+        TileRow(row) { topic, modifier ->
+            TopicTile(topic.topic.name, rememberTopicIcon(topic.topic.name), { onTopicClick(topic) }, modifier)
+        }
     }
 }

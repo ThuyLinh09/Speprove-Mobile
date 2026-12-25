@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.example.speprove.R
 import com.example.speprove.presentation.common.ErrorMessageProvider
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -41,6 +43,8 @@ import com.example.speprove.presentation.screens.mockTestResult.components.MockT
 import com.example.speprove.presentation.screens.mockTestResult.components.MockTestResultBody
 import com.example.speprove.presentation.common.components.attempt.IssueDetailPanel
 import com.example.speprove.presentation.common.components.attempt.PronunciationDetailPanel
+import com.example.speprove.presentation.widget.canOfferLearningPathWidget
+import com.example.speprove.presentation.widget.requestLearningPathWidget
 
 @Composable
 fun MockTestResultScreen(
@@ -83,6 +87,12 @@ fun MockTestResultScreen(
         audio.stopWordAudio()
     }
     BackHandler(enabled = panelOpen, onBack = dismissPanel)
+    val context = LocalContext.current
+    var canAddWidget by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(context) {
+        canAddWidget = canOfferLearningPathWidget(context)
+        onPauseOrDispose { }
+    }
     Scaffold(
         topBar = { MockTestResultTopBar(if (panelOpen) dismissPanel else onBack) }
     ) { padding ->
@@ -126,7 +136,8 @@ fun MockTestResultScreen(
                         onAudioClick = audio::toggleRecordedAudio,
                         onSeekTo = audio::seekRecordedAudio,
                         onReloadResult = reloadResult,
-                        onRetryAttempt = mockTestResultVM.detail::retry
+                        onRetryAttempt = mockTestResultVM.detail::retry,
+                        onAddWidget = if (canAddWidget) ({ requestLearningPathWidget(context) }) else null
                     )
 
                     AnimatedVisibility(

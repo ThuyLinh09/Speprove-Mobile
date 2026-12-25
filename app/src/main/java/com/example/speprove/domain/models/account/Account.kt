@@ -10,4 +10,5 @@ data class Account(
     val selectedVoiceId: String?,
     val balance: Int,
     val hasPassword: Boolean,
+    val details: ProfileDetails = ProfileDetails(),
 )

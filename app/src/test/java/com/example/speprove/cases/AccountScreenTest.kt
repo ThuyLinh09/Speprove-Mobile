@@ -21,6 +21,7 @@ import com.example.speprove.presentation.common.navigation.BottomNavigationBar
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.screens.account.AccountScreen
 import com.example.speprove.presentation.screens.account.AccountVM
+import com.example.speprove.domain.models.forecast.ForecastFilter
 import com.example.speprove.presentation.screens.forecast.components.ForecastsBody
 import com.example.speprove.presentation.screens.login.LoginScreen
 import com.example.speprove.presentation.screens.login.LoginVM
@@ -68,7 +69,7 @@ class AccountScreenTest : ComposeCase() {
         render { Profile() }
         text(original.email).assertExists()
         edit()
-        ui.onAllNodes(hasSetTextAction()).assertCountEquals(1)
+        ui.onAllNodes(hasSetTextAction() and hasText(original.email)).assertCountEquals(0)
         field().assertTextContains(original.fullName)
         avatar()
         node(R.string.profile_pick_avatar).assertExists()
@@ -154,16 +155,16 @@ class AccountScreenTest : ComposeCase() {
             if (!loggedIn) LoginScreen({ loggedIn = true }, login, {}, {})
             else androidx.compose.foundation.layout.Box {
                 if (tab == AppDestinations.PROFILE) Profile()
-                else ForecastsBody(PagedListState(filter = Unit, hasLoaded = true), {})
+                else ForecastsBody(PagedListState(filter = ForecastFilter(), hasLoaded = true), {})
                 BottomNavigationBar(tab.route) { tab = it }
             }
         }
         field().performTextInput(original.email)
         field(1).performTextInput("Abcd1234")
         action(R.string.login).performClick()
-        node(R.string.forecast_collection).assertExists()
+        ui.onNode(hasText(label(R.string.forecast_collection)) and isHeading()).assertExists()
         runBlocking { verify(auth).login(LoginParams(original.email, "Abcd1234")) }
-        icon(R.string.account).performClick()
+        click(R.string.account)
         text(original.fullName).assertExists()
         text(original.email).assertExists()
     }

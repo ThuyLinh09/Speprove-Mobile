@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -11,26 +12,32 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +56,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -59,6 +67,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
@@ -74,15 +83,20 @@ import com.example.speprove.presentation.common.components.AppButton
 import com.example.speprove.presentation.common.components.RecordingBars
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
+import com.example.speprove.presentation.common.components.cardBorder
+import com.example.speprove.presentation.common.components.valley
 import com.example.speprove.presentation.common.config.MIN_RECORDING_SECONDS
 import com.example.speprove.presentation.common.utils.hasMicrophonePermission
 import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
 import com.example.speprove.presentation.common.utils.openMicrophoneSettings
 import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
 import com.example.speprove.presentation.screens.mockTest.components.MockTestLobby
+import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
 fun MockTestScreen(
@@ -91,10 +105,13 @@ fun MockTestScreen(
     onPaymentClick: () -> Unit = {},
     onViewResult: (String) -> Unit,
     sessionId: String? = null,
-    mockTestVM: MockTestVM = hiltViewModel()
+    mockTestVM: MockTestVM = hiltViewModel(),
+    onGuestLogin: (() -> Unit)? = null
 ) {
     val uiState by mockTestVM.uiState.collectAsStateWithLifecycle()
     val lobbyUiState by mockTestVM.lobbyState.collectAsStateWithLifecycle()
+    val pricing by mockTestVM.pricing.state.collectAsStateWithLifecycle()
+    val cost = pricing.prices?.mock?.get(part)
 
     val audioPlayerState by mockTestVM.audioPlayerState.collectAsStateWithLifecycle()
     val micLevel by mockTestVM.micLevel.collectAsStateWithLifecycle()
@@ -133,17 +150,25 @@ fun MockTestScreen(
         if (microphonePermissionBlocked) R.string.mock_test_microphone_open_settings
         else R.string.mock_test_microphone_grant_permission
     )
-    val retryRecordingLabel = if (microphoneGranted) stringResource(R.string.mock_test_record_again) else microphoneActionLabel
+    val retryRecordingLabel = if (microphoneGranted) stringResource(R.string.record_again) else microphoneActionLabel
+    val recordAgain: () -> Unit = if (microphoneGranted) mockTestVM::recordAgain else requestMicrophone
     var recoverySessionId by rememberSaveable { mutableStateOf<String?>(null) }
     val sessionToResume = sessionId ?: recoverySessionId
     val enteringExistingSession = sessionToResume != null && uiState.phase == MockTestPhase.LOBBY
     val waitingForMicrophone = enteringExistingSession && !microphoneGranted
     val screenPhase = if (enteringExistingSession) MockTestPhase.FETCHING else uiState.phase
+    if (screenPhase == MockTestPhase.LOBBY) {
+        LifecycleStartEffect(mockTestVM, part) {
+            mockTestVM.pricing.load()
+            onStopOrDispose { }
+        }
+    }
     val isCreatingSession = uiState.createSessionState == UiRequestState.Loading
     val sessionCreationRecovery = uiState.sessionCreationRecovery
-    val canRecordAgain = !uiState.answerExpired && uiState.question != null
-    val canSubmitRecording = uiState.recordingStatus.canSubmit
-    val recordingStatusMessage = stringResource(
+    val rejection = uiState.submitState.recordingRejection
+    val canRecordAgain = rejection != null || (!uiState.answerExpired && uiState.question != null)
+    val canSubmitRecording = rejection == null && uiState.recordingStatus.canSubmit
+    val recordingStatusMessage = rejection?.let { stringResource(ErrorMessageProvider.get(it)) } ?: stringResource(
         when (uiState.recordingStatus) {
             MockTestRecordingStatus.UNAVAILABLE -> R.string.mock_test_answer_audio_unavailable
             MockTestRecordingStatus.TEMPORARY -> R.string.mock_test_answer_recording_temporary
@@ -183,7 +208,7 @@ fun MockTestScreen(
     LaunchedEffect(mockTestVM, sessionToResume, part) {
         if (sessionToResume == null) {
             mockTestVM.getVoices()
-            mockTestVM.checkPendingSessionOnLobbyEntry(part)
+            if (onGuestLogin == null) mockTestVM.checkPendingSessionOnLobbyEntry(part)
         }
     }
     LaunchedEffect(mockTestVM, sessionToResume, part, microphoneGranted) {
@@ -198,7 +223,11 @@ fun MockTestScreen(
         }
     }
 
+    val onLand = screenPhase != MockTestPhase.LOBBY
     Scaffold(
+        modifier = if (onLand) Modifier.valley() else Modifier,
+        containerColor = if (onLand) Color.Transparent else MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             val showBackButton = waitingForMicrophone ||
                 (screenPhase == MockTestPhase.LOBBY && !isCreatingSession) ||
@@ -215,18 +244,23 @@ fun MockTestScreen(
                     MockTestPhase.DONE -> stringResource(R.string.mock_test_done_title)
                     else -> stringResource(R.string.mock_selection_title)
                 },
-                onBackPress = if (showBackButton) goBack else null
+                onBackPress = if (showBackButton) goBack else null,
+                hasScenery = !onLand
             )
         }
     ) { padding ->
         when (screenPhase) {
             MockTestPhase.LOBBY -> MockTestLobby(
                 uiState = lobbyUiState,
+                cost = cost,
+                loadingPrice = pricing.loading,
+                onRetryPricing = mockTestVM.pricing::load,
                 audioPlayerState = audioPlayerState,
                 onMyAudioClick = mockTestVM :: toggleRecordedAudio,
                 onSeekTo = mockTestVM :: seekRecordedAudio,
                 type = part,
                 onSelectedVoice = mockTestVM :: selectVoice,
+                onGuestLogin = onGuestLogin,
                 onCreateSession = {
                     mockTestVM.createNewSession(part)
                 },
@@ -297,7 +331,7 @@ fun MockTestScreen(
                     modifier = Modifier.fillMaxSize().padding(padding),
                     animation = {
                         AudioRipple(
-                            icon = Icons.Default.VolumeUp,
+                            icon = Icons.AutoMirrored.Filled.VolumeUp,
                             isAnimating = true,
                             iconSize = 48.dp
                         )
@@ -309,6 +343,7 @@ fun MockTestScreen(
                 state = uiState,
                 contentPadding = padding,
                 onNotesChange = mockTestVM::setNotes,
+                onReplayQuestion = mockTestVM::replayQuestion,
                 onRetryRecording = requestMicrophone,
                 retryEnabled = !microphonePermissionRequested,
                 retryLabel = retryRecordingLabel,
@@ -326,6 +361,7 @@ fun MockTestScreen(
                     ) {
                         Text(
                             recordingStatusMessage,
+                            color = if (rejection != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.bodyMedium
                         )
                         if (canSubmitRecording) {
@@ -334,8 +370,8 @@ fun MockTestScreen(
                             }
                         }
                         if (canRecordAgain) {
-                            TextButton(onClick = mockTestVM::recordAgain) {
-                                Text(stringResource(R.string.mock_test_record_again))
+                            TextButton(onClick = recordAgain, enabled = !microphonePermissionRequested) {
+                                Text(retryRecordingLabel)
                             }
                         }
                     }
@@ -404,7 +440,7 @@ fun MockTestScreen(
                 }
             },
             dismissButton = {
-                if (sessionCreationRecovery == SessionCreationRecovery.NoMatchingSession) {
+                if (sessionCreationRecovery == SessionCreationRecovery.NoMatchingSession && cost != null) {
                     TextButton(onClick = { mockTestVM.retryCreatingSession(part) }) {
                         Text(stringResource(R.string.mock_test_create_another_session))
                     }
@@ -419,6 +455,7 @@ fun MockTestScreen(
 
     if (uiState.insufficientBalance) {
         InsufficientBalanceDialog(
+            message = stringResource(R.string.mock_test_insufficient_balance),
             onDismiss = mockTestVM::dismissInsufficientBalance,
             onPayment = {
                 mockTestVM.dismissInsufficientBalance()
@@ -482,8 +519,8 @@ fun MockTestScreen(
                 if (!canRecordAgain) {
                     TextButton(onClick = mockTestVM::dismissSubmitError) { Text(stringResource(R.string.close)) }
                 } else {
-                    TextButton(onClick = mockTestVM::recordAgain) {
-                        Text(stringResource(R.string.mock_test_record_again))
+                    TextButton(onClick = recordAgain, enabled = !microphonePermissionRequested) {
+                        Text(retryRecordingLabel)
                     }
                 }
             }
@@ -496,6 +533,7 @@ private fun MockTestAnswerBody(
     state: MockTestUiState,
     contentPadding: PaddingValues,
     onNotesChange: (String) -> Unit,
+    onReplayQuestion: () -> Unit,
     onRetryRecording: () -> Unit,
     retryEnabled: Boolean,
     retryLabel: String,
@@ -504,7 +542,7 @@ private fun MockTestAnswerBody(
     val isAnswering = state.phase == MockTestPhase.USER_SPEAKING
     val isPart2 = state.question?.part == 2
     Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = ScreenHorizontalPadding)
+        modifier = Modifier.fillMaxSize().padding(contentPadding).consumeWindowInsets(contentPadding).imePadding().padding(horizontal = ScreenHorizontalPadding)
     ) {
         ExamProgress(state)
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -539,6 +577,9 @@ private fun MockTestAnswerBody(
                             style = MaterialTheme.typography.titleMedium
                         )
                         Countdown(state.remainingSeconds, compact = isPart2)
+                        if (state.showReplay) {
+                            ReplayQuestionButton(state, onReplayQuestion)
+                        }
                         if (isAnswering && state.isRecording) {
                             RecordingBars()
                         }
@@ -624,8 +665,10 @@ private fun ExamProgress(state: MockTestUiState) {
         }
         LinearProgressIndicator(
             progress = { (index + 1).toFloat() / total },
-            modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            trackColor = MaterialTheme.extendedColors.path.hillNear,
+            gapSize = 0.dp,
+            drawStopIndicator = {}
         )
     }
 }
@@ -650,16 +693,46 @@ private fun ExaminerContent(
 }
 
 @Composable
+private fun ReplayQuestionButton(state: MockTestUiState, onReplay: () -> Unit) {
+    val playing = state.replay == QuestionReplay.PLAYING
+    OutlinedButton(
+        onClick = onReplay,
+        enabled = state.canReplay,
+        modifier = Modifier.padding(top = 12.dp),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
+    ) {
+        if (playing) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        } else {
+            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+        Text(
+            text = stringResource(if (playing) R.string.mock_test_replaying_question else R.string.mock_test_replay_question),
+            modifier = Modifier.padding(start = 8.dp)
+        )
+    }
+    if (state.replay == QuestionReplay.FAILED) {
+        Text(
+            text = stringResource(R.string.mock_test_replay_failed),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 private fun Countdown(seconds: Int, compact: Boolean = false) {
     Text(
         text = "%02d:%02d".format(seconds / 60, seconds % 60),
         modifier = Modifier
             .padding(vertical = if (compact) 4.dp else 8.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(MaterialTheme.colorScheme.surfaceBright)
+            .border(cardBorder(), CircleShape)
             .padding(horizontal = 28.dp, vertical = if (compact) 8.dp else 16.dp),
         style = MaterialTheme.typography.headlineMedium,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.Bold
     )
 }
@@ -670,11 +743,12 @@ private fun QuestionCard(question: String, bullets: List<String>) {
     val scrollbarColor = MaterialTheme.colorScheme.onSurfaceVariant
     Card(
         modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceBright,
             contentColor = MaterialTheme.colorScheme.onSurface
-        )
+        ),
+        border = cardBorder()
     ) {
         Box(modifier = Modifier.drawWithContent {
             drawContent()
@@ -719,7 +793,11 @@ private fun NotePanel(
         onValueChange = onValueChange,
         readOnly = readOnly,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceBright
+        ),
         label = { Text(stringResource(R.string.mock_test_notes)) },
         placeholder = { Text(stringResource(R.string.mock_test_notes_placeholder)) },
         minLines = 3
@@ -750,7 +828,7 @@ private fun AudioStatusContent(
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.extendedColors.path.leaf,
             textAlign = TextAlign.Center
         )
 
@@ -760,39 +838,46 @@ private fun AudioStatusContent(
     }
 }
 
+@Preview(name = "Replay question · Light", group = "Mock test", showSystemUi = true)
+@Preview(name = "Replay question · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun MockTestReplayPreview() {
+    MockTestAnswerPreview(part = 1, phase = MockTestPhase.TRANSITION)
+}
+
 @Preview(name = "Part 1 speaking · Light", group = "Mock test", showSystemUi = true)
 @Preview(name = "Part 1 speaking · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun MockTestPart1Preview() {
-    MockTestAnswerPreview(part = 1, preparing = false)
+    MockTestAnswerPreview(part = 1)
 }
 
 @Preview(name = "Part 2 preparation · Light", group = "Mock test", showSystemUi = true)
 @Preview(name = "Part 2 preparation · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun MockTestPart2Preview() {
-    MockTestAnswerPreview(part = 2, preparing = true)
+    MockTestAnswerPreview(part = 2, phase = MockTestPhase.PREP)
 }
 
 @Preview(name = "Part 2 long cue card · Light", group = "Mock test", showSystemUi = true)
 @Preview(name = "Part 2 long cue card · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun MockTestPart2LongCueCardPreview() {
-    MockTestAnswerPreview(part = 2, preparing = true, longCueCard = true)
+    MockTestAnswerPreview(part = 2, phase = MockTestPhase.PREP, longCueCard = true)
 }
 
 @Preview(name = "Part 2 speaking · Light", group = "Mock test", showSystemUi = true)
 @Preview(name = "Part 2 speaking · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun MockTestPart2SpeakingPreview() {
-    MockTestAnswerPreview(part = 2, preparing = false)
+    MockTestAnswerPreview(part = 2)
 }
 
 @Preview(name = "Part 3 speaking · Light", group = "Mock test", showSystemUi = true)
 @Preview(name = "Part 3 speaking · Dark", group = "Mock test", showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun MockTestPart3Preview() {
-    MockTestAnswerPreview(part = 3, preparing = false)
+    MockTestAnswerPreview(part = 3)
 }
 
 @Preview(name = "Listening · Light", group = "Mock test", showSystemUi = true)
@@ -801,21 +886,30 @@ private fun MockTestPart3Preview() {
 private fun MockTestListeningPreview() {
     val dark = (androidx.compose.ui.platform.LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     SpeproveTheme(darkTheme = dark) {
-        Scaffold(topBar = { ToolBarComponent(title = stringResource(R.string.mock_selection_title)) }) { padding ->
+        Scaffold(
+            modifier = Modifier.valley(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = { ToolBarComponent(stringResource(R.string.mock_selection_title), hasScenery = false) }
+        ) { padding ->
             ExaminerContent(
                 state = MockTestUiState(response = SpeakingSessionQuestion(false, null, 1, 12,
                     MockTestQuestion("preview", 1, "", emptyList(), null))),
                 title = stringResource(R.string.mock_test_examiner_speaking),
                 description = stringResource(R.string.mock_test_listen_carefully),
                 modifier = Modifier.fillMaxSize().padding(padding),
-                animation = { AudioRipple(icon = Icons.Default.VolumeUp, isAnimating = true, iconSize = 48.dp) }
+                animation = { AudioRipple(icon = Icons.AutoMirrored.Filled.VolumeUp, isAnimating = true, iconSize = 48.dp) }
             )
         }
     }
 }
 
 @Composable
-private fun MockTestAnswerPreview(part: Int, preparing: Boolean, longCueCard: Boolean = false) {
+private fun MockTestAnswerPreview(
+    part: Int,
+    phase: MockTestPhase = MockTestPhase.USER_SPEAKING,
+    longCueCard: Boolean = false
+) {
     val dark = (androidx.compose.ui.platform.LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     val question = MockTestQuestion(
         id = "preview",
@@ -827,21 +921,31 @@ private fun MockTestAnswerPreview(part: Int, preparing: Boolean, longCueCard: Bo
             "What you like to do when you spend time there",
             "Why this place is especially meaningful to you"
         ) else listOf("Where it is", "How often you go there", "Why you enjoy visiting it"),
-        audioUrl = null
+        audioUrl = "preview"
     )
     SpeproveTheme(darkTheme = dark) {
-        Scaffold(topBar = { ToolBarComponent(title = stringResource(R.string.mock_selection_title)) }) { padding ->
+        Scaffold(
+            modifier = Modifier.valley(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = { ToolBarComponent(stringResource(R.string.mock_selection_title), hasScenery = false) }
+        ) { padding ->
             MockTestAnswerBody(
                 state = MockTestUiState(
-                    phase = if (preparing) MockTestPhase.PREP else MockTestPhase.USER_SPEAKING,
+                    phase = phase,
                     question = question,
                     response = SpeakingSessionQuestion(false, null, 1, 12, question),
-                    remainingSeconds = if (preparing) 48 else 24,
-                    elapsedSeconds = 12,
-                    isRecording = !preparing
+                    remainingSeconds = when (phase) {
+                        MockTestPhase.PREP -> 48
+                        MockTestPhase.TRANSITION -> 3
+                        else -> 24
+                    },
+                    elapsedSeconds = if (phase == MockTestPhase.USER_SPEAKING) 12 else 0,
+                    isRecording = phase == MockTestPhase.USER_SPEAKING
                 ),
                 contentPadding = padding,
                 onNotesChange = {},
+                onReplayQuestion = {},
                 onRetryRecording = {},
                 retryEnabled = true,
                 retryLabel = "Ghi âm lại",

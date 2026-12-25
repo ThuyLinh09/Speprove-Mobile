@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -12,11 +13,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.presentation.ui.theme.AppButtonShape
@@ -26,26 +24,14 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun AppButton(
     title: String,
     onClick: () -> Unit,
-    enabled: Boolean = false,
-    compactShadow: Boolean = false
+    enabled: Boolean = false
 ) {
-    val baseModifier = Modifier.fillMaxWidth()
     val colors = MaterialTheme.colorScheme
 
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = if (enabled) {
-            baseModifier.dropShadow(
-                shape = AppButtonShape,
-                shadow = Shadow(
-                    radius = if (compactShadow) 6.dp else 14.dp,
-                    spread = if (compactShadow) 0.dp else 2.dp,
-                    color = colors.primary.copy(alpha = 0.25f),
-                    offset = DpOffset(x = 0.dp, y = if (compactShadow) 3.dp else 6.dp)
-                )
-            )
-        } else baseModifier,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = AppButtonShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primary,
@@ -76,8 +62,7 @@ private fun AppButtonPreview() {
                 AppButton(
                     title = stringResource(R.string.payment_top_up),
                     onClick = {},
-                    enabled = true,
-                    compactShadow = true
+                    enabled = true
                 )
                 AppButton(title = stringResource(R.string.confirm), onClick = {}, enabled = false)
             }

@@ -1,7 +1,8 @@
 package com.example.speprove.domain.exception
 
 sealed class AppException: Exception(){
-    fun endsSession(): Boolean = this == SessionExpired || this == SessionReplaced || this == TokenReused
+    fun endsSession(): Boolean = this == SessionExpired || this == SessionReplaced ||
+        this == SessionRevoked || this == PasswordChanged || this == TokenReused
 
     // System
     object InternalServer: AppException()
@@ -32,6 +33,8 @@ sealed class AppException: Exception(){
     class RefreshFailed(val reason: AppException) : AppException()
     object SessionExpired: AppException()
     object SessionReplaced: AppException()
+    object SessionRevoked: AppException()
+    object PasswordChanged: AppException()
     object TokenMissing: AppException()
     object OAuthStateInvalid: AppException()
     object GoogleEmailNotVerified: AppException()
@@ -57,9 +60,13 @@ sealed class AppException: Exception(){
     object BusinessRuleViolation: AppException()
     object OperationNotAllowed: AppException()
     object InsufficientBalance: AppException()
+    sealed class RecordingRejected : AppException()
+    object NoSpeechDetected : RecordingRejected()
+    object UnreadableAudio : RecordingRejected()
     object VoiceRoomAlreadyActive: AppException()
     object VoiceRoomFull: AppException()
-    object VoiceRoomInvalidPin: AppException()
+    object VoiceRoomInviteInvalid: AppException()
+    object VoiceRoomRemoved: AppException()
 
     // External
     object ExternalService: AppException()

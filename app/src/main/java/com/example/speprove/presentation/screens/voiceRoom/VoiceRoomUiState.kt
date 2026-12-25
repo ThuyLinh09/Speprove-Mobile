@@ -20,7 +20,7 @@ data class VoiceRoomUiState(
     val checkingCreatedRoom: Boolean = false,
     val creationCheckMessageRes: Int? = null,
     val createdRoom: VoiceRoom? = null,
-    val pinRoom: VoiceRoom? = null,
+    val showInviteDialog: Boolean = false,
     val createState: UiRequestState = UiRequestState.Idle,
     val joinState: UiRequestState = UiRequestState.Idle,
     val joinErrorRes: Int? = null,

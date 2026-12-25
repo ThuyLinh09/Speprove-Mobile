@@ -1,6 +1,7 @@
 package com.example.speprove.data.repositoryImpl
 
 import com.example.speprove.data.error.ApiRequest
+import com.example.speprove.data.mapper.account.IntroductionMapper
 import com.example.speprove.data.mapper.voiceRoom.PinnedQuestionMapper
 import com.example.speprove.data.mapper.voiceRoom.VoiceRoomConnectionMapper
 import com.example.speprove.data.mapper.voiceRoom.VoiceRoomMapper
@@ -8,6 +9,7 @@ import com.example.speprove.data.remote.socket.VoiceRoomSocketClient
 import com.example.speprove.data.remote.ApiInterface
 import com.example.speprove.data.remote.query.ListQuery
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.account.Introduction
 import com.example.speprove.domain.models.pagination.Page
 import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
@@ -68,20 +70,15 @@ class VoiceRoomRepositoryImpl @Inject constructor(
         VoiceRoomMapper.toDomain(ApiRequest.requireData { api.updateVoiceRoom(id, params) })
 
     override suspend fun joinRoom(id: String, params: JoinVoiceRoomParams): VoiceRoomConnection {
-        val data = ApiRequest.requireData(mapHttpError = { statusCode, message ->
-            // The backend distinguishes these 403 responses by message.
-            when (statusCode) {
-                403 -> when {
-                    message == "Invalid PIN code" -> AppException.VoiceRoomInvalidPin
-                    message?.startsWith("Room is full (") == true -> AppException.VoiceRoomFull
-                    else -> AppException.Forbidden
-                }
-                404 -> AppException.NotFound
-                else -> null
-            }
-        }) { api.joinVoiceRoom(id, params) }
+        val data = ApiRequest.requireData{ api.joinVoiceRoom(id, params) }
         return VoiceRoomConnectionMapper.toDomain(data)
     }
+
+    override suspend fun getIntroduction(id: String, userId: String): Introduction =
+        IntroductionMapper.toDomain(ApiRequest.requireData { api.getVoiceRoomIntroduction(id, userId) })
+
+    override suspend fun renewInviteCode(id: String): String =
+        ApiRequest.requireData { api.renewVoiceRoomInvite(id) }.inviteCode
 
     override suspend fun leaveRoom(id: String) {
         ApiRequest.requireSuccess { api.leaveVoiceRoom(id) }

@@ -15,8 +15,10 @@ import com.example.speprove.presentation.common.components.AppLoadingOverlay
 import com.example.speprove.presentation.screens.account.components.AccountBody
 import com.example.speprove.presentation.screens.account.components.EditProfileDialog
 import com.example.speprove.presentation.screens.account.components.LogoutConfirmationDialog
+import com.example.speprove.presentation.screens.account.components.MicrophoneSettingsDialog
 import com.example.speprove.presentation.screens.account.components.PasswordDialog
 import com.example.speprove.presentation.screens.account.components.VoiceSelectionDialog
+import com.example.speprove.presentation.widget.requestLearningPathWidget
 
 @Composable
 fun AccountScreen(
@@ -24,28 +26,33 @@ fun AccountScreen(
     onMockTestHistory: () -> Unit,
     onBalanceHistory: () -> Unit,
     onPayment: () -> Unit = {},
-    accountVM: AccountVM = hiltViewModel()
+    accountVM: AccountVM = hiltViewModel(),
+    isGuest: Boolean = false,
+    targetBand: Double? = null
 ) {
     val state by accountVM.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    LifecycleStartEffect(accountVM) {
-        accountVM.loadProfile()
-        onStopOrDispose { accountVM.cancelProfileLoad() }
-    }
-
-    val context = LocalContext.current
-    val account = state.account
-    LaunchedEffect(state.logoutState) {
-        if (state.logoutState == UiRequestState.Success) {
+    if (isGuest || state.logoutState == UiRequestState.Success) {
+        val context = LocalContext.current
+        LaunchedEffect(Unit) {
             val message = when (val password = state.passwordState) {
                 UiRequestState.Success -> R.string.account_password_sign_in
                 is UiRequestState.Error -> ErrorMessageProvider.get(password.exception)
                 else -> null
             }
-            if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            if (state.logoutState == UiRequestState.Success && message != null) {
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
             onLogout()
         }
+        AppLoadingOverlay()
+        return
+    }
+
+    val account = state.account
+    val snackbarHostState = remember { SnackbarHostState() }
+    LifecycleStartEffect(accountVM) {
+        accountVM.loadProfile()
+        onStopOrDispose { accountVM.cancelProfileLoad() }
     }
 
     LaunchedEffect(state.snackbarMessage) {
@@ -56,6 +63,7 @@ fun AccountScreen(
     }
 
     var showVoiceDialog by rememberSaveable { mutableStateOf(false) }
+    var showMicrophoneDialog by rememberSaveable { mutableStateOf(false) }
     var showEditProfile by rememberSaveable { mutableStateOf(false) }
     var showLogoutConfirmation by remember { mutableStateOf(false) }
     var showPasswordDialog by rememberSaveable { mutableStateOf(false) }
@@ -78,14 +86,22 @@ fun AccountScreen(
             accountVM.resetVoiceUpdateState()
         }
     }
+    val context = LocalContext.current
     AccountBody(
         state = state,
+        targetBand = targetBand,
         snackbarHostState = snackbarHostState,
         onEditProfile = { showEditProfile = true },
         onChangePassword = { showPasswordDialog = true },
+        onMicrophone = { showMicrophoneDialog = true },
         onChooseVoice = {
             accountVM.resetVoiceUpdateState()
             showVoiceDialog = true
+        },
+        onAddWidget = {
+            if (!requestLearningPathWidget(context)) {
+                Toast.makeText(context, R.string.widget_unsupported, Toast.LENGTH_LONG).show()
+            }
         },
         onRetryProfile = accountVM::loadProfile,
         onMockTestHistory = onMockTestHistory,
@@ -108,6 +124,9 @@ fun AccountScreen(
             )
         }
     }
+    if (showMicrophoneDialog) {
+        MicrophoneSettingsDialog(onDismiss = { showMicrophoneDialog = false })
+    }
     if (showVoiceDialog && account != null) {
         VoiceSelectionDialog(
             state = state,
@@ -122,6 +141,7 @@ fun AccountScreen(
         EditProfileDialog(
             displayName = account.fullName,
             avatarUrl = account.avatarUrl,
+            details = account.details,
             requestState = state.profileUpdateState,
             imageError = state.profileImageError,
             onAvatarChange = accountVM::resetProfileUpdateState,

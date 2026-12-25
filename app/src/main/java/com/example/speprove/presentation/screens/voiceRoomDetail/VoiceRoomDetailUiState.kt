@@ -14,6 +14,7 @@ enum class VoiceRoomDetailTab { ROOM, QUESTIONS, CHAT }
 sealed interface VoiceRoomHostAction {
     data object Update : VoiceRoomHostAction
     data object Close : VoiceRoomHostAction
+    data object RenewInvite : VoiceRoomHostAction
 }
 
 enum class VoiceRoomMemberAction(
@@ -33,6 +34,9 @@ data class VoiceRoomHostConfirmation(
     val participantName: String
 )
 
+internal fun VoiceRoom.avatarOf(memberId: String): String? =
+    members.firstOrNull { it.id == memberId }?.avatar ?: host.avatar.takeIf { memberId == host.id }
+
 data class VoiceRoomDetailUiState(
     val room: VoiceRoom? = null,
     val selectedTab: VoiceRoomDetailTab = VoiceRoomDetailTab.ROOM,
@@ -43,6 +47,7 @@ data class VoiceRoomDetailUiState(
     val hostMessageRes: Int? = null,
     val pinState: UiRequestState = UiRequestState.Idle,
     val pinErrorRes: Int? = null,
+    val pinNoticeId: Long? = null,
     val chatMessages: List<VoiceRoomChatMessage> = emptyList(),
     val messageDraft: String = "",
     val chatSendState: UiRequestState = UiRequestState.Idle,
@@ -52,7 +57,6 @@ data class VoiceRoomDetailUiState(
     val realtimeState: UiRequestState = UiRequestState.Idle,
     val roomUpdateState: UiRequestState = UiRequestState.Idle,
     val requiresRejoin: Boolean = false,
-    val rejoinPinState: UiRequestState? = null,
     val localParticipantId: String? = null,
     val memberCanPublish: Boolean? = null,
     val microphoneState: UiRequestState = UiRequestState.Idle,
@@ -83,6 +87,5 @@ data class VoiceRoomDetailUiState(
 internal fun UpdateVoiceRoomParams.isValidFor(currentParticipants: Int): Boolean {
     val maximum = maxParticipants ?: return false
     return title.orEmpty().trim().length in 1..100 && maximum in 2..10 &&
-        maximum >= currentParticipants && welcomeMessage.orEmpty().length <= 300 &&
-        (isPrivate != true || pinCode?.let { it.length == 6 && it.all { digit -> digit in '0'..'9' } } == true)
+        maximum >= currentParticipants && welcomeMessage.orEmpty().length <= 300
 }

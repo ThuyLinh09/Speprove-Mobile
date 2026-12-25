@@ -10,5 +10,4 @@ data class MockTestModeInfo(
     @StringRes val descriptionRes: Int,
     val durationMinutes: String,
     val questionCount: Int,
-    val credits: Int,
 )

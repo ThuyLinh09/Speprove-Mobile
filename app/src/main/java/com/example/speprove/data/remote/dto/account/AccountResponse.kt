@@ -10,6 +10,10 @@ data class AccountResponse(
     val selectedVoiceId: String?,
     val balance: Int,
     val hasPassword: Boolean,
+    val phone: String? = null,
+    val bio: String? = null,
+    val occupation: String? = null,
+    val interests: List<String>? = null,
 )
 
 data class AccountIdentityResponse(val id: String?)

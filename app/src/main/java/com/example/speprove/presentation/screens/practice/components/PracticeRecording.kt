@@ -190,12 +190,15 @@ fun RecordedAudioDialog(
     onSeekTo: (Int) -> Unit,
     onDelete: () -> Unit,
     onSubmit: () -> Unit,
+    gradingFee: @Composable () -> Unit,
+    priceAvailable: Boolean,
     isLoading: Boolean = false,
     isSubmitting: Boolean = false,
     errorMessage: String? = null,
     canSubmit: Boolean = true,
     playbackErrorMessage: String? = null,
     canRetryPlayback: Boolean = true,
+    onRecordAgain: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = true) {
 
@@ -244,82 +247,124 @@ fun RecordedAudioDialog(
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.review_recording),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (onRecordAgain == null) {
+                    Text(
+                        text = stringResource(R.string.review_recording),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (errorMessage != null) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(errorMessage, color = MaterialTheme.colorScheme.error)
-                    if (canSubmit) {
-                        Text(
-                            stringResource(R.string.practice_submit_recording_kept),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    if (onRecordAgain == null) Spacer(Modifier.height(12.dp))
+                    SubmitError(errorMessage, recordingKept = canSubmit && onRecordAgain == null)
                 }
                 Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDelete,
-                        enabled = !isSubmitting,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete"
-                        )
-
-                        Text(
-                            text = stringResource(R.string.delete),
-                            modifier = Modifier.padding(start = 4.dp),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-
-                    Button(
-                        onClick = onSubmit,
-                        enabled = !isSubmitting && canSubmit,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        if (isSubmitting) {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(imageVector = Icons.Default.Send, contentDescription = "Submit")
-                        }
-
-                        Text(
-                            text = stringResource(when {
-                                isSubmitting -> R.string.practice_submitting
-                                errorMessage != null && canSubmit -> R.string.practice_retry_submit
-                                else -> R.string.submit
-                            }),
-                            modifier = Modifier.padding(start = 4.dp),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
+                if (!isSubmitting) {
+                    gradingFee()
+                    Spacer(Modifier.height(12.dp))
+                }
+                if (onRecordAgain != null) {
+                    RecordAgainActions(onRecordAgain, onDelete, enabled = priceAvailable)
+                } else {
+                    SubmitActions(
+                        isSubmitting = isSubmitting,
+                        canSubmit = priceAvailable && canSubmit,
+                        isRetry = errorMessage != null && canSubmit,
+                        onDelete = onDelete,
+                        onSubmit = onSubmit
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SubmitError(message: String, recordingKept: Boolean) {
+    Text(message, color = MaterialTheme.colorScheme.error)
+    if (recordingKept) {
+        Text(
+            stringResource(R.string.practice_submit_recording_kept),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun RecordAgainActions(onRecordAgain: () -> Unit, onDelete: () -> Unit, enabled: Boolean) {
+    Button(onClick = onRecordAgain, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.record_again))
+    }
+    TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.delete))
+    }
+}
+
+@Composable
+private fun SubmitActions(
+    isSubmitting: Boolean,
+    canSubmit: Boolean,
+    isRetry: Boolean,
+    onDelete: () -> Unit,
+    onSubmit: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OutlinedButton(
+            onClick = onDelete,
+            enabled = !isSubmitting,
+            modifier = Modifier
+                .weight(1f)
+                .height(48.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.error
+            ),
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.error
+            )
+        ) {
+            Icon(
+                imageVector = Icons.Default.Delete,
+                contentDescription = "Delete"
+            )
+
+            Text(
+                text = stringResource(R.string.delete),
+                modifier = Modifier.padding(start = 4.dp),
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+
+        Button(
+            onClick = onSubmit,
+            enabled = !isSubmitting && canSubmit,
+            modifier = Modifier
+                .weight(1f)
+                .height(48.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        ) {
+            if (isSubmitting) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(imageVector = Icons.Default.Send, contentDescription = "Submit")
+            }
+
+            Text(
+                text = stringResource(when {
+                    isSubmitting -> R.string.practice_submitting
+                    isRetry -> R.string.practice_retry_submit
+                    else -> R.string.submit
+                }),
+                modifier = Modifier.padding(start = 4.dp),
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }
@@ -335,7 +380,9 @@ private fun RecordedAudioDialogPreview(){
             {},
             {},
             {},
-            {}
+            {},
+            gradingFee = {},
+            priceAvailable = true
         )
     }
 }

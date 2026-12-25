@@ -14,7 +14,10 @@ object VocabularySuggestionMapper: BaseMapper<VocabularySuggestionResponse, Voca
             type = response.type ?: throw AppException.InvalidServerResponse,
             meaning = response.meaning,
             example = response.example,
-            level = response.level ?: throw AppException.InvalidServerResponse
+            level = response.level ?: throw AppException.InvalidServerResponse,
+            ipaUs = response.ipaUs?.trim()?.takeIf { it.isNotEmpty() },
+            ipaUk = response.ipaUk?.trim()?.takeIf { it.isNotEmpty() },
+            cefr = response.cefr?.trim()?.takeIf { it.isNotEmpty() }
         )
     }
 }

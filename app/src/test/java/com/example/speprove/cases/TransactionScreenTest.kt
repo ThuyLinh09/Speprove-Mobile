@@ -42,7 +42,9 @@ class TransactionScreenTest : ComposeCase() {
         }
         val vm = track(PaymentVM(payments, profiles, mock(), socket))
         render { PaymentScreen({}, vm) }
-        text(label(R.string.payment_package_points, 50)).performClick()
+        val pack = hasText(label(R.string.payment_package_points, 50)) and hasClickAction()
+        ui.onNode(pack).performClick()
+        ui.onNode(pack).assertIsSelected()
         node(R.string.payment_bank_transfer).assertExists()
         click(R.string.payment_create_qr)
         settle()
@@ -56,8 +58,9 @@ class TransactionScreenTest : ComposeCase() {
         text(order.bankAccountNumber).assertExists()
         text(order.description).assertExists()
         ui.onNodeWithText("50.000 ₫", substring = true).assertExists()
-        val expiry = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(order.expiresAtMillis))
-        text(label(R.string.payment_expires_at, expiry)).assertExists()
+        val seconds = (order.expiresAtMillis - System.currentTimeMillis() + 999) / 1_000
+        fun countdown(time: Long) = hasText(label(R.string.payment_expires_in, time / 60, time % 60))
+        ui.onNode(countdown(seconds) or countdown(seconds - 1) or countdown(seconds + 1)).assertExists()
     }
 
     @Test

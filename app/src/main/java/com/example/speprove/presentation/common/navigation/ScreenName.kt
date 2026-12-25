@@ -19,10 +19,13 @@ object ScreenName {
     const val PASSWORD_RECOVERY_GRAPH = "password_recovery"
     const val VOICE_ROOM_SCREEN = "voice-room/{roomId}"
     const val MAIN_SCREEN = "main_screen"
+    const val ONBOARDING = "onboarding"
+    const val PROGRESS = "learning-progress"
     const val NOTIFICATIONS = "notifications"
     const val FORECAST_TOPIC_SCREEN = "forecast_topics_screen/{forecastId}?name={name}"
-    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}"
+    const val PRACTICE_SCREEN = "practice_screen/{forecastId}/{forecastTopicId}/{part}/{category}?question={question}&topicName={topicName}&words={words}&fromPath={fromPath}"
     const val ATTEMPT_SCREEN = "attempt_screen/{questionId}"
+    const val LEADERBOARD = "leaderboard/{questionId}"
     const val MOCK_TEST_SCREEN = "mock-test/{part}"
     const val MOCK_TEST_RESUME_SCREEN = "mock-test/resume/{sessionId}/{part}"
     const val MOCK_TEST_RESULT_SCREEN = "mock-test/{speakingSessionId}/result"
@@ -61,6 +64,12 @@ object ScreenName {
         )
         return if (query.isEmpty()) path else "$path?${query.joinToString("&")}"
     }
+
+    fun pathPractice(forecastId: String, part: Int, questionId: String, showWords: Boolean): String =
+        practice(forecastId, part = part, questionId = questionId) + "&words=$showWords&fromPath=true"
+
+    fun leaderboard(questionId: String) =
+        LEADERBOARD.replace("{questionId}", Uri.encode(questionId))
 
     fun practiceHistory(questionId: String) =
         ATTEMPT_SCREEN.replace("{questionId}", Uri.encode(questionId))

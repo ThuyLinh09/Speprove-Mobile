@@ -1,7 +1,7 @@
 <resources>
     <!-- App -->
     <string name="app_name">Speprove</string>
-    <string name="tab_forecast">Forecast</string>
+    <string name="tab_forecast">Luyện tập</string>
     <string name="notifications">Thông báo</string>
     <string name="notification_channel_id" translatable="false">speprove_updates</string>
     <string name="notifications_enable">Bật thông báo trên điện thoại</string>
@@ -42,6 +42,7 @@
     <string name="error_invalid_token">Token không hợp lệ.</string>
     <string name="error_token_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
     <string name="error_session_expired">Phiên đăng nhập đã hết hạn.</string>
+    <string name="error_session_revoked">Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.</string>
     <string name="error_session_replaced">Tài khoản đã được đăng nhập trên thiết bị khác.</string>
     <string name="error_token_missing">Không tìm thấy token xác thực.</string>
     <string name="error_oauth_state_invalid">Xác thực OAuth không hợp lệ.</string>
@@ -67,8 +68,12 @@
     <string name="error_business_rule_violation">Thao tác không đáp ứng quy tắc nghiệp vụ.</string>
     <string name="error_operation_not_allowed">Không thể thực hiện thao tác này.</string>
     <string name="error_insufficient_balance">Số dư không đủ để thực hiện giao dịch.</string>
-    <string name="insufficient_balance_title">Bạn không đủ điểm</string>
-    <string name="insufficient_balance_message">Nạp thêm điểm để tiếp tục. Nội dung hiện tại sẽ được giữ lại để bạn thử lại sau.</string>
+    <string name="error_no_speech_detected">Không phát hiện giọng nói trong bản ghi. Hãy kiểm tra micro và ghi âm lại.</string>
+    <string name="error_unreadable_audio">Không đọc được tệp âm thanh. Vui lòng ghi âm lại câu trả lời.</string>
+    <string name="pricing_loading">Đang tải bảng giá…</string>
+    <string name="pricing_unavailable">Chưa tải được đầy đủ bảng giá credit.</string>
+    <string name="insufficient_balance_title">Bạn không đủ credit</string>
+    <string name="insufficient_balance_message">Nạp thêm credit để tiếp tục. Nội dung hiện tại sẽ được giữ lại để bạn thử lại sau.</string>
     <string name="insufficient_balance_later">Để sau</string>
 
     <!-- EXTERNAL -->
@@ -83,6 +88,9 @@
 
     <!-- Auth -->
     <string name="login">Đăng Nhập</string>
+    <string name="continue_as_guest">Tiếp tục với tư cách khách</string>
+    <string name="guest_login">Đăng nhập</string>
+    <string name="guest_practice_login">Đăng nhập để ghi âm, chấm điểm và xem lịch sử luyện tập.</string>
     <string name="login_with_google">Đăng nhập với Google</string>
     <string name="login_email_required">Email không được để trống</string>
     <string name="login_email_invalid">Email không hợp lệ</string>
@@ -157,6 +165,31 @@
     <string name="profile_avatar_removal_pending">Ảnh đại diện sẽ được xóa khi bạn nhấn Lưu.</string>
     <string name="profile_view_avatar_failed">Không thể hiển thị ảnh đại diện.</string>
     <string name="display_name">Tên hiển thị</string>
+    <string name="phone_number">Số điện thoại</string>
+    <string name="phone_number_invalid">Số điện thoại cần 8–15 chữ số, có thể bắt đầu bằng +</string>
+    <string name="phone_number_private">Bạn học khác không thấy số này</string>
+    <string name="introduction_title">Giới thiệu về bạn</string>
+    <string name="introduction_description">Bạn cùng phòng luyện nói thấy phần này khi bấm vào bạn. Để trống cũng được.</string>
+    <string name="introduction_occupation">Bạn đang</string>
+    <string name="introduction_interests">Sở thích, chọn tối đa %1$d</string>
+    <string name="introduction_bio">Vài lời giới thiệu</string>
+    <string name="introduction_likes">Thích %1$s</string>
+    <string name="introduction_empty">Bạn chưa giới thiệu gì. Thêm vài lời để bạn cùng phòng dễ bắt chuyện nhé.</string>
+    <string name="occupation_pupil">Học sinh</string>
+    <string name="occupation_student">Sinh viên</string>
+    <string name="occupation_working">Đi làm</string>
+    <string name="occupation_other">Khác</string>
+    <string name="interest_travel">Du lịch</string>
+    <string name="interest_movies">Phim ảnh</string>
+    <string name="interest_music">Âm nhạc</string>
+    <string name="interest_sports">Thể thao</string>
+    <string name="interest_reading">Đọc sách</string>
+    <string name="interest_cooking">Nấu ăn</string>
+    <string name="interest_technology">Công nghệ</string>
+    <string name="interest_games">Trò chơi</string>
+    <string name="voice_room_view_introduction">Xem giới thiệu</string>
+    <string name="voice_room_no_introduction">%1$s chưa giới thiệu gì.</string>
+    <string name="voice_room_introduction_failed">Chưa tải được lời giới thiệu của %1$s.</string>
     <string name="display_name_required">Tên hiển thị không được để trống</string>
     <string name="display_name_too_long">Tên hiển thị tối đa %1$d ký tự</string>
     <string name="account_password_rule">Dùng 8–72 ký tự, có chữ cái A–Z hoặc a–z và số, không dùng dấu gạch dưới.</string>
@@ -183,6 +216,19 @@
     <string name="settings_balance_history">Lịch sử giao dịch</string>
     <string name="settings_account">Cài đặt</string>
     <string name="settings_voice">Giọng đọc</string>
+    <string name="settings_microphone">Cài đặt micro</string>
+    <string name="microphone_default">Mặc định của hệ thống</string>
+    <string name="microphone_builtin">Micro tích hợp</string>
+    <string name="microphone_top">Cạnh trên</string>
+    <string name="microphone_bottom">Cạnh dưới</string>
+    <string name="microphone_back">Mặt sau</string>
+    <string name="microphone_wired">Tai nghe có dây</string>
+    <string name="microphone_bluetooth">Tai nghe Bluetooth</string>
+    <string name="microphone_usb">Micro USB</string>
+    <string name="microphone_external">Micro ngoài</string>
+    <string name="microphone_missing">Micro đã chọn hiện không kết nối. Ứng dụng sẽ tạm dùng micro mặc định.</string>
+    <string name="microphone_routed">Nguồn thu thực tế: %1$s</string>
+    <string name="microphone_test_permission">Cần cấp quyền micro để thu thử.</string>
     <string name="settings_activity">Hoạt động</string>
     <string name="account_logout">Đăng xuất</string>
 
@@ -230,7 +276,10 @@
     <string name="attempt_status_processing">Đang xử lý</string>
     <string name="attempt_status_failed">Thất bại</string>
     <string name="attempt_stage_asr">Chuyển giọng nói thành văn bản</string>
-    <string name="attempt_stage_azure">Đánh giá phát âm</string>
+    <string name="attempt_stage_pronunciation">Đánh giá phát âm</string>
+    <string name="attempt_stage_features">Phân tích đặc trưng giọng nói</string>
+    <string name="transcript_major">Lỗi nặng</string>
+    <string name="transcript_minor">Lỗi nhẹ</string>
     <string name="attempt_stage_judge">Chấm điểm bốn tiêu chí</string>
     <string name="attempt_stage_pending">Đang chờ</string>
     <string name="attempt_stage_done">Đã hoàn thành</string>
@@ -242,6 +291,8 @@
     <string name="mock_test_start">Bắt Đầu Thi</string>
     <string name="mock_test_creating_session">Đang tạo phiên thi...</string>
     <string name="mock_test_create_session_failed">Không thể tạo phiên thi. Vui lòng thử lại.</string>
+    <string name="mock_test_check_balance_failed">Không thể kiểm tra số dư credit. Vui lòng thử lại.</string>
+    <string name="mock_test_insufficient_balance">Bạn không đủ credit để bắt đầu bài thi. Vui lòng nạp thêm.</string>
     <string name="mock_test_session_paused">Phiên thi đang tạm dừng. Bạn có thể tiếp tục tải câu hỏi.</string>
     <string name="mock_test_cannot_continue">Không thể tiếp tục</string>
     <string name="mock_test_done_title">Hoàn thành bài thi</string>
@@ -262,8 +313,6 @@
 
     <string name="mock_test_guidelines_title">Lưu ý trước khi thi</string>
     <string name="mock_selection_title">Thi thử</string>
-    <string name="mock_selection_choose">Chọn bài thi</string>
-    <string name="mock_selection_part_name">%1$s · %2$s</string>
     <string name="mock_selection_full_summary">Thi lần lượt cả ba phần.</string>
     <string name="mock_selection_part1_summary">Trả lời về các chủ đề quen thuộc.</string>
     <string name="mock_selection_part2_summary">Nói về chủ đề trên thẻ gợi ý.</string>
@@ -313,9 +362,12 @@
     <string name="mock_test_notes">Ghi chú</string>
     <string name="mock_test_notes_placeholder">Ghi từ khóa và ý tưởng tại đây...</string>
     <string name="mock_test_ready_to_answer">Chuẩn bị trả lời</string>
+    <string name="mock_test_replay_question">Nghe lại câu hỏi</string>
+    <string name="mock_test_replaying_question">Đang nghe lại câu hỏi</string>
+    <string name="mock_test_replay_failed">Không thể phát lại câu hỏi. Bạn có thể thử lại.</string>
     <string name="mock_test_recording_answer">Đang ghi âm câu trả lời</string>
     <string name="mock_test_recording_paused">Chưa ghi âm</string>
-    <string name="mock_test_record_again">Ghi âm lại</string>
+    <string name="record_again">Ghi âm lại</string>
     <string name="mock_test_recording_start_failed">Không thể bắt đầu ghi âm. Hãy kiểm tra quyền microphone.</string>
     <string name="mock_test_recording_pause_failed">Không thể tạm dừng ghi âm. Vui lòng ghi âm lại.</string>
     <string name="mock_test_answer_submitting">Đang nộp câu trả lời...</string>
@@ -386,6 +438,10 @@
     <string name="payment_title">Thanh toán</string>
     <string name="payment_select_package">Chọn gói credit</string>
     <string name="payment_package_points">%1$,d credit</string>
+    <string name="payment_package_bonus">+%1$d%%</string>
+    <string name="payment_total_received">Tổng nhận</string>
+    <string name="payment_bonus_included">Đã gồm %1$,d credit thưởng</string>
+    <string name="payment_no_bonus">Gói này không có credit thưởng</string>
     <string name="payment_method">Phương thức thanh toán</string>
     <string name="payment_total">Tổng thanh toán</string>
     <string name="payment_create_qr">Tạo mã QR</string>
@@ -398,7 +454,7 @@
     <string name="payment_scan_qr_instruction">Quét mã QR để chuyển khoản</string>
     <string name="payment_qr_description">Mã QR chuyển khoản</string>
     <string name="payment_qr_unavailable">Không hiển thị được mã QR. Bạn có thể dùng thông tin chuyển khoản bên dưới.</string>
-    <string name="payment_expires_at">Hết hạn lúc %1$s</string>
+    <string name="payment_expires_in">Hết hạn sau %1$02d:%2$02d</string>
     <string name="payment_copy">Sao chép %1$s</string>
     <string name="payment_copied">Đã sao chép</string>
     <string name="payment_bank">Ngân hàng</string>
@@ -438,6 +494,9 @@
     <string name="practice_recording_start_error">Không thể mở micro. Vui lòng thử lại.</string>
     <string name="practice_recording_save_error">Không lưu được bản ghi hợp lệ. Vui lòng ghi âm lại.</string>
     <string name="practice_start_recording">Bắt đầu ghi âm</string>
+    <string name="practice_grading_fee">Phí chấm điểm</string>
+    <string name="practice_checking_balance">Đang kiểm tra số dư credit…</string>
+    <string name="practice_insufficient_balance">Chấm câu trả lời Part %1$d cần %2$d credit. Vui lòng nạp thêm để tiếp tục luyện tập.</string>
     <string name="practice_recording_too_short">Bản ghi quá ngắn nên chưa được lưu. Vui lòng ghi âm lại.</string>
     <string name="practice_stop_available_in">Có thể dừng sau %1$d giây</string>
     <string name="practice_recording_countdown">%1$02d:%2$02d · %3$s</string>
@@ -449,6 +508,9 @@
     <string name="practice_screen_title">Luyện tập</string>
     <string name="practice_part1_list_title">Câu hỏi</string>
     <string name="practice_part2_list_title">Đề Part 2</string>
+    <string name="practice_part3_count">Part 3 · %1$d câu hỏi</string>
+    <string name="practice_part3_expanded">Đã mở rộng</string>
+    <string name="practice_part3_collapsed">Đã thu gọn</string>
     <string name="practice_question_list">Danh sách câu hỏi</string>
     <string name="practice_close_question_list">Đóng</string>
     <string name="practice_question_part">Part %1$d</string>
@@ -457,6 +519,7 @@
     <string name="practice_play_question">Nghe câu hỏi</string>
     <string name="practice_playing_question">Đang phát câu hỏi</string>
     <string name="practice_show_question">Hiện câu hỏi</string>
+    <string name="practice_question_hidden">Câu hỏi đang ẩn. Hãy nghe trước, rồi bấm vào mắt để xem.</string>
     <string name="practice_hide_question">Ẩn câu hỏi</string>
     <string name="practice_previous_question">Câu trước</string>
     <string name="practice_next_question">Câu sau</string>
@@ -466,20 +529,63 @@
     <string name="practice_question_history">Lịch sử</string>
     <string name="practice_questions_empty">Chưa có câu hỏi nào cho chủ đề này.</string>
     <string name="practice_suggestions_empty">Chưa có gợi ý từ vựng cho câu hỏi này.</string>
-    <string name="practice_suggestion_swipe">Vuốt ngang</string>
-    <string name="practice_suggestion_restart">Xem lại</string>
+    <string name="practice_suggestion_title">Gợi ý từ vựng</string>
+    <string name="practice_suggestion_example">Ví dụ</string>
+    <string name="practice_suggestion_done">Bạn đã xem hết %1$d từ</string>
+    <string name="practice_suggestion_previous">Từ trước</string>
+    <string name="practice_suggestion_next">Từ sau</string>
+    <string name="practice_suggestion_restart">Xem lại từ đầu</string>
+    <string name="vocabulary_ipa_us">US %1$s</string>
+    <string name="vocabulary_ipa_uk">UK %1$s</string>
+    <string name="cefr_open_guide">Xem các cấp độ CEFR</string>
+    <string name="cefr_guide_title">Các cấp độ CEFR</string>
+    <string name="cefr_a1">Mới bắt đầu</string>
+    <string name="cefr_a2">Sơ cấp</string>
+    <string name="cefr_b1">Trung cấp</string>
+    <string name="cefr_b2">Trên trung cấp</string>
+    <string name="cefr_c1">Nâng cao</string>
+    <string name="cefr_c2">Thành thạo</string>
+    <string name="vocabulary_level_basic">Cơ bản</string>
+    <string name="vocabulary_level_intermediate">Trung cấp</string>
+    <string name="vocabulary_level_advanced">Nâng cao</string>
+    <string name="vocabulary_type_word">Từ</string>
+    <string name="vocabulary_type_noun">Danh từ</string>
+    <string name="vocabulary_type_verb">Động từ</string>
+    <string name="vocabulary_type_adjective">Tính từ</string>
+    <string name="vocabulary_type_adverb">Trạng từ</string>
+    <string name="vocabulary_type_preposition">Giới từ</string>
+    <string name="vocabulary_type_conjunction">Liên từ</string>
+    <string name="vocabulary_type_phrasal_verb">Cụm động từ</string>
+    <string name="vocabulary_type_phrase">Cụm từ</string>
+    <string name="vocabulary_type_idiom">Thành ngữ</string>
 
     <!-- Practice history -->
     <string name="practice_history_title">Lịch sử luyện tập</string>
+    <string name="attempt_public">Công khai</string>
+    <string name="attempt_private">Riêng tư</string>
+    <string name="attempt_change_visibility">Thay đổi quyền riêng tư của bài luyện tập</string>
+    <string name="attempt_publish_title">Công khai bài luyện tập?</string>
+    <string name="attempt_publish_info">Bài của bạn có thể xuất hiện trên Bảng vàng của câu hỏi này. Bất kỳ ai cũng có thể nghe bản ghi, xem tên, ảnh đại diện, điểm và trích đoạn bài nói của bạn trên bảng.</string>
+    <string name="attempt_hide_title">Chuyển bài về riêng tư?</string>
+    <string name="attempt_hide_info">Bài này sẽ không còn xuất hiện trên Bảng vàng. Bạn vẫn có thể xem và nghe lại bài trong lịch sử luyện tập.</string>
+    <string name="leaderboard_title">Bảng vàng</string>
+    <string name="leaderboard_band">Band %1$d</string>
+    <string name="leaderboard_top_band">Top 10 bài nói · Band %1$d</string>
+    <string name="leaderboard_empty">Chưa có bài công khai trong nhóm Band này.</string>
+    <string name="leaderboard_anonymous">Ẩn danh</string>
+    <string name="leaderboard_rank">Hạng %1$d</string>
+    <string name="leaderboard_transcript">Trích đoạn bài nói</string>
     <string name="practice_history_empty">Chưa có lượt luyện tập cho câu hỏi này.</string>
     <string name="practice_history_recording_submitted">Bản ghi đã nộp</string>
     <string name="practice_history_recording_unavailable">Không có bản ghi để phát.</string>
     <string name="practice_history_recording_error">Không thể phát bản ghi.</string>
 
     <!-- Forecast -->
-    <string name="practice_resume">Luyện tiếp</string>
-    <string name="forecast_resume_part">Đang luyện · Part %1$d</string>
+    <string name="forecast_resume_part">Đang luyện dở · Part %1$d</string>
     <string name="forecast_collection">Luyện tập</string>
+    <string name="forecast_all_years">Tất cả năm</string>
+    <string name="forecast_newest">Mới nhất</string>
+    <string name="forecast_oldest">Cũ nhất</string>
     <string name="forecast_library">Bộ đề Forecast</string>
     <string name="forecast_library_short">Bộ đề:</string>
     <string name="forecast_search">Tìm bộ đề…</string>
@@ -487,7 +593,6 @@
     <string name="forecast_topics_title">Chủ đề</string>
     <string name="forecast_short_name">Forecast Q%1$d %2$d</string>
     <string name="forecast_topics_part1">Part 1</string>
-    <string name="forecast_topics_view_all">Xem tất cả</string>
     <string name="forecast_topics_part23">Part 2 &amp; 3</string>
     <string name="forecast_empty">Chưa có bộ đề nào.</string>
     <string name="forecast_search_empty">Không tìm thấy bộ đề phù hợp.</string>
@@ -534,12 +639,21 @@
     <string name="voice_room_creating">Đang tạo…</string>
     <string name="voice_room_joining">Đang vào…</string>
     <string name="voice_room_join">Vào phòng</string>
-    <string name="voice_room_pin_title">Nhập mã PIN</string>
-    <string name="voice_room_pin_prompt">Phòng “%1$s” yêu cầu mã PIN để tham gia.</string>
-    <string name="voice_room_pin_label">Mã PIN</string>
-    <string name="voice_room_pin_hint">Mã PIN gồm 6 chữ số.</string>
-    <string name="voice_room_pin_format_error">Vui lòng nhập đủ 6 chữ số của mã PIN.</string>
-    <string name="voice_room_pin_incorrect">Mã PIN không đúng. Vui lòng thử lại.</string>
+    <string name="voice_room_join_by_link">Vào bằng link</string>
+    <string name="voice_room_invite_prompt">Dán link mời bạn nhận được để vào phòng.</string>
+    <string name="voice_room_invite_link">Link mời</string>
+    <string name="voice_room_invite_paste">Dán link</string>
+    <string name="voice_room_invite_unreadable">Đây không phải link phòng nói của Speprove.</string>
+    <string name="voice_room_invite_invalid">Phòng riêng tư này cần link mời còn hiệu lực. Bạn hãy xin chủ phòng link mới.</string>
+    <string name="voice_room_private_hint">Phòng không hiện trong danh sách. Chỉ người có link mời mới vào được.</string>
+    <string name="voice_room_invite_title">Mời bạn vào phòng</string>
+    <string name="voice_room_invite_description">Ai mở link này sẽ vào thẳng phòng, không cần mã.</string>
+    <string name="voice_room_invite_message">Vào phòng nói “%1$s” trên Speprove cùng mình nhé: %2$s</string>
+    <string name="voice_room_invite_share">Chia sẻ</string>
+    <string name="voice_room_invite_copy">Sao chép link</string>
+    <string name="voice_room_invite_copied">Đã sao chép</string>
+    <string name="voice_room_invite_renew">Đổi link mới</string>
+    <string name="voice_room_invite_renewed">Đã đổi link. Link cũ không dùng được nữa.</string>
     <string name="voice_room_full">Phòng đã đầy. Vui lòng chọn phòng khác.</string>
     <string name="voice_room_closed">Phòng không còn tồn tại hoặc đã kết thúc.</string>
 
@@ -608,9 +722,17 @@
     <string name="voice_room_question_search">Tìm câu hỏi / cue card…</string>
     <string name="voice_room_question_empty">Không có câu hỏi phù hợp.</string>
     <string name="voice_room_question_detail">Chi tiết câu hỏi</string>
+    <string name="voice_room_question_close">Đóng chi tiết câu hỏi</string>
+    <string name="voice_room_listen_question">Nghe câu hỏi</string>
+    <string name="voice_room_listen_word">Nghe phát âm %1$s</string>
+    <string name="voice_room_stop_sample">Dừng nghe</string>
+    <string name="voice_room_vocabulary">Gợi ý từ vựng</string>
+    <string name="voice_room_vocabulary_expanded">Đã mở rộng</string>
+    <string name="voice_room_vocabulary_collapsed">Đã thu gọn</string>
     <string name="voice_room_question_pin">Ghim cho cả phòng</string>
     <string name="voice_room_question_unpin">Bỏ ghim</string>
     <string name="voice_room_question_pinned">Đang ghim</string>
+    <string name="voice_room_question_pin_notice">Đã ghim câu hỏi mới trong phòng</string>
     <string name="voice_room_question_pinned_part">Đang ghim · Part %1$d</string>
     <string name="voice_room_question_updating">Đang cập nhật…</string>
     <string name="voice_room_question_host_only">Chỉ chủ phòng có quyền ghim và bỏ ghim câu hỏi.</string>
@@ -621,9 +743,9 @@
     <string name="voice_room_save_settings">Lưu cài đặt</string>
     <string name="voice_room_host_updating">Đang xử lý…</string>
     <string name="voice_room_settings_saved">Đã cập nhật cài đặt phòng.</string>
-    <string name="voice_room_settings_invalid">Kiểm tra tên phòng, số người tối đa, mã PIN 6 chữ số và lời chào tối đa 300 ký tự.</string>
+    <string name="voice_room_settings_invalid">Kiểm tra tên phòng, số người tối đa và lời chào tối đa 300 ký tự.</string>
     <string name="voice_room_settings_capacity">Phòng đang có %1$d người. Số người tối đa không được nhỏ hơn số này.</string>
-    <string name="voice_room_settings_rejected">Chưa thể lưu. Kiểm tra số người hiện tại, mã PIN và trạng thái phòng rồi thử lại.</string>
+    <string name="voice_room_settings_rejected">Chưa thể lưu. Kiểm tra số người hiện tại và trạng thái phòng rồi thử lại.</string>
     <string name="voice_room_allow_speaking">Cho phép thành viên phát biểu</string>
     <string name="voice_room_allow_question_pin">Cho phép thành viên ghim câu hỏi</string>
     <string name="voice_room_speaking_policy_hint">Bạn có thể cấp hoặc thu quyền phát biểu riêng trong menu thành viên. Thành viên tự bật micro sau khi được cấp quyền.</string>
@@ -647,4 +769,20 @@
     <string name="voice_room_transfer_requires_speaking">Hãy cấp quyền phát biểu cho thành viên này trước khi chuyển quyền chủ phòng.</string>
     <string name="voice_room_member_action_rejected">Không thể thực hiện. Thành viên có thể đã rời phòng hoặc trạng thái phòng đã thay đổi.</string>
     <string name="voice_room_host_permission_lost">Bạn không còn quyền quản lý phòng. Đang cập nhật lại thông tin.</string>
+
+    <!-- Phần đầu của các tab -->
+    <string name="forecast_subtitle">Chọn bộ đề hoặc học tiếp câu dở</string>
+    <string name="forecast_topics_subtitle">Chọn chủ đề bạn muốn nói</string>
+    <string name="forecast_quarter">Dự đoán quý %1$d/%2$d</string>
+    <string name="forecast_period">Áp dụng %1$s – %2$s</string>
+    <string name="forecast_topic_count">%1$d chủ đề Part 1</string>
+    <string name="forecast_cue_card_count">%1$d đề Part 2, kèm Part 3</string>
+    <string name="forecast_kind">IELTS Speaking</string>
+    <string name="forecast_quarter_mark">Q%1$d</string>
+    <string name="mock_selection_subtitle">Tập như thi thật với giám khảo AI</string>
+    <string name="mock_selection_start">Vào phòng thi</string>
+    <string name="mock_selection_stages">Hoặc luyện từng chặng</string>
+    <string name="voice_room_subtitle">Nói cùng người học khác</string>
+    <string name="account_subtitle">Hồ sơ, credit và cài đặt</string>
+    <string name="account_target">Mục tiêu band %1$s</string>
 </resources>

@@ -1,19 +1,14 @@
 package com.example.speprove.presentation.common.components.attempt
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -29,19 +24,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.AssessmentStage
 import com.example.speprove.domain.models.attempt.AttemptStatus
+import com.example.speprove.domain.models.attempt.Evaluation
 import com.example.speprove.domain.models.attempt.StageStatus
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
@@ -61,9 +53,9 @@ fun DetailAttemptItem(
     playbackErrorUrl: String?
 ) {
     var selectedTab by rememberSaveable(
-        attempt.id
+        attempt.id, attempt.status
     ) {
-        mutableStateOf(EvaluationTab.FLUENCY)
+        mutableStateOf(EvaluationTab.entries.minBy { attempt.evaluation?.bandOf(it) ?: Double.MAX_VALUE })
     }
 
     Column(
@@ -90,7 +82,15 @@ fun DetailAttemptItem(
         }
         if (attempt.status != AttemptStatus.DONE) return@Column
 
-        CompactEvaluationTabs(selectedTab = selectedTab, onTabSelected = { selectedTab = it })
+        val evaluation = attempt.evaluation
+        CriteriaScores(
+            fluency = evaluation?.bandOf(EvaluationTab.FLUENCY),
+            pronunciation = evaluation?.bandOf(EvaluationTab.PRONUNCIATION),
+            lexical = evaluation?.bandOf(EvaluationTab.VOCABULARY),
+            grammar = evaluation?.bandOf(EvaluationTab.GRAMMAR),
+            selected = selectedTab.ordinal,
+            onSelect = { selectedTab = EvaluationTab.entries[it] }
+        )
 
         EvaluationContent(
             attempt = attempt,
@@ -108,7 +108,8 @@ private fun AssessmentProgress(stages: Map<AssessmentStage, StageStatus>) {
             val status = stages[stage] ?: StageStatus.PENDING
             val title = when (stage) {
                 AssessmentStage.ASR -> R.string.attempt_stage_asr
-                AssessmentStage.AZURE -> R.string.attempt_stage_azure
+                AssessmentStage.PRONUNCIATION -> R.string.attempt_stage_pronunciation
+                AssessmentStage.FEATURES -> R.string.attempt_stage_features
                 AssessmentStage.JUDGE -> R.string.attempt_stage_judge
             }
             val description = stringResource(
@@ -151,40 +152,9 @@ private fun AssessmentProgress(stages: Map<AssessmentStage, StageStatus>) {
     }
 }
 
-@Composable
-private fun CompactEvaluationTabs(selectedTab: EvaluationTab, onTabSelected: (EvaluationTab) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        EvaluationTab.entries.forEach { tab ->
-            val selected = selectedTab == tab
-            Box(
-                modifier = Modifier.weight(1f)
-                    .heightIn(min = 40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                    .selectable(selected = selected, onClick = { onTabSelected(tab) }, role = Role.Tab)
-                    .padding(vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(tab.titleRes()),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-    }
-}
-
-private fun EvaluationTab.titleRes(): Int {
-    return when (this) {
-        EvaluationTab.FLUENCY -> R.string.fluency
-        EvaluationTab.PRONUNCIATION -> R.string.pronunciation
-        EvaluationTab.VOCABULARY -> R.string.vocabulary
-        EvaluationTab.GRAMMAR -> R.string.grammar
-    }
+private fun Evaluation.bandOf(tab: EvaluationTab): Double? = when (tab) {
+    EvaluationTab.FLUENCY -> fluency?.band
+    EvaluationTab.PRONUNCIATION -> pronunciation?.band
+    EvaluationTab.VOCABULARY -> lexical?.band
+    EvaluationTab.GRAMMAR -> grammar?.band
 }

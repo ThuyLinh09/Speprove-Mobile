@@ -12,12 +12,13 @@ import com.example.speprove.R
 @Composable
 fun InsufficientBalanceDialog(
     onDismiss: () -> Unit,
-    onPayment: () -> Unit
+    onPayment: () -> Unit,
+    message: String = stringResource(R.string.insufficient_balance_message)
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.insufficient_balance_title)) },
-        text = { Text(stringResource(R.string.insufficient_balance_message)) },
+        text = { Text(message) },
         confirmButton = {
             Button(onClick = onPayment) {
                 Text(stringResource(R.string.payment_top_up))

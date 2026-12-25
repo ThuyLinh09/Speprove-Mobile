@@ -67,6 +67,8 @@ object ErrorMessageProvider {
             AppException.TokenExpired -> R.string.error_token_expired
             is AppException.RefreshFailed -> get(exception.reason)
             AppException.SessionExpired -> R.string.error_session_expired
+            AppException.SessionRevoked -> R.string.error_session_revoked
+            AppException.PasswordChanged -> R.string.account_password_sign_in
             AppException.SessionReplaced -> R.string.error_session_replaced
             AppException.TokenMissing -> R.string.error_token_missing
             AppException.OAuthStateInvalid -> R.string.error_oauth_state_invalid
@@ -93,9 +95,12 @@ object ErrorMessageProvider {
             AppException.BusinessRuleViolation -> R.string.error_business_rule_violation
             AppException.OperationNotAllowed -> R.string.error_operation_not_allowed
             AppException.InsufficientBalance -> R.string.error_insufficient_balance
+            AppException.NoSpeechDetected -> R.string.error_no_speech_detected
+            AppException.UnreadableAudio -> R.string.error_unreadable_audio
             AppException.VoiceRoomAlreadyActive -> R.string.voice_room_existing_title
             AppException.VoiceRoomFull -> R.string.voice_room_full
-            AppException.VoiceRoomInvalidPin -> R.string.voice_room_pin_incorrect
+            AppException.VoiceRoomInviteInvalid -> R.string.voice_room_invite_invalid
+            AppException.VoiceRoomRemoved -> R.string.voice_room_removed
 
             // EXTERNAL
             AppException.ExternalService -> R.string.error_external_service

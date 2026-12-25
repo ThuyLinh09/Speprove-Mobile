@@ -114,6 +114,9 @@ internal class MockTestPendingAnswerController(
         onUploaded(status())
         try {
             mockTests.submitAnswer(key.sessionId, key.questionId, audioId)
+        } catch (error: AppException.RecordingRejected) {
+            discard(key, answer.file)
+            throw error
         } catch (error: AppException) {
             if (error != AppException.Conflict && error != AppException.BadRequest) throw error
             if (checkSubmission()) return true
@@ -150,12 +153,17 @@ internal class MockTestPendingAnswerController(
     }
 
     private suspend fun complete(key: AnswerKey, file: File) {
-        withContext(Dispatchers.IO) {
+        discard(key, file)
+        currentCoroutineContext().ensureActive()
+        onSubmitted()
+    }
+
+    private suspend fun discard(key: AnswerKey, file: File) {
+        withContext(NonCancellable + Dispatchers.IO) {
             store.discard(key.sessionId, file)
             store.discardQuestions(key.sessionId, setOf(key.questionId))
         }
         pending = null
-        onSubmitted()
     }
 
     private companion object {

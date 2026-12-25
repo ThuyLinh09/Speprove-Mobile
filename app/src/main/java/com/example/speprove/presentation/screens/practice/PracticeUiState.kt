@@ -19,6 +19,7 @@ data class PracticeUiState(
 
     // Audio
     val audioState: AudioState = AudioState.IDLE,
+    val balanceCheckState: UiRequestState = UiRequestState.Idle,
     val recordingElapsedSeconds: Int = 0,
     val recordedAudio: File? = null,
     val recordingError: Int? = null,
@@ -27,6 +28,7 @@ data class PracticeUiState(
     // Suggestion
     val showSuggestionDialog: Boolean = false,
     val vocabularySuggestions: List<VocabularySuggestion> = emptyList(),
+    val suggestionVoiceLocale: String? = null,
     val suggestionAudioStates: Map<String, UiRequestState> = emptyMap(),
 
     // Loading
@@ -36,4 +38,6 @@ data class PracticeUiState(
     val vocabularySuggestionState: UiRequestState = UiRequestState.Idle
 ) {
     val selectedQuestion: Question? get() = detail?.question
+    val checkingBalance: Boolean get() = balanceCheckState == UiRequestState.Loading
+    val balanceCheckError get() = (balanceCheckState as? UiRequestState.Error)?.exception
 }

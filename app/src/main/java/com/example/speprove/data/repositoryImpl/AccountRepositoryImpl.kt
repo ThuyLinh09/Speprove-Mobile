@@ -12,6 +12,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import javax.inject.Inject
+import org.json.JSONArray
 
 class AccountRepositoryImpl @Inject constructor(
     private val apiInterface: ApiInterface,
@@ -23,6 +24,12 @@ class AccountRepositoryImpl @Inject constructor(
             when {
                 params.removeAvatar -> put("avatarId", JSONObject.NULL)
                 params.avatarId != null -> put("avatarId", params.avatarId)
+            }
+            params.details?.let { details ->
+                put("phone", details.phone.ifEmpty { JSONObject.NULL })
+                put("bio", details.introduction.bio)
+                put("occupation", details.introduction.occupation?.name ?: JSONObject.NULL)
+                put("interests", JSONArray(details.introduction.interests.map { it.name }))
             }
         }.toString().toRequestBody("application/json".toMediaType())
         val data = ApiRequest.requireData { apiInterface.updateProfile(body) }

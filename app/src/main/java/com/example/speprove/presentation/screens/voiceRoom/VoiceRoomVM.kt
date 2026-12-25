@@ -8,6 +8,7 @@ import com.example.speprove.data.local.PendingVoiceRoomCreation
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.voiceRoom.VoiceRoom
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomInvite
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomRealtimeEvent
 import com.example.speprove.domain.models.voiceRoom.VoiceRoomStatus
 import com.example.speprove.domain.params.voiceRoom.CreateVoiceRoomParams
@@ -145,7 +146,7 @@ class VoiceRoomVM @Inject constructor(
         if (_uiState.value.creationUncertain) return
         val existingRoom = _uiState.value.createdRoom
         if (existingRoom == null && (params.title.trim().isEmpty() || params.title.trim().length > 100 ||
-                params.maxParticipants !in 2..10 || (params.isPrivate && !validPin(params.pinCode)))
+                params.maxParticipants !in 2..10)
         ) {
             _uiState.update { it.copy(createState = UiRequestState.Error(AppException.Validation)) }
             return
@@ -164,15 +165,14 @@ class VoiceRoomVM @Inject constructor(
                     creationAccountId = accountId
                     pendingCreation.markPending(accountId)
                     created = voiceRoomUseCase.createRoom(
-                        params.copy(title = params.title.trim(), pinCode = params.pinCode.takeIf { params.isPrivate })
+                        params.copy(title = params.title.trim())
                     )
                     ensureActive()
                     pendingCreation.clear(accountId)
                     _uiState.update { it.copy(createdRoom = created, createState = UiRequestState.Success) }
                     pager.refresh()
                 }
-                // The creator is the host and can join their private room without a PIN.
-                performJoin(created, null)
+                performJoin(created.id)
             } catch (error: CancellationException) {
                 resetActionLoading()
                 throw error
@@ -194,7 +194,7 @@ class VoiceRoomVM @Inject constructor(
                         creationUncertain = needsRoomCheck, creationCheckMessageRes = null) }
                     if (needsRoomCheck) resolvePendingCreation()
                 } else {
-                    handleJoinFailure(created, null, error)
+                    handleJoinFailure(error)
                 }
             }
         }
@@ -274,7 +274,7 @@ class VoiceRoomVM @Inject constructor(
                     pager.refreshLoadedPages()
                     return@launch
                 }
-                performJoin(room, null)
+                performJoin(room.id)
             } catch (error: CancellationException) {
                 resetActionLoading()
                 throw error
@@ -282,7 +282,7 @@ class VoiceRoomVM @Inject constructor(
                 ensureActive()
                 if (room != null) {
                     _uiState.update { it.copy(createdRoom = null) }
-                    handleJoinFailure(room, null, error)
+                    handleJoinFailure(error)
                 } else {
                     val exception = appError(error)
                     _uiState.update {
@@ -307,7 +307,7 @@ class VoiceRoomVM @Inject constructor(
 
     fun selectRoom(room: VoiceRoom) {
         val state = _uiState.value
-        if (actionInProgress() || state.showCreateDialog || state.showExistingRoomDialog || state.pinRoom != null) return
+        if (actionInProgress() || state.showCreateDialog || state.showExistingRoomDialog || state.showInviteDialog) return
         if (room.status != VoiceRoomStatus.ACTIVE) {
             _uiState.update { it.copy(messageRes = R.string.voice_room_closed) }
             pager.refreshLoadedPages()
@@ -318,82 +318,78 @@ class VoiceRoomVM @Inject constructor(
             try {
                 val latest = voiceRoomUseCase.getRoom(room.id)
                 ensureActive()
-                if (latest.isPrivate) {
-                    val userId = accountUseCase.getAccountId()
-                    ensureActive()
-                    if (latest.host.id != userId) {
-                        _uiState.update { it.copy(pinRoom = latest, joinState = UiRequestState.Idle) }
-                        return@launch
-                    }
-                }
-                performJoin(latest, null)
+                performJoin(latest.id)
             } catch (error: CancellationException) {
                 resetActionLoading()
                 throw error
             } catch (error: Exception) {
                 ensureActive()
-                handleJoinFailure(room, null, error)
+                handleJoinFailure(error)
             }
         }
     }
 
-    fun submitPin(pinCode: String) {
-        val room = _uiState.value.pinRoom ?: return
+    fun openInviteDialog() {
+        val state = _uiState.value
+        if (actionInProgress() || state.showCreateDialog || state.showExistingRoomDialog) return
+        _uiState.update { it.copy(showInviteDialog = true, joinState = UiRequestState.Idle, joinErrorRes = null) }
+    }
+
+    fun dismissInviteDialog() {
         if (actionInProgress()) return
-        if (!validPin(pinCode)) {
-            _uiState.update { it.copy(joinState = UiRequestState.Error(AppException.Validation),
-                joinErrorRes = R.string.voice_room_pin_format_error) }
+        _uiState.update { it.copy(showInviteDialog = false, joinState = UiRequestState.Idle, joinErrorRes = null) }
+    }
+
+    fun joinInvite(link: String) {
+        if (actionInProgress()) return
+        val invite = VoiceRoomInvite.parse(link)
+        if (invite == null) {
+            _uiState.update {
+                it.copy(joinState = UiRequestState.Error(AppException.Validation),
+                    joinErrorRes = R.string.voice_room_invite_unreadable,
+                    messageRes = if (it.showInviteDialog) null else R.string.voice_room_invite_unreadable)
+            }
             return
         }
         _uiState.update { it.copy(joinState = UiRequestState.Loading, joinErrorRes = null) }
         actionJob = viewModelScope.launch {
             try {
-                performJoin(room, pinCode)
+                performJoin(invite.roomId, invite.code)
             } catch (error: CancellationException) {
                 resetActionLoading()
                 throw error
             } catch (error: Exception) {
                 ensureActive()
-                handleJoinFailure(room, pinCode, error)
+                handleJoinFailure(error)
             }
         }
     }
 
-    fun dismissPinDialog() {
-        if (actionInProgress()) return
-        _uiState.update { it.copy(pinRoom = null, joinState = UiRequestState.Idle, joinErrorRes = null) }
-    }
-
-    private suspend fun performJoin(room: VoiceRoom, pinCode: String?) {
+    private suspend fun performJoin(roomId: String, inviteCode: String? = null) {
         _uiState.update { it.copy(joinState = UiRequestState.Loading, joinErrorRes = null) }
-        val connection = voiceRoomUseCase.joinRoom(room.id, JoinVoiceRoomParams(pinCode))
+        val connection = voiceRoomUseCase.joinRoom(roomId, JoinVoiceRoomParams(inviteCode))
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
-        if (connection.room.id != room.id) throw AppException.InvalidServerResponse
+        if (connection.room.id != roomId) throw AppException.InvalidServerResponse
         navigationState.saveConnection(connection)
-        pendingRoomId = room.id
+        pendingRoomId = roomId
         _uiState.update {
-            it.copy(joinedRoomId = room.id,
+            it.copy(joinedRoomId = roomId,
                 joinState = UiRequestState.Success, joinErrorRes = null,
                 showCreateDialog = false, showExistingRoomDialog = false,
-                createdRoom = null, pinRoom = null, createState = UiRequestState.Idle)
+                createdRoom = null, showInviteDialog = false, createState = UiRequestState.Idle)
         }
     }
 
-    private fun handleJoinFailure(room: VoiceRoom, pinCode: String?, error: Exception) {
+    private fun handleJoinFailure(error: Exception) {
         val exception = appError(error)
         val roomClosed = exception == AppException.NotFound || exception == AppException.ResourceGone
         val message = if (roomClosed) R.string.voice_room_closed else ErrorMessageProvider.get(exception)
         _uiState.update {
-            val hasDialog = it.showCreateDialog || it.showExistingRoomDialog || it.pinRoom != null
-            // A room may have started requiring a PIN after it was displayed in the list.
-            if (exception == AppException.VoiceRoomInvalidPin && pinCode == null && !hasDialog) {
-                it.copy(pinRoom = room, joinState = UiRequestState.Idle, joinErrorRes = null)
-            } else {
-                it.copy(joinState = UiRequestState.Error(exception),
-                    joinErrorRes = message,
-                    messageRes = if (hasDialog) null else message,
-                    createdRoom = if (roomClosed) null else it.createdRoom)
-            }
+            val hasDialog = it.showCreateDialog || it.showExistingRoomDialog || it.showInviteDialog
+            it.copy(joinState = UiRequestState.Error(exception),
+                joinErrorRes = message,
+                messageRes = if (hasDialog) null else message,
+                createdRoom = if (roomClosed) null else it.createdRoom)
         }
         if (roomClosed || exception == AppException.VoiceRoomFull) pager.refreshLoadedPages()
     }
@@ -492,8 +488,6 @@ class VoiceRoomVM @Inject constructor(
     fun clearMessage() = _uiState.update { it.copy(messageRes = null) }
 
     private fun actionInProgress(): Boolean = actionJob?.isActive == true || _uiState.value.isBusy
-
-    private fun validPin(value: String?): Boolean = value?.let { it.length == 6 && it.all { digit -> digit in '0'..'9' } } == true
 
     private fun appError(error: Exception): AppException {
         if (error !is AppException) Log.e("VoiceRoomVM", "Voice room request failed", error)

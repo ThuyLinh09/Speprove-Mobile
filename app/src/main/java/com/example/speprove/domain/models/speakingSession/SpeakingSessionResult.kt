@@ -7,7 +7,8 @@ data class SpeakingSessionResult(
     val pronunciation: Double?,
     val overall: Double?,
     val estimated: Boolean = false,
-    val byPart: List<PartResult>? = null
+    val byPart: List<PartResult>? = null,
+    val average: Double? = null
 ) {
     data class PartResult(val part: Int, val overall: Double?)
 }

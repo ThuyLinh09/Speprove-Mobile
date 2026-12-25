@@ -44,6 +44,7 @@ import com.example.speprove.presentation.common.components.attempt.AttemptAudioS
 import com.example.speprove.presentation.common.components.attempt.AttemptDetailState
 import com.example.speprove.presentation.common.components.attempt.IssueDetailPanel
 import com.example.speprove.presentation.screens.practiceHistory.components.PracticeHistoryBody
+import com.example.speprove.presentation.screens.practiceHistory.components.ShareAttemptDialog
 import com.example.speprove.presentation.common.components.attempt.PronunciationDetailPanel
 import com.example.speprove.presentation.common.pagination.PagedListState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
@@ -56,6 +57,10 @@ fun PracticeHistoryScreen(
 ) {
     val detailState by practiceHistoryVM.detail.state.collectAsStateWithLifecycle()
     val history by practiceHistoryVM.history.collectAsStateWithLifecycle()
+    val shareDialog by practiceHistoryVM.shareDialog.collectAsStateWithLifecycle()
+    shareDialog?.let {
+        ShareAttemptDialog(it, practiceHistoryVM::confirmShare, practiceHistoryVM::dismissShare)
+    }
     val audio = practiceHistoryVM.audio
     val audioState by audio.state.collectAsStateWithLifecycle()
     val wordAudioPlayerState by audio.wordAudioPlayerState.collectAsStateWithLifecycle()
@@ -102,6 +107,7 @@ fun PracticeHistoryScreen(
                 audioState = audioState,
                 history = history,
                 onAttemptItemClick = practiceHistoryVM::expandItem,
+                onShareClick = practiceHistoryVM::requestShare,
                 onWordClick = { assessment ->
                     val attemptId = detailState.selectedAttempt?.id ?: return@PracticeHistoryBody
                     selectedPronunciation = assessment
@@ -188,6 +194,7 @@ private fun PracticeHistoryScaffold(
 }
 
 @Preview(name = "Practice history - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
+@Preview(name = "Practice history - Narrow", widthDp = 320, heightDp = 740, fontScale = 1.2f)
 @Preview(
     name = "Practice history - Dark",
     widthDp = 393,
@@ -234,7 +241,8 @@ private fun PracticeHistoryScreenPreview() {
         status = AttemptStatus.SCORING,
         stages = mapOf(
             AssessmentStage.ASR to StageStatus.DONE,
-            AssessmentStage.AZURE to StageStatus.RUNNING,
+            AssessmentStage.PRONUNCIATION to StageStatus.DONE,
+            AssessmentStage.FEATURES to StageStatus.RUNNING,
             AssessmentStage.JUDGE to StageStatus.PENDING
         ),
         summary = null,
@@ -244,8 +252,14 @@ private fun PracticeHistoryScreenPreview() {
         evaluation = null
     )
     val attempts = listOf(
-        processing,
+        completed.copy(
+            id = "attempt-4",
+            createdAt = "2026-12-12T09:30:00Z",
+            summary = completed.summary?.copy(estimated = false),
+            isPublic = true
+        ),
         completed,
+        processing,
         processing.copy(
             id = "attempt-1", status = AttemptStatus.FAILED, createdAt = "2026-12-12T09:00:00Z",
             failureCode = "STAGE_TIMEOUT", refundedAt = "2026-12-12T09:01:00Z", stages = emptyMap()
@@ -286,6 +300,7 @@ private fun PracticeHistoryPreviewContent(
         PracticeHistoryScaffold(onBackClick = {}) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 PracticeHistoryBody(
+                    onShareClick = {},
                     detailState = detailState,
                     audioState = audioState,
                     history = PagedListState(

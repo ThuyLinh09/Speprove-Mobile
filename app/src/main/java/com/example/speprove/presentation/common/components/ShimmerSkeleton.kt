@@ -1,6 +1,7 @@
 package com.example.speprove.presentation.common.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,12 +45,13 @@ fun SkeletonCard(
             .fillMaxWidth()
             .height(height)
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(MaterialTheme.colorScheme.surfaceBright)
+            .border(cardBorder(), MaterialTheme.shapes.large)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (showLeading) {
-            SkeletonBlock(Modifier.size(44.dp), RoundedCornerShape(14.dp))
+            SkeletonBlock(Modifier.size(44.dp), CircleShape)
         }
         Column(
             modifier = Modifier.weight(1f),

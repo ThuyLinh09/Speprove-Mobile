@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -21,7 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,11 +60,9 @@ internal fun CreateVoiceRoomDialog(
     var level by rememberSaveable(createdRoom?.id) { mutableStateOf(createdRoom?.level ?: VoiceRoomLevel.ALL) }
     var maxParticipants by rememberSaveable(createdRoom?.id) { mutableStateOf(createdRoom?.maxParticipants ?: 2) }
     var isPrivate by rememberSaveable(createdRoom?.id) { mutableStateOf(createdRoom?.isPrivate ?: false) }
-    var pinCode by remember(createdRoom?.id) { mutableStateOf(createdRoom?.pinCode.orEmpty()) }
     val busy = checkingCreatedRoom || createState == UiRequestState.Loading || joinState == UiRequestState.Loading
     val editable = !busy && createdRoom == null && !creationUncertain
-    val valid = title.trim().isNotEmpty() && title.trim().length <= 100 &&
-        (!isPrivate || pinCode.length == 6)
+    val valid = title.trim().isNotEmpty() && title.trim().length <= 100
     val canRetryCreation = creationUncertain && creationCheckMessageRes == R.string.voice_room_creation_not_found
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -79,7 +75,7 @@ internal fun CreateVoiceRoomDialog(
         title = { Text(stringResource(R.string.voice_room_create)) },
         text = {
             Column(
-                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedTextField(
@@ -92,27 +88,31 @@ internal fun CreateVoiceRoomDialog(
                     isError = title.isNotEmpty() && title.isBlank(),
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text(stringResource(R.string.voice_room_topic_label), style = MaterialTheme.typography.labelLarge)
-                VoiceRoomDropdown(
-                    options = VoiceRoomTopicType.entries.map { FilterOption(it, stringResource(it.labelRes())) },
-                    selected = topic, onSelected = { topic = it }, enabled = editable
+                VoiceRoomOption(
+                    stringResource(R.string.voice_room_topic_label),
+                    VoiceRoomTopicType.entries.map { FilterOption(it, stringResource(it.labelRes())) },
+                    topic, { topic = it }, enabled = editable
                 )
-                Text(stringResource(R.string.voice_room_level_label), style = MaterialTheme.typography.labelLarge)
-                VoiceRoomDropdown(
-                    options = VoiceRoomLevel.entries.map { FilterOption(it, stringResource(it.labelRes())) },
-                    selected = level, onSelected = { level = it }, enabled = editable
+                VoiceRoomOption(
+                    stringResource(R.string.voice_room_level_label),
+                    VoiceRoomLevel.entries.map { FilterOption(it, stringResource(it.labelRes())) },
+                    level, { level = it }, enabled = editable
                 )
-                Text(stringResource(R.string.voice_room_max_participants), style = MaterialTheme.typography.labelLarge)
-                VoiceRoomDropdown(
-                    options = (2..10).map { FilterOption(it, stringResource(R.string.voice_room_people_option, it)) },
-                    selected = maxParticipants, onSelected = { maxParticipants = it }, enabled = editable
+                VoiceRoomOption(
+                    stringResource(R.string.voice_room_max_participants),
+                    (2..10).map { FilterOption(it, stringResource(R.string.voice_room_people_option, it)) },
+                    maxParticipants, { maxParticipants = it }, enabled = editable
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.voice_room_private), modifier = Modifier.weight(1f))
                     Switch(checked = isPrivate, onCheckedChange = { isPrivate = it }, enabled = editable)
                 }
                 if (isPrivate) {
-                    VoiceRoomPinField(value = pinCode, onValueChange = { pinCode = it }, enabled = editable)
+                    Text(
+                        stringResource(R.string.voice_room_private_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 if (createdRoom != null) {
                     Text(stringResource(R.string.voice_room_created_retry), style = MaterialTheme.typography.bodySmall)
@@ -142,8 +142,7 @@ internal fun CreateVoiceRoomDialog(
                     when {
                         canRetryCreation -> onRetryCreation()
                         creationUncertain -> onCheckCreatedRoom()
-                        else -> onConfirm(CreateVoiceRoomParams(title.trim(), topic, level, maxParticipants,
-                            isPrivate, pinCode.takeIf { isPrivate }))
+                        else -> onConfirm(CreateVoiceRoomParams(title.trim(), topic, level, maxParticipants, isPrivate))
                     }
                 }
             ) {

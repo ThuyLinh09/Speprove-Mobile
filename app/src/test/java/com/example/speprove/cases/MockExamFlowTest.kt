@@ -37,12 +37,15 @@ class MockExamFlowTest {
     private val part = SpeakingSessionType.MOCK_PART_1
     private val active = session("exam", SpeakingSessionStatus.IN_PROGRESS)
 
-    private fun exam(): MockTestVM {
+    private fun TestScope.exam(balance: Int = 100): MockTestVM {
         val context = mock<Context>()
         whenever(context.getString(any<Int>())).thenReturn("Test message")
         val player = mock<AudioPlayer>()
         whenever(player.state).thenReturn(MutableStateFlow(AudioPlayerState(url = "sound-1", isComplete = true)))
-        return MockTestVM(exams, mock(), player, recorder, mock(), pending, context, mock())
+        return MockTestVM(exams, mock(), player, recorder, mock(), pending, context, mock(), TestCredits(balance).useCase).also {
+            it.pricing.load()
+            runCurrent()
+        }
     }
 
     private fun prompt(n: Int) = SpeakingSessionQuestion(false, null, n, 2,
@@ -103,14 +106,14 @@ class MockExamFlowTest {
 
     @Test
     fun `TC-AND-INT-013 full test without credit never starts recording`() = runTest {
-        val vm = exam()
-        whenever(exams.createNewSession(any())).thenAnswer { throw AppException.InsufficientBalance }
+        val vm = exam(balance = 99)
         vm.createNewSession(SpeakingSessionType.FULL_TEST)
         runCurrent()
         assertTrue(vm.uiState.value.insufficientBalance)
         assertNull(vm.uiState.value.sessionId)
         assertEquals(MockTestPhase.LOBBY, vm.uiState.value.phase)
         verify(recorder, never()).startRecording()
+        verify(exams, never()).createNewSession(any())
         verify(exams, never()).getCurrentQuestion(any())
         vm.viewModelScope.cancel()
     }

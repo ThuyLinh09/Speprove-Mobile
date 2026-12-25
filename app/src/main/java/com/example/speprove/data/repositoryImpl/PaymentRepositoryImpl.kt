@@ -14,7 +14,7 @@ import javax.inject.Inject
 class PaymentRepositoryImpl @Inject constructor(private val api: ApiInterface) : PaymentRepository {
     override suspend fun getPackages(): List<CreditPackage> {
         val data = ApiRequest.requireData { api.getCreditPackages() }
-        return data.filter { it.isActive }.map(CreditPackageMapper::toDomain)
+        return data.map(CreditPackageMapper::toDomain)
     }
 
     override suspend fun createPayment(packageId: String, method: PaymentMethod): PaymentResult {

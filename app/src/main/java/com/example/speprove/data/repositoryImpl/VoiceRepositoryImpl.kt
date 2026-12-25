@@ -21,19 +21,27 @@ class VoiceRepositoryImpl @Inject constructor(
     private val accountRepository: AccountRepository
 ) : VoiceRepository {
     private val preferenceLock = Mutex()
+    private var guestVoiceId: String? = null
 
     override suspend fun getPreferredVoiceId(): String = preferenceLock.withLock {
-        val generation = tokenStorage.accountSessionGeneration() ?: throw AppException.TokenMissing
+        val generation = tokenStorage.accountSessionGeneration()
+        if (generation == null) {
+            return@withLock guestVoiceId ?: defaultVoiceId().also { guestVoiceId = it }
+        }
+        guestVoiceId = null
         tokenStorage.getSelectedVoiceId()?.let { return@withLock it }
         val preferred = accountRepository.getProfile().selectedVoiceId?.takeIf { it.isNotBlank() }
-            ?: ApiRequest.requireData { apiInterface.getDefaultVoice() }.id.takeUnless { it.isNullOrBlank() }
-            ?: throw AppException.InvalidServerResponse
+            ?: defaultVoiceId()
         currentCoroutineContext().ensureActive()
         if (generation != tokenStorage.accountSessionGeneration()) throw AppException.TokenMissing
         tokenStorage.getSelectedVoiceId() ?: preferred.also {
             tokenStorage.saveSelectedVoiceId(it, generation)
         }
     }
+
+    private suspend fun defaultVoiceId(): String =
+        ApiRequest.requireData { apiInterface.getDefaultVoice() }.id.takeUnless { it.isNullOrBlank() }
+            ?: throw AppException.InvalidServerResponse
 
     override suspend fun getListVoice(): List<Voice> {
         val data = ApiRequest.requireData { apiInterface.getListVoice() }

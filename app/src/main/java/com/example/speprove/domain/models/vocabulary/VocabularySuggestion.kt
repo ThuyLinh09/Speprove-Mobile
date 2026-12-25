@@ -8,5 +8,8 @@ data class VocabularySuggestion(
     val meaning: String,
     val example: String,
     val level: VocabularySuggestionLevel,
-    val audioUrl: String? = null
+    val audioUrl: String? = null,
+    val ipaUs: String? = null,
+    val ipaUk: String? = null,
+    val cefr: String? = null
 )

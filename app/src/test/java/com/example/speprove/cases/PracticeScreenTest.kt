@@ -56,6 +56,7 @@ class PracticeScreenTest : ComposeCase() {
     private val player = mock<AudioPlayer>()
     private val recorder = mock<AudioRecorder>()
     private val attempts = mock<AttemptUseCase>()
+    private val credits = TestCredits(balance = 5)
     private val words = mock<VocabularySuggestionsUseCase>()
     private val voices = mock<VoiceUseCase>()
     private val progress = mock<PracticeProgressStore>()
@@ -72,7 +73,7 @@ class PracticeScreenTest : ComposeCase() {
     private lateinit var history: PracticeHistoryVM
     private var historyId by mutableStateOf<String?>(null)
 
-    private fun practice() = track(PracticeVM(questions, player, recorder, attempts, voices, words, progress))
+    private fun practice() = track(PracticeVM(questions, player, recorder, attempts, voices, words, progress, credits.useCase))
 
     @Before
     fun setup() {
@@ -85,7 +86,7 @@ class PracticeScreenTest : ComposeCase() {
                 .thenReturn(PracticeQuestionDetail(first, winter.id, travel.id, nextId = second.id))
             whenever(questions.getPracticeQuestionDetail(second.id))
                 .thenReturn(PracticeQuestionDetail(second, winter.id, travel.id, prevId = first.id))
-            whenever(forecasts.getListForecast(any(), any(), any())).thenAnswer { call ->
+            whenever(forecasts.getListForecast(any(), any(), any(), any())).thenAnswer { call ->
                 pageOf(*listOf(winter, summer).filter { it.name.contains(call.getArgument<String>(2)) }.toTypedArray())
             }
             whenever(forecasts.getListForecastTopic(eq(winter.id), any(), any(), any())).thenAnswer { call ->
@@ -107,7 +108,7 @@ class PracticeScreenTest : ComposeCase() {
         val id = historyId
         if (id == null) {
             PracticeScreen({}, onPaymentClick = { fail("Unexpected top-up") }, onHistoryClick = { historyId = it },
-                practiceVM = vm, forecastId = winter.id,
+                onLeaderboardClick = {}, practiceVM = vm, forecastId = winter.id,
                 part1TopicId = topic, part2Category = category, part = if (category == null) "1" else "2")
         } else {
             PracticeHistoryScreen(id, { historyId = null }, history)
@@ -139,7 +140,6 @@ class PracticeScreenTest : ComposeCase() {
         advanceMainLooper()
         text(summer.name).assertDoesNotExist()
         text(winter.name).performClick()
-        click(R.string.forecast_topics_view_all)
         field().performTextInput("Travel")
         advanceMainLooper()
         text("Music").assertDoesNotExist()
@@ -163,10 +163,12 @@ class PracticeScreenTest : ComposeCase() {
                 .thenReturn(PracticeQuestionDetail(children.last(), winter.id, parent = parent, prevId = children.first().id))
         }
         topics()
+        click(R.string.forecast_topics_part23)
         text("Event").performClick()
         text(cue.content).performClick()
         text(label(R.string.practice_question_part, 3)).performClick()
         click(R.string.practice_part1_list_title)
+        assertEquals(children, vm.uiState.value.followUps)
         text(children.last().content).performClick()
         settle()
         icon(R.string.practice_show_question).performClick()
@@ -178,7 +180,6 @@ class PracticeScreenTest : ComposeCase() {
     @Test
     fun `TC-AND-UI-005 clear an unmatched topic query and recover Travel`() {
         topics()
-        click(R.string.forecast_topics_view_all)
         field().performTextInput("ZZZ999")
         advanceMainLooper()
         node(R.string.forecast_topic_search_empty).assertExists()
@@ -201,7 +202,7 @@ class PracticeScreenTest : ComposeCase() {
         render {
             val selected = target
             when {
-                selected != null -> PracticeScreen({}, onHistoryClick = {}, practiceVM = resumed,
+                selected != null -> PracticeScreen({}, onHistoryClick = {}, onLeaderboardClick = {}, practiceVM = resumed,
                     forecastId = selected.forecastId, targetId = selected.forecastQuestionId)
                 showLibrary -> ForecastsScreen(library, { target = it }, {})
                 else -> Exercise()
@@ -263,7 +264,10 @@ class PracticeScreenTest : ComposeCase() {
         whenever(recorder.stopRecording()).thenReturn(file)
         runBlocking {
             whenever(attempts.uploadAudio(file)).thenReturn("deferred")
-            whenever(attempts.createAttempt(any())).thenAnswer { throw AppException.InsufficientBalance }
+            whenever(attempts.createAttempt(any())).thenAnswer {
+                if (credits.balance < 5) throw AppException.InsufficientBalance
+                "accepted"
+            }
         }
         render { Exercise() }
         text(first.content).performClick()
@@ -271,7 +275,9 @@ class PracticeScreenTest : ComposeCase() {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
         settle()
         icon(R.string.practice_stop_recording).performClick()
+        credits.balance = 4
         click(R.string.submit)
+        node(R.string.insufficient_balance_title).assertExists()
         click(R.string.insufficient_balance_later)
         settle()
         node(R.string.insufficient_balance_title).assertDoesNotExist()
@@ -317,9 +323,9 @@ class PracticeScreenTest : ComposeCase() {
         for (card in cards) {
             text(card.text).assertExists()
             text(card.meaning).assertExists()
-            text("“${card.example}”").assertExists()
-            ui.onAllNodesWithText("word").onFirst().assertExists()
-            text(card.meaning).performTouchInput { swipe(center, centerRight + androidx.compose.ui.geometry.Offset(600f, 0f)) }
+            text(card.example).assertExists()
+            ui.onAllNodesWithText(label(R.string.vocabulary_type_word)).onFirst().assertExists()
+            text(card.meaning).performTouchInput { swipe(center, centerLeft - androidx.compose.ui.geometry.Offset(600f, 0f)) }
             settle()
         }
         click(R.string.practice_suggestion_restart)

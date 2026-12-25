@@ -30,19 +30,17 @@ import com.example.speprove.domain.models.payment.PaymentStatus
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppButton
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun PaymentDetails(
     payment: PaymentResult,
-    qrExpired: Boolean,
+    remainingSeconds: Long,
     modifier: Modifier,
     onCopy: (String) -> Unit,
     onDone: () -> Unit,
@@ -51,16 +49,17 @@ fun PaymentDetails(
     onRetryStatus: () -> Unit
 ) {
     val pending = payment.status == PaymentStatus.PENDING
+    val showQr = pending && remainingSeconds > 0
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenHorizontalPadding, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(
             12.dp,
-            if (pending && !qrExpired) Alignment.Top else Alignment.CenterVertically
+            if (showQr) Alignment.Top else Alignment.CenterVertically
         )
     ) {
-        if (pending && !qrExpired) {
-            PaymentQr(payment, statusState, onRetryStatus)
+        if (showQr) {
+            PaymentQr(payment, remainingSeconds, statusState, onRetryStatus)
             TransferDetails(payment, onCopy)
             return@Column
         }
@@ -74,8 +73,7 @@ fun PaymentDetails(
         AppButton(
             title = stringResource(if (paid) R.string.payment_complete else R.string.payment_choose_again),
             onClick = if (paid) onDone else onClosePayment,
-            enabled = true,
-            compactShadow = true
+            enabled = true
         )
     }
 }
@@ -93,6 +91,7 @@ private fun PaymentOutcome(payment: PaymentResult) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceBright,
+        border = cardBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -145,16 +144,19 @@ private fun PaymentOutcome(payment: PaymentResult) {
 }
 
 @Composable
-private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRetryStatus: () -> Unit) {
+private fun PaymentQr(
+    payment: PaymentResult,
+    remainingSeconds: Long,
+    statusState: UiRequestState,
+    onRetryStatus: () -> Unit
+) {
     val colors = MaterialTheme.colorScheme
     val qr = remember(payment.qrCode) { qrImage(payment.qrCode)?.asImageBitmap() }
-    val expiry = remember(payment.expiresAtMillis) {
-        SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(payment.expiresAtMillis))
-    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = colors.surfaceBright
+        color = colors.surfaceBright,
+        border = cardBorder()
     ) {
         Column(
             Modifier.padding(horizontal = CardPadding, vertical = 16.dp),
@@ -204,21 +206,26 @@ private fun PaymentQr(payment: PaymentResult, statusState: UiRequestState, onRet
                     color = colors.error
                 )
             }
-            Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainer) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(Icons.Outlined.Schedule, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                    Text(
-                        stringResource(R.string.payment_expires_at, expiry),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-            }
+            PaymentCountdown(remainingSeconds)
             PaymentStatusMessage(statusState, onRetryStatus)
+        }
+    }
+}
+
+@Composable
+private fun PaymentCountdown(remainingSeconds: Long) {
+    val colors = MaterialTheme.extendedColors
+    Surface(shape = CircleShape, color = colors.preparingBackground, contentColor = colors.preparingText) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(
+                text = stringResource(R.string.payment_expires_in, remainingSeconds / 60, remainingSeconds % 60),
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+            )
         }
     }
 }
@@ -228,7 +235,8 @@ private fun TransferDetails(payment: PaymentResult, onCopy: (String) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceBright
+        color = MaterialTheme.colorScheme.surfaceBright,
+        border = cardBorder()
     ) {
         Column(Modifier.padding(vertical = 6.dp)) {
             Text(

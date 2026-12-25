@@ -10,7 +10,6 @@ data class UpdateVoiceRoomParams(
     val level: VoiceRoomLevel? = null,
     val maxParticipants: Int? = null,
     val isPrivate: Boolean? = null,
-    val pinCode: String? = null,
     val speakingPolicy: VoiceRoomPolicy? = null,
     val questionPinPolicy: VoiceRoomPolicy? = null,
     // Null omits this field; an empty string clears the welcome message.

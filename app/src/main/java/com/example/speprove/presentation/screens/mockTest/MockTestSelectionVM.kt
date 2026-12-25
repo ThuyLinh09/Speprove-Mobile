@@ -9,6 +9,8 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSession
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.useCases.MockTestUseCase
+import com.example.speprove.domain.useCases.CreditUseCase
+import com.example.speprove.presentation.common.PricingStateHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
@@ -32,8 +34,10 @@ internal data class RecentMockTest(
 class MockTestSelectionVM @Inject constructor(
     private val mockTests: MockTestUseCase,
     private val viewedResults: ViewedMockTestResults,
-    private val answerCleanup: MockTestAnswerCleanup
+    private val answerCleanup: MockTestAnswerCleanup,
+    credits: CreditUseCase
 ) : ViewModel() {
+    val pricing = PricingStateHolder(viewModelScope, credits)
     private var lastSelection: RecentMockTest? = null
 
     fun cleanUpSubmittedRecordings() = viewModelScope.launch {
@@ -88,5 +92,5 @@ class MockTestSelectionVM @Inject constructor(
     }
 
     private fun SpeakingSession.toRecentMockTest(action: SessionAction): RecentMockTest? =
-        type?.let { mode -> RecentMockTest(id, mode, action, result?.overall) }
+        type?.takeUnless { it.isLevelTest }?.let { mode -> RecentMockTest(id, mode, action, result?.overall) }
 }

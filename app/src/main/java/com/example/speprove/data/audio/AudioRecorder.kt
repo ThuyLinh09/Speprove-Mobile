@@ -3,6 +3,7 @@ package com.example.speprove.data.audio
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -20,11 +21,14 @@ import kotlin.math.abs
 
 @Singleton
 class AudioRecorder @Inject constructor(
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
+    private val inputs: MicrophoneInputs
 ) {
     private var recording: Recording? = null
 
-    fun startRecording() {
+    fun startRecording() = startRecording(inputs.resolve())
+
+    fun startRecording(input: AudioDeviceInfo?) {
         cancelRecording()
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             throw SecurityException("Microphone permission required")
@@ -39,8 +43,9 @@ class AudioRecorder @Inject constructor(
         )
         try {
             check(recorder.state == AudioRecord.STATE_INITIALIZED)
+            if (input != null) recorder.setPreferredDevice(input)
             val file = File.createTempFile("recording_", ".wav", context.cacheDir)
-            recording = Recording(recorder, file)
+            recording = Recording(recorder, file, input)
             resumeRecording()
         } catch (exception: Exception) {
             recording?.file?.delete()
@@ -80,34 +85,52 @@ class AudioRecorder @Inject constructor(
 
     fun getMaxAmplitude(): Int = recording?.peak?.getAndSet(0) ?: 0
 
-    private class Recording(val recorder: AudioRecord, val file: File) {
+    fun routedInput(): AudioDeviceInfo? = recording?.recorder?.routedDevice
+
+    private inner class Recording(val recorder: AudioRecord, val file: File, val input: AudioDeviceInfo?) {
         val peak = AtomicInteger()
         private var writer: Thread? = null
+        private var releaseRoute: (() -> Unit)? = null
         @Volatile private var running = false
         @Volatile private var failure: Exception? = null
 
         fun resume() {
             check(writer == null)
-            recorder.startRecording()
-            check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-            running = true
-            writer = thread(name = "Speprove-WAV") {
-                try {
-                    writeAudio()
-                } catch (error: Exception) {
-                    failure = error
+            releaseRoute = inputs.requestBluetoothRoute(input)
+            try {
+                recorder.startRecording()
+                check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING)
+                running = true
+                writer = thread(name = "Speprove-WAV") {
+                    try {
+                        writeAudio()
+                    } catch (error: Exception) {
+                        failure = error
+                    }
                 }
+            } catch (error: Exception) {
+                resetRoute()
+                throw error
             }
         }
 
         fun pause() {
             val worker = writer ?: return
             running = false
-            recorder.stop()
+            try {
+                recorder.stop()
+            } finally {
+                resetRoute()
+            }
             worker.join(500)
             check(!worker.isAlive) { "Recording did not stop" }
             writer = null
             failure?.let { throw it }
+        }
+
+        private fun resetRoute() {
+            runCatching { releaseRoute?.invoke() }
+            releaseRoute = null
         }
 
         private fun writeAudio() {

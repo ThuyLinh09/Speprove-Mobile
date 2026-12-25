@@ -3,9 +3,11 @@ package com.example.speprove.presentation.screens.voiceRoomDetail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.speprove.domain.exception.AppException
+import com.example.speprove.domain.models.forecast.Forecast
 import com.example.speprove.domain.models.forecast.ForecastTopic
 import com.example.speprove.domain.models.forecast.Part2Category
 import com.example.speprove.domain.models.question.Question
+import com.example.speprove.domain.models.voiceRoom.PinnedQuestion
 import com.example.speprove.domain.params.question.GetQuestionsParams
 import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.domain.useCases.QuestionUseCase
@@ -63,8 +65,7 @@ class VoiceRoomQuestionsVM @Inject constructor(
         forecastState.value = UiRequestState.Loading
         viewModelScope.launch {
             try {
-                val items = forecastUseCase.getListForecast(page = 1, limit = 10, search = "").items
-                val forecast = items.firstOrNull { it.isActive } ?: items.firstOrNull()
+                val forecast = currentForecast()
                 if (forecast != null) {
                     selection.value = VoiceRoomQuestionSelection(forecast = forecast)
                     topics.setFilter(forecast.id)
@@ -76,6 +77,48 @@ class VoiceRoomQuestionsVM @Inject constructor(
                 forecastState.value = UiRequestState.Error(e as? AppException ?: AppException.Unknow)
             }
         }
+    }
+
+    private suspend fun currentForecast(): Forecast? {
+        selection.value.forecast?.let { return it }
+        val items = forecastUseCase.getListForecast(page = 1, limit = 10, search = "").items
+        return items.firstOrNull { it.isActive } ?: items.firstOrNull()
+    }
+
+    suspend fun loadPinnedQuestions(pinned: PinnedQuestion): List<Question> {
+        val forecastId = currentForecast()?.id ?: return emptyList()
+        return when (pinned.part) {
+            1 -> loadPinnedTopic(forecastId, pinned)
+            2 -> questionUseCase.getFollowUps(forecastId, pinned.questionId)
+            3 -> loadPinnedCard(forecastId, pinned)
+            else -> emptyList()
+        }
+    }
+
+    private suspend fun loadPinnedTopic(forecastId: String, pinned: PinnedQuestion): List<Question> {
+        val name = pinned.topicName?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        val topics = forecastUseCase.getListForecastTopic(forecastId, page = 1, limit = 100, search = name)
+        for (topic in topics.items) {
+            if (!topic.topic.name.trim().equals(name, ignoreCase = true)) continue
+            val group = questionUseCase.getQuestionPage(
+                GetQuestionsParams(forecastId, part = 1, page = 1, limit = 20, topicId = topic.id)
+            ).items
+            if (group.any { it.questionId == pinned.questionId }) return group
+        }
+        return emptyList()
+    }
+
+    private suspend fun loadPinnedCard(forecastId: String, pinned: PinnedQuestion): List<Question> {
+        val parent = pinned.parentContent?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        val cards = questionUseCase.getQuestionPage(
+            GetQuestionsParams(forecastId, part = 2, page = 1, limit = 100, search = parent)
+        )
+        for (card in cards.items) {
+            if (!card.content.trim().equals(parent, ignoreCase = true)) continue
+            val children = questionUseCase.getFollowUps(forecastId, card.questionId)
+            if (children.any { it.questionId == pinned.questionId }) return listOf(card) + children
+        }
+        return emptyList()
     }
 
     suspend fun loadFollowUps(card: Question): Question {

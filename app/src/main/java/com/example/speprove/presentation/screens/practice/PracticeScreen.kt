@@ -9,16 +9,20 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -36,6 +40,7 @@ import com.example.speprove.presentation.common.UiEvent
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ToolBarComponent
 import com.example.speprove.presentation.common.components.InsufficientBalanceDialog
+import com.example.speprove.presentation.common.components.valley
 import com.example.speprove.presentation.common.utils.hasMicrophonePermission
 import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
 import com.example.speprove.presentation.common.utils.openMicrophoneSettings
@@ -43,27 +48,47 @@ import com.example.speprove.presentation.common.utils.rememberMicrophonePermissi
 import com.example.speprove.presentation.screens.practice.components.PracticeBody
 import com.example.speprove.presentation.screens.practice.components.QuestionBody
 import com.example.speprove.presentation.screens.practice.components.QuestionListStatus
+import com.example.speprove.presentation.screens.practice.components.SuggestionDialog
+import kotlinx.coroutines.launch
 
 @Composable
 fun PracticeScreen(
     onBackClick: () -> Unit,
     onPaymentClick: () -> Unit = {},
     onHistoryClick: (String) -> Unit,
+    onLeaderboardClick: (String) -> Unit,
     practiceVM: PracticeVM = hiltViewModel(),
     forecastId: String,
     part1TopicId: String? = null,
     part2Category: String? = null,
     part: String? = "1",
     targetId: String? = null,
-    topicName: String? = null
+    topicName: String? = null,
+    showWords: Boolean = false,
+    remembersQuestion: Boolean = true,
+    onGuestLogin: (() -> Unit)? = null
 ) {
     val uiState by practiceVM.uiState.collectAsStateWithLifecycle()
+    val pricing by practiceVM.pricing.state.collectAsStateWithLifecycle()
+    val cost = uiState.selectedQuestion?.let { pricing.prices?.practice?.get(it.part) }
     val questionPager = practiceVM.questionPager
     val questionList by questionPager.state.collectAsStateWithLifecycle()
     val audioPlayerState by practiceVM.audioPlayerState.collectAsStateWithLifecycle()
-    var showInsufficientBalance by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val resources = LocalResources.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val promptLogin = {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = resources.getString(R.string.guest_practice_login),
+                actionLabel = resources.getString(R.string.guest_login),
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) onGuestLogin?.invoke()
+        }
+    }
     val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var pendingRecordingQuestionId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -86,7 +111,9 @@ fun PracticeScreen(
     val launchMicrophonePermission = rememberMicrophonePermissionLauncher { granted ->
         if (pendingRecordingQuestionId != null) microphonePermissionResult = granted
     }
-    LaunchedEffect(lifecycleOwner, practiceVM, pendingRecordingQuestionId, microphonePermissionResult) {
+    val isGuest = onGuestLogin != null
+    LaunchedEffect(lifecycleOwner, practiceVM, pendingRecordingQuestionId, microphonePermissionResult, isGuest) {
+        if (isGuest) return@LaunchedEffect
         val questionId = pendingRecordingQuestionId ?: return@LaunchedEffect
         val granted = microphonePermissionResult ?: return@LaunchedEffect
         lifecycleOwner.lifecycle.withResumed {
@@ -106,8 +133,9 @@ fun PracticeScreen(
         }
     }
     val openMicrophoneSettings = { context.openMicrophoneSettings(newTask = true) }
-    val requestRecording = {
+    val requestRecording: () -> Unit = {
         when {
+            onGuestLogin != null -> promptLogin()
             uiState.audioState == AudioState.RECORDING -> practiceVM.stopRecording()
             pendingRecordingQuestionId != null || !practiceVM.canStartRecording() -> Unit
             context.hasMicrophonePermission() -> {
@@ -122,16 +150,17 @@ fun PracticeScreen(
             }
         }
     }
-    DisposableEffect(practiceVM, lifecycleOwner, context) {
+    DisposableEffect(practiceVM, lifecycleOwner, context, isGuest) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
-                    practiceVM.onScreenStarted()
+                    practiceVM.onScreenStarted(isGuest)
                     if (context.hasMicrophonePermission()) {
                         microphonePermissionBlocked = false
                         practiceVM.onMicrophonePermissionGranted()
                     }
                 }
+                Lifecycle.Event.ON_PAUSE -> practiceVM.cancelBalanceCheck()
                 Lifecycle.Event.ON_STOP -> {
                     practiceVM.onScreenStopped()
                 }
@@ -139,7 +168,6 @@ fun PracticeScreen(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) practiceVM.onScreenStarted()
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             practiceVM.onScreenStopped()
@@ -148,6 +176,7 @@ fun PracticeScreen(
 
 
     LaunchedEffect(practiceVM, forecastId, part1TopicId, part2Category, part, targetId) {
+        practiceVM.remembersQuestion = remembersQuestion
         questionPager.load(
             forecastId = forecastId,
             part = part?.toIntOrNull(),
@@ -156,12 +185,12 @@ fun PracticeScreen(
             targetId = targetId
         )
     }
-    LaunchedEffect(uiState.submitAudioState) {
-        showInsufficientBalance =
-            (uiState.submitAudioState as? UiRequestState.Error)?.exception == AppException.InsufficientBalance
-    }
-    val snackbarHostState = remember {
-        SnackbarHostState()
+    var wordsShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(practiceVM, showWords, uiState.detailState) {
+        if (showWords && !wordsShown && uiState.detailState == UiRequestState.Success) {
+            wordsShown = true
+            practiceVM.openSuggestions()
+        }
     }
     LaunchedEffect(uiState.followUpState) {
         if (uiState.selectedQuestion?.part != 2) return@LaunchedEffect
@@ -182,16 +211,17 @@ fun PracticeScreen(
         }
     }
 
-
-
+    val isPicking = uiState.detailState == UiRequestState.Idle
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxSize().then(if (isPicking) Modifier else Modifier.valley()),
+        containerColor = if (isPicking) MaterialTheme.colorScheme.background else Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             val categoryName = Part2Category.entries.firstOrNull { it.value == part2Category }?.label
             ToolBarComponent(
                 title = topicName?.takeIf { it.isNotBlank() } ?: categoryName ?: stringResource(R.string.practice_screen_title),
                 onBackPress = closePractice,
+                hasScenery = isPicking
             )
         },
         snackbarHost = {
@@ -207,18 +237,16 @@ fun PracticeScreen(
                 .padding(paddingValues)
         ) {
 
-            if (uiState.detailState == UiRequestState.Idle) {
+            if (isPicking) {
                 QuestionBody(
-                    requestState = questionList.requestState,
-                    questions = questionList.questions,
+                    state = questionList,
                     listState = questionListState,
                     heading = stringResource(
                         if (part == "2") R.string.practice_part2_list_title else R.string.practice_part1_list_title
                     ),
                     onQuestionSelected = practiceVM::selectQuestion,
                     onRetry = questionPager::retry,
-                    pagination = questionList.pagination,
-                    loadMoreState = questionList.loadMoreState,
+                    onCardExpandedChange = questionPager::setCardExpanded,
                     onLoadMore = questionPager::loadMore
                 )
             } else if (uiState.detailState != UiRequestState.Success) {
@@ -230,6 +258,9 @@ fun PracticeScreen(
             } else {
                 PracticeBody(
                     state = uiState,
+                    cost = cost,
+                    loadingPrice = pricing.loading,
+                    onRetryPricing = practiceVM.pricing::load,
                     questionList = questionList,
                     audioPlayerState = audioPlayerState,
                     onQuestionSelected = practiceVM::selectQuestion,
@@ -237,7 +268,8 @@ fun PracticeScreen(
                     onToggleQuestionVisibility = practiceVM::toggleQuestionVisibility,
                     onRecordClick = requestRecording,
                     recordingEnabled = pendingRecordingQuestionId == null &&
-                            (uiState.audioState == AudioState.RECORDING || practiceVM.canStartRecording()),
+                            (uiState.audioState == AudioState.RECORDING ||
+                                ((isGuest || cost != null) && practiceVM.canStartRecording())),
                     onRecordingErrorAction = if (showMicrophoneSettingsAction) openMicrophoneSettings else requestRecording,
                     recordingErrorActionLabel = if (showMicrophoneSettingsAction) R.string.practice_microphone_settings else R.string.retry,
                     onMyAudioClick = practiceVM::toggleRecordedAudio,
@@ -248,28 +280,42 @@ fun PracticeScreen(
                     onSubmitAudioClick = practiceVM::submitAudio,
                     onSubmissionHandled = practiceVM::onSubmissionHandled,
                     onSuggestionClick = practiceVM::openSuggestions,
-                    onSuggestionDismiss = practiceVM::dismissSuggestions,
-                    onPlaySuggestionAudioClick = practiceVM::playSuggestionAudio,
-                    onStopSuggestionAudio = practiceVM::stopSuggestionAudio,
-                    onGetNextSuggestionAudio = practiceVM::getSuggestionAudio,
-                    onHistoryClick = onHistoryClick,
+                    onHistoryClick = { questionId ->
+                        if (onGuestLogin != null) promptLogin() else onHistoryClick(questionId)
+                    },
+                    onLeaderboardClick = onLeaderboardClick,
                     onSwitchPart = practiceVM::switchPart,
                     onNavigateQuestion = practiceVM::openQuestion,
                     onRetryQuestionList = practiceVM::retryQuestionList,
+                    onCardExpandedChange = questionPager::setCardExpanded,
                     onLoadMoreQuestions = questionPager::loadMore
                 )
             }
         }
     }
-    if (showInsufficientBalance) {
+    if (uiState.showSuggestionDialog) {
+        SuggestionDialog(
+            suggestions = uiState.vocabularySuggestions,
+            voiceLocale = uiState.suggestionVoiceLocale,
+            onDismiss = practiceVM::dismissSuggestions,
+            onPlayAudio = practiceVM::playSuggestionAudio,
+            onStopAudio = practiceVM::stopSuggestionAudio,
+            onGetNextAudio = practiceVM::getSuggestionAudio,
+            audioStates = uiState.suggestionAudioStates,
+            audioPlayerState = audioPlayerState
+        )
+    }
+    val insufficientBeforeRecording = uiState.balanceCheckError == AppException.InsufficientBalance
+    val submitError = (uiState.submitAudioState as? UiRequestState.Error)?.exception
+    if (insufficientBeforeRecording || submitError == AppException.InsufficientBalance) {
+        val question = uiState.selectedQuestion
         InsufficientBalanceDialog(
-            onDismiss = {
-                showInsufficientBalance = false
-                practiceVM.dismissSubmitError()
-            },
+            message = if (insufficientBeforeRecording && question != null && cost != null) {
+                stringResource(R.string.practice_insufficient_balance, question.part, cost)
+            } else stringResource(R.string.insufficient_balance_message),
+            onDismiss = practiceVM::dismissInsufficientBalance,
             onPayment = {
-                showInsufficientBalance = false
-                practiceVM.dismissSubmitError()
+                practiceVM.dismissInsufficientBalance()
                 onPaymentClick()
             }
         )

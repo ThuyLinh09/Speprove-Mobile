@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.forgotPassword
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -33,9 +34,7 @@ fun ForgotPasswordScreen(
             onSendSuccess(uiState.email, uiState.otpResendAvailableAt)
         }
     }
-    Scaffold(
-        modifier = Modifier.fillMaxSize()
-    ) {paddingValues ->
+    Scaffold(Modifier.fillMaxSize(), contentWindowInsets = WindowInsets(0, 0, 0, 0)) {paddingValues ->
         Box(
             modifier = Modifier
                 .padding(paddingValues)

@@ -17,7 +17,8 @@ object QuestionsMapper: BaseMapper<QuestionResponse, Question> {
             order = response.order,
             category = response.category,
             bulletPoints = response.bulletPoints,
-            childPart3 = if (response.part3Count == 0) emptyList() else null
+            childPart3 = if (response.part3Count == 0) emptyList() else null,
+            part3Count = response.part3Count
         )
     }
 

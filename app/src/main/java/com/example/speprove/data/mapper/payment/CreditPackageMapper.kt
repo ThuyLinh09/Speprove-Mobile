@@ -9,7 +9,8 @@ object CreditPackageMapper: BaseMapper<CreditPackageResponse, CreditPackage> {
         return CreditPackage(
             id = response.id,
             amount = response.amount,
-            points = response.points
+            points = response.points,
+            bonusPercent = response.bonusPercent
         )
     }
 }

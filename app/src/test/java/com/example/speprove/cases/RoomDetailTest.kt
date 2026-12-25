@@ -3,6 +3,7 @@ package com.example.speprove.cases
 import android.Manifest
 import androidx.compose.ui.test.*
 import com.example.speprove.R
+import com.example.speprove.data.audio.AudioPlayer
 import com.example.speprove.data.audio.VoiceRoomAudioClient
 import com.example.speprove.data.audio.VoiceRoomAudioParticipant
 import com.example.speprove.data.audio.VoiceRoomAudioState
@@ -23,12 +24,14 @@ import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
 import com.example.speprove.domain.useCases.AccountUseCase
 import com.example.speprove.domain.useCases.ForecastUseCase
 import com.example.speprove.domain.useCases.QuestionUseCase
+import com.example.speprove.domain.useCases.VocabularySuggestionsUseCase
 import com.example.speprove.domain.useCases.VoiceRoomUseCase
 import com.example.speprove.presentation.common.navigation.VoiceRoomNavigationState
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailScreen
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailVM
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomMemberAction
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomQuestionsVM
+import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomStudyVM
 import com.example.speprove.testing.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.runBlocking
@@ -61,6 +64,7 @@ class RoomDetailTest : ComposeCase() {
         val profile = mock<AccountUseCase>()
         val forecasts = mock<ForecastUseCase>()
         val questions = mock<QuestionUseCase>()
+        val vocabulary = mock<VocabularySuggestionsUseCase>()
         whenever(audio.state).thenReturn(sound)
         whenever(rooms.observeRoom("room")).thenReturn(events)
         whenever(audio.setRoomAudioMuted(any())).thenAnswer {
@@ -76,6 +80,7 @@ class RoomDetailTest : ComposeCase() {
                 sound.value = sound.value.copy(microphoneEnabled = it.getArgument(0))
                 true
             }
+            whenever(vocabulary.getSuggestions(any())).thenReturn(emptyList())
             whenever(forecasts.getListForecast(1, 10, "")).thenReturn(pageOf(Forecast("winter", "Q1", null, isActive = true)))
             whenever(forecasts.getListForecastTopic(eq("winter"), any(), any(), any())).thenReturn(
                 pageOf(ForecastTopic("travel", 1, Topic("t", "Travel", "travel"))))
@@ -90,7 +95,8 @@ class RoomDetailTest : ComposeCase() {
         }
         vm = track(VoiceRoomDetailVM(rooms, navigation, audio, profile))
         val bank = track(VoiceRoomQuestionsVM(forecasts, questions))
-        render { VoiceRoomDetailScreen("room", { exited = true }, vm, bank) }
+        val study = track(VoiceRoomStudyVM(questions, vocabulary, mock(), AudioPlayer()))
+        render { VoiceRoomDetailScreen("room", { exited = true }, vm, bank, study) }
         settle()
         emit(VoiceRoomRealtimeEvent.Connected)
         assertEquals(VoiceRoomAudioStatus.CONNECTED, vm.uiState.value.audio.status)
@@ -184,7 +190,7 @@ class RoomDetailTest : ComposeCase() {
         travel()
         text(first.content).performClick()
         node(R.string.voice_room_question_detail).assertExists()
-        click(R.string.close)
+        icon(R.string.voice_room_question_close).performClick()
         icon(R.string.voice_room_question_back_topics).performClick()
         click(R.string.forecast_topics_part23)
         text("Event").performClick()
@@ -209,12 +215,12 @@ class RoomDetailTest : ComposeCase() {
             click(R.string.voice_room_question_pin)
             settle()
             assertEquals(target.questionId, vm.uiState.value.room?.pinnedQuestion?.questionId)
-            if (target == first) click(R.string.close)
+            if (target == first) icon(R.string.voice_room_question_close).performClick()
         }
         click(R.string.voice_room_question_unpin)
         settle()
         assertNull(vm.uiState.value.room?.pinnedQuestion)
-        click(R.string.close)
+        icon(R.string.voice_room_question_close).performClick()
         icon(R.string.close).performClick()
         settle()
         text(second.content).assertDoesNotExist()

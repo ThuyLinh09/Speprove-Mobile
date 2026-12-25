@@ -34,6 +34,18 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <receiver
+            android:name=".presentation.widget.LearningPathWidget"
+            android:exported="false"
+            android:label="@string/tab_learning_path">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.speprove.app.LEARNING_PATH_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/learning_path_widget_info" />
+        </receiver>
         <activity
             android:name=".presentation.MainActivity"
             android:launchMode="singleTop"
@@ -42,7 +54,8 @@
             android:label="@string/app_name"
             android:screenOrientation="portrait"
             android:supportsPictureInPicture="true"
-            android:theme="@style/Theme.Speprove">
+            android:theme="@style/Theme.Speprove"
+            android:windowSoftInputMode="adjustResize">
             <property
                 android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
                 android:value="true" />
@@ -51,6 +64,14 @@
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="speprove.app" />
+                <data android:pathPrefix="/voice-rooms/" />
             </intent-filter>
         </activity>
     </application>

@@ -26,7 +26,8 @@ data class AttemptResponse(
     val wordAssessments: List<AttemptWordAssessment>?,
     val question: QuestionSnapshot? = null,
     val failure: Failure? = null,
-    val stages: List<Stage>? = null
+    val stages: List<Stage>? = null,
+    val isPublic: Boolean? = null
 ) {
     data class QuestionSnapshot(val content: String?)
     data class Failure(val code: String?)

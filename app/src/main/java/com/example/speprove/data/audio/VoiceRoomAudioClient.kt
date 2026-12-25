@@ -11,6 +11,7 @@ import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.Track
+import livekit.org.webrtc.audio.JavaAudioDeviceModule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -26,7 +27,10 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @ViewModelScoped
-class VoiceRoomAudioClient @Inject constructor(@param:ApplicationContext private val context: Context) {
+class VoiceRoomAudioClient @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val inputs: MicrophoneInputs
+) {
     private var room: Room? = null
     private var eventScope: CoroutineScope? = null
     private val _state = MutableStateFlow(VoiceRoomAudioState())
@@ -97,6 +101,11 @@ class VoiceRoomAudioClient @Inject constructor(@param:ApplicationContext private
         val activeRoom = room ?: return false
         if (_state.value.status != VoiceRoomAudioStatus.CONNECTED) return false
         if (enabled && activeRoom.localParticipant.permissions?.canPublish != true) return false
+        if (enabled) {
+            inputs.resolve()?.let { input ->
+                (activeRoom.lkObjects.audioDeviceModule as? JavaAudioDeviceModule)?.setPreferredInputDevice(input)
+            }
+        }
         val success = activeRoom.localParticipant.setMicrophoneEnabled(enabled)
         currentCoroutineContext().ensureActive()
         if (room !== activeRoom) return false

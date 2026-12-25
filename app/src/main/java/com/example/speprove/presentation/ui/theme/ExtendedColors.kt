@@ -31,22 +31,21 @@ data class ExtendedColors(
     val failedBackground: Color,
     val failedText: Color,
 
-    val accentBlue: Color,
-    val accentIndigo: Color,
-    val accentViolet: Color,
 
-    val suggestionOnScrim: Color,
 
     // Mock test cards
     val mockFullTestAccent: Color,
     val mockFullTestStripStart: Color,
     val mockFullTestStripEnd: Color,
+
+    // Learning path
+    val path: PathColors,
 )
 
-private val SuccessBackgroundLight = Color(0xFFDDF7EC)
-private val SuccessTextLight = Color(0xFF047252)
-private val SuccessBackgroundDark = Color(0xFF16382B)
-private val SuccessTextDark = Color(0xFF6EE7B7)
+private val SuccessBackgroundLight = Color(0xFFD1FAE5)
+private val SuccessTextLight = Color(0xFF047857)
+private val SuccessBackgroundDark = Color(0xFF12402E)
+private val SuccessTextDark = Color(0xFF34D399)
 
 val LightExtendedColors = ExtendedColors(
     issueMajorBackground = IssueMajorBackgroundLight,
@@ -70,14 +69,11 @@ val LightExtendedColors = ExtendedColors(
     failedBackground = ErrorContainerLight,
     failedText = OnErrorContainerLight,
 
-    accentBlue = Color(0xFF196BB5),
-    accentIndigo = Color(0xFF495DB8),
-    accentViolet = Color(0xFF7146BE),
-    suggestionOnScrim = Color.White,
 
-    mockFullTestAccent = Color(0xFF6746BB),
-    mockFullTestStripStart = Color(0xFF2F63C7),
-    mockFullTestStripEnd = Color(0xFFB43C8B),
+    mockFullTestAccent = Color(0xFF065F46),
+    mockFullTestStripStart = Color(0xFF10B981),
+    mockFullTestStripEnd = Color(0xFFFFB800),
+    path = LightPathColors,
 )
 
 val DarkExtendedColors = ExtendedColors(
@@ -102,14 +98,11 @@ val DarkExtendedColors = ExtendedColors(
     failedBackground = ErrorContainerDark,
     failedText = OnErrorContainerDark,
 
-    accentBlue = Color(0xFF72B7F5),
-    accentIndigo = Color(0xFF98A6F5),
-    accentViolet = Color(0xFFBE9BF4),
-    suggestionOnScrim = Color.White,
 
-    mockFullTestAccent = Color(0xFFB39AF3),
-    mockFullTestStripStart = Color(0xFF7DABFF),
-    mockFullTestStripEnd = Color(0xFFEC9BCF),
+    mockFullTestAccent = Color(0xFF6EE7B7),
+    mockFullTestStripStart = Color(0xFF34D399),
+    mockFullTestStripEnd = Color(0xFFFFB800),
+    path = DarkPathColors,
 )
 
 val LocalExtendedColors = staticCompositionLocalOf {

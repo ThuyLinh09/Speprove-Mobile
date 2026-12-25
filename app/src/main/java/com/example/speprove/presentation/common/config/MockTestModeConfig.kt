@@ -12,7 +12,6 @@ val mockTestModeConfigs = listOf(
         descriptionRes = R.string.mock_selection_full_summary,
         durationMinutes = "11–14",
         questionCount = 14,
-        credits = 100,
     ),
     MockTestModeInfo(
         type = SpeakingSessionType.MOCK_PART_1,
@@ -21,7 +20,6 @@ val mockTestModeConfigs = listOf(
         descriptionRes = R.string.mock_selection_part1_summary,
         durationMinutes = "4–5",
         questionCount = 9,
-        credits = 40,
     ),
     MockTestModeInfo(
         type = SpeakingSessionType.MOCK_PART_2,
@@ -30,7 +28,6 @@ val mockTestModeConfigs = listOf(
         descriptionRes = R.string.mock_selection_part2_summary,
         durationMinutes = "3–4",
         questionCount = 1,
-        credits = 20,
     ),
     MockTestModeInfo(
         type = SpeakingSessionType.MOCK_PART_3,
@@ -39,12 +36,30 @@ val mockTestModeConfigs = listOf(
         descriptionRes = R.string.mock_selection_part3_summary,
         durationMinutes = "4–5",
         questionCount = 4,
-        credits = 50,
+    ),
+)
+
+private val levelTestConfigs = listOf(
+    MockTestModeInfo(
+        type = SpeakingSessionType.PLACEMENT,
+        partLabel = "Bài đo trình độ",
+        title = "Placement Test",
+        descriptionRes = R.string.level_test_summary,
+        durationMinutes = "7",
+        questionCount = 6,
+    ),
+    MockTestModeInfo(
+        type = SpeakingSessionType.MILESTONE,
+        partLabel = "Bài kiểm tra mốc",
+        title = "Milestone Test",
+        descriptionRes = R.string.level_test_summary,
+        durationMinutes = "7",
+        questionCount = 6,
     ),
 )
 
 fun getMockTestModeInfo(
     type: SpeakingSessionType
 ): MockTestModeInfo {
-    return mockTestModeConfigs.first { it.type == type }
+    return (mockTestModeConfigs + levelTestConfigs).first { it.type == type }
 }

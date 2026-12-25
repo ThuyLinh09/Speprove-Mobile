@@ -50,6 +50,14 @@ internal class MockTestAnswerTimer(
 
     fun resume() = runTimer(confirmIfExpired = true)
 
+    fun stopForReplay(): Boolean {
+        val timing = deadlines ?: return false
+        val now = SystemClock.elapsedRealtime()
+        if (now < timing.preparationEndsAt || now >= timing.speakingStartsAt) return false
+        stop()
+        return true
+    }
+
     fun pause() {
         timerJob?.cancel()
         timerJob = null

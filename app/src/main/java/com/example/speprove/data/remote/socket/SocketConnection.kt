@@ -62,9 +62,13 @@ internal fun <T : Any> ApiInterface.socketUpdates(
         mapEvent(payload)?.let { trySend(it) }
     }
     connectAndAwaitClose(socket, AppException.NetworkUnavailable)
-}.retryWhen { error, attempt ->
+}.retrySocket(retrySignal)
+
+internal fun <T : Any> Flow<T>.retrySocket(retrySignal: T? = null): Flow<T> = retryWhen { error, attempt ->
     if (error is CancellationException) throw error
-    if (error is AppException && (error.endsSession() || error == AppException.TokenMissing)) {
+    if (error is AppException &&
+        (error.endsSession() || error == AppException.TokenMissing || error == AppException.AccountLocked)
+    ) {
         return@retryWhen false
     }
     val waitSeconds = (error as? AppException.TooManyRequests)?.retryAfterSeconds

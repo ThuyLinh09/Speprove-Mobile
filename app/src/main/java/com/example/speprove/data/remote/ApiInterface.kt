@@ -3,7 +3,9 @@ package com.example.speprove.data.remote
 import com.example.speprove.data.remote.dto.ApiResponse
 import com.example.speprove.data.remote.dto.account.AccountIdentityResponse
 import com.example.speprove.data.remote.dto.account.AccountResponse
+import com.example.speprove.data.remote.dto.account.IntroductionResponse
 import com.example.speprove.data.remote.dto.credit.CreditLogResponse
+import com.example.speprove.data.remote.dto.credit.PricingRuleResponse
 import com.example.speprove.data.remote.dto.notification.NotificationResponse
 import com.example.speprove.data.remote.dto.notification.RegisterNotificationDevice
 import com.example.speprove.data.remote.dto.notification.RemoveNotificationDevice
@@ -12,6 +14,8 @@ import com.example.speprove.data.remote.dto.payment.CreditPackageResponse
 import com.example.speprove.data.remote.dto.payment.CreatePaymentRequest
 import com.example.speprove.data.remote.dto.payment.PaymentResponse
 import com.example.speprove.data.remote.dto.attempt.AttemptResponse
+import com.example.speprove.data.remote.dto.attempt.LeaderboardEntryResponse
+import com.example.speprove.data.remote.dto.voiceRoom.InviteCodeResponse
 import com.example.speprove.domain.params.auth.ForgotPasswordParams
 import com.example.speprove.domain.params.auth.LoginParams
 import com.example.speprove.data.remote.dto.auth.SocketTicketResponse
@@ -26,6 +30,7 @@ import com.example.speprove.data.remote.dto.auth.VerifyForgotPasswordResponse
 import com.example.speprove.domain.params.auth.VerifyParams
 import com.example.speprove.data.remote.dto.question.AudioUrlResponse
 import com.example.speprove.domain.params.attempt.CreateAttemptParams
+import com.example.speprove.domain.params.attempt.ShareAttemptParams
 import com.example.speprove.domain.params.auth.ChangePasswordParams
 import com.example.speprove.domain.params.auth.SetPasswordParams
 import com.example.speprove.data.remote.dto.file.InitUploadRequest
@@ -50,6 +55,12 @@ import com.example.speprove.domain.params.voiceRoom.JoinVoiceRoomParams
 import com.example.speprove.domain.params.voiceRoom.PinVoiceRoomQuestionParams
 import com.example.speprove.domain.params.voiceRoom.VoiceRoomParticipantParams
 import com.example.speprove.domain.params.voiceRoom.UpdateVoiceRoomParams
+
+import com.example.speprove.data.remote.dto.learningPath.LearningPathResponse
+import com.example.speprove.data.remote.dto.learningPath.LearningProgressResponse
+import com.example.speprove.data.remote.dto.learningPath.LevelTestResponse
+import com.example.speprove.data.remote.dto.learningPath.PaceOptionResponse
+import com.example.speprove.data.remote.dto.learningPath.PathHistoryWeekResponse
 
 import okhttp3.RequestBody
 import retrofit2.Response
@@ -183,6 +194,18 @@ interface ApiInterface {
         @Query("limit") limit: Int,
     ): Response<ApiResponse<List<AttemptResponse>>>
 
+    @GET(ATTEMPT_LEADERBOARD)
+    suspend fun getLeaderboard(
+        @Query("questionId") questionId: String,
+        @Query("band") band: Int
+    ): Response<ApiResponse<List<LeaderboardEntryResponse>>>
+
+    @PUT(ATTEMPT_SHARE)
+    suspend fun shareAttempt(
+        @Path("id") id: String,
+        @Body params: ShareAttemptParams
+    ): Response<ApiResponse<AttemptResponse>>
+
     @GET("$ATTEMPT/{id}")
     suspend fun getAttemptDetail(
         @Path("id") id: String,
@@ -259,6 +282,33 @@ interface ApiInterface {
         @Path("id") id: String
     ): Response<ApiResponse<SpeakingSessionResponse>>
 
+    // Learning path
+    @GET(LEARNING_PATH)
+    suspend fun getLearningPath(): Response<ApiResponse<LearningPathResponse>>
+
+    @PUT(LEARNING_GOAL)
+    suspend fun saveLearningGoal(@Body body: RequestBody): Response<ApiResponse<LearningPathResponse>>
+
+    @GET(LEARNING_PACE_OPTIONS)
+    suspend fun getPaceOptions(
+        @Query("from") speakingBand: Double?,
+        @Query("target") targetBand: Double
+    ): Response<ApiResponse<List<PaceOptionResponse>>>
+
+    @POST(LEARNING_LEVEL_TEST)
+    suspend fun startLevelTest(): Response<ApiResponse<LevelTestResponse>>
+
+    @PUT(LEARNING_TASK_COMPLETE)
+    suspend fun completePathTask(@Path("id") taskId: String): Response<ApiResponse<LearningPathResponse>>
+
+    @GET(LEARNING_PROGRESS)
+    suspend fun getLearningProgress(): Response<ApiResponse<LearningProgressResponse>>
+
+    @GET(LEARNING_WEEKS)
+    suspend fun getLearningWeeks(
+        @QueryMap pagination: Map<String, String>
+    ): Response<ApiResponse<List<PathHistoryWeekResponse>>>
+
     @GET(NOTIFICATION)
     suspend fun getNotifications(
         @QueryMap pagination: Map<String, String>,
@@ -287,6 +337,9 @@ interface ApiInterface {
     suspend fun markAllNotificationsRead(): Response<ApiResponse<Unit>>
 
     // Credit
+    @GET(PRICING)
+    suspend fun getPricing(): Response<ApiResponse<List<PricingRuleResponse>>>
+
     @GET(CREDIT_LOG)
     suspend fun getCreditLogs(
         @QueryMap pagination: Map<String, String>,
@@ -327,6 +380,15 @@ interface ApiInterface {
         @Path("id") id: String,
         @Body params: JoinVoiceRoomParams
     ): Response<ApiResponse<JoinVoiceRoomResponse>>
+
+    @GET(VOICE_ROOM_PARTICIPANT)
+    suspend fun getVoiceRoomIntroduction(
+        @Path("id") id: String,
+        @Path("userId") userId: String
+    ): Response<ApiResponse<IntroductionResponse>>
+
+    @POST(VOICE_ROOM_INVITE_CODE)
+    suspend fun renewVoiceRoomInvite(@Path("id") id: String): Response<ApiResponse<InviteCodeResponse>>
 
     @POST(VOICE_ROOM_LEAVE)
     suspend fun leaveVoiceRoom(@Path("id") id: String): Response<ApiResponse<Unit>>

@@ -11,7 +11,7 @@ data class PaymentUiState(
     val selectedId: String? = null,
     val paymentMethod: PaymentMethod = PaymentMethod.BANK_TRANSFER,
     val payment: PaymentResult? = null,
-    val qrExpired: Boolean = false,
+    val qrRemainingSeconds: Long = 0,
     @get:StringRes val packageNotice: Int? = null,
     val packagesState: UiRequestState = UiRequestState.Idle,
     val createPaymentState: UiRequestState = UiRequestState.Idle,

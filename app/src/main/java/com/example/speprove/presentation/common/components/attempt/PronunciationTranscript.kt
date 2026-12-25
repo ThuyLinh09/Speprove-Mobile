@@ -74,7 +74,7 @@ fun PronunciationTranscript(
                         }
                         .padding(
                             horizontal = if (severity != null) 4.dp else 0.dp,
-                            vertical = if (severity != null) 2.dp else 0.dp
+                            vertical = 2.dp
                         )
                 ) {
                     Text(

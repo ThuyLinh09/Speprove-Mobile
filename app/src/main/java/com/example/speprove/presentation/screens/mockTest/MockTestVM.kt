@@ -20,12 +20,16 @@ import com.example.speprove.domain.models.speakingSession.SpeakingSessionStatus
 import com.example.speprove.data.remote.socket.MockTestSocketClient
 import com.example.speprove.data.remote.socket.MockTestSocketClient.Update
 import com.example.speprove.domain.params.mockTest.CreateNewSessionParams
+import com.example.speprove.domain.useCases.CreditUseCase
 import com.example.speprove.domain.useCases.MockTestUseCase
 import com.example.speprove.domain.useCases.VoiceUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.example.speprove.presentation.common.ErrorMessageProvider
+import com.example.speprove.presentation.common.PricingStateHolder
 import com.example.speprove.presentation.common.UiRequestState
+import com.example.speprove.presentation.common.audio.awaitMicrophoneSample
+import com.example.speprove.presentation.common.recordingRejection
 import com.example.speprove.presentation.common.utils.playVoiceSample
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -46,8 +50,6 @@ import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
 
-internal const val MOCK_TEST_MIC_TEST_SECONDS = 5
-
 @HiltViewModel
 class MockTestVM @Inject constructor(
     private val mockTestUseCase: MockTestUseCase,
@@ -55,10 +57,12 @@ class MockTestVM @Inject constructor(
     private val audioPlayer: AudioPlayer,
     private val audioRecorder: AudioRecorder,
     private val pendingCreations: PendingMockTestCreations,
-    pendingAnswers: PendingMockTestAnswers,
-    @ApplicationContext private val context: Context,
+    private val pendingAnswers: PendingMockTestAnswers,
+    @param:ApplicationContext private val context: Context,
     private val socket: MockTestSocketClient,
+    private val credits: CreditUseCase,
 ) : ViewModel() {
+    val pricing = PricingStateHolder(viewModelScope, credits)
     private val _uiState = MutableStateFlow(MockTestUiState())
     val uiState = _uiState.asStateFlow()
 
@@ -190,22 +194,7 @@ class MockTestVM @Inject constructor(
             try {
                 _micLevel.value = 0f
                 audioRecorder.startRecording()
-                repeat(MOCK_TEST_MIC_TEST_SECONDS * 10) {
-                    val amplitude = audioRecorder.getMaxAmplitude()
-                    val level = if (amplitude > 0) {
-                        ((20 * kotlin.math.log10(amplitude / 32767.0) + 60) / 60)
-                            .toFloat().coerceIn(0f, 1f)
-                    } else {
-                        0f
-                    }
-                    _micLevel.value = level
-                    delay(100)
-                }
-                val file = audioRecorder.stopRecording()
-                if (file == null || !file.isUsableRecording()) {
-                    file?.delete()
-                    throw IllegalStateException("Empty microphone test recording")
-                }
+                val file = audioRecorder.awaitMicrophoneSample { _micLevel.value = it }
                 _lobbyState.update {
                     it.copy(isMicTesting = false, recordedAudio = file)
                 }
@@ -293,6 +282,7 @@ class MockTestVM @Inject constructor(
     }
 
     private fun requestNewSession(part: SpeakingSessionType, checkActiveFirst: Boolean = false) {
+        val cost = pricing.state.value.prices?.mock?.get(part) ?: return
         launchSessionCreationAction {
             if (checkActiveFirst) {
                 val recovery = findSessionCreationRecovery(part)
@@ -304,8 +294,12 @@ class MockTestVM @Inject constructor(
 
             _uiState.update { it.copy(sessionCreationRecovery = null) }
             lastSessionType = part
+            var creationRequested = false
             try {
+                credits.requireSufficientBalance(cost)
+                ensureActive()
                 pendingCreations.markPending(part)
+                creationRequested = true
                 val session = mockTestUseCase.createNewSession(
                     CreateNewSessionParams(
                         voiceId = lobbyState.value.selectedVoiceId,
@@ -331,18 +325,20 @@ class MockTestVM @Inject constructor(
             } catch (e: Exception) {
                 ensureActive()
                 val error = e as? AppException ?: AppException.Unknow
-                if (creationResultIsUncertain(error)) {
+                if (creationRequested && creationResultIsUncertain(error)) {
                     _uiState.update { it.copy(sessionCreationRecovery = SessionCreationRecovery.CheckAgain) }
                     showSessionCreationRecovery(findSessionCreationRecovery(part))
                     return@launchSessionCreationAction
                 }
-                if (!checkActiveFirst) pendingCreations.clear(part)
+                if (creationRequested && !checkActiveFirst) pendingCreations.clear(part)
                 _uiState.update {
                     it.copy(
                         phase = MockTestPhase.LOBBY,
-                        errorMessage = if (e == AppException.InsufficientBalance) null
-                            else errorMessage(e, R.string.mock_test_create_session_failed),
-                        insufficientBalance = e == AppException.InsufficientBalance,
+                        errorMessage = when {
+                            error == AppException.InsufficientBalance -> null
+                            creationRequested -> errorMessage(e, R.string.mock_test_create_session_failed)
+                            else -> errorMessage(e, R.string.mock_test_check_balance_failed)
+                        },
                         createSessionState = UiRequestState.Error(error)
                     )
                 }
@@ -352,13 +348,14 @@ class MockTestVM @Inject constructor(
 
     private fun launchSessionCreationAction(action: suspend CoroutineScope.() -> Unit) {
         val state = _uiState.value
-        if (state.phase != MockTestPhase.LOBBY || state.createSessionState == UiRequestState.Loading ||
+        if (state.phase != MockTestPhase.LOBBY || state.insufficientBalance ||
+            state.createSessionState == UiRequestState.Loading ||
             createSessionJob?.isActive == true
         ) return
 
         stopLobbyAudio()
         _uiState.update {
-            it.copy(createSessionState = UiRequestState.Loading, insufficientBalance = false, errorMessage = null)
+            it.copy(createSessionState = UiRequestState.Loading, errorMessage = null)
         }
         createSessionJob = viewModelScope.launch(block = action)
     }
@@ -467,7 +464,8 @@ class MockTestVM @Inject constructor(
 
     private fun isExaminerSpeaking(): Boolean =
         _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_INSTRUCTION ||
-            _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_QUESTION
+            _uiState.value.phase == MockTestPhase.EXAMINER_SPEAKING_QUESTION ||
+            _uiState.value.replay == QuestionReplay.PLAYING
 
     suspend fun observeSession(sessionId: String) {
         socket.updates().collectLatest { event ->
@@ -507,6 +505,7 @@ class MockTestVM @Inject constructor(
     }
 
     private fun stopFailedSession() {
+        _uiState.value.sessionId?.let { pendingAnswers.saveReplay(it, null) }
         questionJob?.cancel()
         submitJob?.cancel()
         answerTimer.stop()
@@ -573,10 +572,12 @@ class MockTestVM @Inject constructor(
                     return@launch
                 }
 
+                val replayed = pendingAnswers.wasReplayed(sessionId, question.id)
                 _uiState.update {
                     it.copy(
                         response = response,
                         question = question,
+                        replay = if (replayed) QuestionReplay.USED else QuestionReplay.AVAILABLE,
                         questionState = UiRequestState.Success,
                         remainingSeconds = 0,
                         elapsedSeconds = 0,
@@ -662,6 +663,34 @@ class MockTestVM @Inject constructor(
                 errorMessage = null,
                 isRecording = false
             )
+        }
+    }
+
+    fun replayQuestion() {
+        val state = _uiState.value
+        val sessionId = state.sessionId ?: return
+        val question = state.question ?: return
+        val url = question.audioUrl?.trim() ?: return
+        if (!screenResumed.value || !state.canReplay || questionJob?.isActive == true) return
+        if (!answerTimer.stopForReplay()) return
+
+        _uiState.update { it.copy(replay = QuestionReplay.PLAYING) }
+        questionJob = viewModelScope.launch {
+            val replay = try {
+                playAudioAndWait(url)
+                ensureActive()
+                pendingAnswers.saveReplay(sessionId, question.id)
+                QuestionReplay.USED
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ensureActive()
+                audioPlayer.release()
+                QuestionReplay.FAILED
+            }
+            screenResumed.first { it }
+            _uiState.update { it.copy(replay = replay) }
+            answerTimer.start(question.part)
         }
     }
 
@@ -880,7 +909,8 @@ class MockTestVM @Inject constructor(
                     it.copy(
                         phase = MockTestPhase.SUBMITTING,
                         isRecording = false,
-                        submitError = errorMessage(exception, R.string.mock_test_answer_submit_failed),
+                        submitError = if (exception is AppException.RecordingRejected) null
+                            else errorMessage(exception, R.string.mock_test_answer_submit_failed),
                         submitState = UiRequestState.Error(exception as? AppException ?: AppException.Unknow),
                         recordingStatus = status
                     )
@@ -890,6 +920,7 @@ class MockTestVM @Inject constructor(
     }
 
     private fun completeAnswerSubmission() {
+        _uiState.value.sessionId?.let { pendingAnswers.saveReplay(it, null) }
         _uiState.update {
             it.copy(
                 recordingStatus = MockTestRecordingStatus.UNAVAILABLE,
@@ -902,17 +933,23 @@ class MockTestVM @Inject constructor(
 
     fun recordAgain() {
         val state = _uiState.value
-        val question = state.question ?: return
-        if (!screenResumed.value || state.phase != MockTestPhase.SUBMITTING || state.answerExpired ||
-            !pendingAnswer.hasTarget
-        ) return
+        if (!screenResumed.value || state.phase != MockTestPhase.SUBMITTING) return
+        val rejected = state.submitState.recordingRejection != null
+        if (!rejected && (state.answerExpired || !pendingAnswer.hasTarget)) return
+        val question = state.question
+        if (question == null) {
+            if (rejected) fetchCurrentQuestion()
+            return
+        }
 
         launchAnswerAction {
-            beginSubmission(state.recordingStatus)
-            if (pendingAnswer.recoverSubmittedAnswer()) return@launchAnswerAction
-            screenResumed.first { it }
+            if (!rejected) {
+                beginSubmission(state.recordingStatus)
+                if (pendingAnswer.recoverSubmittedAnswer()) return@launchAnswerAction
+                screenResumed.first { it }
+            }
             _uiState.update {
-                it.copy(submitState = UiRequestState.Idle)
+                it.copy(submitState = UiRequestState.Idle, answerExpired = false, submitError = null)
             }
             answerTimer.start(question.part, includePreparationAndTransition = false)
         }
@@ -927,7 +964,7 @@ class MockTestVM @Inject constructor(
     }
 
     fun dismissInsufficientBalance() {
-        _uiState.update { it.copy(insufficientBalance = false) }
+        _uiState.update { if (it.insufficientBalance) it.copy(createSessionState = UiRequestState.Idle) else it }
     }
 
     fun retryCurrentAction() {

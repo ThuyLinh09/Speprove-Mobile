@@ -17,20 +17,34 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.data.remote.NotificationDevice
+import com.example.speprove.data.remote.socket.SessionSocketClient
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomInvite
 import com.example.speprove.presentation.screens.notification.NOTIFICATION_ID
 import com.example.speprove.presentation.screens.notification.notificationIdPattern
 import com.example.speprove.presentation.common.navigation.AppNavController
+import com.example.speprove.presentation.common.navigation.VoiceRoomNavigationState
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.widget.EXTRA_LEARNING_PATH_REQUEST
+import com.example.speprove.presentation.widget.LearningPathRequest
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private const val INVITE_LINK = "voiceRoomInvite"
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var tokenStorage: TokenStorage
     @Inject lateinit var notificationDevice: NotificationDevice
+    @Inject lateinit var sessionSocket: SessionSocketClient
+    @Inject lateinit var voiceRoomNavigation: VoiceRoomNavigationState
     private var pendingNotification by mutableStateOf<String?>(null)
+    private var learningPathRequest by mutableStateOf<LearningPathRequest?>(null)
+    private var pendingInvite by mutableStateOf<String?>(null)
 
     internal val supportsVoiceRoomPictureInPicture by lazy {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -45,6 +59,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pendingNotification = if (savedInstanceState == null) intent.notificationId()
             else savedInstanceState.getString(NOTIFICATION_ID)
+        pendingInvite = if (savedInstanceState == null) intent.inviteLink() else savedInstanceState.getString(INVITE_LINK)
+        if (savedInstanceState == null) learningPathRequest = intent.learningPathRequest()
+        lifecycleScope.launch {
+            tokenStorage.sessionChanges.drop(1).collect {
+                pendingNotification = null
+                learningPathRequest = null
+                voiceRoomNavigation.clear()
+                updateVoiceRoomPictureInPictureActions(emptyList())
+                setVoiceRoomPictureInPictureEnabled(false)
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             voiceRoomInPictureInPicture = isInPictureInPictureMode
         }
@@ -64,7 +89,16 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SpeproveTheme {
-                AppNavController(tokenStorage, pendingNotification) { pendingNotification = null }
+                AppNavController(
+                    tokenStorage = tokenStorage,
+                    sessionSocket = sessionSocket,
+                    pendingNotification = pendingNotification,
+                    consumeNotification = { pendingNotification = null },
+                    learningPathRequest = learningPathRequest,
+                    consumeLearningPathRequest = { learningPathRequest = null },
+                    pendingInvite = pendingInvite,
+                    consumeInvite = { pendingInvite = null }
+                )
             }
         }
     }
@@ -77,12 +111,23 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.notificationId()?.let { pendingNotification = it }
+        intent.inviteLink()?.let { pendingInvite = it }
+        intent.learningPathRequest()?.let { learningPathRequest = it }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(NOTIFICATION_ID, pendingNotification)
+        outState.putString(INVITE_LINK, pendingInvite)
         super.onSaveInstanceState(outState)
     }
+
+    private fun Intent.inviteLink(): String? =
+        dataString?.takeIf { action == Intent.ACTION_VIEW && VoiceRoomInvite.parse(it) != null }
+
+    private fun Intent.learningPathRequest(): LearningPathRequest? =
+        if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) null
+        else getStringExtra(EXTRA_LEARNING_PATH_REQUEST)
+            ?.let { name -> LearningPathRequest.entries.firstOrNull { it.name == name } }
 
     private fun Intent.notificationId(): String? =
         getStringExtra(NOTIFICATION_ID)?.takeIf(notificationIdPattern::matches)

@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared words -->
+    <string name="tab_learning_path">Lộ trình</string>
+    <string name="path_pace_light">Nhẹ nhàng</string>
+    <string name="path_pace_normal">Vừa phải</string>
+    <string name="path_pace_fast">Tăng tốc</string>
+    <string name="criterion_fluency">Trôi chảy và mạch lạc</string>
+    <string name="criterion_lexical">Từ vựng</string>
+    <string name="criterion_grammar">Ngữ pháp</string>
+    <string name="criterion_pronunciation">Phát âm</string>
+    <string name="criterion_in_sentence_fluency">độ trôi chảy</string>
+    <string name="criterion_in_sentence_lexical">từ vựng</string>
+    <string name="criterion_in_sentence_grammar">ngữ pháp</string>
+    <string name="criterion_in_sentence_pronunciation">phát âm</string>
+    <string-array name="weekdays">
+        <item>Thứ Hai</item>
+        <item>Thứ Ba</item>
+        <item>Thứ Tư</item>
+        <item>Thứ Năm</item>
+        <item>Thứ Sáu</item>
+        <item>Thứ Bảy</item>
+        <item>Chủ nhật</item>
+    </string-array>
+    <string-array name="weekdays_short">
+        <item>T2</item>
+        <item>T3</item>
+        <item>T4</item>
+        <item>T5</item>
+        <item>T6</item>
+        <item>T7</item>
+        <item>CN</item>
+    </string-array>
+    <string name="path_today">Hôm nay</string>
+    <string name="path_next_week_day">%1$s tới</string>
+    <string name="path_minutes">%1$d phút</string>
+    <string name="path_credits">%1$d credit</string>
+    <string name="path_load_failed">Chưa tải được lộ trình của bạn</string>
+
+    <!-- Guest and survey invitation -->
+    <string name="path_guest_title">Lộ trình của riêng bạn</string>
+    <string name="path_guest_message">Đăng nhập để có lộ trình theo mục tiêu, ngày thi và thời gian rảnh của bạn.</string>
+    <string name="path_survey_title">Bạn chưa có lộ trình</string>
+    <string name="path_survey_message">Trả lời 5 câu hỏi ngắn, mình sẽ xếp lộ trình theo mục tiêu của bạn.</string>
+    <string name="path_survey_start">Làm khảo sát</string>
+
+    <!-- Survey -->
+    <string name="survey_title">Khảo sát</string>
+    <string name="survey_step">Câu %1$d trên %2$d</string>
+    <string name="survey_previous">Quay lại</string>
+    <string name="survey_next">Tiếp tục</string>
+    <string name="survey_finish">Xem lộ trình của mình</string>
+    <string name="survey_save_failed">Chưa lưu được câu trả lời. Bạn thử lại giúp mình nhé.</string>
+    <string name="survey_band_title">Bạn đã biết band Speaking của mình chưa?</string>
+    <string name="survey_band_message">Chưa biết cũng không sao, cuối khảo sát mình đo giúp bạn.</string>
+    <string name="survey_band_unknown">Mình chưa biết</string>
+    <string name="survey_band_known">Mình biết rồi</string>
+    <string name="survey_band_value">Band của mình là</string>
+    <string name="survey_target_title">Bạn muốn đạt band bao nhiêu?</string>
+    <string name="survey_target_message">Sau này lúc nào cũng đổi được.</string>
+    <string name="survey_exam_title">Khi nào bạn thi?</string>
+    <string name="survey_exam_message">Có ngày thi thì lộ trình sẽ canh cho kịp.</string>
+    <string name="survey_exam_open">Mình chưa quyết định</string>
+    <string name="survey_exam_dated">Mình có ngày thi rồi</string>
+    <string name="survey_days_title">Bạn rảnh những ngày nào trong tuần?</string>
+    <string name="survey_days_message">Chọn từ 3 ngày. Lỡ một ngày thì buổi đó chờ bạn tới cuối tuần.</string>
+    <string name="survey_days_count">Đang chọn %1$d ngày.</string>
+    <string name="survey_days_minimum">Đang chọn %1$d ngày, mức ít nhất. Muốn đổi ngày thì chọn thêm ngày mới trước.</string>
+    <string name="survey_pace_title">Mỗi buổi bạn học bao lâu?</string>
+    <string name="survey_pace_message">Học %1$d buổi mỗi tuần. Con số bên dưới là ước tính cho nửa band đầu tiên.</string>
+    <string name="survey_pace_estimate">%1$d phút mỗi buổi, lên nửa band mất khoảng %2$d tuần. Khoảng %3$d credit mỗi tuần.</string>
+    <string name="survey_test_title">Xong rồi! Giờ mình tìm điểm xuất phát nhé?</string>
+    <string name="survey_test_message">Bạn nói 6 câu ngắn, khoảng 7 phút, miễn phí. Có kết quả là có lộ trình ngay.</string>
+    <string name="survey_test_start">Đo trình độ ngay</string>
+    <string name="survey_test_later">Để sau</string>
+    <string name="survey_test_later_message">Nếu để sau, tuần đầu của bạn là 5 câu khởi động. Trả lời đủ 5 câu là lộ trình thật tự mở ra.</string>
+
+    <!-- Path -->
+    <string name="path_greeting">Chào %1$s</string>
+    <string name="path_greeting_no_name">Chào bạn</string>
+    <string name="path_greeting_continue">Mình đi tiếp nhé</string>
+    <string name="path_greeting_welcome">Mình cùng luyện nói nhé</string>
+    <string name="path_view_step">Chặng này</string>
+    <string name="path_view_journey">Cả hành trình</string>
+    <string name="path_adjust">Điều chỉnh lộ trình</string>
+    <string name="path_you_are_here">Bạn đang ở đây</string>
+    <string name="path_session_number">Buổi %1$d</string>
+    <string name="path_session_on">Buổi %1$d, %2$s</string>
+    <string name="path_session_today">Buổi hôm nay</string>
+    <string name="path_done">Đã xong</string>
+    <string name="path_passed">Đã qua</string>
+    <string name="path_start">Bắt đầu</string>
+    <string name="path_goal">Mục tiêu</string>
+    <string name="path_milestone">Mốc %1$s</string>
+    <string name="path_weeks">%1$d tuần</string>
+    <string name="path_reward">Quà cuối chặng</string>
+    <string name="path_session_summary">%1$d việc, %2$d phút, %3$d credit</string>
+    <string name="path_tasks_show">Xem các việc</string>
+    <string name="path_tasks_hide">Thu gọn</string>
+    <string name="path_focus_reason">Tuần này tập trung vào %1$s, vì đó là tiêu chí đang thấp nhất của bạn.</string>
+    <string name="path_no_focus_reason">Tuần này luyện đều cả ba phần, để biết bạn nên tập trung vào đâu.</string>
+    <string name="path_session_start">Bắt đầu buổi %1$d</string>
+    <string name="path_session_continue">Làm tiếp buổi %1$d</string>
+    <string name="path_session_next">Về buổi tiếp theo</string>
+    <string name="path_session_done">Bạn đã học xong buổi này.</string>
+    <string name="path_session_later">Bài của buổi này được chọn theo điểm của các buổi trước, nên sẽ hiện ra khi tới lượt.</string>
+    <string name="path_scoring_last">Đang chấm câu vừa rồi</string>
+    <string name="path_words_open">Mở từ vựng</string>
+    <string name="path_words_done">Mình đã ôn xong</string>
+    <string name="path_open_failed">Chưa mở được bài này. Bạn thử lại sau ít phút nhé.</string>
+    <string name="path_words_failed">Chưa lưu được, bạn thử lại sau một lát nhé.</string>
+
+    <string name="path_task_answer">Trả lời câu hỏi</string>
+    <string name="path_task_answer_cue_card">Trả lời cue card</string>
+    <string name="path_task_redo">Nói lại</string>
+    <string name="path_task_redo_number">Nói lại câu %1$d</string>
+    <string name="path_task_redo_detail">So sánh ngay với lần nói đầu</string>
+    <string name="path_task_aim_fluency">ít ngắt quãng hơn</string>
+    <string name="path_task_aim_lexical">dùng từ phong phú hơn</string>
+    <string name="path_task_aim_grammar">đúng ngữ pháp hơn</string>
+    <string name="path_task_aim_pronunciation">phát âm rõ hơn</string>
+    <string name="path_task_words">Ôn từ vựng của câu hỏi</string>
+    <string name="path_task_words_cue_card">Ôn từ vựng của cue card</string>
+    <string name="path_task_words_detail">%1$d từ, có phát âm và ví dụ</string>
+    <string name="path_task_mock">Thi thử Part %1$d</string>
+    <string name="path_task_mock_detail">Trả lời liền một phần như trong phòng thi</string>
+    <string name="path_task_question">Part %1$d: %2$s</string>
+    <string name="path_task_scoring">Đang chấm</string>
+    <string name="path_task_free">Miễn phí</string>
+    <string name="path_task_improved">từ %1$s thành %2$s</string>
+
+    <string name="path_week_count">Tuần này %1$d trên %2$d buổi</string>
+    <string name="path_goal_adjust">Điều chỉnh</string>
+    <string name="path_check_band">Đo lại band hiện tại, 7 phút, miễn phí</string>
+    <string name="path_progress_open">Xem tiến bộ</string>
+    <string name="path_widget_add">Thêm lộ trình ra màn hình chính</string>
+
+    <!-- Starter week -->
+    <string name="path_starter_message">Còn %1$d câu nữa là có lộ trình</string>
+    <string name="path_starter_question">Câu %1$d</string>
+    <string name="path_starter_answered">Đã trả lời</string>
+    <string name="path_starter_next">Tiếp theo</string>
+    <string name="path_starter_end">Lộ trình</string>
+    <string name="path_starter_next_question">Câu tiếp theo: %1$s</string>
+    <string name="path_cue_card">cue card</string>
+    <string name="path_starter_answer">Trả lời câu %1$d</string>
+    <string name="path_starter_no_question">Bạn đã trả lời hết câu gợi ý</string>
+    <string name="path_starter_free_choice">Trả lời thêm câu bất kỳ ở Luyện tập, mình tính luôn vào %1$d câu khởi động.</string>
+    <string name="path_starter_forecast">Chọn câu ở Luyện tập</string>
+    <string name="path_starter_faster">Muốn có lộ trình ngay?</string>
+    <string name="path_starter_test">Làm bài đo 7 phút, miễn phí</string>
+    <string name="path_starter_enter_band">Mình biết band rồi</string>
+    <string name="path_starter_test_scoring">Bài đo đang được chấm. Có kết quả là có lộ trình.</string>
+    <string name="path_starter_test_failed">Bài đo trước gặp lỗi khi chấm nên không tính.</string>
+    <string name="path_starter_test_silent">Bài đo trước chưa nghe được tiếng của bạn. Kiểm tra micro rồi đo lại nhé.</string>
+
+    <!-- Level tests -->
+    <string name="level_test_summary">Sáu câu ngắn để biết band hiện tại của bạn.</string>
+    <string name="level_test_start">Làm bài kiểm tra</string>
+    <string name="level_test_continue">Làm tiếp bài đo trình độ</string>
+    <string name="level_test_repeat">Làm lại miễn phí</string>
+    <string name="level_test_scoring_open">Xem tiến trình chấm</string>
+    <string name="level_test_available">Bài đã mở, miễn phí. Bạn làm lúc nào sẵn sàng cũng được.</string>
+    <string name="level_test_in_progress">Bài của bạn còn dở.</string>
+    <string name="level_test_scoring">Bài của bạn đang được chấm.</string>
+    <string name="level_test_failed">Bài gặp lỗi khi chấm nên không tính. Bạn làm lại miễn phí nhé.</string>
+    <string name="level_test_silent">Mình chưa nghe được tiếng của bạn nên bài không tính. Kiểm tra micro rồi làm lại nhé.</string>
+    <string name="level_test_open_failed">Chưa mở được bài đo. Bạn thử lại sau ít phút nhé.</string>
+    <string name="level_test_range">Bạn đang ở khoảng %1$s</string>
+    <string name="level_test_disclaimer">Đây là ước lượng của AI từ %1$d câu trả lời, không phải điểm IELTS chính thức. Kết quả đã được đưa vào lộ trình của bạn.</string>
+
+    <!-- Notices -->
+    <string name="path_paused_title">Ngày thi của bạn đã qua</string>
+    <string name="path_paused_message">Lộ trình đang tạm dừng. Chọn ngày thi mới, hoặc bỏ ngày thi để học tiếp.</string>
+    <string name="path_paused_action">Chọn ngày thi mới</string>
+    <string name="path_completed_title">Bạn đã tới mục tiêu %1$s</string>
+    <string name="path_completed_message">Đặt mục tiêu cao hơn để mở các mốc mới.</string>
+    <string name="path_completed_action">Đặt mục tiêu mới</string>
+    <string name="path_tight_title">Ngày thi hơi gấp so với mục tiêu</string>
+    <string name="path_notice_more">%1$s (+%2$d)</string>
+    <string name="path_tight_none">Từ giờ tới ngày thi chưa đủ thời gian để lên nửa band. Bạn có thể học thêm ngày, tăng nhịp học hoặc đổi mục tiêu.</string>
+    <string name="path_tight_reachable">Theo nhịp hiện tại, tới ngày thi bạn kịp mốc %1$s. Bạn có thể học thêm ngày, tăng nhịp học hoặc đổi mục tiêu.</string>
+    <string name="path_hint_title">Bạn đang nói ở khoảng band %1$s</string>
+    <string name="path_hint_message">Đây là điểm trung bình 10 câu gần nhất, khác với band %1$s bạn đã nhập.</string>
+    <string name="path_hint_action">Dùng %1$s</string>
+    <string name="path_step_reward">Bạn đi hết một chặng rồi, tặng bạn %1$d credit</string>
+    <string name="path_milestone_title">Chạm mốc %1$s rồi, %2$s ơi!</string>
+    <string name="path_milestone_title_no_name">Bạn chạm mốc %1$s rồi!</string>
+    <string name="path_milestone_way">Từ %1$s lên %2$s sau %3$d tuần và %4$d buổi luyện.</string>
+    <string name="path_milestone_best">Tăng nhiều nhất là %1$s.</string>
+    <string name="path_milestone_continue">Đi tiếp tới %1$s</string>
+    <string name="path_milestone_higher">Đặt mục tiêu cao hơn</string>
+
+    <!-- Goal sheet -->
+    <string name="goal_message">Đổi lúc nào cũng được. Lộ trình tính tiếp từ band hiện tại của bạn.</string>
+    <string name="goal_band_now">Band hiện tại</string>
+    <string name="goal_band_target">Band mục tiêu</string>
+    <string name="goal_band_unset">Chưa biết</string>
+    <string name="goal_band_lower">Giảm nửa band: %1$s</string>
+    <string name="goal_band_higher">Tăng nửa band: %1$s</string>
+    <string name="goal_exam">Ngày thi</string>
+    <string name="goal_exam_choose">Chọn ngày thi</string>
+    <string name="goal_exam_clear">Bỏ ngày thi</string>
+    <string name="goal_days">Ngày học, ít nhất 3 ngày</string>
+    <string name="goal_pace">Mỗi buổi</string>
+    <string name="goal_reached_title">Bạn đã ở mức mục tiêu này rồi</string>
+    <string name="goal_reached_message">Chọn mục tiêu cao hơn để có mốc mới, hoặc giữ nguyên để luyện duy trì.</string>
+    <string name="goal_estimate_title">Tới %1$s trong khoảng %2$d tuần</string>
+    <string name="goal_estimate_next">Mốc kế tiếp là %1$s, khoảng %2$d tuần.</string>
+    <string name="goal_estimate_credits">Mỗi tuần dùng khoảng %1$d credit.</string>
+    <string name="goal_keeps">Buổi đã học, điểm và credit giữ nguyên. Chỉ các buổi chưa bắt đầu của tuần này được xếp lại.</string>
+    <string name="goal_save">Lưu thay đổi</string>
+    <string name="goal_saved">Đã xếp lại lộ trình của bạn</string>
+    <string name="goal_save_failed">Chưa lưu được thay đổi. Bạn thử lại giúp mình nhé.</string>
+    <string name="goal_date_confirm">Chọn</string>
+    <string name="goal_date_cancel">Hủy</string>
+
+    <!-- Progress -->
+    <string name="progress_title">Tiến bộ</string>
+    <string name="progress_figures">Số liệu</string>
+    <string name="progress_diary">Nhật ký</string>
+    <string name="progress_load_failed">Chưa tải được tiến bộ của bạn</string>
+    <string name="progress_headline">Tiến bộ của bạn</string>
+    <string name="progress_need_two_weeks">Khi có điểm của hai tuần, bạn sẽ thấy mình tiến bộ ra sao.</string>
+    <string name="progress_no_gain">Điểm tuần %1$d chưa cao hơn tuần %2$d. Luyện đều thêm vài tuần để thấy rõ hơn.</string>
+    <string name="progress_gain_fluency">Bạn nói trôi chảy hơn %1$s band sau %2$d tuần</string>
+    <string name="progress_gain_lexical">Từ vựng của bạn tăng %1$s band sau %2$d tuần</string>
+    <string name="progress_gain_grammar">Ngữ pháp của bạn tăng %1$s band sau %2$d tuần</string>
+    <string name="progress_gain_pronunciation">Phát âm của bạn tăng %1$s band sau %2$d tuần</string>
+    <string name="progress_gain_detail">Từ %1$s ở tuần %2$d lên %3$s ở tuần %4$d.</string>
+    <string name="progress_empty_title">Chưa có điểm nào để xem</string>
+    <string name="progress_empty_message">Trả lời vài câu, điểm trung bình mỗi tuần sẽ hiện ở đây.</string>
+    <string name="progress_chart_title">Điểm trung bình mỗi tuần theo tiêu chí</string>
+    <string name="progress_week">Tuần %1$d</string>
+    <string name="progress_trend_up">Tuần %1$d, tăng %2$s từ tuần %3$d</string>
+    <string name="progress_trend_down">Tuần %1$d, giảm %2$s từ tuần %3$d</string>
+    <string name="progress_trend_same">Tuần %1$d, bằng tuần %2$d</string>
+    <string name="progress_no_data">Chưa đủ dữ liệu</string>
+    <string name="progress_speed">Tốc độ nói</string>
+    <string name="progress_speed_value">%1$d từ mỗi phút</string>
+    <string name="progress_pauses">Quãng ngắt</string>
+    <string name="progress_pauses_value">%1$d lần mỗi phút</string>
+    <string name="progress_was">Tuần %1$d là %2$d</string>
+    <string name="progress_tests">Các lần kiểm tra</string>
+    <string name="progress_no_tests">Bạn chưa làm bài kiểm tra nào.</string>
+    <string name="progress_test_on">%1$s, %2$s</string>
+    <string name="diary_empty">Nhật ký còn trống. Mỗi tuần học của bạn sẽ được ghi lại ở đây.</string>
+    <string name="diary_load_failed">Chưa tải được nhật ký</string>
+    <string name="diary_starter_week">Tuần làm quen</string>
+    <string name="diary_week_dates">%1$s, %2$s đến %3$s</string>
+    <string name="diary_week_count">%1$d trên %2$d buổi</string>
+    <string name="diary_week_focus">%1$d trên %2$d buổi, tập trung vào %3$s</string>
+    <string name="diary_done">Xong</string>
+    <string name="diary_started">Dở dang</string>
+    <string name="diary_missed">Lỡ</string>
+    <string name="diary_open">Đang chờ</string>
+    <string name="diary_missed_note">Không sao, tuần sau đi tiếp</string>
+    <string name="diary_open_note">%1$d việc, %2$d phút</string>
+    <string name="diary_done_note">%1$d trên %2$d việc</string>
+    <string name="diary_view_answer">Xem bài</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">Buổi học tiếp theo và tiến độ tuần này của bạn</string>
+    <string name="widget_signed_out">Đăng nhập để xem buổi học hôm nay</string>
+    <string name="widget_no_path">Mở app để xem lộ trình của bạn</string>
+    <string name="widget_survey">Trả lời 5 câu hỏi để có lộ trình</string>
+    <string name="widget_starter">Còn %1$d câu nữa là có lộ trình</string>
+    <string name="widget_paused">Ngày thi đã qua, chọn ngày thi mới</string>
+    <string name="widget_completed">Bạn đã tới mục tiêu</string>
+    <string name="widget_week_done">Lên tới đỉnh rồi!</string>
+    <string name="widget_study">Vào học</string>
+    <string name="widget_open">Mở app</string>
+    <string name="widget_view">Xem</string>
+    <string name="widget_preview">Xem trước</string>
+    <string name="widget_answer">Trả lời</string>
+    <string name="widget_redo">Nói lại</string>
+    <string name="widget_review">Ôn từ</string>
+    <string name="widget_take_test">Vào thi</string>
+    <string name="widget_part_session">Part %1$d, buổi %2$d</string>
+    <string name="widget_words">Ôn %1$d từ vựng trước nha</string>
+    <string name="widget_mock">Đến lúc thi thử rồi!</string>
+    <string name="widget_dusk_left">Trời sắp tối, còn %1$d bài</string>
+    <string name="widget_night_left">Tối rồi, làm nốt %1$d bài nha</string>
+    <string name="widget_late_left">Khuya rồi, làm nốt %1$d bài nha</string>
+    <string name="widget_then_rest">Làm nốt rồi nghỉ nha</string>
+    <string name="widget_done_dawn">Mới sáng đã xong buổi %1$d rồi!</string>
+    <string name="widget_done_day">Xong buổi %1$d, lên cao thêm rồi!</string>
+    <string name="widget_done_dusk">Xong buổi %1$d, ngắm hoàng hôn thôi</string>
+    <string name="widget_done_night">Xong buổi %1$d, ngủ ngon nha</string>
+    <string name="widget_next_climb">%1$s leo tiếp</string>
+    <string name="widget_rest_day">Hôm nay nghỉ chân</string>
+    <string name="widget_rest_dusk">Nghỉ chân ngắm hoàng hôn</string>
+    <string name="widget_rest_night">Ngủ một giấc, %1$s leo tiếp</string>
+    <string name="widget_next_session">%1$s học buổi %2$d</string>
+    <string name="widget_session_minutes">Buổi %1$d, %2$d phút</string>
+    <string name="widget_next_mountain">Tuần sau có núi mới</string>
+    <string name="widget_small_done">Xong buổi %1$d rồi!</string>
+    <string name="widget_small_done_night">Xong, ngủ ngon</string>
+    <string name="widget_small_rest">Nghỉ chân nha</string>
+    <string name="widget_small_rest_dusk">Ngắm hoàng hôn</string>
+    <string name="widget_small_rest_night">Ngủ ngon nha</string>
+    <string name="widget_small_next">%1$s học</string>
+    <string name="widget_offer_title">Lộ trình của bạn đã sẵn sàng!</string>
+    <string name="widget_offer_message">Bạn có muốn thêm lộ trình ra màn hình chính không? Mở điện thoại lên là thấy buổi học tiếp theo.</string>
+    <string name="widget_offer_short">Mở điện thoại lên là thấy buổi học tiếp theo.</string>
+    <string name="widget_offer_add">Thêm ngay</string>
+    <string name="widget_offer_later">Để sau</string>
+    <string name="widget_unsupported">Nhấn giữ màn hình chính, chọn Tiện ích rồi tìm Speprove.</string>
+</resources>

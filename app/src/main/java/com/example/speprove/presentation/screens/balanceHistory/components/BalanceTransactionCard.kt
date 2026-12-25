@@ -2,6 +2,7 @@ package com.example.speprove.presentation.screens.balanceHistory.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.Replay
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.credit.CreditLog
 import com.example.speprove.domain.models.credit.CreditLogFilter
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.common.utils.toDisplayDateTime
 import com.example.speprove.presentation.ui.theme.CardPadding
 import com.example.speprove.presentation.ui.theme.extendedColors
@@ -40,7 +42,8 @@ fun BalanceTransactionCard(transaction: CreditLog) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = colors.surfaceBright
+        color = colors.surfaceBright,
+        border = cardBorder()
     ) {
         Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
@@ -49,7 +52,7 @@ fun BalanceTransactionCard(transaction: CreditLog) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(36.dp).background(iconBackground, MaterialTheme.shapes.medium),
+                    modifier = Modifier.size(36.dp).background(iconBackground, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

@@ -7,8 +7,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -22,19 +24,23 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.speprove.R
 import com.example.speprove.data.audio.VoiceRoomAudioStatus
+import com.example.speprove.domain.models.voiceRoom.VoiceRoomInvite
 import com.example.speprove.presentation.MainActivity
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.utils.hasMicrophonePermission
 import com.example.speprove.presentation.common.utils.isMicrophoneBlockedAfterDenial
 import com.example.speprove.presentation.common.utils.openMicrophoneSettings
 import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
-import com.example.speprove.presentation.screens.voiceRoom.components.JoinVoiceRoomDialog
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomInviteDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomPictureInPictureContent
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomQuestionsPanel
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.RoomStudyQuestion
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomQuestionDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomSettingsDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomHostConfirmationDialog
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomLayout
 import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomExitDialog
+import com.example.speprove.presentation.screens.voiceRoomDetail.components.VoiceRoomMemberDialog
 import kotlinx.coroutines.delay
 
 @Composable
@@ -42,7 +48,8 @@ fun VoiceRoomDetailScreen(
     roomId: String,
     onBack: () -> Unit,
     voiceRoomDetailVM: VoiceRoomDetailVM = hiltViewModel(),
-    voiceRoomQuestionsVM: VoiceRoomQuestionsVM = hiltViewModel()
+    voiceRoomQuestionsVM: VoiceRoomQuestionsVM = hiltViewModel(),
+    studyVM: VoiceRoomStudyVM = hiltViewModel()
 ) {
     val state by voiceRoomDetailVM.uiState.collectAsStateWithLifecycle()
     val questionsState by voiceRoomQuestionsVM.uiState.collectAsStateWithLifecycle()
@@ -120,7 +127,7 @@ fun VoiceRoomDetailScreen(
             }
         }
     }
-    DisposableEffect(voiceRoomDetailVM, lifecycleOwner, context, currentActivity) {
+    DisposableEffect(voiceRoomDetailVM, studyVM, lifecycleOwner, context, currentActivity) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
@@ -131,6 +138,7 @@ fun VoiceRoomDetailScreen(
                 }
                 Lifecycle.Event.ON_RESUME -> openingSettings = false
                 Lifecycle.Event.ON_STOP -> {
+                    studyVM.stopAudio()
                     // A visible PiP window keeps the room started. Stop audio when it is no longer visible.
                     if (currentActivity?.isChangingConfigurations != true) voiceRoomDetailVM.onScreenStopped()
                 }
@@ -158,10 +166,7 @@ fun VoiceRoomDetailScreen(
             participants.firstOrNull { it.isSpeaking } ?: participants.firstOrNull { !it.isLocal }
                 ?: participants.firstOrNull()
         } else null
-        val avatar = speaker?.let { participant ->
-            state.room?.members?.firstOrNull { it.id == participant.id }?.avatar
-                ?: state.room?.host?.takeIf { it.id == participant.id }?.avatar
-        }
+        val avatar = speaker?.let { state.room?.avatarOf(it.id) }
         val issueRes = when {
             state.leaveState == UiRequestState.Success -> when (state.exitMessageRes) {
                 R.string.voice_room_closed, R.string.voice_room_closed_by_you -> R.string.voice_room_pip_room_ended
@@ -200,6 +205,37 @@ fun VoiceRoomDetailScreen(
         return
     }
     BackHandler(onBack = onBackClick)
+    val study by studyVM.state.collectAsStateWithLifecycle()
+    var selectedQuestion by remember(roomId, state.selectedTab, state.canInteract) {
+        mutableStateOf<RoomStudyQuestion?>(null)
+    }
+    val pinned = state.room?.pinnedQuestion
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(state.pinNoticeId) {
+        val id = state.pinNoticeId ?: return@LaunchedEffect
+        val duration = accessibility?.calculateRecommendedTimeoutMillis(
+            originalTimeoutMillis = 3_000L, containsText = true, containsControls = false
+        ) ?: 3_000L
+        delay(duration)
+        voiceRoomDetailVM.dismissPinNotice(id)
+    }
+    val openPinnedQuestion = {
+        state.pinNoticeId?.let(voiceRoomDetailVM::dismissPinNotice)
+        focusManager.clearFocus()
+        keyboardController?.hide()
+        if (pinned != null) selectedQuestion = RoomStudyQuestion(pinned)
+    }
+    LaunchedEffect(pinned?.questionId) {
+        val selected = selectedQuestion
+        if (selected?.pinned != null && selected.questionId != pinned?.questionId) selectedQuestion = null
+    }
+    DisposableEffect(studyVM, roomId, state.selectedTab, state.canInteract, selectedQuestion) {
+        selectedQuestion?.let { studyVM.showVocabulary(it.questionId) }
+        onDispose { studyVM.clearStudy() }
+    }
+    val inviteLink = state.room?.let(VoiceRoomInvite::linkTo)
+    var showInvite by rememberSaveable { mutableStateOf(false) }
+    var selectedMember by rememberSaveable(roomId) { mutableStateOf<String?>(null) }
     VoiceRoomLayout(
         state = state,
         onBack = onBackClick,
@@ -208,9 +244,10 @@ fun VoiceRoomDetailScreen(
             keyboardController?.hide()
             voiceRoomDetailVM.selectTab(tab)
         },
+        onInvite = if (inviteLink != null) ({ showInvite = true }) else null,
         onRoomSettings = voiceRoomDetailVM::showRoomSettings,
         onOpenSettings = if (permissionBlocked) openSettings else null,
-        onUnpin = voiceRoomDetailVM::unpinQuestion,
+        onOpenPinnedQuestion = openPinnedQuestion,
         onDraftChange = voiceRoomDetailVM::updateMessageDraft,
         onSend = voiceRoomDetailVM::sendMessage,
         onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
@@ -219,32 +256,55 @@ fun VoiceRoomDetailScreen(
         onMicrophoneClick = onMicrophoneClick,
         onAudioClick = voiceRoomDetailVM::toggleRoomAudio,
         permissionPending = permissionPending,
-        onLeave = requestExit
+        onLeave = requestExit,
+        onMemberClick = { selectedMember = it }
     ) {
         VoiceRoomQuestionsPanel(
             state = questionsState, roomState = state,
-            onSearch = voiceRoomQuestionsVM::search,
+            onSearch = {
+                studyVM.stopAudio()
+                voiceRoomQuestionsVM.search(it)
+            },
             onSelectPart = voiceRoomQuestionsVM::selectPart,
             onSelectTopic = voiceRoomQuestionsVM::selectTopic,
             onSelectCategory = voiceRoomQuestionsVM::selectCategory,
-            onLoadFollowUps = voiceRoomQuestionsVM::loadFollowUps,
-            onBack = { voiceRoomQuestionsVM.back() },
+            onBack = {
+                studyVM.stopAudio()
+                voiceRoomQuestionsVM.back()
+            },
             onRetry = voiceRoomQuestionsVM::refresh,
             onLoadMore = voiceRoomQuestionsVM::loadMore,
-            onPin = voiceRoomDetailVM::pinQuestion,
-            onUnpin = voiceRoomDetailVM::unpinQuestion,
+            study = study,
+            onAudio = studyVM::toggleAudio,
+            onOpenQuestion = { selectedQuestion = RoomStudyQuestion(it) },
+            onOpenPinnedQuestion = openPinnedQuestion,
             onRetryRoomSync = voiceRoomDetailVM::retryRoomSync,
         )
     }
-    state.rejoinPinState?.let { request ->
-        JoinVoiceRoomDialog(
-            roomId = roomId,
-            roomTitle = state.room?.title.orEmpty(),
-            requestState = request,
-            errorRes = null,
-            onDismiss = voiceRoomDetailVM::dismissRejoinPin,
-            onConfirm = { voiceRoomDetailVM.connect(it) }
+    selectedQuestion?.let { question ->
+        VoiceRoomQuestionDialog(
+            question = question,
+            questions = questionsState.questions,
+            onSelectQuestion = { selectedQuestion = RoomStudyQuestion(it) },
+            onLoadMore = voiceRoomQuestionsVM::loadMore,
+            room = state,
+            study = study,
+            onAudio = studyVM::toggleAudio,
+            onVocabulary = studyVM::showVocabulary,
+            onLoadFollowUps = voiceRoomQuestionsVM::loadFollowUps,
+            onLoadPinnedQuestions = voiceRoomQuestionsVM::loadPinnedQuestions,
+            onPin = voiceRoomDetailVM::pinQuestion,
+            onUnpin = voiceRoomDetailVM::unpinQuestion,
+            onDismiss = { selectedQuestion = null }
         )
+    }
+    val member = state.audio.participants.firstOrNull { it.id == selectedMember }
+    val room = state.room
+    if (room != null && member != null && state.canInteract) {
+        VoiceRoomMemberDialog(room, member, onDismiss = { selectedMember = null })
+    }
+    if (showInvite && inviteLink != null) {
+        VoiceRoomInviteDialog(state, inviteLink, voiceRoomDetailVM::renewInvite) { showInvite = false }
     }
     if (state.isHost && state.showRoomSettings) VoiceRoomSettingsDialog(state,
         voiceRoomDetailVM::dismissRoomSettings, voiceRoomDetailVM::saveRoomSettings)

@@ -1,9 +1,6 @@
 package com.example.speprove.presentation.screens.mockTest.components
 
 import android.content.res.Configuration
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,15 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
@@ -28,7 +22,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -62,16 +54,20 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.components.AppButton
-import com.example.speprove.presentation.common.components.audio.AudioPlayback
+import com.example.speprove.presentation.common.components.CreditCost
+import com.example.speprove.presentation.common.components.PricingStatus
+import com.example.speprove.presentation.common.components.audio.MicrophoneCheck
 import com.example.speprove.presentation.common.components.ToolBarComponent
+import com.example.speprove.presentation.common.components.cardBorder
+import com.example.speprove.presentation.common.components.scenery
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
 import com.example.speprove.presentation.common.models.MockTestModeInfo
 import com.example.speprove.presentation.common.utils.hasMicrophonePermission
 import com.example.speprove.presentation.common.utils.rememberMicrophonePermissionLauncher
 import com.example.speprove.presentation.screens.mockTest.LobbyDeviceAction
-import com.example.speprove.presentation.screens.mockTest.MOCK_TEST_MIC_TEST_SECONDS
 import com.example.speprove.presentation.screens.mockTest.MockTestLobbyUiState
 import com.example.speprove.presentation.ui.theme.CardPadding
+import com.example.speprove.presentation.ui.theme.ScreenHorizontalPadding
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import java.io.File
 
@@ -83,6 +79,9 @@ private enum class MicrophonePermissionAction {
 @Composable
 fun MockTestLobby(
     uiState: MockTestLobbyUiState,
+    cost: Int?,
+    loadingPrice: Boolean = false,
+    onRetryPricing: () -> Unit = {},
     audioPlayerState: AudioPlayerState,
     onMyAudioClick: () -> Unit,
     onSeekTo: (Int) -> Unit,
@@ -95,6 +94,7 @@ fun MockTestLobby(
     isCreatingSession: Boolean = false,
     isCheckingSession: Boolean = false,
     onRetryVoices: () -> Unit = {},
+    onGuestLogin: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
 
@@ -137,10 +137,11 @@ fun MockTestLobby(
             .fillMaxSize()
             .background(colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(10.dp),
+            .padding(ScreenHorizontalPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SelectedModeCard(modeInfo = modeInfo)
+        SelectedModeCard(modeInfo = modeInfo, cost = cost)
+        if (cost == null) PricingStatus(loadingPrice, onRetryPricing)
 
         DeviceSetupCard(
             audioPlayerState = audioPlayerState,
@@ -188,24 +189,23 @@ fun MockTestLobby(
                     else -> R.string.mock_test_start
                 }
             ),
-            onClick = { requestMicrophonePermission(MicrophonePermissionAction.START_TEST) },
-            enabled = !isCreatingSession && !uiState.isMicTesting
+            onClick = onGuestLogin ?: { requestMicrophonePermission(MicrophonePermissionAction.START_TEST) },
+            enabled = !isCreatingSession && !uiState.isMicTesting && (onGuestLogin != null || cost != null)
         )
     }
 }
 
 @Composable
-private fun SelectedModeCard(modeInfo: MockTestModeInfo) {
+private fun SelectedModeCard(modeInfo: MockTestModeInfo, cost: Int?) {
     val colors = MaterialTheme.colorScheme
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = colors.surfaceBright,
         contentColor = colors.onSurface
     ) {
         Column(
-            modifier = Modifier.padding(CardPadding),
+            modifier = Modifier.scenery(blend = false).padding(CardPadding),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
@@ -227,6 +227,7 @@ private fun SelectedModeCard(modeInfo: MockTestModeInfo) {
                     icon = Icons.Default.Description,
                     text = stringResource(R.string.mock_selection_questions, modeInfo.questionCount)
                 )
+                if (cost != null) CreditCost(cost)
             }
         }
     }
@@ -260,12 +261,9 @@ private fun GeneralExamGuidelines() {
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceContainerLow
+            containerColor = colors.surfaceBright
         ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = colors.outlineVariant.copy(alpha = 0.65f)
-        ),
+        border = cardBorder(),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 0.dp
         )
@@ -357,14 +355,11 @@ private fun DeviceSetupCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceContainerLow
+            containerColor = colors.surfaceBright
         ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = colors.outlineVariant.copy(alpha = 0.65f)
-        ),
+        border = cardBorder(),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
+            defaultElevation = 0.dp
         )
     ) {
         Column(
@@ -422,64 +417,16 @@ private fun DeviceSetupCard(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.mock_test_microphone),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    TextButton(onClick = onTestMicrophone, enabled = controlsEnabled) {
-                        Icon(
-                            imageVector = Icons.Default.Mic,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.mock_test_check_microphone),
-                            modifier = Modifier.padding(start = 6.dp)
-                        )
-                    }
-                }
-                if (isMicTesting) {
-                    Text(
-                        text = stringResource(R.string.mock_test_microphone_recording, MOCK_TEST_MIC_TEST_SECONDS),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant
-                    )
-                    MicLevelMeter(level = micLevel, modifier = Modifier.fillMaxWidth())
-                } else if (recordingPath != null) {
-                    val recordingPlayer = audioPlayerState.takeIf { it.url == recordingPath }
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = colors.surfaceContainerHighest
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.mock_test_microphone_recording_label),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-                            AudioPlayback(
-                                currentPosition = recordingPlayer?.currentPosition ?: 0,
-                                duration = recordingPlayer?.duration ?: 0,
-                                isPlaying = recordingPlayer?.isPlaying == true,
-                                isLoading = recordingPlayer?.isLoading == true,
-                                enabled = enabled,
-                                onAudioClick = onMyAudioClick,
-                                onSeekTo = onSeekTo
-                            )
-                        }
-                    }
-                }
-            }
+            MicrophoneCheck(
+                audioPlayerState = audioPlayerState,
+                enabled = enabled,
+                isMicTesting = isMicTesting,
+                micLevel = micLevel,
+                onTestMicrophone = onTestMicrophone,
+                recordingPath = recordingPath,
+                onMyAudioClick = onMyAudioClick,
+                onSeekTo = onSeekTo
+            )
         }
     }
 }
@@ -509,7 +456,7 @@ private fun VoiceDropdown(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(enabled = enabled && !isLoading) { expanded = true },
-            shape = RoundedCornerShape(10.dp),
+            shape = MaterialTheme.shapes.medium,
             color = colors.surface,
             border = BorderStroke(
                 1.dp,
@@ -580,50 +527,6 @@ private fun VoiceDropdown(
     }
 }
 
-@Composable
-private fun MicLevelMeter(
-    level: Float,
-    modifier: Modifier = Modifier
-) {
-    val colors = MaterialTheme.colorScheme
-    val normalizedLevel = level.coerceIn(0f, 1f)
-
-    val animatedLevel by animateFloatAsState(
-        targetValue = normalizedLevel,
-        animationSpec = tween(durationMillis = 100),
-        label = "mic-level"
-    )
-
-    val targetColor = when {
-        normalizedLevel >= 0.9f -> colors.error
-        normalizedLevel >= 0.65f -> colors.tertiary
-        else -> colors.primary
-    }
-
-    val animatedColor by animateColorAsState(
-        targetValue = targetColor,
-        animationSpec = tween(durationMillis = 120),
-        label = "mic-meter-color"
-    )
-
-    Box(
-        modifier = modifier
-            .height(6.dp)
-            .clip(RoundedCornerShape(50))
-            .background(
-                colors.surfaceContainerHighest
-            )
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(animatedLevel)
-                .clip(RoundedCornerShape(50))
-                .background(animatedColor)
-        )
-    }
-}
-
 @Preview(name = "Mock test lobby - Light", widthDp = 393, heightDp = 780, showSystemUi = true)
 @Preview(
     name = "Mock test lobby - Dark",
@@ -663,6 +566,7 @@ private fun MockTestLobbyPreviewContent(isMicTesting: Boolean) {
             }
         ) { padding ->
             MockTestLobby(
+                cost = 42,
                 uiState = MockTestLobbyUiState(
                     voices = listOf(voice),
                     selectedVoiceId = voice.id,

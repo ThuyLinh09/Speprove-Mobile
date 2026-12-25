@@ -25,6 +25,7 @@ import com.example.speprove.data.audio.AudioPlayerState
 import com.example.speprove.domain.models.attempt.AssessmentIssue
 import com.example.speprove.domain.models.attempt.Attempt
 import com.example.speprove.domain.models.attempt.AttemptWordAssessment
+import com.example.speprove.presentation.common.components.cardBorder
 import com.example.speprove.presentation.ui.theme.CardPadding
 
 @Composable
@@ -42,12 +43,14 @@ fun AttemptCard(
     playbackErrorUrl: String?,
     detailState: UiRequestState = UiRequestState.Idle,
     onRetryDetail: () -> Unit = {},
+    onShareClick: (() -> Unit)? = null,
     header: (@Composable () -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+        border = cardBorder()
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -59,6 +62,7 @@ fun AttemptCard(
                 HeaderAttemptItem(
                     attempt = attempt,
                     isExpanded = isExpanded,
+                    onShareClick = onShareClick,
                     onClick = onClick
                 )
             }

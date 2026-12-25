@@ -35,7 +35,8 @@ fun LoginBody(
     onLogin: () -> Unit,
     onGoogleLogin: () -> Unit,
     onNavigateToRegister: () -> Unit,
-    onNavigateToForgotPassword: () -> Unit
+    onNavigateToForgotPassword: () -> Unit,
+    onContinueAsGuest: (() -> Unit)? = null
 ) {
     val error = state.loginState as? UiRequestState.Error
     AuthForm(
@@ -50,7 +51,8 @@ fun LoginBody(
         },
         onSubmit = onLogin,
         onGoogleLogin = onGoogleLogin,
-        onSwitchForm = onNavigateToRegister
+        onSwitchForm = onNavigateToRegister,
+        onContinueAsGuest = onContinueAsGuest
     ) {
         AuthField(
             label = R.string.email,
@@ -98,7 +100,8 @@ private fun LoginBodyPreview() {
                 onLogin = {},
                 onGoogleLogin = {},
                 onNavigateToRegister = {},
-                onNavigateToForgotPassword = {}
+                onNavigateToForgotPassword = {},
+                onContinueAsGuest = {}
             )
         }
     }

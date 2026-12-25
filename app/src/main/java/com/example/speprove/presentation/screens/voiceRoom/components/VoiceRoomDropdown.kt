@@ -1,15 +1,17 @@
 package com.example.speprove.presentation.screens.voiceRoom.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -21,10 +23,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.speprove.presentation.common.components.FilterOption
+import com.example.speprove.presentation.common.components.cardBorder
 
 @Composable
 internal fun <T> VoiceRoomDropdown(
@@ -39,10 +43,11 @@ internal fun <T> VoiceRoomDropdown(
         OutlinedButton(
             onClick = { expanded = true },
             enabled = enabled,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            contentPadding = PaddingValues(horizontal = 12.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = CircleShape,
+            border = cardBorder(),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+            contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
             Text(
                 text = options.firstOrNull { it.value == selected }?.label.orEmpty(),
@@ -66,5 +71,19 @@ internal fun <T> VoiceRoomDropdown(
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun <T> VoiceRoomOption(
+    label: String,
+    options: List<FilterOption<T>>,
+    selected: T,
+    onSelected: (T) -> Unit,
+    enabled: Boolean
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.weight(0.4f), style = MaterialTheme.typography.labelLarge)
+        VoiceRoomDropdown(options, selected, onSelected, Modifier.weight(0.6f), enabled)
     }
 }

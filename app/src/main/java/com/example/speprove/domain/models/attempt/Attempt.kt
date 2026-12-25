@@ -18,7 +18,8 @@ data class Attempt(
     val questionContent: String? = null,
     val refundedAt: String? = null,
     val failureCode: String? = null,
-    val stages: Map<AssessmentStage, StageStatus> = emptyMap()
+    val stages: Map<AssessmentStage, StageStatus> = emptyMap(),
+    val isPublic: Boolean = false
 ) {
     val isAwaitingGrade: Boolean
         get() = status == AttemptStatus.PENDING || status == AttemptStatus.SCORING
@@ -32,6 +33,6 @@ enum class AttemptStatus {
     UNKNOWN
 }
 
-enum class AssessmentStage { ASR, AZURE, JUDGE }
+enum class AssessmentStage { ASR, PRONUNCIATION, FEATURES, JUDGE }
 
 enum class StageStatus { PENDING, RUNNING, DONE, FAILED, SKIPPED }
