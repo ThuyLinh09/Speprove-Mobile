@@ -4,6 +4,7 @@ package com.example.speprove.testing
 
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -31,7 +32,7 @@ class MainDispatcherRule : TestWatcher() {
     fun runClockTest(block: suspend TestScope.() -> Unit) {
         Mockito.mockStatic(SystemClock::class.java).use { clock ->
             clock.`when`<Long> { SystemClock.elapsedRealtime() }.thenAnswer { dispatcher.scheduler.currentTime }
-            runTest(testBody = block)
+            Mockito.mockStatic(Log::class.java).use { runTest(testBody = block) }
         }
     }
 
