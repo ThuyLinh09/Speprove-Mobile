@@ -51,6 +51,7 @@ class LearningPathVM @Inject constructor(
 
     private var refreshJob: Job? = null
     private var surveyOffered = false
+    private var startsNextTask = false
 
     init {
         viewModelScope.launch {
@@ -76,6 +77,11 @@ class LearningPathVM @Inject constructor(
         }
     }
 
+    fun startNextTask() {
+        startsNextTask = true
+        startRefreshing()
+    }
+
     fun stopRefreshing() {
         refreshJob?.cancel()
     }
@@ -86,10 +92,12 @@ class LearningPathVM @Inject constructor(
         }
         return try {
             showPath(learningPath.getLearningPath())
+            openRequestedTask()
             true
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
+            startsNextTask = false
             if (error !is AppException) Log.e("LearningPathVM", "Could not load the learning path", error)
             _uiState.update {
                 it.copy(requestState = UiRequestState.Error(error as? AppException ?: AppException.Unknow))
@@ -98,8 +106,17 @@ class LearningPathVM @Inject constructor(
         }
     }
 
+    private fun openRequestedTask() {
+        if (!startsNextTask) return
+        startsNextTask = false
+        val session = _uiState.value.path?.session?.takeIf { it.date <= todayIso() } ?: return
+        session.nextTask?.let(::openTask)
+    }
+
     private fun showPath(path: LearningPath) {
-        _uiState.update { it.copy(path = path, requestState = UiRequestState.Success) }
+        _uiState.update {
+            it.copy(path = path, requestState = UiRequestState.Success, offersWidget = store.shouldOfferWidget)
+        }
         if (path.stage == PathStage.SURVEY && !surveyOffered) {
             surveyOffered = true
             _events.trySend(LearningPathEvent.OpenSurvey)
@@ -121,6 +138,11 @@ class LearningPathVM @Inject constructor(
         unseen.firstOrNull { it.type == PathNewsType.STEP_DONE }?.let { step ->
             _events.trySend(LearningPathEvent.ShowMessage(R.string.path_step_reward, step.points))
         }
+    }
+
+    fun closeWidgetOffer() {
+        store.closeWidgetOffer()
+        _uiState.update { it.copy(offersWidget = false) }
     }
 
     fun closeMilestone() {

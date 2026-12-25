@@ -143,6 +143,10 @@ data class LearningPath(
 ) {
     val currentMilestone: PathMilestone? get() = milestones.firstOrNull { it.state == MilestoneState.CURRENT }
 
+    val canCheckBand: Boolean
+        get() = level?.source == LevelSource.ENTERED && test?.kind == SpeakingSessionType.PLACEMENT &&
+            test.state == LevelTestState.AVAILABLE
+
     val isWaitingForScore: Boolean
         get() = test?.state == LevelTestState.SCORING || session?.tasks?.any { it.scoring } == true
 }

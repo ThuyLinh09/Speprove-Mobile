@@ -52,6 +52,7 @@ import com.example.speprove.presentation.screens.splash.SplashScreen
 import com.example.speprove.presentation.screens.verify.VerifyScreen
 import com.example.speprove.presentation.screens.verify.VerifyVM
 import com.example.speprove.presentation.screens.voiceRoomDetail.VoiceRoomDetailScreen
+import com.example.speprove.presentation.widget.LearningPathRequest
 import kotlinx.coroutines.flow.filterNotNull
 
 private const val REGISTERED_EMAIL = "registeredEmail"
@@ -67,7 +68,7 @@ private fun NavController.showMockTestResult(source: NavBackStackEntry, sessionI
     }
 }
 
-private val screensLeftForInvite = setOf(
+private val screensLeftForLink = setOf(
     ScreenName.FORECAST_TOPIC_SCREEN, ScreenName.ATTEMPT_SCREEN, ScreenName.LEADERBOARD, ScreenName.PROGRESS,
     ScreenName.MOCK_TEST_RESULT_SCREEN, ScreenName.NOTIFICATIONS, ScreenName.ACCOUNT_MOCK_TEST_HISTORY,
     ScreenName.ACCOUNT_BALANCE_HISTORY
@@ -79,8 +80,8 @@ fun AppNavController(
     sessionSocket: SessionSocketClient,
     pendingNotification: String?,
     consumeNotification: () -> Unit,
-    openLearningPath: Boolean = false,
-    consumeOpenLearningPath: () -> Unit = {},
+    learningPathRequest: LearningPathRequest? = null,
+    consumeLearningPathRequest: () -> Unit = {},
     pendingInvite: String? = null,
     consumeInvite: () -> Unit = {}
 ) {
@@ -101,8 +102,9 @@ fun AppNavController(
             }
         }
     }
-    LaunchedEffect(pendingInvite, currentEntry) {
-        if (pendingInvite != null && currentEntry?.destination?.route in screensLeftForInvite) {
+    LaunchedEffect(pendingInvite, learningPathRequest, currentEntry) {
+        val hasRequest = pendingInvite != null || learningPathRequest != null
+        if (hasRequest && currentEntry?.destination?.route in screensLeftForLink) {
             navController.popBackStack(ScreenName.MAIN_SCREEN, inclusive = false)
         }
     }
@@ -449,8 +451,8 @@ fun AppNavController(
                 rootNavController = navController,
                 onGuestLogin = onGuestLogin,
                 onNotifications = { navController.navigateFrom(entry, ScreenName.NOTIFICATIONS) },
-                openLearningPath = openLearningPath,
-                consumeOpenLearningPath = consumeOpenLearningPath,
+                learningPathRequest = learningPathRequest,
+                consumeLearningPathRequest = consumeLearningPathRequest,
                 pendingInvite = pendingInvite,
                 consumeInvite = consumeInvite
             )

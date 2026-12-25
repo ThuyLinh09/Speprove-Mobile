@@ -33,6 +33,9 @@ private fun daysFromToday(day: Calendar): Int {
 internal fun String.weekdayName(resources: Resources): String =
     toDay()?.let { resources.getStringArray(R.array.weekdays)[it.weekday() - 1] }.orEmpty()
 
+internal fun String.weekdayShortName(resources: Resources): String =
+    toDay()?.let { resources.getStringArray(R.array.weekdays_short)[it.weekday() - 1] }.orEmpty()
+
 internal fun String.toShortDate(): String =
     toDay()?.let { SimpleDateFormat("dd/MM", Locale.US).format(it.time) } ?: this
 

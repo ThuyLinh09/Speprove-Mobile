@@ -16,7 +16,8 @@ data class LearningPathUiState(
     val isBusy: Boolean = false,
     val goalDraft: GoalDraft? = null,
     val isSavingGoal: Boolean = false,
-    val passedMilestone: PathNews? = null
+    val passedMilestone: PathNews? = null,
+    val offersWidget: Boolean = false
 )
 
 sealed interface LearningPathEvent {

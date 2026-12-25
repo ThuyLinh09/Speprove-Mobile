@@ -53,14 +53,15 @@ import com.example.speprove.presentation.screens.notification.NotificationSync
 import com.example.speprove.presentation.screens.notification.NotificationVM
 import com.example.speprove.presentation.screens.voiceRoom.VoiceRoomScreen
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
+import com.example.speprove.presentation.widget.LearningPathRequest
 
 @Composable
 fun MainScreen(
     rootNavController: NavController,
     onNotifications: () -> Unit,
     onGuestLogin: (() -> Unit)? = null,
-    openLearningPath: Boolean = false,
-    consumeOpenLearningPath: () -> Unit = {},
+    learningPathRequest: LearningPathRequest? = null,
+    consumeLearningPathRequest: () -> Unit = {},
     pendingInvite: String? = null,
     consumeInvite: () -> Unit = {}
 ) {
@@ -72,10 +73,11 @@ fun MainScreen(
             restoreState = true
         }
     }
-    LaunchedEffect(openLearningPath) {
-        if (!openLearningPath) return@LaunchedEffect
+    val startsNextTask = learningPathRequest == LearningPathRequest.NEXT_TASK && onGuestLogin == null
+    LaunchedEffect(learningPathRequest) {
+        if (learningPathRequest == null) return@LaunchedEffect
         openTab(AppDestinations.LEARNING_PATH)
-        consumeOpenLearningPath()
+        if (!startsNextTask) consumeLearningPathRequest()
     }
     LaunchedEffect(pendingInvite) {
         if (pendingInvite != null) openTab(AppDestinations.VOICE_ROOM)
@@ -98,7 +100,14 @@ fun MainScreen(
             openTab(destination)
         }
     ) {
-        MainNavHost(navController, rootNavController, onGuestLogin, pendingInvite, consumeInvite) { openTab(AppDestinations.FORECAST) }
+        MainNavHost(
+            navController,
+            rootNavController,
+            onGuestLogin,
+            pendingInvite,
+            consumeInvite,
+            onNextTaskStarted = consumeLearningPathRequest.takeIf { startsNextTask }
+        ) { openTab(AppDestinations.FORECAST) }
     }
 }
 
@@ -130,6 +139,7 @@ private fun MainNavHost(
     onGuestLogin: (() -> Unit)?,
     pendingInvite: String?,
     consumeInvite: () -> Unit,
+    onNextTaskStarted: (() -> Unit)?,
     onForecast: () -> Unit
 ) {
     val startTab = rememberSaveable {
@@ -171,7 +181,8 @@ private fun MainNavHost(
                 },
                 onForecast = onForecast,
                 onProgress = { openDetail(ScreenName.PROGRESS) },
-                onOpenTestResult = { openDetail(ScreenName.mockTestResult(it)) }
+                onOpenTestResult = { openDetail(ScreenName.mockTestResult(it)) },
+                onNextTaskStarted = onNextTaskStarted
             )
         }
         composable(AppDestinations.FORECAST.route) {

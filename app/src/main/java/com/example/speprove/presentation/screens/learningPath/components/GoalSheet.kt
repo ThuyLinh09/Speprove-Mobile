@@ -12,6 +12,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,7 +40,8 @@ internal fun GoalSheet(
     isSaving: Boolean,
     onChange: (GoalDraft) -> Unit,
     onSave: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onCheckBand: (() -> Unit)? = null
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -47,7 +49,7 @@ internal fun GoalSheet(
         shape = BottomSheetShape,
         containerColor = MaterialTheme.colorScheme.surfaceBright
     ) {
-        GoalForm(draft, options, isSaving, onChange, onSave)
+        GoalForm(draft, options, isSaving, onChange, onSave, onCheckBand)
     }
 }
 
@@ -57,7 +59,8 @@ internal fun GoalForm(
     options: List<PaceOption>,
     isSaving: Boolean,
     onChange: (GoalDraft) -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onCheckBand: (() -> Unit)? = null
 ) {
     val goal = draft.goal
     Column(
@@ -74,6 +77,9 @@ internal fun GoalForm(
         }
         BandStepper(stringResource(R.string.goal_band_now), draft.speakingBand, SPEAKING_BANDS) {
             onChange(draft.copy(speakingBand = it))
+        }
+        if (onCheckBand != null) {
+            TextButton(onCheckBand, enabled = !isSaving) { Text(stringResource(R.string.path_check_band)) }
         }
         BandStepper(stringResource(R.string.goal_band_target), goal.targetBand, TARGET_BANDS) {
             onChange(draft.copy(goal = goal.copy(targetBand = it)))

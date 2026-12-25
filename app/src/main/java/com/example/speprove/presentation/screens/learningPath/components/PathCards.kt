@@ -2,25 +2,27 @@ package com.example.speprove.presentation.screens.learningPath.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.learningPath.LearningPath
-import com.example.speprove.domain.models.learningPath.LevelSource
 import com.example.speprove.domain.models.learningPath.LevelTest
 import com.example.speprove.domain.models.learningPath.LevelTestState
 import com.example.speprove.domain.models.learningPath.PathStage
@@ -28,11 +30,8 @@ import com.example.speprove.domain.models.learningPath.PathWeek
 import com.example.speprove.domain.models.learningPath.StudyDayState
 import com.example.speprove.domain.models.speakingSession.SpeakingSessionType
 import com.example.speprove.presentation.common.config.getMockTestModeInfo
-import com.example.speprove.presentation.common.utils.dayInSentence
 import com.example.speprove.presentation.common.utils.toBand
-import com.example.speprove.presentation.common.utils.toFullDate
-import com.example.speprove.presentation.common.utils.todayIso
-import com.example.speprove.presentation.common.utils.weekdayName
+import com.example.speprove.presentation.common.utils.weekdayShortName
 import com.example.speprove.presentation.ui.theme.extendedColors
 
 @Composable
@@ -113,108 +112,33 @@ internal fun LevelTest.open(onOpenTest: () -> Unit, onOpenResult: (String) -> Un
 }
 
 @Composable
-internal fun WeekCard(week: PathWeek, nextOrder: Int?) {
+internal fun WeekDots(week: PathWeek, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     val colors = MaterialTheme.colorScheme
-    val today = todayIso()
-    PathCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.path_week_title),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall
-            )
-            Text(
-                stringResource(R.string.path_week_count, week.sessionsDone, week.sessionsPlanned),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant
-            )
-        }
-        week.days.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { day ->
-                    val isDone = day.state == StudyDayState.DONE
-                    val isNext = day.state == StudyDayState.NEXT
-                    Surface(
-                        Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.medium,
-                        color = if (isDone) colors.primaryContainer else colors.surfaceBright,
-                        contentColor = if (isDone) colors.onPrimaryContainer else colors.onSurface,
-                        border = when {
-                            isDone -> null
-                            isNext -> BorderStroke(2.dp, colors.primary)
-                            else -> BorderStroke(1.dp, colors.outlineVariant)
-                        }
-                    ) {
-                        Column(
-                            Modifier.padding(horizontal = 2.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                day.date.weekdayName(resources),
-                                style = MaterialTheme.typography.labelMedium,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1
-                            )
-                            Text(
-                                stringResource(when {
-                                    isDone -> R.string.path_day_done
-                                    day.date == today -> R.string.path_today
-                                    day.date < today -> R.string.path_day_waiting
-                                    else -> R.string.path_day_ahead
-                                }),
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1
-                            )
-                        }
-                    }
+    val description = stringResource(R.string.path_week_count, week.sessionsDone, week.sessionsPlanned)
+    Row(
+        modifier.clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        week.days.forEach { day ->
+            val isDone = day.state == StudyDayState.DONE
+            val isNext = day.state == StudyDayState.NEXT
+            Surface(
+                Modifier.size(32.dp),
+                shape = CircleShape,
+                color = if (isDone) colors.primary else colors.surfaceBright,
+                contentColor = if (isDone) colors.onPrimary else colors.onSurface,
+                border = when {
+                    isDone -> null
+                    isNext -> BorderStroke(2.dp, colors.primary)
+                    else -> BorderStroke(1.dp, colors.outlineVariant)
+                }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (isDone) Icon(Icons.Rounded.Check, contentDescription = null, Modifier.size(18.dp))
+                    else Text(day.date.weekdayShortName(resources), style = MaterialTheme.typography.labelSmall)
                 }
             }
-        }
-        val next = week.days.firstOrNull { it.state == StudyDayState.NEXT }
-        Text(
-            when {
-                next == null || nextOrder == null -> stringResource(R.string.path_week_done)
-                next.date > today ->
-                    stringResource(R.string.path_week_ahead, nextOrder, next.date.dayInSentence(resources))
-                next.date == today -> stringResource(R.string.path_week_today, nextOrder)
-                else -> stringResource(R.string.path_week_waits, nextOrder)
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-internal fun GoalCard(path: LearningPath, isBusy: Boolean, onAdjust: () -> Unit, onCheckBand: () -> Unit) {
-    val goal = path.goal ?: return
-    val level = path.level
-    PathCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.path_goal_title, goal.targetBand.toBand()),
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Text(
-                    stringResource(
-                        R.string.path_goal_summary,
-                        level?.let { stringResource(R.string.path_level_now, it.overall.toBand()) }
-                            ?: stringResource(R.string.path_level_unknown),
-                        goal.examDate?.let { stringResource(R.string.path_exam_on, it.toFullDate()) }
-                            ?: stringResource(R.string.path_exam_open)
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            TextButton(onAdjust) { Text(stringResource(R.string.path_goal_adjust)) }
-        }
-        if (level?.source == LevelSource.ENTERED && path.test?.kind == SpeakingSessionType.PLACEMENT &&
-            path.test.state == LevelTestState.AVAILABLE
-        ) {
-            TextButton(onCheckBand, enabled = !isBusy) { Text(stringResource(R.string.path_check_band)) }
         }
     }
 }

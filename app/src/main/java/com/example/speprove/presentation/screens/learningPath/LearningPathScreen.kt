@@ -21,7 +21,8 @@ import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,7 +77,6 @@ import com.example.speprove.presentation.common.utils.dayLabel
 import com.example.speprove.presentation.common.utils.toBand
 import com.example.speprove.presentation.common.utils.todayIso
 import com.example.speprove.presentation.screens.learningPath.components.CreditAmount
-import com.example.speprove.presentation.screens.learningPath.components.GoalCard
 import com.example.speprove.presentation.screens.learningPath.components.GoalSheet
 import com.example.speprove.presentation.screens.learningPath.components.MilestonePassedDialog
 import com.example.speprove.presentation.screens.learningPath.components.NextTaskActions
@@ -88,12 +88,13 @@ import com.example.speprove.presentation.screens.learningPath.components.PathRoa
 import com.example.speprove.presentation.screens.learningPath.components.RoadEnd
 import com.example.speprove.presentation.screens.learningPath.components.RoadMark
 import com.example.speprove.presentation.screens.learningPath.components.SessionPanel
-import com.example.speprove.presentation.screens.learningPath.components.WeekCard
+import com.example.speprove.presentation.screens.learningPath.components.WeekDots
 import com.example.speprove.presentation.screens.learningPath.components.actionLabel
 import com.example.speprove.presentation.screens.learningPath.components.inSentenceRes
 import com.example.speprove.presentation.screens.learningPath.components.open
 import com.example.speprove.presentation.ui.theme.SpeproveTheme
 import com.example.speprove.presentation.ui.theme.extendedColors
+import com.example.speprove.presentation.widget.canOfferLearningPathWidget
 import com.example.speprove.presentation.widget.requestLearningPathWidget
 
 internal class LearningPathActions(
@@ -105,7 +106,6 @@ internal class LearningPathActions(
     val onOpenTest: () -> Unit = {},
     val onOpenTestResult: (String) -> Unit = {},
     val onAdjust: (Double?) -> Unit = {},
-    val onAddWidget: () -> Unit = {},
     val onRetry: () -> Unit = {}
 )
 
@@ -115,6 +115,7 @@ fun LearningPathScreen(
     onForecast: () -> Unit,
     onProgress: () -> Unit,
     onOpenTestResult: (String) -> Unit,
+    onNextTaskStarted: (() -> Unit)? = null,
     viewModel: LearningPathVM = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -125,6 +126,11 @@ fun LearningPathScreen(
     LifecycleResumeEffect(viewModel) {
         viewModel.startRefreshing()
         onPauseOrDispose { viewModel.stopRefreshing() }
+    }
+    LaunchedEffect(viewModel, onNextTaskStarted != null) {
+        if (onNextTaskStarted == null) return@LaunchedEffect
+        viewModel.startNextTask()
+        onNextTaskStarted()
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) {
@@ -151,17 +157,19 @@ fun LearningPathScreen(
             onOpenTest = { viewModel.openLevelTest() },
             onOpenTestResult = onOpenTestResult,
             onAdjust = viewModel::editGoal,
-            onAddWidget = {
-                if (!requestLearningPathWidget(context)) {
-                    Toast.makeText(context, R.string.widget_unsupported, Toast.LENGTH_LONG).show()
-                }
-            },
             onRetry = viewModel::startRefreshing
         )
     )
     state.goalDraft?.let { draft ->
-        GoalSheet(draft, paceOptions, state.isSavingGoal, viewModel::changeGoal, viewModel::saveGoal, viewModel::closeGoal)
+        GoalSheet(
+            draft, paceOptions, state.isSavingGoal, viewModel::changeGoal, viewModel::saveGoal, viewModel::closeGoal,
+            onCheckBand = if (state.path?.canCheckBand != true) null else ({
+                viewModel.closeGoal()
+                viewModel.openLevelTest()
+            })
+        )
     }
+    if (state.offersWidget && state.passedMilestone == null) WidgetOffer(viewModel::closeWidgetOffer)
     state.passedMilestone?.let { news ->
         MilestonePassedDialog(
             news = news,
@@ -178,6 +186,28 @@ fun LearningPathScreen(
             }
         )
     }
+}
+
+@Composable
+private fun WidgetOffer(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val canAdd = remember { canOfferLearningPathWidget(context) }
+    if (!canAdd) {
+        LaunchedEffect(Unit) { onClose() }
+        return
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.widget_offer_title)) },
+        text = { Text(stringResource(R.string.widget_offer_message)) },
+        confirmButton = {
+            Button(onClick = {
+                requestLearningPathWidget(context)
+                onClose()
+            }) { Text(stringResource(R.string.widget_offer_add)) }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.widget_offer_later)) } }
+    )
 }
 
 @Composable
@@ -325,6 +355,7 @@ private fun ActivePath(path: LearningPath, name: String?, isBusy: Boolean, actio
                 )
                 RoundIconButton(Icons.Rounded.Tune, stringResource(R.string.path_adjust), { actions.onAdjust(null) })
             }
+            path.week?.let { WeekDots(it, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
             if (path.milestones.isNotEmpty()) {
                 PillTabs(
                     listOf(stringResource(R.string.path_view_step), stringResource(R.string.path_view_journey)),
@@ -359,15 +390,6 @@ private fun ActivePath(path: LearningPath, name: String?, isBusy: Boolean, actio
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PathNotices(path, isBusy, actions.onAdjust, actions.onOpenTest, actions.onOpenTestResult)
-            path.week?.let { WeekCard(it, nextStop?.number) }
-            GoalCard(path, isBusy, { actions.onAdjust(null) }, actions.onOpenTest)
-            TextButton(
-                actions.onAddWidget,
-                Modifier.align(Alignment.CenterHorizontally),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.extendedColors.path.pole)
-            ) {
-                Text(stringResource(R.string.path_widget_add))
-            }
         }
     }
 }
