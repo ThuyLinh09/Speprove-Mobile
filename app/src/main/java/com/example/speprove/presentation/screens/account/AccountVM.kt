@@ -9,6 +9,7 @@ import com.example.speprove.R
 import com.example.speprove.data.local.TokenStorage
 import com.example.speprove.domain.exception.AppException
 import com.example.speprove.domain.models.account.Account
+import com.example.speprove.domain.models.account.ProfileDetails
 import com.example.speprove.domain.models.file.FilePurpose
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.domain.models.voice.defaultVoiceId
@@ -55,11 +56,17 @@ class AccountVM @Inject constructor(
         loadVoices()
     }
 
-    fun updateProfile(displayName: String?, avatarUri: Uri?, removeAvatar: Boolean) {
+    fun updateProfile(
+        displayName: String?,
+        avatarUri: Uri?,
+        removeAvatar: Boolean,
+        details: ProfileDetails? = null
+    ) {
         val trimmed = displayName?.trim()
         val accountId = _uiState.value.account?.id ?: return
         if (hasPendingAccountChange()) return
-        if (trimmed == null && avatarUri == null && !removeAvatar) return
+        if (trimmed == null && avatarUri == null && !removeAvatar && details == null) return
+        if (details?.isValid == false) return
         if (trimmed != null && trimmed.length !in 1..MAX_DISPLAY_NAME_LENGTH) return
         cancelProfileLoad(reloadAfterChange = true)
         _uiState.update {
@@ -112,7 +119,7 @@ class AccountVM @Inject constructor(
                         uploadedAvatar = UploadedAvatar(accountId, avatarUri, id)
                     }
                 } else cached?.id
-                val account = accountUseCase.updateProfile(trimmed, avatarId, removeAvatar)
+                val account = accountUseCase.updateProfile(trimmed, avatarId, removeAvatar, details?.normalized())
                 ensureActive()
                 applyProfile(account, edited = true)
             } catch (e: CancellationException) {

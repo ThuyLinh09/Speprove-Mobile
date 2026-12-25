@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,10 +52,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
 import com.example.speprove.domain.models.account.Account
+import com.example.speprove.domain.models.account.Interest
+import com.example.speprove.domain.models.account.Introduction
+import com.example.speprove.domain.models.account.Occupation
+import com.example.speprove.domain.models.account.ProfileDetails
 import com.example.speprove.domain.models.voice.Voice
 import com.example.speprove.presentation.common.ErrorMessageProvider
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.AppCard
+import com.example.speprove.presentation.common.components.IntroductionText
 import com.example.speprove.presentation.common.components.NodeIcon
 import com.example.speprove.presentation.common.components.ProfileAvatar
 import com.example.speprove.presentation.common.components.RoundIconButton
@@ -80,6 +86,7 @@ fun AccountBody(
     onChangePassword: () -> Unit = {},
     onChooseVoice: () -> Unit = {},
     onMicrophone: () -> Unit = {},
+    onAddWidget: () -> Unit = {},
     onRetryProfile: () -> Unit = {},
     onMockTestHistory: () -> Unit = {},
     onBalanceHistory: () -> Unit = {},
@@ -144,6 +151,11 @@ fun AccountBody(
                         icon = Icons.Default.Mic,
                         title = stringResource(R.string.settings_microphone),
                         onClick = onMicrophone
+                    )
+                    SettingsRow(
+                        icon = Icons.Default.Widgets,
+                        title = stringResource(R.string.path_widget_add),
+                        onClick = onAddWidget
                     )
                     SettingsRow(
                         icon = Icons.Default.Lock,
@@ -213,6 +225,7 @@ private fun ProfileHeader(account: Account, targetBand: Double?, onEdit: () -> U
             }
             RoundIconButton(Icons.Default.Edit, stringResource(R.string.edit_profile), onEdit)
         }
+        IntroductionText(account.details.introduction, stringResource(R.string.introduction_empty))
     }
 }
 
@@ -345,7 +358,12 @@ private fun AccountScreenPreview() {
         createdAt = "",
         selectedVoiceId = "voice-1",
         balance = 1250,
-        hasPassword = true
+        hasPassword = true,
+        details = ProfileDetails(
+            introduction = Introduction(
+                "Mình muốn luyện nói tự nhiên hơn.", Occupation.STUDENT, listOf(Interest.TRAVEL, Interest.MUSIC)
+            )
+        )
     )
     SpeproveTheme {
         AccountBody(

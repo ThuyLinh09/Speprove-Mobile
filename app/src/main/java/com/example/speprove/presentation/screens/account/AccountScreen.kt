@@ -18,6 +18,7 @@ import com.example.speprove.presentation.screens.account.components.LogoutConfir
 import com.example.speprove.presentation.screens.account.components.MicrophoneSettingsDialog
 import com.example.speprove.presentation.screens.account.components.PasswordDialog
 import com.example.speprove.presentation.screens.account.components.VoiceSelectionDialog
+import com.example.speprove.presentation.widget.requestLearningPathWidget
 
 @Composable
 fun AccountScreen(
@@ -85,6 +86,7 @@ fun AccountScreen(
             accountVM.resetVoiceUpdateState()
         }
     }
+    val context = LocalContext.current
     AccountBody(
         state = state,
         targetBand = targetBand,
@@ -95,6 +97,11 @@ fun AccountScreen(
         onChooseVoice = {
             accountVM.resetVoiceUpdateState()
             showVoiceDialog = true
+        },
+        onAddWidget = {
+            if (!requestLearningPathWidget(context)) {
+                Toast.makeText(context, R.string.widget_unsupported, Toast.LENGTH_LONG).show()
+            }
         },
         onRetryProfile = accountVM::loadProfile,
         onMockTestHistory = onMockTestHistory,
@@ -134,6 +141,7 @@ fun AccountScreen(
         EditProfileDialog(
             displayName = account.fullName,
             avatarUrl = account.avatarUrl,
+            details = account.details,
             requestState = state.profileUpdateState,
             imageError = state.profileImageError,
             onAvatarChange = accountVM::resetProfileUpdateState,

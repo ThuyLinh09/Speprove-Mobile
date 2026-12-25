@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.speprove.R
+import com.example.speprove.domain.models.account.ProfileDetails
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.common.components.ProfileAvatar
 import com.example.speprove.presentation.screens.account.MAX_DISPLAY_NAME_LENGTH
@@ -37,16 +38,18 @@ import com.example.speprove.presentation.ui.theme.SpeproveTheme
 fun EditProfileDialog(
     displayName: String,
     avatarUrl: String?,
+    details: ProfileDetails,
     requestState: UiRequestState,
     imageError: Int?,
     onAvatarChange: () -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: (String?, Uri?, Boolean) -> Unit
+    onConfirm: (String?, Uri?, Boolean, ProfileDetails?) -> Unit
 ) {
     AccountFormDialog(saving = requestState == UiRequestState.Loading, onDismiss = onDismiss) {
         EditProfileBody(
             displayName = displayName,
             avatarUrl = avatarUrl,
+            details = details,
             requestState = requestState,
             imageError = imageError,
             onAvatarChange = onAvatarChange,
@@ -60,22 +63,26 @@ fun EditProfileDialog(
 private fun EditProfileBody(
     displayName: String,
     avatarUrl: String?,
+    details: ProfileDetails,
     requestState: UiRequestState,
     imageError: Int?,
     onAvatarChange: () -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: (String?, Uri?, Boolean) -> Unit
+    onConfirm: (String?, Uri?, Boolean, ProfileDetails?) -> Unit
 ) {
     var nameDraft by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedAvatar by rememberSaveable { mutableStateOf<Uri?>(null) }
     var avatarToRemove by rememberSaveable { mutableStateOf<String?>(null) }
+    var detailsDraft by rememberSaveable(stateSaver = ProfileDetailsSaver) { mutableStateOf(null) }
     val savedAvatar = avatarUrl?.takeIf { it.isNotBlank() }
     val removeAvatar = savedAvatar != null && avatarToRemove == savedAvatar
     val editedName = nameDraft ?: displayName
     val saving = requestState == UiRequestState.Loading
     val name = editedName.trim()
     val changedName = name.takeUnless { it == displayName.trim() }
-    val changed = changedName != null || selectedAvatar != null || removeAvatar
+    val editedDetails = detailsDraft ?: details
+    val changedDetails = editedDetails.takeUnless { it.normalized() == details }
+    val changed = changedName != null || selectedAvatar != null || removeAvatar || changedDetails != null
     val nameError = when {
         name.isEmpty() -> stringResource(R.string.display_name_required)
         name.length > MAX_DISPLAY_NAME_LENGTH -> stringResource(R.string.display_name_too_long, MAX_DISPLAY_NAME_LENGTH)
@@ -97,10 +104,10 @@ private fun EditProfileBody(
     AccountFormBody(
         title = stringResource(R.string.edit_profile),
         saving = saving,
-        canSave = nameError == null && changed,
+        canSave = nameError == null && editedDetails.isValid && changed,
         error = if (imageError == null) (requestState as? UiRequestState.Error)?.exception else null,
         onDismiss = onDismiss,
-        onSave = { onConfirm(changedName, selectedAvatar, removeAvatar) }
+        onSave = { onConfirm(changedName, selectedAvatar, removeAvatar, changedDetails) }
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -157,6 +164,7 @@ private fun EditProfileBody(
             },
             modifier = Modifier.fillMaxWidth()
         )
+        ProfileDetailsFields(editedDetails, enabled = !saving) { detailsDraft = it }
     }
 }
 
@@ -246,11 +254,12 @@ private fun EditProfileDialogPreview() {
             EditProfileBody(
                 displayName = "Nguyễn Văn An",
                 avatarUrl = null,
+                details = ProfileDetails(),
                 requestState = UiRequestState.Idle,
                 imageError = null,
                 onAvatarChange = {},
                 onDismiss = {},
-                onConfirm = { _, _, _ -> }
+                onConfirm = { _, _, _, _ -> }
             )
         }
     }

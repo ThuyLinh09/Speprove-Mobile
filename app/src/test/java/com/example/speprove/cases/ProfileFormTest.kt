@@ -2,14 +2,15 @@ package com.example.speprove.cases
 
 import androidx.compose.ui.test.*
 import com.example.speprove.R
+import com.example.speprove.domain.models.account.ProfileDetails
 import com.example.speprove.presentation.common.UiRequestState
 import com.example.speprove.presentation.screens.account.components.EditProfileDialog
 import org.junit.Assert.*
 import org.junit.Test
 
 class ProfileFormTest : ComposeCase() {
-    private fun edit(onSave: (String?, android.net.Uri?, Boolean) -> Unit = { _, _, _ -> }) {
-        render { EditProfileDialog("Minh An", null, UiRequestState.Idle, null, {}, {}, onSave) }
+    private fun edit(onSave: (String?, android.net.Uri?, Boolean, ProfileDetails?) -> Unit = { _, _, _, _ -> }) {
+        render { EditProfileDialog("Minh An", null, ProfileDetails(), UiRequestState.Idle, null, {}, {}, onSave) }
     }
 
     @Test
@@ -33,7 +34,7 @@ class ProfileFormTest : ComposeCase() {
     @Test
     fun `TC-AND-UI-002 only a trimmed changed name is submitted`() {
         var saved: String? = null
-        edit { name, uri, remove ->
+        edit { name, uri, remove, _ ->
             saved = name
             assertNull(uri)
             assertFalse(remove)
