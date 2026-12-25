@@ -83,7 +83,7 @@ class LearningPathApiTest {
           {"key":"unknown","points":0}]}"""
 
     @Test
-    fun `TC-AND-104 the path response is read and kept for the widget`() = runBlocking {
+    fun `the path response is read and kept for the widget`() = runBlocking {
         respond(path)
         val result = repository.getLearningPath()
         request("GET", "learning-path/me")
@@ -102,7 +102,7 @@ class LearningPathApiTest {
     }
 
     @Test
-    fun `TC-AND-105 saving a goal sends an explicit empty exam date`() = runBlocking {
+    fun `saving a goal sends an explicit empty exam date`() = runBlocking {
         respond(path)
         repository.saveGoal(SaveGoalParams(6.5, null, listOf(1, 3, 5), Pace.NORMAL, null))
         val body = JsonParser.parseString(requireNotNull(request("PUT", "learning-path/goal").body).utf8()).asJsonObject
@@ -113,7 +113,7 @@ class LearningPathApiTest {
     }
 
     @Test
-    fun `TC-AND-106 pace options and progress are read from the server`() = runBlocking {
+    fun `pace options and progress are read from the server`() = runBlocking {
         respond("""[{"pace":"FAST","minutes":45,"byDays":{"3":{"credits":90,"weeks":8,"totalWeeks":16},"x":{"credits":1,"weeks":1}}}]""")
         val option = repository.getPaceOptions(5.0, 6.0).single()
         assertEquals("5.0", request("GET", "learning-path/pace-options").url.queryParameter("from"))
@@ -126,7 +126,7 @@ class LearningPathApiTest {
     }
 
     @Test
-    fun `TC-AND-107 a level test without an id is rejected`() = runBlocking {
+    fun `a level test without an id is rejected`() = runBlocking {
         respond("""{"mockTestId":""}""")
         assertSame(AppException.InvalidServerResponse, runCatching { repository.startLevelTest() }.exceptionOrNull())
         respond("""{"mockTestId":"m1"}""")

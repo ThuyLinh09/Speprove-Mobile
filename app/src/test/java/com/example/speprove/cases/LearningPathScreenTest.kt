@@ -241,7 +241,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-089 loading failure can be retried`() {
+    fun `loading failure can be retried`() {
         runBlocking {
             whenever(learning.getLearningPath()).thenAnswer { throw AppException.NetworkUnavailable }.thenReturn(activePath())
         }
@@ -253,7 +253,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-090 survey keeps answers when going back and when saving fails`() {
+    fun `survey keeps answers when going back and when saving fails`() {
         runBlocking { whenever(learning.saveGoal(any())).thenAnswer { throw AppException.NetworkUnavailable } }
         serve(LearningPath(PathStage.SURVEY))
         openSurvey()
@@ -287,7 +287,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-091 a new account is invited to the survey once`() {
+    fun `a new account is invited to the survey once`() {
         serve(LearningPath(PathStage.SURVEY))
         openPath()
         node(R.string.path_survey_title).assertExists()
@@ -300,7 +300,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-092 a passed exam date and a tight schedule both lead to the goal`() {
+    fun `a passed exam date and a tight schedule both lead to the goal`() {
         serve(activePath(session = null).copy(
             stage = PathStage.PAUSED, step = null, milestones = emptyList(), tight = TightSchedule(5.5),
             goal = studyGoal(examDate = "2026-01-01")
@@ -317,7 +317,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-093 a scoring milestone test opens its result and a suggested band fills the goal`() {
+    fun `a scoring milestone test opens its result and a suggested band fills the goal`() {
         serve(activePath().copy(
             test = LevelTest(SpeakingSessionType.MILESTONE, LevelTestState.SCORING, "milestone-1"), suggestedBand = 5.5
         ))
@@ -336,7 +336,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-094 a passed milestone is celebrated once`() {
+    fun `a passed milestone is celebrated once`() {
         serve(activePath().copy(news = listOf(
             PathNews("step-1", PathNewsType.STEP_DONE, 20, "2026-01-01", null),
             PathNews("passed", PathNewsType.MILESTONE_PASSED, 50, "2026-01-02",
@@ -354,7 +354,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-095 the widget is offered once when the path is ready`() {
+    fun `the widget is offered once when the path is ready`() {
         shadowOf(AppWidgetManager.getInstance(RuntimeEnvironment.getApplication())).setRequestPinAppWidgetSupported(true)
         store.save(LearningPath(PathStage.SURVEY), 1L)
         store.save(activePath(), 1L)
@@ -372,7 +372,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-096 a silent placement test can be repeated from the starter week`() {
+    fun `a silent placement test can be repeated from the starter week`() {
         serve(starterPath(2, test = LevelTest(SpeakingSessionType.PLACEMENT, LevelTestState.SILENT, "old")))
         runBlocking { whenever(learning.startLevelTest()).thenReturn("again") }
         openPath()
@@ -390,7 +390,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-097 other sessions on the road can be viewed and closed`() {
+    fun `other sessions on the road can be viewed and closed`() {
         serve(activePath())
         openPath()
         ui.onNodeWithContentDescription("${label(R.string.path_session_number, 2)}, ${label(R.string.path_done)}").performClick()
@@ -410,7 +410,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-098 the widget shortcut starts the next task or reports a failure`() {
+    fun `the widget shortcut starts the next task or reports a failure`() {
         var started = 0
         serve(activePath(pathSession(pathTask("mock", PathTaskType.MOCK))))
         openPath { started++ }
@@ -424,7 +424,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-099 failed goal saving keeps the draft open`() {
+    fun `failed goal saving keeps the draft open`() {
         val examDate = "2099-06-15"
         serve(activePath(goal = studyGoal(examDate = examDate)).copy(
             level = PathLevel(5.0, LevelSource.ENTERED),
@@ -451,7 +451,7 @@ class LearningPathScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-100 a guest is asked to sign in`() {
+    fun `a guest is asked to sign in`() {
         var logins = 0
         render { GuestLearningPath { logins++ } }
         node(R.string.path_guest_title).assertExists()

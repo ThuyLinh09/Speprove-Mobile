@@ -67,7 +67,7 @@ class ProgressScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-101 empty progress does not show zero scores`() {
+    fun `empty progress does not show zero scores`() {
         open()
         node(R.string.progress_empty_title).assertExists()
         node(R.string.progress_no_tests).performScrollTo().assertExists()
@@ -78,7 +78,7 @@ class ProgressScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-102 progress and diary recover from a failed load`() {
+    fun `progress and diary recover from a failed load`() {
         runBlocking {
             whenever(learning.getProgress()).thenAnswer { throw AppException.NetworkUnavailable }
                 .thenReturn(LearningProgress(emptyList(), listOf(week(1, 5.0, 100.0))))
@@ -113,7 +113,7 @@ class ProgressScreenTest : ComposeCase() {
     }
 
     @Test
-    fun `TC-AND-103 a lower score is not reported as a gain`() {
+    fun `a lower score is not reported as a gain`() {
         runBlocking {
             whenever(learning.getProgress()).thenReturn(LearningProgress(
                 emptyList(), listOf(week(1, 6.0, 120.0), week(3, 5.5, 110.0))
