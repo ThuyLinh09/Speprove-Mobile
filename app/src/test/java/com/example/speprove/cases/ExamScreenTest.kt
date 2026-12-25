@@ -161,8 +161,10 @@ class ExamScreenTest : ComposeCase() {
         for (mode in mockTestModeConfigs) {
             val price = costs.getValue(mode.type)
             val cost = ui.activity.resources.getQuantityString(R.plurals.mock_selection_credit_cost, price, price)
+            val entry = if (mode.type == SpeakingSessionType.FULL_TEST) label(R.string.mock_selection_start) else mode.title
+            ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(entry))
             ui.onNodeWithContentDescription(cost, useUnmergedTree = true).assertExists()
-            text(mode.title).performClick()
+            text(entry).performClick()
             node(R.string.mock_test_lobby_title).assertExists()
             assertEquals(mode.type, selected)
             text(mode.partLabel).assertExists()

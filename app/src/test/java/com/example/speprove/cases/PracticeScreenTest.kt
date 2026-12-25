@@ -163,6 +163,7 @@ class PracticeScreenTest : ComposeCase() {
                 .thenReturn(PracticeQuestionDetail(children.last(), winter.id, parent = parent, prevId = children.first().id))
         }
         topics()
+        click(R.string.forecast_topics_part23)
         text("Event").performClick()
         text(cue.content).performClick()
         text(label(R.string.practice_question_part, 3)).performClick()

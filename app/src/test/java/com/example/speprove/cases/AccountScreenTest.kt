@@ -162,9 +162,9 @@ class AccountScreenTest : ComposeCase() {
         field().performTextInput(original.email)
         field(1).performTextInput("Abcd1234")
         action(R.string.login).performClick()
-        node(R.string.forecast_collection).assertExists()
+        ui.onNode(hasText(label(R.string.forecast_collection)) and isHeading()).assertExists()
         runBlocking { verify(auth).login(LoginParams(original.email, "Abcd1234")) }
-        icon(R.string.account).performClick()
+        click(R.string.account)
         text(original.fullName).assertExists()
         text(original.email).assertExists()
     }
